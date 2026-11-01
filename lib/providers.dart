@@ -1,0 +1,62 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'data/models.dart';
+import 'data/repository.dart';
+import 'services/audio_service.dart';
+
+/// Overridden in main() once the database is open and seeded.
+final repositoryProvider =
+    Provider<Repository>((ref) => throw UnimplementedError());
+
+final initialSettingsProvider =
+    Provider<AppSettings>((ref) => const AppSettings());
+
+final categoriesProvider = FutureProvider<List<Category>>(
+    (ref) => ref.watch(repositoryProvider).categories());
+
+final itemsProvider = FutureProvider.family<List<Item>, int>(
+    (ref, categoryId) => ref.watch(repositoryProvider).items(categoryId));
+
+final selectedCategoryProvider = StateProvider<int?>((ref) => null);
+
+final editModeProvider = StateProvider<bool>((ref) => false);
+
+class MessageNotifier extends Notifier<List<Item>> {
+  @override
+  List<Item> build() => [];
+
+  void add(Item item) => state = [...state, item];
+
+  void backspace() {
+    if (state.isNotEmpty) state = state.sublist(0, state.length - 1);
+  }
+
+  void clear() => state = [];
+}
+
+final messageProvider =
+    NotifierProvider<MessageNotifier, List<Item>>(MessageNotifier.new);
+
+class SettingsNotifier extends Notifier<AppSettings> {
+  @override
+  AppSettings build() => ref.read(initialSettingsProvider);
+
+  Future<void> setGridColumns(int value) async {
+    state = state.copyWith(gridColumns: value);
+    await ref.read(repositoryProvider).saveSetting('grid_columns', '$value');
+  }
+
+  Future<void> setTouchDelay(int ms) async {
+    state = state.copyWith(touchDelayMs: ms);
+    await ref.read(repositoryProvider).saveSetting('touch_delay_ms', '$ms');
+  }
+}
+
+final settingsProvider =
+    NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+
+final audioServiceProvider = Provider<AudioService>((ref) {
+  final service = AudioService();
+  ref.onDispose(service.dispose);
+  return service;
+});

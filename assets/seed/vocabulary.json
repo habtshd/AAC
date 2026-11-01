@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "note": "Starter vocabulary. Have a native Amharic speaker review every label before recording audio.",
+  "categories": [
+    {
+      "slug": "core", "name_am": "ዋና ቃላት", "name_en": "Core words", "color": "#EF6C00",
+      "items": [
+        { "slug": "yes", "am": "አዎ", "en": "Yes" },
+        { "slug": "no", "am": "አይ", "en": "No" },
+        { "slug": "help", "am": "እርዳኝ", "en": "Help me" },
+        { "slug": "want", "am": "እፈልጋለሁ", "en": "I want" },
+        { "slug": "dont_want", "am": "አልፈልግም", "en": "I don't want" },
+        { "slug": "more", "am": "ተጨማሪ", "en": "More" },
+        { "slug": "finished", "am": "ጨርሻለሁ", "en": "I'm finished" }
+      ]
+    },
+    {
+      "slug": "needs", "name_am": "ፍላጎቶች", "name_en": "Needs", "color": "#1E88E5",
+      "items": [
+        { "slug": "water", "am": "ውሃ", "en": "Water" },
+        { "slug": "food", "am": "ምግብ", "en": "Food" },
+        { "slug": "toilet", "am": "መጸዳጃ ቤት", "en": "Toilet" },
+        { "slug": "sleep", "am": "እንቅልፍ", "en": "Sleep" },
+        { "slug": "pain", "am": "ህመም", "en": "Pain" },
+        { "slug": "medicine", "am": "መድሃኒት", "en": "Medicine" }
+      ]
+    },
+    {
+      "slug": "feelings", "name_am": "ስሜቶች", "name_en": "Feelings", "color": "#D81B60",
+      "items": [
+        { "slug": "happy", "am": "ደስተኛ", "en": "Happy" },
+        { "slug": "sad", "am": "አዝኛለሁ", "en": "I'm sad" },
+        { "slug": "sick", "am": "ታምሜያለሁ", "en": "I'm sick" },
+        { "slug": "scared", "am": "ፈርቻለሁ", "en": "I'm scared" },
+        { "slug": "angry", "am": "ተናድጃለሁ", "en": "I'm angry" },
+        { "slug": "tired", "am": "ደክሞኛል", "en": "I'm tired" }
+      ]
+    },
+    {
+      "slug": "eat", "name_am": "ምግብና መጠጥ", "name_en": "Eat and drink", "color": "#43A047",
+      "items": [
+        { "slug": "injera", "am": "እንጀራ", "en": "Injera" },
+        { "slug": "coffee", "am": "ቡና", "en": "Coffee" },
+        { "slug": "shiro", "am": "ሽሮ", "en": "Shiro" },
+        { "slug": "milk", "am": "ወተት", "en": "Milk" },
+        { "slug": "bread", "am": "ዳቦ", "en": "Bread" },
+        { "slug": "tea", "am": "ሻይ", "en": "Tea" }
+      ]
+    },
+    {
+      "slug": "people", "name_am": "ሰዎች", "name_en": "People", "color": "#8E24AA",
+      "items": [
+        { "slug": "me", "am": "እኔ", "en": "Me" },
+        { "slug": "mom", "am": "እማዬ", "en": "Mom" },
+        { "slug": "dad", "am": "አባዬ", "en": "Dad" },
+        { "slug": "teacher", "am": "መምህር", "en": "Teacher" },
+        { "slug": "friend", "am": "ጓደኛ", "en": "Friend" },
+        { "slug": "doctor", "am": "ሐኪም", "en": "Doctor" }
+      ]
+    },
+    {
+      "slug": "places", "name_am": "ቦታዎች", "name_en": "Places", "color": "#00897B",
+      "items": [
+        { "slug": "home", "am": "ቤት", "en": "Home" },
+        { "slug": "school", "am": "ትምህርት ቤት", "en": "School" },
+        { "slug": "hospital", "am": "ሆስፒታል", "en": "Hospital" },
+        { "slug": "market", "am": "ገበያ", "en": "Market" },
+        { "slug": "outside", "am": "ውጭ", "en": "Outside" }
+      ]
+    }
+  ]
+}

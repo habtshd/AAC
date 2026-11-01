@@ -1,0 +1,35 @@
+name: ethiopian_aac
+description: Offline Amharic AAC prototype.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  audioplayers: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/seed/
+    - assets/audio/am/
+    - assets/symbols/
+  # After adding NotoSansEthiopic-Regular.ttf and -Bold.ttf to assets/fonts/,
+  # uncomment this block so Ge'ez script renders on every device:
+  # fonts:
+  #   - family: NotoSansEthiopic
+  #     fonts:
+  #       - asset: assets/fonts/NotoSansEthiopic-Regular.ttf
+  #       - asset: assets/fonts/NotoSansEthiopic-Bold.ttf
+  #         weight: 700
