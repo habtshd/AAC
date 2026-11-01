@@ -11,6 +11,7 @@ class MessageBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final message = ref.watch(messageProvider);
     final isSpeaking = ref.watch(isSpeakingProvider);
+    final settings = ref.watch(settingsProvider);
     final scheme = Theme.of(context).colorScheme;
 
     return Container(
@@ -74,7 +75,9 @@ class MessageBar extends ConsumerWidget {
                   label: const Text('Speak'),
                   onPressed: () {
                     if (message.isEmpty) return;
-                    ref.read(audioServiceProvider).speak(message);
+                    ref
+                        .read(audioServiceProvider)
+                        .speak(message, gapMs: settings.clipGapMs);
                   },
                 ),
         ],

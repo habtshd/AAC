@@ -182,7 +182,9 @@ class _ItemGrid extends ConsumerWidget {
                 return;
               }
               ref.read(messageProvider.notifier).add(item);
-              ref.read(audioServiceProvider).speak([item]);
+              ref
+                  .read(audioServiceProvider)
+                  .speak([item], gapMs: settings.clipGapMs);
             },
           );
         },

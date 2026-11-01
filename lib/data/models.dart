@@ -58,15 +58,28 @@ class Item {
 }
 
 class AppSettings {
-  const AppSettings({this.gridColumns = 3, this.touchDelayMs = 0});
+  const AppSettings({
+    this.gridColumns = 3,
+    this.touchDelayMs = 0,
+    this.clipGapMs = 80,
+  });
 
   final int gridColumns;
 
   /// 0 = select on tap. Above 0 = hold for this many ms to select.
   final int touchDelayMs;
 
-  AppSettings copyWith({int? gridColumns, int? touchDelayMs}) => AppSettings(
+  /// Pause between clips in milliseconds (default 80, range 0 to 500).
+  final int clipGapMs;
+
+  AppSettings copyWith({
+    int? gridColumns,
+    int? touchDelayMs,
+    int? clipGapMs,
+  }) =>
+      AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
         touchDelayMs: touchDelayMs ?? this.touchDelayMs,
+        clipGapMs: clipGapMs ?? this.clipGapMs,
       );
 }

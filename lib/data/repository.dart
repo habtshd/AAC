@@ -22,6 +22,12 @@ class Repository {
     return rows.map(Item.fromMap).toList();
   }
 
+  Future<List<Item>> allItems() async {
+    final rows =
+        await _db.query('items', orderBy: 'category_id, sort_order, id');
+    return rows.map(Item.fromMap).toList();
+  }
+
   Future<int> addCustomItem({
     required int categoryId,
     required String labelAm,
@@ -53,6 +59,7 @@ class Repository {
     return AppSettings(
       gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 3,
       touchDelayMs: int.tryParse(m['touch_delay_ms'] ?? '') ?? 0,
+      clipGapMs: int.tryParse(m['clip_gap_ms'] ?? '') ?? 80,
     );
   }
 

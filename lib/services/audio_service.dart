@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -14,7 +16,7 @@ class AudioService {
   /// Indicates whether speech is currently in progress.
   final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
 
-  Future<void> speak(List<Item> items) async {
+  Future<void> speak(List<Item> items, {int gapMs = 80}) async {
     final gen = ++_currentGen;
     speaking.value = true;
     try {
@@ -32,7 +34,9 @@ class AudioService {
           // Skip a clip that fails to play.
         }
         if (gen != _currentGen) break;
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        if (gapMs > 0) {
+          await Future<void>.delayed(Duration(milliseconds: gapMs));
+        }
       }
     } finally {
       if (gen == _currentGen) {
@@ -45,6 +49,14 @@ class AudioService {
     _currentGen++;
     await _player.stop();
     speaking.value = false;
+  }
+
+  /// Checks if an item has a playable audio file either locally or in assets.
+  Future<bool> hasClip(Item item) async {
+    final path = item.audioPath;
+    if (path == null) return false;
+    if (path.startsWith('/')) return File(path).existsSync();
+    return _assetExists[path] ??= await _checkAsset(path);
   }
 
   Future<Source?> _sourceFor(Item item) async {

@@ -82,3 +82,4 @@ void main() {
     expect(container.read(messageProvider), [item1, item2]);
   });
 }
+
