@@ -13,7 +13,7 @@ class AacApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF1E88E5),
-        fontFamily: 'NotoSansEthiopic',
+        fontFamily: 'Menbere',
       ),
       home: const BoardScreen(),
     );

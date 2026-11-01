@@ -25,11 +25,27 @@ flutter:
     - assets/seed/
     - assets/audio/am/
     - assets/symbols/
-  # After adding NotoSansEthiopic-Regular.ttf and -Bold.ttf to assets/fonts/,
-  # uncomment this block so Ge'ez script renders on every device:
-  # fonts:
-  #   - family: NotoSansEthiopic
-  #     fonts:
-  #       - asset: assets/fonts/NotoSansEthiopic-Regular.ttf
-  #       - asset: assets/fonts/NotoSansEthiopic-Bold.ttf
-  #         weight: 700
+
+  fonts:
+    - family: Menbere
+      fonts:
+        - asset: assets/fonts/Menbere-Thin.ttf
+          weight: 100
+        - asset: assets/fonts/Menbere-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/Menbere-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Menbere-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Menbere-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Menbere-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Menbere-Bold.ttf
+          weight: 700
+    - family: NotoSansEthiopic
+      fonts:
+        - asset: assets/fonts/Menbere-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Menbere-Bold.ttf
+          weight: 700
