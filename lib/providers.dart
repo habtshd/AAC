@@ -21,6 +21,10 @@ final selectedCategoryProvider = StateProvider<int?>((ref) => null);
 
 final editModeProvider = StateProvider<bool>((ref) => false);
 
+/// Stored in the settings table under the name edit_pin as plain text.
+/// This is a casual lock to stop accidental edits, not security.
+final editPinProvider = StateProvider<String?>((ref) => null);
+
 class MessageNotifier extends Notifier<List<Item>> {
   @override
   List<Item> build() => [];

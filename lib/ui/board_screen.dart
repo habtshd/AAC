@@ -16,11 +16,67 @@ final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
   return manifest.listAssets().toSet();
 });
 
-class BoardScreen extends ConsumerWidget {
+class BoardScreen extends ConsumerStatefulWidget {
   const BoardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BoardScreen> createState() => _BoardScreenState();
+}
+
+class _BoardScreenState extends ConsumerState<BoardScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      // Turn edit mode off automatically when app goes to the background
+      ref.read(editModeProvider.notifier).state = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _handleLockPress() async {
+    final editMode = ref.read(editModeProvider);
+    if (editMode) {
+      // Toggle off if already in edit mode
+      ref.read(editModeProvider.notifier).state = false;
+      return;
+    }
+
+    final pin = ref.read(editPinProvider);
+    if (pin != null && pin.isNotEmpty) {
+      final entered = await showPinDialog(
+        context,
+        title: 'Enter Caregiver PIN',
+      );
+      if (entered == pin) {
+        ref.read(editModeProvider.notifier).state = true;
+      } else if (entered != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Wrong PIN. Board remains locked.')),
+          );
+        }
+      }
+    } else {
+      ref.read(editModeProvider.notifier).state = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
     final editMode = ref.watch(editModeProvider);
 
@@ -30,8 +86,7 @@ class BoardScreen extends ConsumerWidget {
         actions: [
           // Long-press the lock to toggle caregiver edit mode.
           GestureDetector(
-            onLongPress: () =>
-                ref.read(editModeProvider.notifier).state = !editMode,
+            onLongPress: _handleLockPress,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Icon(editMode ? Icons.lock_open : Icons.lock_outline),
@@ -60,7 +115,13 @@ class BoardScreen extends ConsumerWidget {
       ),
       floatingActionButton: editMode
           ? FloatingActionButton.extended(
-              onPressed: () => showAddItemDialog(context, ref),
+              onPressed: () {
+                final selectedId = ref.read(selectedCategoryProvider) ??
+                    categories.valueOrNull?.firstOrNull?.id;
+                if (selectedId != null) {
+                  showItemEditScreen(context, ref, selectedId);
+                }
+              },
               icon: const Icon(Icons.add),
               label: const Text('Add item'),
             )
@@ -178,7 +239,12 @@ class _ItemGrid extends ConsumerWidget {
             delayMs: settings.touchDelayMs,
             onSelect: () {
               if (editMode && item.isCustom) {
-                confirmDeleteItem(context, ref, item.id, category.id);
+                showItemEditScreen(
+                  context,
+                  ref,
+                  category.id,
+                  existingItem: item,
+                );
                 return;
               }
               ref.read(messageProvider.notifier).add(item);

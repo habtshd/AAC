@@ -12,11 +12,13 @@ Future<void> main() async {
   final db = await openAppDatabase();
   final repo = Repository(db);
   final settings = await repo.loadSettings();
+  final pin = await repo.getSetting('edit_pin');
 
   runApp(ProviderScope(
     overrides: [
       repositoryProvider.overrideWithValue(repo),
       initialSettingsProvider.overrideWithValue(settings),
+      editPinProvider.overrideWith((ref) => pin),
     ],
     child: const AacApp(),
   ));

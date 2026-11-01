@@ -22,6 +22,12 @@ class Repository {
     return rows.map(Item.fromMap).toList();
   }
 
+  Future<Item?> getItem(int id) async {
+    final rows = await _db.query('items', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) return null;
+    return Item.fromMap(rows.first);
+  }
+
   Future<List<Item>> allItems() async {
     final rows =
         await _db.query('items', orderBy: 'category_id, sort_order, id');
@@ -50,6 +56,26 @@ class Repository {
     });
   }
 
+  Future<void> updateCustomItem(
+    int id,
+    String labelAm, [
+    String? labelEn,
+    String? symbolPath,
+    String? audioPath,
+  ]) async {
+    await _db.update(
+      'items',
+      {
+        'label_am': labelAm,
+        'label_en': labelEn,
+        'symbol_path': symbolPath,
+        'audio_path': audioPath,
+      },
+      where: 'id = ? AND is_custom = 1',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> deleteCustomItem(int id) =>
       _db.delete('items', where: 'id = ? AND is_custom = 1', whereArgs: [id]);
 
@@ -68,4 +94,11 @@ class Repository {
         {'name': name, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+
+  Future<String?> getSetting(String name) async {
+    final rows =
+        await _db.query('settings', where: 'name = ?', whereArgs: [name]);
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String;
+  }
 }
