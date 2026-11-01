@@ -65,6 +65,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state = state.copyWith(clipGapMs: clamped);
     await ref.read(repositoryProvider).saveSetting('clip_gap_ms', '$clamped');
   }
+
+  Future<void> setHighContrast(bool value) async {
+    state = state.copyWith(highContrast: value);
+    await ref.read(repositoryProvider).saveSetting('high_contrast', '$value');
+  }
+
+  Future<void> setTextSize(int size) async {
+    final clamped = size.clamp(0, 2);
+    state = state.copyWith(textSize: clamped);
+    await ref.read(repositoryProvider).saveSetting('text_size', '$clamped');
+  }
 }
 
 final settingsProvider =

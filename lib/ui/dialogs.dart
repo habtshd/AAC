@@ -22,6 +22,10 @@ void showSettingsSheet(BuildContext context) {
       final currentPin = ref.watch(editPinProvider);
       final repo = ref.read(repositoryProvider);
 
+      final screenWidth = MediaQuery.of(context).size.width;
+      final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
+      final maxCols = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -30,8 +34,41 @@ void showSettingsSheet(BuildContext context) {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Grid columns: ${s.gridColumns}',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('High contrast mode',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('Black background with colored borders'),
+                  value: s.highContrast,
+                  onChanged: (v) => notifier.setHighContrast(v),
+                ),
+                const SizedBox(height: 8),
+                const Text('Text size',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment<int>(value: 0, label: Text('Normal')),
+                    ButtonSegment<int>(value: 1, label: Text('Large')),
+                    ButtonSegment<int>(value: 2, label: Text('Extra Large')),
+                  ],
+                  selected: {s.textSize},
+                  onSelectionChanged: (set) {
+                    if (set.isNotEmpty) notifier.setTextSize(set.first);
+                  },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Grid columns: ${s.gridColumns}',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    if (s.gridColumns > maxCols)
+                      Text('Reduced to $maxCols for 88 dp targets',
+                          style: const TextStyle(
+                              color: Colors.orange, fontSize: 12)),
+                  ],
+                ),
                 Slider(
                   min: 2,
                   max: 6,

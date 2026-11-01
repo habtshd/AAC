@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
@@ -36,8 +37,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      // Turn edit mode off automatically when app goes to the background
+      // Turn edit mode off automatically and stop speech when app goes to background
       ref.read(editModeProvider.notifier).state = false;
+      ref.read(audioServiceProvider).stop();
     }
   }
 
@@ -84,15 +86,27 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       appBar: AppBar(
         title: const Text('አማርኛ AAC'),
         actions: [
-          // Long-press the lock to toggle caregiver edit mode.
-          GestureDetector(
-            onLongPress: _handleLockPress,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Icon(editMode ? Icons.lock_open : Icons.lock_outline),
+          // Long-press the lock to toggle caregiver edit mode (min 48x48 dp touch target).
+          Semantics(
+            button: true,
+            label: editMode
+                ? 'Caregiver edit mode active. Long press to lock.'
+                : 'Board is locked. Long press to enter edit mode.',
+            child: GestureDetector(
+              onLongPress: _handleLockPress,
+              child: Tooltip(
+                message: editMode ? 'Lock edit mode' : 'Unlock edit mode',
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  child: Icon(editMode ? Icons.lock_open : Icons.lock_outline),
+                ),
+              ),
             ),
           ),
           IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.tune),
             tooltip: 'Settings',
             onPressed: () => showSettingsSheet(context),
@@ -137,67 +151,169 @@ class _Board extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The Core words category is always the first tab (sort_order = 0) and
+    // The Core words category is always first (sort_order = 0) and
     // core-word positions must stay fixed across restarts for motor planning.
     final selectedId =
         ref.watch(selectedCategoryProvider) ?? categories.first.id;
     final selected = categories.firstWhere((c) => c.id == selectedId,
         orElse: () => categories.first);
+    final settings = ref.watch(settingsProvider);
 
-    return Column(
-      children: [
-        SizedBox(
-          height: 72,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final c = categories[i];
-              final isSelected = c.id == selected.id;
-              final color = Color(c.color);
-              return Material(
-                color: isSelected ? color : color.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () =>
-                      ref.read(selectedCategoryProvider.notifier).state = c.id,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 104),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(c.nameAm,
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected ? Colors.white : color)),
-                        Text(c.nameEn,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color: isSelected ? Colors.white70 : color)),
-                      ],
-                    ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 600;
+        if (isWide) {
+          // Tablet & Landscape layout: Categories as vertical column on left (fixed width 168 dp)
+          return Row(
+            children: [
+              SizedBox(
+                width: 168,
+                child: ListView.separated(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (_, i) => _CategoryButton(
+                    category: categories[i],
+                    isSelected: categories[i].id == selected.id,
+                    isHighContrast: settings.highContrast,
+                    onTap: () => ref
+                        .read(selectedCategoryProvider.notifier)
+                        .state = categories[i].id,
                   ),
                 ),
-              );
-            },
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: _ItemGrid(category: selected, isWide: true),
+              ),
+            ],
+          );
+        } else {
+          // Phone / Portrait layout: Category tabs at top (at least 56 dp tall)
+          return Column(
+            children: [
+              SizedBox(
+                height: 68,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => _CategoryButton(
+                    category: categories[i],
+                    isSelected: categories[i].id == selected.id,
+                    isHighContrast: settings.highContrast,
+                    onTap: () => ref
+                        .read(selectedCategoryProvider.notifier)
+                        .state = categories[i].id,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _ItemGrid(category: selected, isWide: false),
+              ),
+            ],
+          );
+        }
+      },
+    );
+  }
+}
+
+class _CategoryButton extends StatelessWidget {
+  const _CategoryButton({
+    required this.category,
+    required this.isSelected,
+    required this.isHighContrast,
+    required this.onTap,
+  });
+
+  final Category category;
+  final bool isSelected;
+  final bool isHighContrast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(category.color);
+
+    final ShapeBorder shape;
+    final Color bgColor;
+    final Color textColor;
+
+    if (isHighContrast) {
+      bgColor = Colors.black;
+      textColor = Colors.white;
+      shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isSelected ? Colors.white : color,
+          width: isSelected ? 3.5 : 2.0,
+        ),
+      );
+    } else {
+      bgColor = isSelected ? color : color.withValues(alpha: 0.18);
+      textColor = isSelected ? Colors.white : color;
+      shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '${category.nameAm}, ${category.nameEn}',
+      child: Material(
+        color: bgColor,
+        shape: shape,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            alignment: Alignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  category.nameAm,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: textColor,
+                  ),
+                ),
+                Text(
+                  category.nameEn,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isHighContrast
+                        ? (isSelected ? Colors.white : Colors.white70)
+                        : (isSelected ? Colors.white70 : color),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        Expanded(child: _ItemGrid(category: selected)),
-      ],
+      ),
     );
   }
 }
 
 class _ItemGrid extends ConsumerWidget {
-  const _ItemGrid({required this.category});
+  const _ItemGrid({
+    required this.category,
+    required this.isWide,
+  });
 
   final Category category;
+  final bool isWide;
 
   bool _hasSymbol(String? path, Set<String> assets) {
     if (path == null || path.isEmpty) return false;
@@ -220,41 +336,69 @@ class _ItemGrid extends ConsumerWidget {
     return items.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Could not load items: $e')),
-      data: (list) => GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: settings.gridColumns,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-        ),
-        itemCount: list.length,
-        itemBuilder: (context, i) {
-          final item = list[i];
-          final hasSymbol = _hasSymbol(item.symbolPath, availableAssets);
-          return _ItemTile(
-            key: ValueKey(item.id),
-            item: item,
-            hasSymbol: hasSymbol,
-            color: Color(category.color),
-            delayMs: settings.touchDelayMs,
-            onSelect: () {
-              if (editMode && item.isCustom) {
-                showItemEditScreen(
-                  context,
-                  ref,
-                  category.id,
-                  existingItem: item,
-                );
-                return;
-              }
-              ref.read(messageProvider.notifier).add(item);
-              ref
-                  .read(audioServiceProvider)
-                  .speak([item], gapMs: settings.clipGapMs);
-            },
+      data: (list) {
+        if (list.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Text(
+                'ምንም ቃላት አልተገኙም\n(No items in this category)',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+            ),
           );
-        },
-      ),
+        }
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final gridWidth = constraints.maxWidth;
+            // Ensure tiles are at least 88 dp wide
+            final maxFittingColumns = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+            final effectiveColumns =
+                math.min(settings.gridColumns, maxFittingColumns);
+
+            return GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: effectiveColumns,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+              ),
+              itemCount: list.length,
+              itemBuilder: (context, i) {
+                final item = list[i];
+                final hasSymbol =
+                    _hasSymbol(item.symbolPath, availableAssets);
+                return _ItemTile(
+                  key: ValueKey(item.id),
+                  item: item,
+                  hasSymbol: hasSymbol,
+                  categoryColor: Color(category.color),
+                  delayMs: settings.touchDelayMs,
+                  highContrast: settings.highContrast,
+                  textSize: settings.textSize,
+                  onSelect: () {
+                    if (editMode && item.isCustom) {
+                      showItemEditScreen(
+                        context,
+                        ref,
+                        category.id,
+                        existingItem: item,
+                      );
+                      return;
+                    }
+                    ref.read(messageProvider.notifier).add(item);
+                    ref
+                        .read(audioServiceProvider)
+                        .speak([item], gapMs: settings.clipGapMs);
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -264,15 +408,19 @@ class _ItemTile extends StatefulWidget {
     super.key,
     required this.item,
     required this.hasSymbol,
-    required this.color,
+    required this.categoryColor,
     required this.delayMs,
+    required this.highContrast,
+    required this.textSize,
     required this.onSelect,
   });
 
   final Item item;
   final bool hasSymbol;
-  final Color color;
+  final Color categoryColor;
   final int delayMs;
+  final bool highContrast;
+  final int textSize;
   final VoidCallback onSelect;
 
   @override
@@ -294,7 +442,6 @@ class _ItemTileState extends State<_ItemTile> {
   }
 
   void _move(PointerMoveEvent e) {
-    // Moving far means the user is scrolling, not selecting.
     if (_start != null && (e.position - _start!).distance > 20) _cancel();
   }
 
@@ -312,7 +459,21 @@ class _ItemTileState extends State<_ItemTile> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: widget.highContrast
+          ? BorderSide(color: widget.categoryColor, width: 3)
+          : BorderSide.none,
+    );
+
+    final tileColor = widget.highContrast ? Colors.black : widget.categoryColor;
+
+    final amharicFontSize = widget.hasSymbol
+        ? const [22.0, 28.0, 34.0][widget.textSize]
+        : const [26.0, 32.0, 38.0][widget.textSize];
+
+    final englishFontSize = const [12.0, 14.0, 16.0][widget.textSize];
 
     final Widget body;
     if (widget.hasSymbol) {
@@ -331,7 +492,9 @@ class _ItemTileState extends State<_ItemTile> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.all(6),
-                    child: _Symbol(path: item.symbolPath),
+                    child: ExcludeSemantics(
+                      child: _Symbol(path: item.symbolPath),
+                    ),
                   ),
                 ),
               ),
@@ -342,9 +505,9 @@ class _ItemTileState extends State<_ItemTile> {
               child: Text(
                 item.labelAm,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 20,
+                  fontSize: amharicFontSize,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -355,7 +518,8 @@ class _ItemTileState extends State<_ItemTile> {
                 child: Text(
                   item.labelEn!,
                   maxLines: 1,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  style: TextStyle(
+                      color: Colors.white70, fontSize: englishFontSize),
                 ),
               ),
           ],
@@ -374,9 +538,9 @@ class _ItemTileState extends State<_ItemTile> {
                 child: Text(
                   item.labelAm,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
-                    fontSize: 26,
+                    fontSize: amharicFontSize,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -389,7 +553,8 @@ class _ItemTileState extends State<_ItemTile> {
                     item.labelEn!,
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    style: TextStyle(
+                        color: Colors.white70, fontSize: englishFontSize),
                   ),
                 ),
               ],
@@ -399,26 +564,35 @@ class _ItemTileState extends State<_ItemTile> {
       );
     }
 
-    if (widget.delayMs <= 0) {
-      return Material(
-        color: widget.color,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: widget.onSelect, child: body),
-      );
-    }
-
-    return Listener(
-      onPointerDown: _down,
-      onPointerMove: _move,
-      onPointerUp: _cancel,
-      onPointerCancel: _cancel,
-      child: AnimatedOpacity(
-        opacity: _pressed ? 0.6 : 1,
-        duration: const Duration(milliseconds: 120),
-        child: Material(color: widget.color, shape: shape, child: body),
-      ),
+    final tileContent = Semantics(
+      button: true,
+      label:
+          '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
+      child: widget.delayMs <= 0
+          ? Material(
+              color: tileColor,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(onTap: widget.onSelect, child: body),
+            )
+          : Listener(
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _cancel,
+              onPointerCancel: _cancel,
+              child: AnimatedOpacity(
+                opacity: _pressed ? 0.6 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: Material(
+                  color: tileColor,
+                  shape: shape,
+                  child: body,
+                ),
+              ),
+            ),
     );
+
+    return tileContent;
   }
 }
 

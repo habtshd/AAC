@@ -14,6 +14,11 @@ class MessageBar extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final scheme = Theme.of(context).colorScheme;
 
+    final chipFontSize = const [20.0, 26.0, 32.0][settings.textSize];
+    final barHeight = settings.textSize == 2
+        ? 68.0
+        : (settings.textSize == 1 ? 62.0 : 56.0);
+
     return Container(
       color: scheme.surfaceContainerHighest,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -21,7 +26,7 @@ class MessageBar extends ConsumerWidget {
         children: [
           Expanded(
             child: SizedBox(
-              height: 56,
+              height: barHeight,
               child: message.isEmpty
                   ? Align(
                       alignment: Alignment.centerLeft,
@@ -32,54 +37,67 @@ class MessageBar extends ConsumerWidget {
                       scrollDirection: Axis.horizontal,
                       itemCount: message.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (_, i) => GestureDetector(
-                        onLongPress: () {
-                          HapticFeedback.lightImpact();
-                          ref.read(messageProvider.notifier).removeAt(i);
-                        },
-                        child: Chip(
-                          label: Text(message[i].labelAm,
-                              style: const TextStyle(fontSize: 20)),
+                      itemBuilder: (_, i) => Semantics(
+                        button: true,
+                        label: '${message[i].labelAm}, tap or hold to remove',
+                        child: GestureDetector(
+                          onLongPress: () {
+                            HapticFeedback.lightImpact();
+                            ref.read(messageProvider.notifier).removeAt(i);
+                          },
+                          child: Chip(
+                            label: Text(
+                              message[i].labelAm,
+                              style: TextStyle(fontSize: chipFontSize),
+                            ),
+                          ),
                         ),
                       ),
                     ),
             ),
           ),
           IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             iconSize: 28,
             tooltip: 'Delete last',
             icon: const Icon(Icons.backspace_outlined),
             onPressed: () => ref.read(messageProvider.notifier).backspace(),
           ),
           IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             iconSize: 28,
             tooltip: 'Clear',
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: () => ref.read(messageProvider.notifier).clear(),
           ),
           const SizedBox(width: 4),
-          isSpeaking
-              ? FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(96, 56),
-                    backgroundColor: scheme.error,
-                    foregroundColor: scheme.onError,
+          Semantics(
+            button: true,
+            label: isSpeaking ? 'Stop speaking' : 'Speak message',
+            child: isSpeaking
+                ? FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(96, 56),
+                      backgroundColor: scheme.error,
+                      foregroundColor: scheme.onError,
+                    ),
+                    icon: const Icon(Icons.stop, size: 28),
+                    label: const Text('Stop'),
+                    onPressed: () => ref.read(audioServiceProvider).stop(),
+                  )
+                : FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(96, 56)),
+                    icon: const Icon(Icons.volume_up, size: 28),
+                    label: const Text('Speak'),
+                    onPressed: () {
+                      if (message.isEmpty) return;
+                      ref
+                          .read(audioServiceProvider)
+                          .speak(message, gapMs: settings.clipGapMs);
+                    },
                   ),
-                  icon: const Icon(Icons.stop, size: 28),
-                  label: const Text('Stop'),
-                  onPressed: () => ref.read(audioServiceProvider).stop(),
-                )
-              : FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(96, 56)),
-                  icon: const Icon(Icons.volume_up, size: 28),
-                  label: const Text('Speak'),
-                  onPressed: () {
-                    if (message.isEmpty) return;
-                    ref
-                        .read(audioServiceProvider)
-                        .speak(message, gapMs: settings.clipGapMs);
-                  },
-                ),
+          ),
         ],
       ),
     );

@@ -86,6 +86,8 @@ class Repository {
       gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 3,
       touchDelayMs: int.tryParse(m['touch_delay_ms'] ?? '') ?? 0,
       clipGapMs: int.tryParse(m['clip_gap_ms'] ?? '') ?? 80,
+      highContrast: (m['high_contrast'] ?? 'false') == 'true',
+      textSize: int.tryParse(m['text_size'] ?? '') ?? 0,
     );
   }
 

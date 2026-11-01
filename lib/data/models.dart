@@ -62,6 +62,8 @@ class AppSettings {
     this.gridColumns = 3,
     this.touchDelayMs = 0,
     this.clipGapMs = 80,
+    this.highContrast = false,
+    this.textSize = 0,
   });
 
   final int gridColumns;
@@ -72,14 +74,24 @@ class AppSettings {
   /// Pause between clips in milliseconds (default 80, range 0 to 500).
   final int clipGapMs;
 
+  /// High contrast mode (black background, strong borders).
+  final bool highContrast;
+
+  /// Text size: 0 = Normal, 1 = Large, 2 = Extra Large.
+  final int textSize;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
     int? clipGapMs,
+    bool? highContrast,
+    int? textSize,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
         touchDelayMs: touchDelayMs ?? this.touchDelayMs,
         clipGapMs: clipGapMs ?? this.clipGapMs,
+        highContrast: highContrast ?? this.highContrast,
+        textSize: textSize ?? this.textSize,
       );
 }

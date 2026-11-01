@@ -52,3 +52,4 @@ abstract final class MediaStore {
   static Future<String> newAudioPath() => newAudioPath();
   static Future<void> deleteFile(String? path) => deleteFile(path);
 }
+
