@@ -27,6 +27,11 @@ class MessageNotifier extends Notifier<List<Item>> {
 
   void add(Item item) => state = [...state, item];
 
+  void removeAt(int index) {
+    if (index < 0 || index >= state.length) return;
+    state = [...state]..removeAt(index);
+  }
+
   void backspace() {
     if (state.isNotEmpty) state = state.sublist(0, state.length - 1);
   }
@@ -60,3 +65,19 @@ final audioServiceProvider = Provider<AudioService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+class SpeakingNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final audio = ref.watch(audioServiceProvider);
+    void listener() => state = audio.speaking.value;
+    audio.speaking.addListener(listener);
+    ref.onDispose(() => audio.speaking.removeListener(listener));
+    return audio.speaking.value;
+  }
+}
+
+final isSpeakingProvider =
+    NotifierProvider<SpeakingNotifier, bool>(SpeakingNotifier.new);
+
+final speakingProvider = isSpeakingProvider;

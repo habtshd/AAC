@@ -2,12 +2,19 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
+
+/// Offline asset manifest provider to determine which symbols actually exist on disk/assets.
+final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
+  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+  return manifest.listAssets().toSet();
+});
 
 class BoardScreen extends ConsumerWidget {
   const BoardScreen({super.key});
@@ -69,6 +76,8 @@ class _Board extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The Core words category is always the first tab (sort_order = 0) and
+    // core-word positions must stay fixed across restarts for motor planning.
     final selectedId =
         ref.watch(selectedCategoryProvider) ?? categories.first.id;
     final selected = categories.firstWhere((c) => c.id == selectedId,
@@ -129,11 +138,23 @@ class _ItemGrid extends ConsumerWidget {
 
   final Category category;
 
+  bool _hasSymbol(String? path, Set<String> assets) {
+    if (path == null || path.isEmpty) return false;
+    if (path.startsWith('/')) {
+      return File(path).existsSync();
+    }
+    return assets.contains('assets/$path');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Core-word items keep the same order after restarting the app;
+    // core-word positions must stay fixed for consistent motor planning.
     final items = ref.watch(itemsProvider(category.id));
     final settings = ref.watch(settingsProvider);
     final editMode = ref.watch(editModeProvider);
+    final availableAssets =
+        ref.watch(_availableAssetsProvider).valueOrNull ?? const {};
 
     return items.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -148,9 +169,11 @@ class _ItemGrid extends ConsumerWidget {
         itemCount: list.length,
         itemBuilder: (context, i) {
           final item = list[i];
+          final hasSymbol = _hasSymbol(item.symbolPath, availableAssets);
           return _ItemTile(
             key: ValueKey(item.id),
             item: item,
+            hasSymbol: hasSymbol,
             color: Color(category.color),
             delayMs: settings.touchDelayMs,
             onSelect: () {
@@ -172,12 +195,14 @@ class _ItemTile extends StatefulWidget {
   const _ItemTile({
     super.key,
     required this.item,
+    required this.hasSymbol,
     required this.color,
     required this.delayMs,
     required this.onSelect,
   });
 
   final Item item;
+  final bool hasSymbol;
   final Color color;
   final int delayMs;
   final VoidCallback onSelect;
@@ -221,29 +246,90 @@ class _ItemTileState extends State<_ItemTile> {
     final item = widget.item;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
 
-    final body = Padding(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Expanded(child: _Symbol(path: item.symbolPath)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              item.labelAm,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
+    final Widget body;
+    if (widget.hasSymbol) {
+      body = Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.all(6),
+                    child: _Symbol(path: item.symbolPath),
+                  ),
+                ),
+              ),
             ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.labelAm,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (item.labelEn != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.labelEn!,
+                  maxLines: 1,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      );
+    } else {
+      body = Padding(
+        padding: const EdgeInsets.all(8),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.labelAm,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (item.labelEn != null) ...[
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.labelEn!,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ),
+              ],
+            ],
           ),
-          if (item.labelEn != null)
-            Text(item.labelEn!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
-        ],
-      ),
-    );
+        ),
+      );
+    }
 
     if (widget.delayMs <= 0) {
       return Material(
@@ -280,7 +366,7 @@ class _Symbol extends StatelessWidget {
     Widget fallback(BuildContext c, Object e, StackTrace? s) =>
         const SizedBox.shrink();
     return p.startsWith('/')
-        ? Image.file(File(p), errorBuilder: fallback)
-        : Image.asset('assets/$p', errorBuilder: fallback);
+        ? Image.file(File(p), fit: BoxFit.contain, errorBuilder: fallback)
+        : Image.asset('assets/$p', fit: BoxFit.contain, errorBuilder: fallback);
   }
 }

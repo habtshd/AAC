@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../data/models.dart';
@@ -8,29 +9,42 @@ import '../data/models.dart';
 class AudioService {
   final AudioPlayer _player = AudioPlayer();
   final Map<String, bool> _assetExists = {};
-  bool _cancelled = false;
+  int _currentGen = 0;
+
+  /// Indicates whether speech is currently in progress.
+  final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
 
   Future<void> speak(List<Item> items) async {
-    _cancelled = false;
-    await _player.stop();
-    for (final item in items) {
-      if (_cancelled) break;
-      final source = await _sourceFor(item);
-      if (source == null) continue;
-      try {
-        final done = _player.onPlayerComplete.first;
-        await _player.play(source);
-        await done.timeout(const Duration(seconds: 10), onTimeout: () {});
-      } catch (_) {
-        // Skip a clip that fails to play.
+    final gen = ++_currentGen;
+    speaking.value = true;
+    try {
+      await _player.stop();
+      for (final item in items) {
+        if (gen != _currentGen) break;
+        final source = await _sourceFor(item);
+        if (gen != _currentGen) break;
+        if (source == null) continue;
+        try {
+          final done = _player.onPlayerComplete.first;
+          await _player.play(source);
+          await done.timeout(const Duration(seconds: 10), onTimeout: () {});
+        } catch (_) {
+          // Skip a clip that fails to play.
+        }
+        if (gen != _currentGen) break;
+        await Future<void>.delayed(const Duration(milliseconds: 80));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+    } finally {
+      if (gen == _currentGen) {
+        speaking.value = false;
+      }
     }
   }
 
   Future<void> stop() async {
-    _cancelled = true;
+    _currentGen++;
     await _player.stop();
+    speaking.value = false;
   }
 
   Future<Source?> _sourceFor(Item item) async {
@@ -50,5 +64,8 @@ class AudioService {
     }
   }
 
-  void dispose() => _player.dispose();
+  void dispose() {
+    speaking.dispose();
+    _player.dispose();
+  }
 }
