@@ -14,10 +14,23 @@ final initialSettingsProvider =
 final categoriesProvider = FutureProvider<List<Category>>(
     (ref) => ref.watch(repositoryProvider).categories());
 
-final itemsProvider = FutureProvider.family<List<Item>, int>(
-    (ref, categoryId) => ref.watch(repositoryProvider).items(categoryId));
+final subcategoriesProvider = FutureProvider.family<List<Subcategory>, int>(
+    (ref, categoryId) => ref.watch(repositoryProvider).subcategories(categoryId));
 
 final selectedCategoryProvider = StateProvider<int?>((ref) => null);
+
+final selectedSubcategoryProvider = StateProvider<int?>((ref) => null);
+
+final itemsProvider = FutureProvider.family<List<Item>, int>((ref, categoryId) {
+  final subId = ref.watch(selectedSubcategoryProvider);
+  return ref.watch(repositoryProvider).items(categoryId, subcategoryId: subId);
+});
+
+final quickAccessItemsProvider = FutureProvider<List<Item>>(
+    (ref) => ref.watch(repositoryProvider).quickAccessItems());
+
+final savedSentencesProvider = FutureProvider<List<SavedSentence>>(
+    (ref) => ref.watch(repositoryProvider).getSavedSentences());
 
 final editModeProvider = StateProvider<bool>((ref) => false);
 
@@ -41,6 +54,8 @@ class MessageNotifier extends Notifier<List<Item>> {
   }
 
   void clear() => state = [];
+
+  void setItems(List<Item> items) => state = List.unmodifiable(items);
 }
 
 final messageProvider =
@@ -53,6 +68,17 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setGridColumns(int value) async {
     state = state.copyWith(gridColumns: value);
     await ref.read(repositoryProvider).saveSetting('grid_columns', '$value');
+  }
+
+  Future<void> setLayoutMode(String mode) async {
+    state = state.copyWith(layoutMode: mode);
+    await ref.read(repositoryProvider).saveSetting('layout_mode', mode);
+  }
+
+  Future<void> setEditMode(bool value) async {
+    state = state.copyWith(editMode: value);
+    ref.read(editModeProvider.notifier).state = value;
+    await ref.read(repositoryProvider).saveSetting('edit_mode', '$value');
   }
 
   Future<void> setTouchDelay(int ms) async {
@@ -75,6 +101,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
     final clamped = size.clamp(0, 2);
     state = state.copyWith(textSize: clamped);
     await ref.read(repositoryProvider).saveSetting('text_size', '$clamped');
+  }
+
+  Future<void> resetAll() async {
+    await ref.read(repositoryProvider).resetAllData();
+    state = const AppSettings();
+    ref.invalidate(categoriesProvider);
+    ref.invalidate(quickAccessItemsProvider);
+    ref.invalidate(savedSentencesProvider);
   }
 }
 

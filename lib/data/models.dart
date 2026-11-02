@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class Category {
   const Category({
     required this.id,
@@ -6,6 +8,7 @@ class Category {
     required this.nameEn,
     required this.color,
     required this.sortOrder,
+    this.icon,
   });
 
   final int id;
@@ -14,47 +17,258 @@ class Category {
   final String nameEn;
   final int color;
   final int sortOrder;
+  final String? icon;
+
+  int get order => sortOrder;
 
   factory Category.fromMap(Map<String, Object?> m) => Category(
         id: m['id'] as int,
-        slug: m['slug'] as String,
+        slug: (m['slug'] as String?) ?? '',
         nameAm: m['name_am'] as String,
-        nameEn: m['name_en'] as String,
+        nameEn: (m['name_en'] as String?) ?? '',
         color: m['color'] as int,
-        sortOrder: m['sort_order'] as int,
+        sortOrder: (m['sort_order'] as int?) ?? 0,
+        icon: m['icon'] as String?,
       );
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'slug': slug,
+        'name_am': nameAm,
+        'name_en': nameEn,
+        'color': color,
+        'sort_order': sortOrder,
+        'icon': icon,
+      };
+}
+
+class Subcategory {
+  const Subcategory({
+    required this.id,
+    required this.categoryId,
+    required this.slug,
+    required this.nameAm,
+    this.nameEn,
+    this.icon,
+    this.sortOrder = 0,
+  });
+
+  final int id;
+  final int categoryId;
+  final String slug;
+  final String nameAm;
+  final String? nameEn;
+  final String? icon;
+  final int sortOrder;
+
+  int get order => sortOrder;
+
+  factory Subcategory.fromMap(Map<String, Object?> m) => Subcategory(
+        id: m['id'] as int,
+        categoryId: m['category_id'] as int,
+        slug: (m['slug'] as String?) ?? '',
+        nameAm: m['name_am'] as String,
+        nameEn: m['name_en'] as String?,
+        icon: m['icon'] as String?,
+        sortOrder: (m['sort_order'] as int?) ?? 0,
+      );
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'category_id': categoryId,
+        'slug': slug,
+        'name_am': nameAm,
+        'name_en': nameEn,
+        'icon': icon,
+        'sort_order': sortOrder,
+      };
 }
 
 class Item {
   const Item({
     required this.id,
     required this.categoryId,
+    this.subcategoryId,
+    this.slug,
     required this.labelAm,
     this.labelEn,
     this.symbolPath,
     this.audioPath,
+    this.ttsText,
+    this.wordType,
+    this.hasRelated = false,
+    this.relatedJson,
+    this.position = 0,
     this.isCustom = false,
+    this.isQuickAccess = false,
   });
 
   final int id;
   final int categoryId;
+  final int? subcategoryId;
+  final String? slug;
   final String labelAm;
   final String? labelEn;
 
   /// Relative to assets/ (seeded items) or an absolute file path (custom items).
   final String? symbolPath;
   final String? audioPath;
+  final String? ttsText;
+  final String? wordType;
+  final bool hasRelated;
+  final String? relatedJson;
+  final int position;
   final bool isCustom;
+  final bool isQuickAccess;
+
+  String? get image => symbolPath;
+  String? get audioFile => audioPath;
+
+  List<Map<String, String>> get relatedForms {
+    if (relatedJson == null || relatedJson!.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(relatedJson!) as List;
+      return decoded.map((e) {
+        final m = e as Map;
+        return {
+          'am': (m['am'] ?? '') as String,
+          'en': (m['en'] ?? '') as String,
+        };
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
 
   factory Item.fromMap(Map<String, Object?> m) => Item(
         id: m['id'] as int,
         categoryId: m['category_id'] as int,
+        subcategoryId: m['subcategory_id'] as int?,
+        slug: m['slug'] as String?,
         labelAm: m['label_am'] as String,
         labelEn: m['label_en'] as String?,
-        symbolPath: m['symbol_path'] as String?,
-        audioPath: m['audio_path'] as String?,
-        isCustom: (m['is_custom'] as int) == 1,
+        symbolPath: (m['symbol_path'] ?? m['image']) as String?,
+        audioPath: (m['audio_path'] ?? m['audio_file']) as String?,
+        ttsText: m['tts_text'] as String?,
+        wordType: m['word_type'] as String?,
+        hasRelated: (m['has_related'] as int?) == 1,
+        relatedJson: m['related_json'] as String?,
+        position: (m['position'] as int?) ?? ((m['sort_order'] as int?) ?? 0),
+        isCustom: (m['is_custom'] as int?) == 1,
+        isQuickAccess: (m['is_quick_access'] as int?) == 1,
       );
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'category_id': categoryId,
+        'subcategory_id': subcategoryId,
+        'slug': slug,
+        'label_am': labelAm,
+        'label_en': labelEn,
+        'symbol_path': symbolPath,
+        'audio_path': audioPath,
+        'tts_text': ttsText,
+        'word_type': wordType,
+        'has_related': hasRelated ? 1 : 0,
+        'related_json': relatedJson,
+        'position': position,
+        'is_custom': isCustom ? 1 : 0,
+        'is_quick_access': isQuickAccess ? 1 : 0,
+      };
+
+  Item copyWith({
+    int? id,
+    int? categoryId,
+    int? subcategoryId,
+    String? slug,
+    String? labelAm,
+    String? labelEn,
+    String? symbolPath,
+    String? audioPath,
+    String? ttsText,
+    String? wordType,
+    bool? hasRelated,
+    String? relatedJson,
+    int? position,
+    bool? isCustom,
+    bool? isQuickAccess,
+  }) =>
+      Item(
+        id: id ?? this.id,
+        categoryId: categoryId ?? this.categoryId,
+        subcategoryId: subcategoryId ?? this.subcategoryId,
+        slug: slug ?? this.slug,
+        labelAm: labelAm ?? this.labelAm,
+        labelEn: labelEn ?? this.labelEn,
+        symbolPath: symbolPath ?? this.symbolPath,
+        audioPath: audioPath ?? this.audioPath,
+        ttsText: ttsText ?? this.ttsText,
+        wordType: wordType ?? this.wordType,
+        hasRelated: hasRelated ?? this.hasRelated,
+        relatedJson: relatedJson ?? this.relatedJson,
+        position: position ?? this.position,
+        isCustom: isCustom ?? this.isCustom,
+        isQuickAccess: isQuickAccess ?? this.isQuickAccess,
+      );
+}
+
+typedef Tile = Item;
+
+class UserLayout {
+  const UserLayout({
+    required this.tileId,
+    required this.position,
+  });
+
+  final int tileId;
+  final int position;
+
+  factory UserLayout.fromMap(Map<String, Object?> m) => UserLayout(
+        tileId: m['tile_id'] as int,
+        position: m['position'] as int,
+      );
+
+  Map<String, Object?> toMap() => {
+        'tile_id': tileId,
+        'position': position,
+      };
+}
+
+class SavedSentence {
+  const SavedSentence({
+    required this.id,
+    required this.tileIds,
+    required this.sentenceText,
+    required this.createdAt,
+  });
+
+  final int id;
+  final List<int> tileIds;
+  final String sentenceText;
+  final int createdAt;
+
+  factory SavedSentence.fromMap(Map<String, Object?> m) {
+    final rawIds = m['tile_ids'] as String;
+    List<int> ids;
+    try {
+      ids = (jsonDecode(rawIds) as List).map((e) => e as int).toList();
+    } catch (_) {
+      ids = [];
+    }
+    return SavedSentence(
+      id: m['id'] as int,
+      tileIds: ids,
+      sentenceText: (m['sentence_text'] as String?) ?? '',
+      createdAt: (m['created_at'] as int?) ?? 0,
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'tile_ids': jsonEncode(tileIds),
+        'sentence_text': sentenceText,
+        'created_at': createdAt,
+      };
 }
 
 class AppSettings {
@@ -64,6 +278,8 @@ class AppSettings {
     this.clipGapMs = 80,
     this.highContrast = false,
     this.textSize = 0,
+    this.editMode = false,
+    this.layoutMode = 'basic',
   });
 
   final int gridColumns;
@@ -80,12 +296,20 @@ class AppSettings {
   /// Text size: 0 = Normal, 1 = Large, 2 = Extra Large.
   final int textSize;
 
+  /// Caregiver edit mode toggle (drag, reposition, organize tiles).
+  final bool editMode;
+
+  /// Layout mode: 'basic' (fewer larger tiles) or 'advanced' (more smaller tiles).
+  final String layoutMode;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
     int? clipGapMs,
     bool? highContrast,
     int? textSize,
+    bool? editMode,
+    String? layoutMode,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -93,5 +317,7 @@ class AppSettings {
         clipGapMs: clipGapMs ?? this.clipGapMs,
         highContrast: highContrast ?? this.highContrast,
         textSize: textSize ?? this.textSize,
+        editMode: editMode ?? this.editMode,
+        layoutMode: layoutMode ?? this.layoutMode,
       );
 }

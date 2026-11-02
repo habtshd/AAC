@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 1,
+    version: 3,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
@@ -20,6 +20,17 @@ Future<Database> openAppDatabase() async {
           name_am TEXT NOT NULL,
           name_en TEXT NOT NULL,
           color INTEGER NOT NULL,
+          icon TEXT,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        )''');
+      await db.execute('''
+        CREATE TABLE subcategories(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          slug TEXT NOT NULL,
+          name_am TEXT NOT NULL,
+          name_en TEXT,
+          icon TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0
         )''');
       await db.execute('''
@@ -27,29 +38,101 @@ Future<Database> openAppDatabase() async {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           slug TEXT UNIQUE,
           category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+          subcategory_id INTEGER REFERENCES subcategories(id) ON DELETE SET NULL,
           label_am TEXT NOT NULL,
           label_en TEXT,
           symbol_path TEXT,
           audio_path TEXT,
+          tts_text TEXT,
+          word_type TEXT,
+          has_related INTEGER NOT NULL DEFAULT 0,
+          related_json TEXT,
           is_custom INTEGER NOT NULL DEFAULT 0,
-          sort_order INTEGER NOT NULL DEFAULT 0
+          is_quick_access INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          position INTEGER NOT NULL DEFAULT 0
         )''');
       await db.execute(
           'CREATE INDEX idx_items_category ON items(category_id, sort_order)');
+      await db.execute('''
+        CREATE TABLE user_layouts(
+          tile_id INTEGER PRIMARY KEY,
+          position INTEGER NOT NULL
+        )''');
+      await db.execute('''
+        CREATE TABLE saved_sentences(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          tile_ids TEXT NOT NULL,
+          sentence_text TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )''');
       await db.execute('''
         CREATE TABLE settings(
           name TEXT PRIMARY KEY,
           value TEXT NOT NULL
         )''');
     },
+    onUpgrade: (db, oldVersion, newVersion) async {
+      if (oldVersion < 2) {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS subcategories(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+            slug TEXT NOT NULL,
+            name_am TEXT NOT NULL,
+            name_en TEXT,
+            icon TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0
+          )''');
+        try {
+          await db.execute(
+              'ALTER TABLE items ADD COLUMN subcategory_id INTEGER REFERENCES subcategories(id) ON DELETE SET NULL');
+        } catch (_) {}
+        try {
+          await db.execute(
+              'ALTER TABLE items ADD COLUMN has_related INTEGER NOT NULL DEFAULT 0');
+        } catch (_) {}
+        try {
+          await db.execute(
+              'ALTER TABLE items ADD COLUMN is_quick_access INTEGER NOT NULL DEFAULT 0');
+        } catch (_) {}
+      }
+      if (oldVersion < 3) {
+        try {
+          await db.execute('ALTER TABLE categories ADD COLUMN icon TEXT');
+        } catch (_) {}
+        try {
+          await db.execute('ALTER TABLE items ADD COLUMN tts_text TEXT');
+        } catch (_) {}
+        try {
+          await db.execute('ALTER TABLE items ADD COLUMN word_type TEXT');
+        } catch (_) {}
+        try {
+          await db.execute('ALTER TABLE items ADD COLUMN related_json TEXT');
+        } catch (_) {}
+        try {
+          await db.execute(
+              'ALTER TABLE items ADD COLUMN position INTEGER NOT NULL DEFAULT 0');
+        } catch (_) {}
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS user_layouts(
+            tile_id INTEGER PRIMARY KEY,
+            position INTEGER NOT NULL
+          )''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS saved_sentences(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tile_ids TEXT NOT NULL,
+            sentence_text TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+          )''');
+      }
+    },
   );
   await _seedIfNeeded(db);
   return db;
 }
 
-/// Loads assets/seed/vocabulary.json into SQLite when its version is newer
-/// than the stored one. Inserts use ConflictAlgorithm.ignore, so re-seeding
-/// adds new built-in items without overwriting caregiver edits or custom items.
 Future<void> _seedIfNeeded(Database db) async {
   final data = jsonDecode(await rootBundle.loadString(_seedAsset))
       as Map<String, dynamic>;
@@ -72,36 +155,78 @@ Future<void> _seedIfNeeded(Database db) async {
         {
           'slug': catSlug,
           'name_am': cat['name_am'],
-          'name_en': cat['name_en'],
+          'name_en': cat['name_en'] ?? '',
           'color': _parseColor(cat['color'] as String),
+          'icon': cat['icon'],
           'sort_order': catOrder++,
         },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
+        conflictAlgorithm: ConflictAlgorithm.replace,
       );
+
       final idRows = await txn.query('categories',
           columns: ['id'], where: 'slug = ?', whereArgs: [catSlug]);
       final catId = idRows.first['id'] as int;
+
+      final subcatMap = <String, int>{};
+      if (cat['subcategories'] != null) {
+        var subOrder = 0;
+        for (final sub in cat['subcategories'] as List) {
+          final subMap = sub as Map<String, dynamic>;
+          final subSlug = subMap['slug'] as String;
+          await txn.insert(
+            'subcategories',
+            {
+              'category_id': catId,
+              'slug': subSlug,
+              'name_am': subMap['name_am'],
+              'name_en': subMap['name_en'],
+              'icon': subMap['icon'],
+              'sort_order': subOrder++,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+          final subRows = await txn.query('subcategories',
+              columns: ['id'],
+              where: 'category_id = ? AND slug = ?',
+              whereArgs: [catId, subSlug]);
+          if (subRows.isNotEmpty) {
+            subcatMap[subSlug] = subRows.first['id'] as int;
+          }
+        }
+      }
 
       var itemOrder = 0;
       for (final i in cat['items'] as List) {
         final item = i as Map<String, dynamic>;
         final slug = '$catSlug.${item['slug']}';
+        final subSlug = item['subcategory'] as String?;
+        final subcatId = subSlug != null ? subcatMap[subSlug] : null;
+
         await txn.insert(
           'items',
           {
             'slug': slug,
             'category_id': catId,
+            'subcategory_id': subcatId,
             'label_am': item['am'],
             'label_en': item['en'],
             'symbol_path': item['symbol'] ?? 'symbols/$slug.png',
             'audio_path': item['audio'] ?? 'audio/am/$slug.mp3',
+            'tts_text': item['tts_text'] ?? item['am'],
+            'word_type': item['word_type'],
             'is_custom': 0,
-            'sort_order': itemOrder++,
+            'has_related': (item['has_related'] == true) ? 1 : 0,
+            'related_json': item['related'] != null ? jsonEncode(item['related']) : null,
+            'is_quick_access': (item['quick_access'] == true) ? 1 : 0,
+            'sort_order': itemOrder,
+            'position': itemOrder,
           },
-          conflictAlgorithm: ConflictAlgorithm.ignore,
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
+        itemOrder++;
       }
     }
+
     await txn.insert(
       'settings',
       {'name': 'seed_version', 'value': '$version'},

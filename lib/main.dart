@@ -17,19 +17,23 @@ Future<void> main() async {
   AppSettings settings;
   String? pin;
 
-  try {
-    final db = await openAppDatabase();
-    repo = Repository(db);
+  final bool isDesktopOrWeb = kIsWeb ||
+      (!kIsWeb &&
+          (io.Platform.isWindows ||
+              io.Platform.isMacOS ||
+              io.Platform.isLinux));
+
+  if (isDesktopOrWeb) {
+    repo = await InMemoryRepository.loadFromSeed();
     settings = await repo.loadSettings();
     pin = await repo.getSetting('edit_pin');
-  } catch (e) {
-    final isDesktopOrWeb =
-        kIsWeb || io.Platform.isWindows || io.Platform.isMacOS || io.Platform.isLinux;
-    if (isDesktopOrWeb) {
-      repo = await InMemoryRepository.loadFromSeed();
+  } else {
+    try {
+      final db = await openAppDatabase();
+      repo = Repository(db);
       settings = await repo.loadSettings();
       pin = await repo.getSetting('edit_pin');
-    } else {
+    } catch (e) {
       runApp(DatabaseErrorApp(
         error: e.toString(),
         onRetry: () => main(),

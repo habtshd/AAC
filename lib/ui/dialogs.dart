@@ -16,201 +16,409 @@ void showSettingsSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => Consumer(builder: (context, ref, _) {
-      final s = ref.watch(settingsProvider);
-      final notifier = ref.read(settingsProvider.notifier);
-      final currentPin = ref.watch(editPinProvider);
-      final repo = ref.read(repositoryProvider);
+    builder: (_) => const SettingsSheetContent(),
+  );
+}
 
-      final screenWidth = MediaQuery.of(context).size.width;
-      final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
-      final maxCols = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+class SettingsSheetContent extends ConsumerWidget {
+  const SettingsSheetContent({super.key});
 
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('High contrast mode',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Black background with colored borders'),
-                  value: s.highContrast,
-                  onChanged: (v) => notifier.setHighContrast(v),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final currentPin = ref.watch(editPinProvider);
+    final repo = ref.read(repositoryProvider);
+    final editMode = ref.watch(editModeProvider);
+
+    final screenWidth = MediaQuery.of(context).size.width;
+    final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
+    final maxCols = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'ቅንብሮች (Settings)',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 16),
+
+              // 1. የማስተካከያ ሁኔታ (Edit Mode): toggle
+              Container(
+                decoration: BoxDecoration(
+                  color: editMode
+                      ? Colors.orange.withValues(alpha: 0.15)
+                      : Colors.grey.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: editMode ? Colors.orange : Colors.grey.shade300,
+                  ),
                 ),
-                const SizedBox(height: 8),
-                const Text('Text size',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment<int>(value: 0, label: Text('Normal')),
-                    ButtonSegment<int>(value: 1, label: Text('Large')),
-                    ButtonSegment<int>(value: 2, label: Text('Extra Large')),
-                  ],
-                  selected: {s.textSize},
-                  onSelectionChanged: (set) {
-                    if (set.isNotEmpty) notifier.setTextSize(set.first);
+                child: SwitchListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  title: const Text(
+                    'የማስተካከያ ሁኔታ (Edit Mode)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  subtitle: const Text(
+                    'ንጣፎችን ጎትተው እንደገና ያደራጁ (Drag, reposition & organize tiles)',
+                  ),
+                  value: editMode,
+                  onChanged: (v) async {
+                    if (v && currentPin != null && currentPin.isNotEmpty) {
+                      final entered = await showPinDialog(
+                        context,
+                        title: 'Enter Caregiver PIN',
+                      );
+                      if (entered == currentPin) {
+                        ref.read(editModeProvider.notifier).state = true;
+                        notifier.setEditMode(true);
+                      } else if (entered != null && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Wrong PIN. Board remains locked.')),
+                        );
+                      }
+                    } else {
+                      ref.read(editModeProvider.notifier).state = v;
+                      notifier.setEditMode(v);
+                    }
                   },
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Grid columns: ${s.gridColumns}',
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    if (s.gridColumns > maxCols)
-                      Text('Reduced to $maxCols for 88 dp targets',
-                          style: const TextStyle(
-                              color: Colors.orange, fontSize: 12)),
-                  ],
-                ),
-                Slider(
-                  min: 2,
-                  max: 6,
-                  divisions: 4,
-                  value: s.gridColumns.toDouble(),
-                  label: '${s.gridColumns}',
-                  onChanged: (v) => notifier.setGridColumns(v.round()),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  s.touchDelayMs == 0
-                      ? 'Touch delay: off (tap to select)'
-                      : 'Touch delay: hold ${s.touchDelayMs} ms',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Slider(
-                  min: 0,
-                  max: 1500,
-                  divisions: 15,
-                  value: s.touchDelayMs.toDouble(),
-                  label: '${s.touchDelayMs} ms',
-                  onChanged: (v) => notifier.setTouchDelay(v.round()),
-                ),
-                const SizedBox(height: 8),
-                Text('Clip gap: ${s.clipGapMs} ms',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                Slider(
-                  min: 0,
-                  max: 500,
-                  divisions: 10,
-                  value: s.clipGapMs.toDouble().clamp(0, 500),
-                  label: '${s.clipGapMs} ms',
-                  onChanged: (v) => notifier.setClipGap(v.round()),
-                ),
-                const Divider(height: 24),
-                const Text('Caregiver PIN',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                if (currentPin == null || currentPin.isEmpty)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.pin),
-                    label: const Text('Set Caregiver PIN'),
-                    onPressed: () async {
-                      final pin = await showPinDialog(
-                        context,
-                        title: 'Set 4-digit PIN',
-                        hint: 'Enter 4 digits',
-                      );
-                      if (pin != null && pin.length == 4) {
-                        // Stored in the settings table under the name edit_pin as plain text.
-                        // This is a casual lock to stop accidental edits, not security.
-                        await repo.saveSetting('edit_pin', pin);
-                        ref.read(editPinProvider.notifier).state = pin;
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('PIN set successfully')),
-                          );
+              ),
+              const SizedBox(height: 16),
+
+              // 2. የማሳያ ሁኔታ (Layout Mode): radio buttons, መሠረታዊ (Basic) or ከፍተኛ (Advanced)
+              const Text(
+                'የማሳያ ሁኔታ (Layout Mode)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: RadioListTile<String>(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('መሠረታዊ (Basic)',
+                          style: TextStyle(fontSize: 14)),
+                      subtitle: const Text('ትላልቅ ንጣፎች (Fewer, larger tiles)',
+                          style: TextStyle(fontSize: 12)),
+                      value: 'basic',
+                      groupValue: s.layoutMode,
+                      onChanged: (v) {
+                        if (v != null) {
+                          notifier.setLayoutMode(v);
+                          notifier.setGridColumns(3);
                         }
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: RadioListTile<String>(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('ከፍተኛ (Advanced)',
+                          style: TextStyle(fontSize: 14)),
+                      subtitle: const Text('ብዙ ንጣፎች (More, smaller tiles)',
+                          style: TextStyle(fontSize: 12)),
+                      value: 'advanced',
+                      groupValue: s.layoutMode,
+                      onChanged: (v) {
+                        if (v != null) {
+                          notifier.setLayoutMode(v);
+                          notifier.setGridColumns(5);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+
+              // High contrast mode
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('High contrast mode',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Black background with colored borders'),
+                value: s.highContrast,
+                onChanged: (v) => notifier.setHighContrast(v),
+              ),
+              const SizedBox(height: 8),
+
+              // Text size
+              const Text('የጽሑፍ መጠን (Text size)',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment<int>(value: 0, label: Text('Normal')),
+                  ButtonSegment<int>(value: 1, label: Text('Large')),
+                  ButtonSegment<int>(value: 2, label: Text('Extra Large')),
+                ],
+                selected: {s.textSize},
+                onSelectionChanged: (set) {
+                  if (set.isNotEmpty) notifier.setTextSize(set.first);
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Grid columns
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Grid columns: ${s.gridColumns}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  if (s.gridColumns > maxCols)
+                    Text('Reduced to $maxCols for 88 dp targets',
+                        style: const TextStyle(color: Colors.orange, fontSize: 12)),
+                ],
+              ),
+              Slider(
+                min: 2,
+                max: 6,
+                divisions: 4,
+                value: s.gridColumns.toDouble(),
+                label: '${s.gridColumns}',
+                onChanged: (v) => notifier.setGridColumns(v.round()),
+              ),
+              const SizedBox(height: 8),
+
+              // Touch delay
+              Text(
+                s.touchDelayMs == 0
+                    ? 'Touch delay: off (tap to select)'
+                    : 'Touch delay: hold ${s.touchDelayMs} ms',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Slider(
+                min: 0,
+                max: 1500,
+                divisions: 15,
+                value: s.touchDelayMs.toDouble(),
+                label: '${s.touchDelayMs} ms',
+                onChanged: (v) => notifier.setTouchDelay(v.round()),
+              ),
+              const SizedBox(height: 8),
+
+              // Clip gap
+              Text('Clip gap: ${s.clipGapMs} ms',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Slider(
+                min: 0,
+                max: 500,
+                divisions: 10,
+                value: s.clipGapMs.toDouble().clamp(0, 500),
+                label: '${s.clipGapMs} ms',
+                onChanged: (v) => notifier.setClipGap(v.round()),
+              ),
+              const Divider(height: 24),
+
+              // Caregiver PIN
+              const Text('Caregiver PIN',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              if (currentPin == null || currentPin.isEmpty)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.pin),
+                  label: const Text('Set Caregiver PIN'),
+                  onPressed: () async {
+                    final pin = await showPinDialog(
+                      context,
+                      title: 'Set 4-digit PIN',
+                      hint: 'Enter 4 digits',
+                    );
+                    if (pin != null && pin.length == 4) {
+                      await repo.saveSetting('edit_pin', pin);
+                      ref.read(editPinProvider.notifier).state = pin;
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('PIN set successfully')),
+                        );
                       }
-                    },
-                  )
-                else
-                  Row(
-                    children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.password),
-                        label: const Text('Change PIN'),
-                        onPressed: () async {
-                          final oldPin = await showPinDialog(
-                            context,
-                            title: 'Enter current PIN',
-                          );
-                          if (oldPin != currentPin) {
-                            if (context.mounted && oldPin != null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('Incorrect current PIN')),
-                              );
-                            }
-                            return;
-                          }
-                          if (!context.mounted) return;
-                          final newPin = await showPinDialog(
-                            context,
-                            title: 'Enter new 4-digit PIN',
-                          );
-                          if (newPin != null && newPin.length == 4) {
-                            await repo.saveSetting('edit_pin', newPin);
-                            ref.read(editPinProvider.notifier).state = newPin;
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                    content: Text('PIN changed successfully')),
-                              );
-                            }
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton.icon(
-                        icon: const Icon(Icons.delete_outline,
-                            color: Colors.red),
-                        label: const Text('Remove PIN',
-                            style: TextStyle(color: Colors.red)),
-                        onPressed: () async {
-                          final oldPin = await showPinDialog(
-                            context,
-                            title: 'Enter current PIN to remove',
-                          );
-                          if (oldPin == currentPin) {
-                            await repo.saveSetting('edit_pin', '');
-                            ref.read(editPinProvider.notifier).state = null;
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('PIN removed')),
-                              );
-                            }
-                          } else if (oldPin != null && context.mounted) {
+                    }
+                  },
+                )
+              else
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.password),
+                      label: const Text('Change PIN'),
+                      onPressed: () async {
+                        final oldPin = await showPinDialog(
+                          context,
+                          title: 'Enter current PIN',
+                        );
+                        if (oldPin != currentPin) {
+                          if (context.mounted && oldPin != null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Incorrect current PIN')),
+                              const SnackBar(content: Text('Incorrect current PIN')),
                             );
                           }
-                        },
-                      ),
-                    ],
-                  ),
-                const Divider(height: 24),
-                Center(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.audio_file_outlined),
-                    label: const Text('Audio check'),
-                    onPressed: () => _showAudioCheckDialog(context, ref),
-                  ),
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        final newPin = await showPinDialog(
+                          context,
+                          title: 'Enter new 4-digit PIN',
+                        );
+                        if (newPin != null && newPin.length == 4) {
+                          await repo.saveSetting('edit_pin', newPin);
+                          ref.read(editPinProvider.notifier).state = newPin;
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('PIN changed successfully')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                      label: const Text('Remove PIN',
+                          style: TextStyle(color: Colors.red)),
+                      onPressed: () async {
+                        final oldPin = await showPinDialog(
+                          context,
+                          title: 'Enter current PIN to remove',
+                        );
+                        if (oldPin == currentPin) {
+                          await repo.saveSetting('edit_pin', '');
+                          ref.read(editPinProvider.notifier).state = null;
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('PIN removed')),
+                            );
+                          }
+                        } else if (oldPin != null && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Incorrect current PIN')),
+                          );
+                        }
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              const Divider(height: 28),
+
+              // 3. How to use (እንዴት እንደሚጠቀሙ): help section
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(Icons.help_outline, color: Color(0xFF1E88E5)),
+                title: const Text(
+                  'እንዴት እንደሚጠቀሙ (How to use)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                children: const [
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      '• ንጣፎችን በመንካት ዓረፍተ ነገር ይገንቡ። (Tap picture tiles to build a message.)\n'
+                      '• "ተናገር" (Speak) ቁልፍን በመጫን ሙሉውን ዓረፍተ ነገር ያሰሙ። (Tap Speak to hear the sentence in Amharic.)\n'
+                      '• በስተቀኝ የሚገኘውን የምላሽ ሰሌዳ (አዎ፣ አይ፣ ነው፣ አይደለም፣ እሺ፣ ለምን) ለፈጣን ምላሾች ይጠቀሙ። (Use the quick response panel for immediate responses.)\n'
+                      '• "+" ምልክት ያላቸው ንጣፎች ተዛማጅ ቅርጾችን ወይም ቃላትን ያሳያሉ። (Tiles with a "+" badge show related forms.)\n'
+                      '• "የማስተካከያ ሁኔታ" (Edit Mode) ንጣፎችን በመጎተት ቦታቸውን እንደፈለጉ እንዲያደራጁ ያስችልዎታል። (In Edit Mode, drag and reposition tiles for the child.)\n'
+                      '• "አስታዉስ/አስቀምጥ" ቁልፍ የተለመዱ ዓረፍተ ነገሮችን ለማስቀመጥ እና እንደገና ለመጫን ያገለግላል። (Save/Recall lets you store and reload favorite sentences.)',
+                      style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+
+              // 4. About (ስለ መተግበሪያው)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(Icons.info_outline, color: Color(0xFF43A047)),
+                title: const Text(
+                  'ስለ መተግበሪያው (About)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                children: const [
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'ይህ መተግበሪያ የመናገር ችግር ያለባቸውን የአማርኛ ተናጋሪ ልጆች ሀሳባቸውን እንዲገልጹ እና ድምፃቸውን እንዲያገኙ ለመርዳት የተሰራ ነው።\n\n'
+                      'This AAC app was created to help Amharic-speaking children who have difficulty speaking to express themselves and find their voice.\n\n'
+                      'Version: 1.0.0 (Offline-First)',
+                      style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 28),
+
+              // 5. Reset All Settings and Data: red button with confirmation dialog
+              Center(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.red.shade700,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 48),
+                  ),
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Reset All Settings and Data'),
+                  onPressed: () => _confirmResetAll(context, ref),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.audio_file_outlined),
+                  label: const Text('Audio check'),
+                  onPressed: () => showAudioCheckDialog(context, ref),
+                ),
+              ),
+            ],
           ),
         ),
-      );
-    }),
-  );
+      ),
+    );
+  }
+
+  void _confirmResetAll(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('ሁሉንም ውሂብ ዳግም አስጀምር? (Reset All Data?)'),
+        content: const Text(
+          'ይህ እርምጃ ሁሉንም ቅንብሮች፣ የተቀመጡ አቀማመጦችን፣ ዓረፍተ ነገሮችን እና ብጁ ቃላትን ይሰርዛል። እርግጠኛ ነዎት?\n\n'
+          'This will reset all settings, custom positions, saved sentences, and custom words to initial seed data. Are you sure?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ይቅር (Cancel)'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await ref.read(settingsProvider.notifier).resetAll();
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('All data and settings have been reset.')),
+                );
+              }
+            },
+            child: const Text('ዳግም አስጀምር (Reset)'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<String?> showPinDialog(
@@ -248,7 +456,180 @@ Future<String?> showPinDialog(
   );
 }
 
-Future<void> _showAudioCheckDialog(BuildContext context, WidgetRef ref) async {
+Future<void> showSavedSentencesDialog(BuildContext context, WidgetRef ref) async {
+  final currentMessage = ref.read(messageProvider);
+  final repo = ref.read(repositoryProvider);
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('አስታዉስ / አስቀምጥ (Sentences)'),
+        content: SizedBox(
+          width: 500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (currentMessage.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.bookmark_add),
+                    label: Text(
+                      'የአሁኑን አስቀምጥ: "${currentMessage.map((e) => e.labelAm).join(' ')}"',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: () async {
+                      final ids = currentMessage.map((e) => e.id).toList();
+                      final text = currentMessage.map((e) => e.labelAm).join(' ');
+                      await repo.saveSentence(ids, text);
+                      ref.invalidate(savedSentencesProvider);
+                      setState(() {});
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Sentence saved!')),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              const Text(
+                'የተቀመጡ ዓረፍተ ነገሮች (Saved Sentences):',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              FutureBuilder<List<SavedSentence>>(
+                future: repo.getSavedSentences(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final list = snapshot.data!;
+                  if (list.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'ምንም የተቀመጡ ዓረፍተ ነገሮች የሉም።\n(No saved sentences yet)',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    );
+                  }
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: list.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, i) {
+                        final saved = list[i];
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            saved.sentenceText,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.volume_up, color: Colors.blue),
+                                tooltip: 'Load and Speak',
+                                onPressed: () async {
+                                  final all = await repo.allItems();
+                                  final itemsToLoad = <Item>[];
+                                  for (final id in saved.tileIds) {
+                                    final match = all.where((it) => it.id == id);
+                                    if (match.isNotEmpty) {
+                                      itemsToLoad.add(match.first);
+                                    }
+                                  }
+                                  ref.read(messageProvider.notifier).setItems(itemsToLoad);
+                                  ref.read(audioServiceProvider).speak(itemsToLoad);
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                tooltip: 'Delete',
+                                onPressed: () async {
+                                  await repo.deleteSavedSentence(saved.id);
+                                  ref.invalidate(savedSentencesProvider);
+                                  setState(() {});
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ዝጋ (Close)'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
+  final forms = item.relatedForms;
+  if (forms.isEmpty) return;
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('ተዛማጅ ቅርጾች (${item.labelAm})'),
+      content: SizedBox(
+        width: 380,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: forms.map((form) {
+            final am = form['am'] ?? '';
+            final en = form['en'] ?? '';
+            return ActionChip(
+              avatar: const Icon(Icons.touch_app, size: 18),
+              label: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(am, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  if (en.isNotEmpty)
+                    Text(en, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                ],
+              ),
+              onPressed: () {
+                final formItem = item.copyWith(labelAm: am, labelEn: en);
+                ref.read(messageProvider.notifier).add(formItem);
+                ref.read(audioServiceProvider).speak([formItem]);
+                Navigator.pop(ctx);
+              },
+            );
+          }).toList(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('ተመለስ (Close)'),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> showAudioCheckDialog(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final audio = ref.read(audioServiceProvider);
 
@@ -312,14 +693,11 @@ Future<void> _showAudioCheckDialog(BuildContext context, WidgetRef ref) async {
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               item.labelAm,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
-                            subtitle: item.labelEn != null
-                                ? Text(item.labelEn!)
-                                : null,
-                            leading: const Icon(Icons.volume_off,
-                                color: Colors.orange),
+                            subtitle:
+                                item.labelEn != null ? Text(item.labelEn!) : null,
+                            leading: const Icon(Icons.volume_off, color: Colors.orange),
                           );
                         },
                       ),
@@ -355,11 +733,9 @@ void showItemEditScreen(
   );
 }
 
-/// Backward compatibility forwarders.
 Future<void> showAddItemDialog(BuildContext context, WidgetRef ref) async {
   final categoryId = ref.read(selectedCategoryProvider) ??
-      ref.read(categoriesProvider).valueOrNull?.firstOrNull?.id;
-  if (categoryId == null) return;
+      ref.read(categoriesProvider).valueOrNull?.firstOrNull?.id ?? 1;
   showItemEditScreen(context, ref, categoryId);
 }
 
@@ -393,7 +769,6 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   String? _photoPath;
   String? _audioPath;
 
-  // Audio recording & playback state
   final AudioRecorder _recorder = AudioRecorder();
   final AudioPlayer _previewPlayer = AudioPlayer();
   final ImagePicker _picker = ImagePicker();
@@ -404,7 +779,6 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   int _recordSecondsRemaining = 10;
   Timer? _recordTimer;
 
-  // Track original paths to clean up replaced media upon saving
   String? _originalPhotoPath;
   String? _originalAudioPath;
 
@@ -439,10 +813,8 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       final picked = await _picker.pickImage(source: source);
       if (picked == null) return;
 
-      // Save to media store
       final savedPath = await MediaStore.saveImage(File(picked.path));
 
-      // If user had already replaced a photo in this session, clean up the intermediate one
       if (_photoPath != null && _photoPath != _originalPhotoPath) {
         await MediaStore.deleteFile(_photoPath);
       }
@@ -501,24 +873,19 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     _recordTimer?.cancel();
     try {
       final path = await _recorder.stop();
-      if (path != null && path.isNotEmpty) {
-        // If there was an intermediate session recording, delete it
-        if (_audioPath != null && _audioPath != _originalAudioPath) {
-          await MediaStore.deleteFile(_audioPath);
-        }
-        setState(() {
-          _audioPath = path;
-          _isRecording = false;
-        });
-      } else {
-        setState(() => _isRecording = false);
+      if (_audioPath != null && _audioPath != _originalAudioPath) {
+        await MediaStore.deleteFile(_audioPath);
       }
+      setState(() {
+        _isRecording = false;
+        if (path != null) _audioPath = path;
+      });
     } catch (_) {
       setState(() => _isRecording = false);
     }
   }
 
-  Future<void> _playAudio() async {
+  Future<void> _playPreview() async {
     if (_audioPath == null) return;
     try {
       setState(() => _isPlayingAudio = true);
@@ -528,13 +895,13 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
     }
   }
 
-  Future<void> _stopAudio() async {
+  Future<void> _stopPreview() async {
     await _previewPlayer.stop();
     setState(() => _isPlayingAudio = false);
   }
 
   Future<void> _removeAudio() async {
-    await _stopAudio();
+    if (_isPlayingAudio) await _stopPreview();
     if (_audioPath != null && _audioPath != _originalAudioPath) {
       await MediaStore.deleteFile(_audioPath);
     }
@@ -542,43 +909,36 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   }
 
   Future<void> _save() async {
-    final labelAm = _amController.text.trim();
-    if (labelAm.isEmpty) {
+    final am = _amController.text.trim();
+    if (am.isEmpty) {
       setState(() => _amError = 'Amharic label is required');
       return;
     }
-    setState(() => _amError = null);
 
-    final labelEn =
-        _enController.text.trim().isEmpty ? null : _enController.text.trim();
     final repo = ref.read(repositoryProvider);
+    final en = _enController.text.trim().isEmpty ? null : _enController.text.trim();
 
-    if (widget.existingItem == null) {
-      // Adding new custom item
-      await repo.addCustomItem(
-        categoryId: widget.categoryId,
-        labelAm: labelAm,
-        labelEn: labelEn,
-        symbolPath: _photoPath,
-        audioPath: _audioPath,
+    if (widget.existingItem != null) {
+      await repo.updateCustomItem(
+        widget.existingItem!.id,
+        am,
+        en,
+        _photoPath,
+        _audioPath,
       );
-    } else {
-      // Editing existing item
-      final item = widget.existingItem!;
-      // Clean up previous files if replaced
       if (_originalPhotoPath != null && _originalPhotoPath != _photoPath) {
         await MediaStore.deleteFile(_originalPhotoPath);
       }
       if (_originalAudioPath != null && _originalAudioPath != _audioPath) {
         await MediaStore.deleteFile(_originalAudioPath);
       }
-
-      await repo.updateCustomItem(
-        item.id,
-        labelAm,
-        labelEn,
-        _photoPath,
-        _audioPath,
+    } else {
+      await repo.addCustomItem(
+        categoryId: widget.categoryId,
+        labelAm: am,
+        labelEn: en,
+        symbolPath: _photoPath,
+        audioPath: _audioPath,
       );
     }
 
@@ -587,11 +947,14 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
   }
 
   Future<void> _delete() async {
-    final confirm = await showDialog<bool>(
+    final item = widget.existingItem;
+    if (item == null) return;
+
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete this item?'),
-        content: const Text('This will delete the item, photo, and voice clip.'),
+        title: const Text('Delete word?'),
+        content: Text('Are you sure you want to delete "${item.labelAm}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -606,17 +969,14 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
       ),
     );
 
-    if (confirm != true) return;
-
-    final item = widget.existingItem;
-    if (item != null) {
+    if (confirmed == true && mounted) {
+      final repo = ref.read(repositoryProvider);
+      await repo.deleteCustomItem(item.id);
       await MediaStore.deleteFile(item.symbolPath);
       await MediaStore.deleteFile(item.audioPath);
-      await ref.read(repositoryProvider).deleteCustomItem(item.id);
       ref.invalidate(itemsProvider(widget.categoryId));
+      if (mounted) Navigator.pop(context);
     }
-
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -625,13 +985,13 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit Item' : 'Add Item'),
+        title: Text(isEditing ? 'Edit Word' : 'አዲስ ቃል (Add Word)'),
         actions: [
           if (isEditing)
             IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.red),
-              tooltip: 'Delete item',
               onPressed: _delete,
+              tooltip: 'Delete word',
             ),
         ],
       ),
@@ -640,12 +1000,10 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Amharic Label Field
             TextField(
               controller: _amController,
-              autofocus: !isEditing,
               decoration: InputDecoration(
-                labelText: 'Amharic label *',
+                labelText: 'የአማርኛ ስም (Amharic label) *',
                 errorText: _amError,
                 border: const OutlineInputBorder(),
               ),
@@ -654,8 +1012,6 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
               },
             ),
             const SizedBox(height: 16),
-
-            // English Label Field
             TextField(
               controller: _enController,
               decoration: const InputDecoration(
@@ -664,149 +1020,98 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
               ),
             ),
             const SizedBox(height: 24),
-
-            // Photo Section
-            const Text('Photo / Symbol',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              'ምስል (Photo / Image)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade400),
+                if (_photoPath != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(
+                      File(_photoPath!),
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _photoPath != null && File(_photoPath!).existsSync()
-                      ? Image.file(File(_photoPath!), fit: BoxFit.cover)
-                      : const Icon(Icons.image_outlined,
-                          size: 48, color: Colors.grey),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Gallery'),
-                        onPressed: () => _pickImage(ImageSource.gallery),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Camera'),
-                        onPressed: () => _pickImage(ImageSource.camera),
-                      ),
-                      if (_photoPath != null) ...[
-                        const SizedBox(height: 4),
-                        TextButton(
-                          onPressed: _removePhoto,
-                          child: const Text('Remove photo',
-                              style: TextStyle(color: Colors.red)),
-                        ),
-                      ],
-                    ],
+                  const SizedBox(width: 12),
+                  IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: _removePhoto,
+                    tooltip: 'Remove photo',
                   ),
-                ),
+                ] else ...[
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.camera_alt),
+                    label: const Text('Camera'),
+                    onPressed: () => _pickImage(ImageSource.camera),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.photo_library),
+                    label: const Text('Gallery'),
+                    onPressed: () => _pickImage(ImageSource.gallery),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 24),
-
-            // Voice Section
-            const Text('Voice Recording',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              'የድምጽ ቅጂ (Audio recording)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             if (_micPermissionDenied)
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text(
-                  'Microphone permission denied. Item can still be saved without audio.',
-                  style: TextStyle(color: Colors.orange, fontSize: 13),
+                  'Microphone permission is required to record audio.',
+                  style: TextStyle(color: Colors.red),
                 ),
               ),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Column(
-                children: [
-                  if (_isRecording)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.fiber_manual_record,
-                            color: Colors.red, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Recording... ($_recordSecondsRemaining s remaining)',
-                          style: const TextStyle(
-                              color: Colors.red, fontWeight: FontWeight.bold),
-                        ),
-                      ],
+            Row(
+              children: [
+                if (_isRecording)
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    icon: const Icon(Icons.stop),
+                    label: Text('Stop (${_recordSecondsRemaining}s)'),
+                    onPressed: _stopRecording,
+                  )
+                else
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.mic),
+                    label: Text(_audioPath == null ? 'Record Audio' : 'Re-record'),
+                    onPressed: _startRecording,
+                  ),
+                if (_audioPath != null && !_isRecording) ...[
+                  const SizedBox(width: 8),
+                  if (_isPlayingAudio)
+                    IconButton(
+                      icon: const Icon(Icons.stop, color: Colors.blue),
+                      onPressed: _stopPreview,
+                    )
+                  else
+                    IconButton(
+                      icon: const Icon(Icons.play_arrow, color: Colors.blue),
+                      onPressed: _playPreview,
                     ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (!_isRecording)
-                        FilledButton.icon(
-                          icon: Icon(_audioPath == null
-                              ? Icons.mic
-                              : Icons.replay),
-                          label: Text(_audioPath == null
-                              ? 'Record voice'
-                              : 'Re-record'),
-                          onPressed: _startRecording,
-                        )
-                      else
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                              backgroundColor: Colors.red),
-                          icon: const Icon(Icons.stop),
-                          label: const Text('Stop recording'),
-                          onPressed: _stopRecording,
-                        ),
-                      if (_audioPath != null && !_isRecording) ...[
-                        OutlinedButton.icon(
-                          icon: Icon(_isPlayingAudio
-                              ? Icons.stop
-                              : Icons.play_arrow),
-                          label: Text(_isPlayingAudio ? 'Stop' : 'Play back'),
-                          onPressed:
-                              _isPlayingAudio ? _stopAudio : _playAudio,
-                        ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.delete_outline,
-                              color: Colors.red),
-                          label: const Text('Delete audio',
-                              style: TextStyle(color: Colors.red)),
-                          onPressed: _removeAudio,
-                        ),
-                      ],
-                    ],
+                  IconButton(
+                    icon: const Icon(Icons.delete, color: Colors.red),
+                    onPressed: _removeAudio,
+                    tooltip: 'Remove audio',
                   ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 32),
-
-            // Save Button
+            const SizedBox(height: 36),
             FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 52),
-              ),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
               onPressed: _save,
-              child: const Text('Save Item', style: TextStyle(fontSize: 18)),
+              child: const Text('Save Word'),
             ),
           ],
         ),
