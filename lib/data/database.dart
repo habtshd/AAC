@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 4,
+    version: 5,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
@@ -129,6 +129,10 @@ Future<Database> openAppDatabase() async {
       }
       if (oldVersion < 4) {
         // Version 4: new categories (places, actions, body, animals) added via seed bump
+        // No schema changes needed — seed_version check in _seedIfNeeded handles data
+      }
+      if (oldVersion < 5) {
+        // Version 5: expanded categories with items < 10 (places, actions, body, animals to 16 items each)
         // No schema changes needed — seed_version check in _seedIfNeeded handles data
       }
     },

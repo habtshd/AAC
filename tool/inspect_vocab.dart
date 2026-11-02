@@ -9,6 +9,12 @@ void main() {
 
   print('Current categories (${categories.length}):');
   for (final cat in categories) {
-    print('- slug: ${cat['slug']}, name_am: ${cat['name_am']}, name_en: ${cat['name_en']}, color: ${cat['color']}, icon: ${cat['icon']}, items: ${(cat['items'] as List).length}');
+    final items = cat['items'] as List;
+    print('- slug: ${cat['slug']}, name_am: ${cat['name_am']}, name_en: ${cat['name_en']}, items: ${items.length}');
+    if (items.length < 10) {
+      for (final item in items) {
+        print('    * ${item['slug']}: ${item['label_am']} (${item['label_en']})');
+      }
+    }
   }
 }
