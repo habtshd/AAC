@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 5,
+    version: 6,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
