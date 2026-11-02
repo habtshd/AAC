@@ -152,8 +152,8 @@ void main() {
       expect(find.byType(LongPressDraggable<int>), findsWidgets);
 
       // Drag tile 1 ('አዎ') onto tile 2 ('አይ')
-      final firstTile = find.text('አዎ');
-      final secondTile = find.text('አይ');
+      final firstTile = find.byKey(const ValueKey(1));
+      final secondTile = find.byKey(const ValueKey(2));
 
       final gesture = await tester.startGesture(tester.getCenter(firstTile));
       await tester.pump(const Duration(milliseconds: 600)); // trigger long press
@@ -223,7 +223,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Quick tap (< 300ms) on 'አዎ'
-      final tile = find.text('አዎ');
+      final tile = find.byKey(const ValueKey(1));
       final gesture = await tester.startGesture(tester.getCenter(tile));
       await tester.pump(const Duration(milliseconds: 50));
       await gesture.up();
