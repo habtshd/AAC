@@ -67,14 +67,22 @@ class AudioService {
   Future<bool> hasClip(Item item) async {
     final path = item.audioPath;
     if (path == null) return false;
-    if (path.startsWith('/') || File(path).isAbsolute) return File(path).existsSync();
+    if (!kIsWeb && (path.startsWith('/') || (path.length > 2 && path[1] == ':'))) {
+      try {
+        return File(path).existsSync();
+      } catch (_) {
+        return false;
+      }
+    }
     return _assetExists[path] ??= await _checkAsset(path);
   }
 
   Future<Source?> _sourceFor(Item item) async {
     final path = item.audioPath;
     if (path == null) return null;
-    if (path.startsWith('/') || File(path).isAbsolute) return DeviceFileSource(path);
+    if (!kIsWeb && (path.startsWith('/') || (path.length > 2 && path[1] == ':'))) {
+      return DeviceFileSource(path);
+    }
     final exists = _assetExists[path] ??= await _checkAsset(path);
     return exists ? AssetSource(path) : null;
   }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1247,7 +1248,7 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                if (_photoPath != null) ...[
+                if (!kIsWeb && _photoPath != null) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.file(

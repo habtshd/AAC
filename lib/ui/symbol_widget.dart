@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 class AacSymbol extends StatelessWidget {
@@ -19,18 +20,23 @@ class AacSymbol extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (path != null && path!.isNotEmpty) {
-      if (path!.startsWith('/') || File(path!).isAbsolute) {
-        final f = File(path!);
-        if (f.existsSync()) {
-          return Image.file(
-            f,
-            width: size,
-            height: size,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _buildVectorIcon(context),
-          );
+    if (!kIsWeb && path != null && path!.isNotEmpty) {
+      try {
+        final bool isAbs = path!.startsWith('/') || (path!.length > 2 && path![1] == ':');
+        if (isAbs) {
+          final f = File(path!);
+          if (f.existsSync()) {
+            return Image.file(
+              f,
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+            );
+          }
         }
+      } catch (_) {
+        // Fall back gracefully to vector icon on any file/platform error
       }
     }
 
