@@ -10,11 +10,8 @@ void main() {
   print('Current categories (${categories.length}):');
   for (final cat in categories) {
     final items = cat['items'] as List;
-    print('- slug: ${cat['slug']}, name_am: ${cat['name_am']}, name_en: ${cat['name_en']}, items: ${items.length}');
-    if (items.length < 10) {
-      for (final item in items) {
-        print('    * ${item['slug']}: ${item['label_am']} (${item['label_en']})');
-      }
-    }
+    print('\n=== Category: ${cat['slug']} (${items.length} items) ===');
+    final slugs = items.map((i) => i['slug'] as String).toList();
+    print(slugs.join(', '));
   }
 }
