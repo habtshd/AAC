@@ -1,6 +1,5 @@
-import 'dart:io' as io;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,10 +17,9 @@ Future<void> main() async {
   String? pin;
 
   final bool isDesktopOrWeb = kIsWeb ||
-      (!kIsWeb &&
-          (io.Platform.isWindows ||
-              io.Platform.isMacOS ||
-              io.Platform.isLinux));
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.linux;
 
   if (isDesktopOrWeb) {
     repo = await InMemoryRepository.loadFromSeed();
