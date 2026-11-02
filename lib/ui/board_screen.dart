@@ -624,7 +624,115 @@ class _ResponsePanel extends ConsumerWidget {
     {'am': 'አይደለም', 'en': "It isn't", 'slug': 'resp_is_not', 'icon': Icons.close},
     {'am': 'እሺ', 'en': 'OK', 'slug': 'resp_ok', 'icon': Icons.done},
     {'am': 'ለምን', 'en': 'Why', 'slug': 'resp_why', 'icon': Icons.help_outline},
+    {
+      'am': 'እርዳኝ!',
+      'en': 'Help!',
+      'slug': 'emergency_help',
+      'icon': Icons.warning_rounded,
+      'isEmergency': true,
+    },
+    {
+      'am': 'አመመኝ',
+      'en': 'Pain',
+      'slug': 'pain_shortcut',
+      'icon': Icons.medical_services_outlined,
+      'isPain': true,
+    },
   ];
+
+  static void triggerEmergency(BuildContext context, WidgetRef ref) {
+    HapticFeedback.heavyImpact();
+    const item = Item(
+      id: -99,
+      categoryId: 1,
+      labelAm: 'እርዳኝ!',
+      labelEn: 'Help!',
+      ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
+      audioPath: 'audio/am/help.mp3',
+      wordType: 'emergency',
+    );
+    ref.read(messageProvider.notifier).add(item);
+    ref.read(audioServiceProvider).speak([item]);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFFB71C1C),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Colors.white, width: 3),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.warning, color: Colors.white, size: 36),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'አስቸኳይ እርዳታ! (EMERGENCY)',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'እባካችሁ እርዳኝ! አሁን አስቸኳይ እርዳታ እፈልጋለሁ!\n\n(I need urgent help immediately!)',
+          style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
+        ),
+        actions: [
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFFB71C1C),
+            ),
+            icon: const Icon(Icons.volume_up),
+            label: const Text('እንደገና ተናገር (Repeat Alarm)'),
+            onPressed: () {
+              ref.read(audioServiceProvider).speak([item]);
+            },
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Colors.white),
+            ),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('አቁም (Dismiss)'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static void triggerPain(BuildContext context, WidgetRef ref) {
+    HapticFeedback.mediumImpact();
+    const item = Item(
+      id: -98,
+      categoryId: 1,
+      labelAm: 'አመመኝ',
+      labelEn: "I'm in pain",
+      ttsText: 'አመመኝ! በከፍተኛ ሁኔታ አሞኛል!',
+      audioPath: 'audio/am/pain.mp3',
+      wordType: 'feeling',
+    );
+    ref.read(messageProvider.notifier).add(item);
+    ref.read(audioServiceProvider).speak([item]);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: Color(0xFFD84315),
+        content: Text(
+          'የህመም ምልክት ተልኳል፡ "አመመኝ" (Pain alert recorded)',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -641,25 +749,36 @@ class _ResponsePanel extends ConsumerWidget {
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
             final resp = _responses[i];
+            final isEmergency = resp['isEmergency'] == true;
+            final isPain = resp['isPain'] == true;
+
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
               isHighContrast: settings.highContrast,
+              isEmergency: isEmergency,
+              isPain: isPain,
               onTap: () {
-                HapticFeedback.lightImpact();
-                final item = Item(
-                  id: -(i + 1),
-                  categoryId: 1,
-                  labelAm: resp['am'] as String,
-                  labelEn: resp['en'] as String,
-                  symbolPath: 'symbols/${resp['slug']}.png',
-                  audioPath: 'audio/am/${resp['slug']}.mp3',
-                  wordType: 'response',
-                );
-                ref.read(messageProvider.notifier).add(item);
-                ref.read(audioServiceProvider).speak([item]);
+                if (isEmergency) {
+                  triggerEmergency(context, ref);
+                } else if (isPain) {
+                  triggerPain(context, ref);
+                } else {
+                  HapticFeedback.lightImpact();
+                  final item = Item(
+                    id: -(i + 1),
+                    categoryId: 1,
+                    labelAm: resp['am'] as String,
+                    labelEn: resp['en'] as String,
+                    symbolPath: 'symbols/${resp['slug']}.png',
+                    audioPath: 'audio/am/${resp['slug']}.mp3',
+                    wordType: 'response',
+                  );
+                  ref.read(messageProvider.notifier).add(item);
+                  ref.read(audioServiceProvider).speak([item]);
+                }
               },
             );
           },
@@ -677,25 +796,36 @@ class _ResponsePanel extends ConsumerWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (_, i) {
             final resp = _responses[i];
+            final isEmergency = resp['isEmergency'] == true;
+            final isPain = resp['isPain'] == true;
+
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
               isHighContrast: settings.highContrast,
+              isEmergency: isEmergency,
+              isPain: isPain,
               onTap: () {
-                HapticFeedback.lightImpact();
-                final item = Item(
-                  id: -(i + 1),
-                  categoryId: 1,
-                  labelAm: resp['am'] as String,
-                  labelEn: resp['en'] as String,
-                  symbolPath: 'symbols/${resp['slug']}.png',
-                  audioPath: 'audio/am/${resp['slug']}.mp3',
-                  wordType: 'response',
-                );
-                ref.read(messageProvider.notifier).add(item);
-                ref.read(audioServiceProvider).speak([item]);
+                if (isEmergency) {
+                  triggerEmergency(context, ref);
+                } else if (isPain) {
+                  triggerPain(context, ref);
+                } else {
+                  HapticFeedback.lightImpact();
+                  final item = Item(
+                    id: -(i + 1),
+                    categoryId: 1,
+                    labelAm: resp['am'] as String,
+                    labelEn: resp['en'] as String,
+                    symbolPath: 'symbols/${resp['slug']}.png',
+                    audioPath: 'audio/am/${resp['slug']}.mp3',
+                    wordType: 'response',
+                  );
+                  ref.read(messageProvider.notifier).add(item);
+                  ref.read(audioServiceProvider).speak([item]);
+                }
               },
             );
           },
@@ -713,6 +843,8 @@ class _ResponseTile extends StatelessWidget {
     required this.icon,
     required this.isHighContrast,
     required this.onTap,
+    this.isEmergency = false,
+    this.isPain = false,
   });
 
   final String labelAm;
@@ -721,23 +853,43 @@ class _ResponseTile extends StatelessWidget {
   final IconData icon;
   final bool isHighContrast;
   final VoidCallback onTap;
+  final bool isEmergency;
+  final bool isPain;
 
   @override
   Widget build(BuildContext context) {
     const greyTileBg = Color(0xFFE0E0E0);
     const darkTileBg = Color(0xFF262626);
 
+    final Color tileColor;
+    final Color contentColor;
+    final BorderSide borderSide;
+
+    if (isEmergency) {
+      tileColor = isHighContrast ? const Color(0xFFB71C1C) : const Color(0xFFD32F2F);
+      contentColor = Colors.white;
+      borderSide = const BorderSide(color: Colors.white, width: 2.0);
+    } else if (isPain) {
+      tileColor = isHighContrast ? const Color(0xFFE65100) : const Color(0xFFEF6C00);
+      contentColor = Colors.white;
+      borderSide = const BorderSide(color: Colors.white, width: 2.0);
+    } else {
+      tileColor = isHighContrast ? darkTileBg : greyTileBg;
+      contentColor = isHighContrast ? Colors.white : Colors.black87;
+      borderSide = BorderSide(
+        color: isHighContrast ? Colors.white70 : Colors.grey.shade400,
+        width: 1.5,
+      );
+    }
+
     return Semantics(
       button: true,
       label: '$labelAm, $labelEn',
       child: Material(
-        color: isHighContrast ? darkTileBg : greyTileBg,
+        color: tileColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: isHighContrast ? Colors.white70 : Colors.grey.shade400,
-            width: 1.5,
-          ),
+          side: borderSide,
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -755,7 +907,7 @@ class _ResponseTile extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: isHighContrast ? Colors.white : Colors.black87,
+                    color: contentColor,
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -764,7 +916,7 @@ class _ResponseTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: isHighContrast ? Colors.white : Colors.black87,
+                      color: contentColor,
                     ),
                   ),
                 ],
