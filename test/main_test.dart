@@ -1,5 +1,4 @@
 import 'package:ethiopian_aac/app.dart';
-import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
