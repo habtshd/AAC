@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,12 +9,16 @@ import '../data/models.dart';
 import '../providers.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
-import 'settings_screen.dart';
+import 'symbol_widget.dart';
 
 /// Offline asset manifest provider to determine which symbols actually exist on disk/assets.
 final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
-  final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-  return manifest.listAssets().toSet();
+  try {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    return manifest.listAssets().toSet();
+  } catch (_) {
+    return const {};
+  }
 });
 
 class BoardScreen extends ConsumerStatefulWidget {
@@ -38,7 +41,6 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
-      // Turn edit mode off automatically and stop speech when app goes to background
       ref.read(editModeProvider.notifier).state = false;
       ref.read(audioServiceProvider).stop();
     }
@@ -50,86 +52,30 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     super.dispose();
   }
 
-  Future<void> _handleLockPress() async {
-    final editMode = ref.read(editModeProvider);
-    if (editMode) {
-      // Toggle off if already in edit mode
-      ref.read(editModeProvider.notifier).state = false;
-      return;
-    }
-
-    final pin = ref.read(editPinProvider);
-    if (pin != null && pin.isNotEmpty) {
-      final entered = await showPinDialog(
-        context,
-        title: 'Enter Caregiver PIN',
-      );
-      if (entered == pin) {
-        ref.read(editModeProvider.notifier).state = true;
-      } else if (entered != null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Wrong PIN. Board remains locked.')),
-          );
-        }
-      }
-    } else {
-      ref.read(editModeProvider.notifier).state = true;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
     final editMode = ref.watch(editModeProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('አማርኛ AAC'),
-        actions: [
-          // Long-press the lock to toggle caregiver edit mode (min 48x48 dp touch target).
-          Semantics(
-            button: true,
-            label: editMode
-                ? 'Caregiver edit mode active. Long press to lock.'
-                : 'Board is locked. Long press to enter edit mode.',
-            child: GestureDetector(
-              onLongPress: _handleLockPress,
-              child: Tooltip(
-                message: editMode ? 'Lock edit mode' : 'Unlock edit mode',
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  child: Icon(editMode ? Icons.lock_open : Icons.lock_outline),
-                ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 1. Top Bar & Wide Sentence Bar with Toolbar
+            const MessageBar(),
+
+            // 2. Main Workspace (Sidebar Rail, Subcategory Chips, Tile Grid, Response Panel)
+            Expanded(
+              child: categories.when(
+                data: (cats) => cats.isEmpty
+                    ? const Center(child: Text('No vocabulary found'))
+                    : _Board(categories: cats),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('Could not load vocabulary: $e')),
               ),
             ),
-          ),
-          IconButton(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings & About',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          const MessageBar(),
-          Expanded(
-            child: categories.when(
-              data: (cats) => cats.isEmpty
-                  ? const Center(child: Text('No vocabulary found'))
-                  : _Board(categories: cats),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Could not load vocabulary: $e')),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: editMode
           ? FloatingActionButton.extended(
@@ -141,7 +87,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                 }
               },
               icon: const Icon(Icons.add),
-              label: const Text('Add item'),
+              label: const Text('አዲስ ቃል ጨምር (Add word)'),
             )
           : null,
     );
@@ -155,96 +101,273 @@ class _Board extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The Core words category is always first (sort_order = 0) and
-    // core-word positions must stay fixed across restarts for motor planning.
-    final selectedId =
-        ref.watch(selectedCategoryProvider) ?? categories.first.id;
-    final selected = categories.firstWhere((c) => c.id == selectedId,
-        orElse: () => categories.first);
-    final settings = ref.watch(settingsProvider);
+    final homeCat = categories.firstWhere(
+      (c) => c.slug == 'home' || c.sortOrder == 0,
+      orElse: () => categories.first,
+    );
+
+    final selectedId = ref.watch(selectedCategoryProvider) ?? homeCat.id;
+    final selected = categories.firstWhere(
+      (c) => c.id == selectedId,
+      orElse: () => homeCat,
+    );
+
+    final isHome = selected.id == homeCat.id;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 600;
+        final isLandscape = constraints.maxWidth >= 600;
 
-        if (isWide) {
-          // Tablet & Landscape layout: Categories as vertical column on left (fixed width 168 dp)
+        if (isLandscape) {
+          // Tablet & Landscape layout:
+          // Left sidebar rail -> EXACTLY ONE VerticalDivider -> Center Area -> Right Response Panel (bordered)
           return Row(
             children: [
+              // 5. Left Sidebar (Category rail, scrollable, 6 rounded colored buttons)
+              // 8. Back button: grey ተመለስ button at top inside any category replacing Home
               SizedBox(
                 width: 168,
-                child: ListView.separated(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  itemCount: categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, i) => _CategoryButton(
-                    category: categories[i],
-                    isSelected: categories[i].id == selected.id,
-                    isHighContrast: settings.highContrast,
-                    onTap: () {
-                      ref.read(selectedCategoryProvider.notifier).state =
-                          categories[i].id;
-                      ref.read(selectedSubcategoryProvider.notifier).state =
-                          null;
-                    },
-                  ),
+                child: _CategoryRail(
+                  categories: categories,
+                  homeCategory: homeCat,
+                  selectedCategory: selected,
+                  isHome: isHome,
                 ),
               ),
+
               const VerticalDivider(width: 1),
+
+              // Center Area: Subcategory chip row + Scrollable tile grid
               Expanded(
-                child: _CategoryContent(
-                  category: selected,
-                  isWide: true,
-                  onGoHome: () {
-                    ref.read(selectedCategoryProvider.notifier).state =
-                        categories.first.id;
-                    ref.read(selectedSubcategoryProvider.notifier).state = null;
-                  },
+                child: Column(
+                  children: [
+                    // 6. Subcategory chip row (horizontally scrolling)
+                    _SubcategoryChipRow(
+                      category: selected,
+                      isHome: isHome,
+                    ),
+
+                    // 7. Main Area: Scrollable grid of large tiles
+                    Expanded(
+                      child: _ItemGrid(
+                        category: selected,
+                        isWide: true,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+
+              // 4. Response Panel (grey tiles, always visible on the right in landscape)
+              Container(
+                width: 104,
+                decoration: const BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: Colors.black12, width: 1),
+                  ),
+                ),
+                child: const _ResponsePanel(isVertical: true),
               ),
             ],
           );
         } else {
-          // Phone / Portrait layout: Category tabs at top (at least 56 dp tall)
+          // Phone / Portrait layout
           return Column(
             children: [
+              // Top Category Bar
               SizedBox(
-                height: 72,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  itemCount: categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => _CategoryButton(
-                    category: categories[i],
-                    isSelected: categories[i].id == selected.id,
-                    isHighContrast: settings.highContrast,
-                    onTap: () {
-                      ref.read(selectedCategoryProvider.notifier).state =
-                          categories[i].id;
-                      ref.read(selectedSubcategoryProvider.notifier).state =
-                          null;
-                    },
-                  ),
+                height: 68,
+                child: _CategoryRailHorizontal(
+                  categories: categories,
+                  homeCategory: homeCat,
+                  selectedCategory: selected,
+                  isHome: isHome,
                 ),
               ),
+
+              // Subcategory chip row
+              _SubcategoryChipRow(
+                category: selected,
+                isHome: isHome,
+              ),
+
+              // Main Area Tile Grid
               Expanded(
-                child: _CategoryContent(
+                child: _ItemGrid(
                   category: selected,
                   isWide: false,
-                  onGoHome: () {
-                    ref.read(selectedCategoryProvider.notifier).state =
-                        categories.first.id;
-                    ref.read(selectedSubcategoryProvider.notifier).state = null;
-                  },
                 ),
+              ),
+
+              // Bottom Response Panel
+              const Divider(height: 1),
+              const SizedBox(
+                height: 58,
+                child: _ResponsePanel(isVertical: false),
               ),
             ],
           );
         }
       },
+    );
+  }
+}
+
+class _CategoryRail extends ConsumerWidget {
+  const _CategoryRail({
+    required this.categories,
+    required this.homeCategory,
+    required this.selectedCategory,
+    required this.isHome,
+  });
+
+  final List<Category> categories;
+  final Category homeCategory;
+  final Category selectedCategory;
+  final bool isHome;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      itemCount: categories.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (_, i) {
+        if (i == 0 && !isHome) {
+          // 8. Grey ተመለስ (Back) button at the top inside any category replacing Home
+          return _BackButton(
+            isHighContrast: settings.highContrast,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              ref.read(selectedCategoryProvider.notifier).state = homeCategory.id;
+              ref.read(selectedSubcategoryProvider.notifier).state = null;
+            },
+          );
+        }
+
+        final cat = categories[i];
+        return _CategoryButton(
+          category: cat,
+          isSelected: cat.id == selectedCategory.id,
+          isHighContrast: settings.highContrast,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            ref.read(selectedCategoryProvider.notifier).state = cat.id;
+            ref.read(selectedSubcategoryProvider.notifier).state = null;
+          },
+        );
+      },
+    );
+  }
+}
+
+class _CategoryRailHorizontal extends ConsumerWidget {
+  const _CategoryRailHorizontal({
+    required this.categories,
+    required this.homeCategory,
+    required this.selectedCategory,
+    required this.isHome,
+  });
+
+  final List<Category> categories;
+  final Category homeCategory;
+  final Category selectedCategory;
+  final bool isHome;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      itemCount: categories.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      itemBuilder: (_, i) {
+        if (i == 0 && !isHome) {
+          return _BackButton(
+            isHighContrast: settings.highContrast,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              ref.read(selectedCategoryProvider.notifier).state = homeCategory.id;
+              ref.read(selectedSubcategoryProvider.notifier).state = null;
+            },
+          );
+        }
+
+        final cat = categories[i];
+        return _CategoryButton(
+          category: cat,
+          isSelected: cat.id == selectedCategory.id,
+          isHighContrast: settings.highContrast,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            ref.read(selectedCategoryProvider.notifier).state = cat.id;
+            ref.read(selectedSubcategoryProvider.notifier).state = null;
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BackButton extends StatelessWidget {
+  const _BackButton({
+    required this.isHighContrast,
+    required this.onTap,
+  });
+
+  final bool isHighContrast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const greyColor = Color(0xFF616161);
+
+    return Semantics(
+      button: true,
+      label: 'ተመለስ, Back to home',
+      child: Material(
+        color: isHighContrast ? Colors.black : const Color(0xFFEEEEEE),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: isHighContrast ? Colors.white : greyColor,
+            width: 2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.arrow_back,
+                  color: isHighContrast ? Colors.white : greyColor,
+                  size: 22,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'ተመለስ',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isHighContrast ? Colors.white : greyColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -262,30 +385,20 @@ class _CategoryButton extends StatelessWidget {
   final bool isHighContrast;
   final VoidCallback onTap;
 
-  IconData _iconForCategory(String slug) {
-    switch (slug) {
-      case 'core':
-        return Icons.home_rounded;
-      case 'feelings':
-        return Icons.sentiment_satisfied_alt_rounded;
-      case 'food':
-      case 'eat':
-        return Icons.restaurant_rounded;
-      case 'objects':
-        return Icons.category_rounded;
-      case 'people':
-        return Icons.people_alt_rounded;
-      case 'social':
-        return Icons.chat_bubble_outline_rounded;
-      default:
-        return Icons.folder_rounded;
-    }
+  IconData _categoryIcon(String? iconStr, String slug) {
+    if (slug == 'home') return Icons.home;
+    if (slug == 'feelings') return Icons.sentiment_satisfied_alt;
+    if (slug == 'food') return Icons.restaurant;
+    if (slug == 'objects') return Icons.inventory_2_outlined;
+    if (slug == 'people') return Icons.people_alt_outlined;
+    if (slug == 'greetings') return Icons.waving_hand_outlined;
+    return Icons.category_outlined;
   }
 
   @override
   Widget build(BuildContext context) {
     final color = Color(category.color);
-    final icon = _iconForCategory(category.slug);
+    final icon = _categoryIcon(category.icon, category.slug);
 
     final ShapeBorder shape;
     final Color bgColor;
@@ -295,7 +408,7 @@ class _CategoryButton extends StatelessWidget {
       bgColor = Colors.black;
       textColor = Colors.white;
       shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: isSelected ? Colors.white : color,
           width: isSelected ? 3.5 : 2.0,
@@ -305,7 +418,8 @@ class _CategoryButton extends StatelessWidget {
       bgColor = isSelected ? color : color.withValues(alpha: 0.16);
       textColor = isSelected ? Colors.white : color;
       shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        side: isSelected ? BorderSide(color: color, width: 2) : BorderSide.none,
       );
     }
 
@@ -317,43 +431,43 @@ class _CategoryButton extends StatelessWidget {
         color: bgColor,
         shape: shape,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             alignment: Alignment.center,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Column(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: isHighContrast
-                        ? (isSelected ? Colors.white : color)
-                        : (isSelected ? Colors.white : color),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    category.nameAm,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
-                    ),
-                  ),
-                  Text(
-                    category.nameEn,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isHighContrast
-                          ? (isSelected ? Colors.white : Colors.white70)
-                          : (isSelected ? Colors.white70 : color),
-                    ),
+                  Icon(icon, color: textColor, size: 22),
+                  const SizedBox(width: 8),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category.nameAm,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      if (category.nameEn.isNotEmpty)
+                        Text(
+                          category.nameEn,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isHighContrast
+                                ? (isSelected ? Colors.white : Colors.white70)
+                                : (isSelected ? Colors.white70 : color),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -365,229 +479,299 @@ class _CategoryButton extends StatelessWidget {
   }
 }
 
-class _CategoryContent extends ConsumerWidget {
-  const _CategoryContent({
+class _SubcategoryChipRow extends ConsumerWidget {
+  const _SubcategoryChipRow({
     required this.category,
-    required this.isWide,
-    required this.onGoHome,
+    required this.isHome,
   });
 
   final Category category;
-  final bool isWide;
-  final VoidCallback onGoHome;
+  final bool isHome;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isCore = category.slug == 'core';
-    final subcategories = ref.watch(subcategoriesProvider(category.id));
-    final selectedSubId = ref.watch(selectedSubcategoryProvider);
+    final settings = ref.watch(settingsProvider);
 
-    return Column(
-      children: [
-        // 1. If Core board, show the Quick-Access Row on top
-        if (isCore)
-          const _QuickAccessRow()
-        // 2. If non-Core category, show Back Button & Subcategory Chips
-        else
-          Container(
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            child: Row(
-              children: [
-                // Back to Home button (Grey)
-                FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.black87,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(48, 40),
-                  ),
-                  icon: const Icon(Icons.arrow_back, size: 18),
-                  label: const Text('ዋና (Home)'),
-                  onPressed: onGoHome,
-                ),
-                const SizedBox(width: 8),
-                const VerticalDivider(width: 1),
-                const SizedBox(width: 8),
+    if (isHome) {
+      // 6. On Home: Quick-access chip row: አዎ, አይ, ጠጣሁ, ውሃ, እመሰግናለሁ
+      final quickItems = ref.watch(quickAccessItemsProvider);
 
-                // Subcategory Filter Chips
-                Expanded(
-                  child: subcategories.when(
-                    data: (subs) {
-                      if (subs.isEmpty) return const SizedBox.shrink();
-
-                      return ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: subs.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 6),
-                        itemBuilder: (context, i) {
-                          final sub = subs[i];
-                          final isAll = sub.slug == 'all';
-                          final isSelected = isAll
-                              ? selectedSubId == null
-                              : selectedSubId == sub.id;
-
-                          return FilterChip(
-                            selected: isSelected,
-                            label: Text('${sub.nameAm} (${sub.nameEn})'),
-                            onSelected: (_) {
-                              ref
-                                  .read(selectedSubcategoryProvider.notifier)
-                                  .state = isAll ? null : sub.id;
-                            },
-                          );
-                        },
-                      );
-                    },
-                    loading: () => const SizedBox.shrink(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                ),
-              ],
-            ),
+      return Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: settings.highContrast
+              ? const Color(0xFF1A1A1A)
+              : Colors.grey.withValues(alpha: 0.08),
+          border: const Border(
+            bottom: BorderSide(color: Colors.black12, width: 1),
           ),
-
-        // 3. Grid of tiles
-        Expanded(
-          child: _ItemGrid(category: category, isWide: isWide),
         ),
-      ],
-    );
+        child: quickItems.when(
+          data: (items) => ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final it = items[i];
+              return ActionChip(
+                backgroundColor: settings.highContrast
+                    ? Colors.black
+                    : const Color(0xFF0288D1).withValues(alpha: 0.14),
+                side: BorderSide(
+                  color: settings.highContrast
+                      ? Colors.white
+                      : const Color(0xFF0288D1),
+                  width: 1.5,
+                ),
+                label: Text(
+                  it.labelAm,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: settings.highContrast
+                        ? Colors.white
+                        : const Color(0xFF01579B),
+                  ),
+                ),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  ref.read(messageProvider.notifier).add(it);
+                  ref.read(audioServiceProvider).speak([it]);
+                },
+              );
+            },
+          ),
+          loading: () => const SizedBox.shrink(),
+          error: (_, __) => const SizedBox.shrink(),
+        ),
+      );
+    } else {
+      // Inside category: Subcategory chips
+      final subcats = ref.watch(subcategoriesProvider(category.id));
+      final selectedSub = ref.watch(selectedSubcategoryProvider);
+
+      return Container(
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: settings.highContrast
+              ? const Color(0xFF1A1A1A)
+              : Colors.grey.withValues(alpha: 0.08),
+          border: const Border(
+            bottom: BorderSide(color: Colors.black12, width: 1),
+          ),
+        ),
+        child: subcats.when(
+          data: (list) {
+            if (list.isEmpty) return const SizedBox.shrink();
+
+            return ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: list.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final sub = list[i];
+                final isSelected = sub.id == selectedSub || (selectedSub == null && sub.slug == 'all');
+
+                return FilterChip(
+                  selected: isSelected,
+                  backgroundColor: settings.highContrast ? Colors.black : Colors.white,
+                  selectedColor: Color(category.color).withValues(alpha: 0.25),
+                  side: BorderSide(
+                    color: isSelected ? Color(category.color) : Colors.grey.shade400,
+                    width: isSelected ? 2 : 1,
+                  ),
+                  label: Text(
+                    sub.nameAm,
+                    style: TextStyle(
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontSize: 14,
+                      color: isSelected
+                          ? (settings.highContrast ? Colors.white : Color(category.color))
+                          : null,
+                    ),
+                  ),
+                  onSelected: (_) {
+                    HapticFeedback.lightImpact();
+                    if (sub.slug == 'all') {
+                      ref.read(selectedSubcategoryProvider.notifier).state = null;
+                    } else {
+                      ref.read(selectedSubcategoryProvider.notifier).state = sub.id;
+                    }
+                  },
+                );
+              },
+            );
+          },
+          loading: () => const SizedBox.shrink(),
+          error: (_, __) => const SizedBox.shrink(),
+        ),
+      );
+    }
   }
 }
 
-class _QuickAccessRow extends ConsumerWidget {
-  const _QuickAccessRow();
+class _ResponsePanel extends ConsumerWidget {
+  const _ResponsePanel({required this.isVertical});
 
-  static const List<({String am, String en, String audio, IconData icon, Color color})>
-      _quickItems = [
-    (am: 'አዎ', en: 'Yes', audio: 'core.yes.mp3', icon: Icons.check_circle_outline, color: Color(0xFF2E7D32)),
-    (am: 'አይ', en: 'No', audio: 'core.no.mp3', icon: Icons.cancel_outlined, color: Color(0xFFC62828)),
-    (am: 'ተጨማሪ', en: 'More', audio: 'core.more.mp3', icon: Icons.add_circle_outline, color: Color(0xFFE65100)),
-    (am: 'ውሃ', en: 'Water', audio: 'core.water.mp3', icon: Icons.water_drop_outlined, color: Color(0xFF1565C0)),
-    (am: 'እርዳኝ', en: 'Help me', audio: 'core.help.mp3', icon: Icons.front_hand_outlined, color: Color(0xFF7B1FA2)),
+  final bool isVertical;
+
+  static const _responses = [
+    {'am': 'አዎ', 'en': 'Yes', 'slug': 'resp_yes', 'icon': Icons.thumb_up},
+    {'am': 'አይ', 'en': 'No', 'slug': 'resp_no', 'icon': Icons.thumb_down},
+    {'am': 'ነው', 'en': 'It is', 'slug': 'resp_is', 'icon': Icons.check},
+    {'am': 'አይደለም', 'en': "It isn't", 'slug': 'resp_is_not', 'icon': Icons.close},
+    {'am': 'እሺ', 'en': 'OK', 'slug': 'resp_ok', 'icon': Icons.done},
+    {'am': 'ለምን', 'en': 'Why', 'slug': 'resp_why', 'icon': Icons.help_outline},
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.black.withValues(alpha: 0.08),
-            width: 1,
+    if (isVertical) {
+      return Container(
+        color: settings.highContrast
+            ? const Color(0xFF141414)
+            : const Color(0xFFF5F5F5),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: ListView.separated(
+          itemCount: _responses.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, i) {
+            final resp = _responses[i];
+            return _ResponseTile(
+              labelAm: resp['am'] as String,
+              labelEn: resp['en'] as String,
+              slug: resp['slug'] as String,
+              icon: resp['icon'] as IconData,
+              isHighContrast: settings.highContrast,
+              onTap: () {
+                HapticFeedback.lightImpact();
+                final item = Item(
+                  id: -(i + 1),
+                  categoryId: 1,
+                  labelAm: resp['am'] as String,
+                  labelEn: resp['en'] as String,
+                  symbolPath: 'symbols/${resp['slug']}.png',
+                  audioPath: 'audio/am/${resp['slug']}.mp3',
+                  wordType: 'response',
+                );
+                ref.read(messageProvider.notifier).add(item);
+                ref.read(audioServiceProvider).speak([item]);
+              },
+            );
+          },
+        ),
+      );
+    } else {
+      return Container(
+        color: settings.highContrast
+            ? const Color(0xFF141414)
+            : const Color(0xFFF5F5F5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: _responses.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final resp = _responses[i];
+            return _ResponseTile(
+              labelAm: resp['am'] as String,
+              labelEn: resp['en'] as String,
+              slug: resp['slug'] as String,
+              icon: resp['icon'] as IconData,
+              isHighContrast: settings.highContrast,
+              onTap: () {
+                HapticFeedback.lightImpact();
+                final item = Item(
+                  id: -(i + 1),
+                  categoryId: 1,
+                  labelAm: resp['am'] as String,
+                  labelEn: resp['en'] as String,
+                  symbolPath: 'symbols/${resp['slug']}.png',
+                  audioPath: 'audio/am/${resp['slug']}.mp3',
+                  wordType: 'response',
+                );
+                ref.read(messageProvider.notifier).add(item);
+                ref.read(audioServiceProvider).speak([item]);
+              },
+            );
+          },
+        ),
+      );
+    }
+  }
+}
+
+class _ResponseTile extends StatelessWidget {
+  const _ResponseTile({
+    required this.labelAm,
+    required this.labelEn,
+    required this.slug,
+    required this.icon,
+    required this.isHighContrast,
+    required this.onTap,
+  });
+
+  final String labelAm;
+  final String labelEn;
+  final String slug;
+  final IconData icon;
+  final bool isHighContrast;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const greyTileBg = Color(0xFFE0E0E0);
+    const darkTileBg = Color(0xFF262626);
+
+    return Semantics(
+      button: true,
+      label: '$labelAm, $labelEn',
+      child: Material(
+        color: isHighContrast ? darkTileBg : greyTileBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: isHighContrast ? Colors.white70 : Colors.grey.shade400,
+            width: 1.5,
           ),
         ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF7B1FA2).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Text(
-              'ፈጣን\n(Quick)',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF7B1FA2),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: SizedBox(
-              height: 52,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _quickItems.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final it = _quickItems[i];
-                  return Semantics(
-                    button: true,
-                    label: '${it.am}, ${it.en}',
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        final item = Item(
-                          id: -10 - i,
-                          categoryId: 1,
-                          labelAm: it.am,
-                          labelEn: it.en,
-                          audioPath: 'audio/am/${it.audio}',
-                          isQuickAccess: true,
-                        );
-                        ref.read(messageProvider.notifier).add(item);
-                        ref.read(audioServiceProvider).speak([item],
-                            gapMs: settings.clipGapMs);
-                      },
-                      child: Container(
-                        constraints:
-                            const BoxConstraints(minWidth: 84, minHeight: 48),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: settings.highContrast
-                              ? Colors.black
-                              : it.color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: settings.highContrast
-                                ? Colors.white
-                                : it.color.withValues(alpha: 0.7),
-                            width: settings.highContrast ? 2 : 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(it.icon, size: 20, color: it.color),
-                            const SizedBox(width: 6),
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  it.am,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: settings.highContrast
-                                        ? Colors.white
-                                        : Colors.black87,
-                                  ),
-                                ),
-                                Text(
-                                  it.en,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: settings.highContrast
-                                        ? Colors.white70
-                                        : Colors.black54,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 58, minHeight: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: isHighContrast ? Colors.white : Colors.black87,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    labelAm,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: isHighContrast ? Colors.white : Colors.black87,
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -602,27 +786,19 @@ class _ItemGrid extends ConsumerWidget {
   final Category category;
   final bool isWide;
 
-  bool _hasSymbol(String? path, Set<String> assets) {
-    if (path == null || path.isEmpty) return false;
-    if (path.startsWith('/') || File(path).isAbsolute) {
-      return File(path).existsSync();
-    }
-    return assets.contains('assets/$path');
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(itemsProvider(category.id));
+    final itemsAsync = ref.watch(itemsProvider(category.id));
     final settings = ref.watch(settingsProvider);
     final editMode = ref.watch(editModeProvider);
     final availableAssets =
         ref.watch(_availableAssetsProvider).valueOrNull ?? const {};
 
-    return items.when(
+    return itemsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('Could not load items: $e')),
-      data: (list) {
-        if (list.isEmpty) {
+      data: (items) {
+        if (items.isEmpty) {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(32),
@@ -638,39 +814,44 @@ class _ItemGrid extends ConsumerWidget {
         return LayoutBuilder(
           builder: (context, constraints) {
             final gridWidth = constraints.maxWidth;
-            // Ensure tiles are at least 88 dp wide
-            final maxFittingColumns = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+            final isAdvanced = settings.layoutMode == 'advanced';
 
-            // Determine target columns based on Basic vs Advanced mode
-            final targetColumns = settings.layoutMode == 'basic'
-                ? (isWide ? 4 : 3)
-                : (isWide ? 6 : math.max(settings.gridColumns, 4));
-
-            final effectiveColumns =
-                math.min(targetColumns, maxFittingColumns);
+            // Layout Mode:
+            // Basic layout shows fewer, larger tiles (3 columns on wide screens, 2-3 on phones).
+            // Advanced layout shows more, smaller tiles (5-6 columns on wide screens, 3-4 on phones).
+            final int columns;
+            if (isAdvanced) {
+              final maxCols = ((gridWidth - 12) ~/ 90).clamp(3, 7);
+              columns = math.min(settings.gridColumns > 3 ? settings.gridColumns : 5, maxCols);
+            } else {
+              final maxCols = ((gridWidth - 12) ~/ 115).clamp(2, 5);
+              columns = math.min(settings.gridColumns, maxCols);
+            }
 
             return GridView.builder(
               padding: const EdgeInsets.all(12),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: effectiveColumns,
+                crossAxisCount: columns,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
+                childAspectRatio: isAdvanced ? 0.95 : 0.90,
               ),
-              itemCount: list.length,
+              itemCount: items.length,
               itemBuilder: (context, i) {
-                final item = list[i];
-                final hasSymbol =
-                    _hasSymbol(item.symbolPath, availableAssets);
-                return _ItemTile(
+                final item = items[i];
+
+                final tileWidget = _ItemTile(
                   key: ValueKey(item.id),
                   item: item,
-                  hasSymbol: hasSymbol,
-                  categoryColor: Color(category.color),
+                  category: category,
+                  availableAssets: availableAssets,
                   delayMs: settings.touchDelayMs,
                   highContrast: settings.highContrast,
                   textSize: settings.textSize,
+                  isAdvanced: isAdvanced,
+                  editMode: editMode,
                   onSelect: () {
-                    if (editMode && item.isCustom) {
+                    if (editMode) {
                       showItemEditScreen(
                         context,
                         ref,
@@ -680,9 +861,66 @@ class _ItemGrid extends ConsumerWidget {
                       return;
                     }
                     ref.read(messageProvider.notifier).add(item);
-                    ref
-                        .read(audioServiceProvider)
-                        .speak([item], gapMs: settings.clipGapMs);
+                    ref.read(audioServiceProvider).speak([item], gapMs: settings.clipGapMs);
+                  },
+                );
+
+                if (!editMode) {
+                  return tileWidget;
+                }
+
+                // In Edit Mode: Drag and drop to reposition & persist
+                return DragTarget<int>(
+                  onWillAcceptWithDetails: (details) => details.data != item.id,
+                  onAcceptWithDetails: (details) async {
+                    HapticFeedback.mediumImpact();
+                    final fromId = details.data;
+                    final toId = item.id;
+
+                    final fromIndex = items.indexWhere((it) => it.id == fromId);
+                    final toIndex = items.indexWhere((it) => it.id == toId);
+
+                    if (fromIndex != -1 && toIndex != -1) {
+                      final reordered = List<Item>.from(items);
+                      final moved = reordered.removeAt(fromIndex);
+                      reordered.insert(toIndex, moved);
+
+                      final positions = <int, int>{};
+                      for (int idx = 0; idx < reordered.length; idx++) {
+                        positions[reordered[idx].id] = idx;
+                      }
+
+                      await ref.read(repositoryProvider).saveUserLayouts(positions);
+                      ref.invalidate(itemsProvider(category.id));
+                    }
+                  },
+                  builder: (context, candidateData, rejectedData) {
+                    final isHighlighted = candidateData.isNotEmpty;
+                    return LongPressDraggable<int>(
+                      data: item.id,
+                      feedback: Material(
+                        elevation: 8,
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: 100,
+                          height: 100,
+                          child: tileWidget,
+                        ),
+                      ),
+                      childWhenDragging: Opacity(
+                        opacity: 0.35,
+                        child: tileWidget,
+                      ),
+                      child: Container(
+                        decoration: isHighlighted
+                            ? BoxDecoration(
+                                border: Border.all(color: Colors.orange, width: 3),
+                                borderRadius: BorderRadius.circular(18),
+                              )
+                            : null,
+                        child: tileWidget,
+                      ),
+                    );
                   },
                 );
               },
@@ -698,20 +936,24 @@ class _ItemTile extends StatefulWidget {
   const _ItemTile({
     super.key,
     required this.item,
-    required this.hasSymbol,
-    required this.categoryColor,
+    required this.category,
+    required this.availableAssets,
     required this.delayMs,
     required this.highContrast,
     required this.textSize,
+    required this.isAdvanced,
+    required this.editMode,
     required this.onSelect,
   });
 
   final Item item;
-  final bool hasSymbol;
-  final Color categoryColor;
+  final Category category;
+  final Set<String> availableAssets;
   final int delayMs;
   final bool highContrast;
   final int textSize;
+  final bool isAdvanced;
+  final bool editMode;
   final VoidCallback onSelect;
 
   @override
@@ -722,21 +964,13 @@ class _ItemTileState extends State<_ItemTile> {
   Timer? _timer;
   Offset? _start;
   bool _pressed = false;
-  DateTime _lastTap = DateTime.fromMillisecondsSinceEpoch(0);
-
-  void _triggerSelect() {
-    final now = DateTime.now();
-    if (now.difference(_lastTap).inMilliseconds < 150) return; // 150ms debounce
-    _lastTap = now;
-    widget.onSelect();
-  }
 
   void _down(PointerDownEvent e) {
     _start = e.position;
     setState(() => _pressed = true);
     _timer = Timer(Duration(milliseconds: widget.delayMs), () {
       if (mounted) setState(() => _pressed = false);
-      _triggerSelect();
+      widget.onSelect();
     });
   }
 
@@ -749,107 +983,82 @@ class _ItemTileState extends State<_ItemTile> {
     if (mounted && _pressed) setState(() => _pressed = false);
   }
 
-  void _showRelatedWordsDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${widget.item.labelAm} - ተዛማጅ ቃላት (Related Words)'),
-        content: Text(
-          'ተዛማጅ ቅርጾች ለ "${widget.item.labelAm}"\n(Related grammatical forms/phrases for ${widget.item.labelEn ?? widget.item.labelAm})',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('ዝጋ (Close)'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
   }
 
+  Color _getTileColor(Item item, Category category, bool highContrast) {
+    if (highContrast) return Colors.black;
+    final wt = item.wordType;
+    if (wt == 'question' || wt == 'core') return const Color(0xFF7B1FA2);
+    if (wt == 'verb') return const Color(0xFF673AB7);
+    if (wt == 'feeling') return const Color(0xFF388E3C);
+    if (wt == 'time') return const Color(0xFF8E24AA);
+    if (wt == 'food') return const Color(0xFF1976D2);
+    if (wt == 'object') return const Color(0xFFC2185B);
+    if (wt == 'people') return const Color(0xFF558B2F);
+    if (wt == 'greeting') return const Color(0xFF546E7A);
+    return Color(category.color);
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final tileColor = _getTileColor(item, widget.category, widget.highContrast);
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: widget.highContrast
-          ? BorderSide(color: widget.categoryColor, width: 3)
-          : BorderSide.none,
+          ? BorderSide(color: tileColor == Colors.black ? Colors.white : tileColor, width: 3)
+          : (widget.editMode
+              ? const BorderSide(color: Colors.orange, width: 2.5)
+              : BorderSide.none),
     );
 
-    final tileColor = widget.highContrast ? Colors.black : widget.categoryColor;
+    final baseFontSize = widget.isAdvanced ? 17.0 : 22.0;
+    final amharicFontSize = const [0.0, 4.0, 8.0][widget.textSize] + baseFontSize;
+    final englishFontSize = (widget.isAdvanced ? 10.0 : 12.0) + widget.textSize;
+    final symbolSize = widget.isAdvanced ? 44.0 : 54.0;
 
-    final amharicFontSize = widget.hasSymbol
-        ? const [22.0, 28.0, 34.0][widget.textSize]
-        : const [26.0, 32.0, 38.0][widget.textSize];
-
-    final englishFontSize = const [12.0, 14.0, 16.0][widget.textSize];
-
-    final Widget body;
-    if (widget.hasSymbol) {
-      body = Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(6),
-                    child: ExcludeSemantics(
-                      child: _Symbol(path: item.symbolPath),
+    final body = Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.10),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: AacSymbol(
+                        path: item.symbolPath,
+                        slug: item.slug ?? 'item_${item.id}',
+                        wordType: item.wordType,
+                        categorySlug: widget.category.slug,
+                        size: symbolSize,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                item.labelAm,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: amharicFontSize,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (item.labelEn != null)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  item.labelEn!,
-                  maxLines: 1,
-                  style: TextStyle(
-                      color: Colors.white70, fontSize: englishFontSize),
-                ),
-              ),
-          ],
-        ),
-      );
-    } else {
-      body = Padding(
-        padding: const EdgeInsets.all(8),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
+              const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -862,72 +1071,93 @@ class _ItemTileState extends State<_ItemTile> {
                   ),
                 ),
               ),
-              if (item.labelEn != null) ...[
-                const SizedBox(height: 4),
+              if (item.labelEn != null && item.labelEn!.isNotEmpty)
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     item.labelEn!,
-                    textAlign: TextAlign.center,
                     maxLines: 1,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                        color: Colors.white70, fontSize: englishFontSize),
+                      color: Colors.white70,
+                      fontSize: englishFontSize,
+                    ),
                   ),
                 ),
-              ],
             ],
           ),
         ),
-      );
-    }
 
-    final tileWithBadge = Stack(
-      children: [
-        Positioned.fill(child: body),
-        // Plus Badge for expandable related words
+        // "+" badge for tiles with related forms or inflections
         if (item.hasRelated)
           Positioned(
-            top: 6,
-            right: 6,
-            child: Semantics(
-              label: 'ተዛማጅ ቃላት አሉት (Has related forms)',
-              child: GestureDetector(
-                onTap: _showRelatedWordsDialog,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 3,
-                      )
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.add,
-                    size: 16,
-                    color: widget.categoryColor,
+            top: 4,
+            right: 4,
+            child: Consumer(
+              builder: (context, ref, _) => Semantics(
+                button: true,
+                label: 'View related forms for ${item.labelAm}',
+                child: InkWell(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    showRelatedFormsDialog(context, ref, item);
+                  },
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 3,
+                          offset: const Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.add,
+                      size: 18,
+                      color: Color(0xFF673AB7),
+                    ),
                   ),
                 ),
+              ),
+            ),
+          ),
+
+        // Edit Mode badge indicator
+        if (widget.editMode)
+          Positioned(
+            top: 4,
+            left: 4,
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                color: Colors.orange,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.drag_indicator,
+                size: 14,
+                color: Colors.white,
               ),
             ),
           ),
       ],
     );
 
-    final tileContent = Semantics(
+    return Semantics(
       button: true,
-      label:
-          '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
+      label: '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
       child: widget.delayMs <= 0
           ? Material(
               color: tileColor,
               shape: shape,
               clipBehavior: Clip.antiAlias,
-              child: InkWell(onTap: _triggerSelect, child: tileWithBadge),
+              child: InkWell(onTap: widget.onSelect, child: body),
             )
           : Listener(
               onPointerDown: _down,
@@ -940,29 +1170,10 @@ class _ItemTileState extends State<_ItemTile> {
                 child: Material(
                   color: tileColor,
                   shape: shape,
-                  child: tileWithBadge,
+                  child: body,
                 ),
               ),
             ),
     );
-
-    return tileContent;
-  }
-}
-
-class _Symbol extends StatelessWidget {
-  const _Symbol({this.path});
-
-  final String? path;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = path;
-    if (p == null) return const SizedBox.shrink();
-    Widget fallback(BuildContext c, Object e, StackTrace? s) =>
-        const SizedBox.shrink();
-    return (p.startsWith('/') || File(p).isAbsolute)
-        ? Image.file(File(p), fit: BoxFit.contain, errorBuilder: fallback)
-        : Image.asset('assets/$p', fit: BoxFit.contain, errorBuilder: fallback);
   }
 }

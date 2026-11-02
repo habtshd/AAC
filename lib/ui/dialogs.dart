@@ -52,13 +52,13 @@ class SettingsSheetContent extends ConsumerWidget {
               const SizedBox(height: 16),
 
               // 1. የማስተካከያ ሁኔታ (Edit Mode): toggle
-              Container(
-                decoration: BoxDecoration(
-                  color: editMode
-                      ? Colors.orange.withValues(alpha: 0.15)
-                      : Colors.grey.withValues(alpha: 0.08),
+              Material(
+                color: editMode
+                    ? Colors.orange.withValues(alpha: 0.15)
+                    : Colors.grey.withValues(alpha: 0.08),
+                shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+                  side: BorderSide(
                     color: editMode ? Colors.orange : Colors.grey.shade300,
                   ),
                 ),
@@ -103,43 +103,30 @@ class SettingsSheetContent extends ConsumerWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('መሠረታዊ (Basic)',
-                          style: TextStyle(fontSize: 14)),
-                      subtitle: const Text('ትላልቅ ንጣፎች (Fewer, larger tiles)',
-                          style: TextStyle(fontSize: 12)),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment<String>(
                       value: 'basic',
-                      groupValue: s.layoutMode,
-                      onChanged: (v) {
-                        if (v != null) {
-                          notifier.setLayoutMode(v);
-                          notifier.setGridColumns(3);
-                        }
-                      },
+                      icon: Icon(Icons.grid_view),
+                      label: Text('መሠረታዊ (Basic)'),
                     ),
-                  ),
-                  Expanded(
-                    child: RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('ከፍተኛ (Advanced)',
-                          style: TextStyle(fontSize: 14)),
-                      subtitle: const Text('ብዙ ንጣፎች (More, smaller tiles)',
-                          style: TextStyle(fontSize: 12)),
+                    ButtonSegment<String>(
                       value: 'advanced',
-                      groupValue: s.layoutMode,
-                      onChanged: (v) {
-                        if (v != null) {
-                          notifier.setLayoutMode(v);
-                          notifier.setGridColumns(5);
-                        }
-                      },
+                      icon: Icon(Icons.view_module),
+                      label: Text('ከፍተኛ (Advanced)'),
                     ),
-                  ),
-                ],
+                  ],
+                  selected: {s.layoutMode},
+                  onSelectionChanged: (set) {
+                    if (set.isNotEmpty) {
+                      final v = set.first;
+                      notifier.setLayoutMode(v);
+                      notifier.setGridColumns(v == 'basic' ? 3 : 5);
+                    }
+                  },
+                ),
               ),
               const Divider(height: 24),
 
