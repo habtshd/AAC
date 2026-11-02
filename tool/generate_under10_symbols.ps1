@@ -34,12 +34,12 @@ function Get-Brush([System.Drawing.Color]$col) { return New-Object System.Drawin
 # pharmacy (መድኃኒት ቤት) - Building with prominent green cross
 Create-PNG "pharmacy" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255,238,242,246))
-    $roof = Get-Brush ([System.Drawing.Color]::FromArgb(255,46,125,50))
-    $green = Get-Brush ([System.Drawing.Color]::FromArgb(255,76,175,80))
-    $glass = Get-Brush ([System.Drawing.Color]::FromArgb(255,179,229,252))
-    $door = Get-Brush ([System.Drawing.Color]::FromArgb(255,100,181,246))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255, 238, 242, 246))
+    $roof = Get-Brush ([System.Drawing.Color]::FromArgb(255, 46, 125, 50))
+    $green = Get-Brush ([System.Drawing.Color]::FromArgb(255, 76, 175, 80))
+    $glass = Get-Brush ([System.Drawing.Color]::FromArgb(255, 179, 229, 252))
+    $door = Get-Brush ([System.Drawing.Color]::FromArgb(255, 100, 181, 246))
 
     # Building base
     $g.FillRectangle($wall, 40, 95, 176, 130)
@@ -60,7 +60,7 @@ Create-PNG "pharmacy" {
     $g.DrawRectangle($pen, 164, 145, 40, 45)
 
     # Green Medical Cross in center
-    $crossPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,27,94,32)) 4
+    $crossPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 27, 94, 32)) 4
     $g.FillRectangle($green, 116, 102, 24, 38)
     $g.FillRectangle($green, 109, 109, 38, 24)
     $g.DrawRectangle($crossPen, 116, 102, 24, 38)
@@ -72,12 +72,12 @@ Create-PNG "pharmacy" {
 # park (መናፈሻ) - Big leafy park tree with bench
 Create-PNG "park" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $trunk = Get-Brush ([System.Drawing.Color]::FromArgb(255,121,85,72))
-    $leaves1 = Get-Brush ([System.Drawing.Color]::FromArgb(255,76,175,80))
-    $leaves2 = Get-Brush ([System.Drawing.Color]::FromArgb(255,102,187,106))
-    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255,161,136,127))
-    $ground = Get-Brush ([System.Drawing.Color]::FromArgb(255,139,195,74))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $trunk = Get-Brush ([System.Drawing.Color]::FromArgb(255, 121, 85, 72))
+    $leaves1 = Get-Brush ([System.Drawing.Color]::FromArgb(255, 76, 175, 80))
+    $leaves2 = Get-Brush ([System.Drawing.Color]::FromArgb(255, 102, 187, 106))
+    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255, 161, 136, 127))
+    $ground = Get-Brush ([System.Drawing.Color]::FromArgb(255, 139, 195, 74))
 
     # Ground curve
     $g.FillEllipse($ground, 15, 205, 226, 45)
@@ -95,7 +95,7 @@ Create-PNG "park" {
     $g.DrawEllipse($pen, 80, 25, 95, 95)
 
     # Park Bench
-    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 6
+    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 6
     $g.FillRectangle($wood, 140, 170, 75, 14)
     $g.DrawRectangle($bPen, 140, 170, 75, 14)
     $g.FillRectangle($wood, 140, 150, 75, 14)
@@ -109,12 +109,12 @@ Create-PNG "park" {
 # shop (ሱቅ) - Store with red/white striped awning
 Create-PNG "shop" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,248,225))
-    $red = Get-Brush ([System.Drawing.Color]::FromArgb(255,229,57,53))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 248, 225))
+    $red = Get-Brush ([System.Drawing.Color]::FromArgb(255, 229, 57, 53))
     $white = Get-Brush ([System.Drawing.Color]::White)
-    $window = Get-Brush ([System.Drawing.Color]::FromArgb(255,179,229,252))
-    $door = Get-Brush ([System.Drawing.Color]::FromArgb(255,141,110,99))
+    $window = Get-Brush ([System.Drawing.Color]::FromArgb(255, 179, 229, 252))
+    $door = Get-Brush ([System.Drawing.Color]::FromArgb(255, 141, 110, 99))
 
     # Building base
     $g.FillRectangle($wall, 40, 95, 176, 130)
@@ -141,10 +141,10 @@ Create-PNG "shop" {
 # restaurant (ምግብ ቤት) - Covered platter (cloche) with fork and spoon
 Create-PNG "restaurant" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $silver = Get-Brush ([System.Drawing.Color]::FromArgb(255,207,216,220))
-    $gold = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,179,0))
-    $plate = Get-Brush ([System.Drawing.Color]::FromArgb(255,245,245,245))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $silver = Get-Brush ([System.Drawing.Color]::FromArgb(255, 207, 216, 220))
+    $gold = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 179, 0))
+    $plate = Get-Brush ([System.Drawing.Color]::FromArgb(255, 245, 245, 245))
 
     # Plate/Tray
     $g.FillEllipse($plate, 35, 165, 186, 45)
@@ -160,7 +160,7 @@ Create-PNG "restaurant" {
     $g.DrawEllipse($pen, 116, 56, 24, 24)
 
     # Steam lines
-    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,255,152,0)) 5
+    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 255, 152, 0)) 5
     $g.DrawArc($sPen, 95, 25, 20, 25, 90, 180)
     $g.DrawArc($sPen, 140, 25, 20, 25, 270, 180)
 
@@ -170,35 +170,35 @@ Create-PNG "restaurant" {
 # room (ክፍል) - Cozy bedroom with bed, lamp, and window
 Create-PNG "room" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255,243,229,245))
-    $bed = Get-Brush ([System.Drawing.Color]::FromArgb(255,142,36,170))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $wall = Get-Brush ([System.Drawing.Color]::FromArgb(255, 243, 229, 245))
+    $bed = Get-Brush ([System.Drawing.Color]::FromArgb(255, 142, 36, 170))
     $pillow = Get-Brush ([System.Drawing.Color]::White)
-    $lamp = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,193,7))
-    $table = Get-Brush ([System.Drawing.Color]::FromArgb(255,121,85,72))
+    $lamp = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 193, 7))
+    $table = Get-Brush ([System.Drawing.Color]::FromArgb(255, 121, 85, 72))
 
     # Wall background panel
     $g.FillRectangle($wall, 35, 45, 186, 175)
     $g.DrawRectangle($pen, 35, 45, 186, 175)
 
     # Picture frame on wall
-    $pBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255,129,199,132))
+    $pBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255, 129, 199, 132))
     $g.FillRectangle($pBrush, 60, 65, 50, 40)
     $g.DrawRectangle($pen, 60, 65, 50, 40)
 
     # Lamp
     $g.FillPolygon($lamp, @(
-        [System.Drawing.Point]::new(175, 80),
-        [System.Drawing.Point]::new(195, 80),
-        [System.Drawing.Point]::new(205, 110),
-        [System.Drawing.Point]::new(165, 110)
-    ))
+            [System.Drawing.Point]::new(175, 80),
+            [System.Drawing.Point]::new(195, 80),
+            [System.Drawing.Point]::new(205, 110),
+            [System.Drawing.Point]::new(165, 110)
+        ))
     $g.DrawPolygon($pen, @(
-        [System.Drawing.Point]::new(175, 80),
-        [System.Drawing.Point]::new(195, 80),
-        [System.Drawing.Point]::new(205, 110),
-        [System.Drawing.Point]::new(165, 110)
-    ))
+            [System.Drawing.Point]::new(175, 80),
+            [System.Drawing.Point]::new(195, 80),
+            [System.Drawing.Point]::new(205, 110),
+            [System.Drawing.Point]::new(165, 110)
+        ))
     $g.FillRectangle($table, 170, 110, 30, 45)
     $g.DrawRectangle($pen, 170, 110, 30, 45)
 
@@ -215,10 +215,10 @@ Create-PNG "room" {
 # kitchen (ማብሰያ ቤት) - Stove with burner, pot, and frying pan
 Create-PNG "kitchen" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $stove = Get-Brush ([System.Drawing.Color]::FromArgb(255,236,239,241))
-    $pot = Get-Brush ([System.Drawing.Color]::FromArgb(255,229,57,53))
-    $glass = Get-Brush ([System.Drawing.Color]::FromArgb(255,69,90,100))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $stove = Get-Brush ([System.Drawing.Color]::FromArgb(255, 236, 239, 241))
+    $pot = Get-Brush ([System.Drawing.Color]::FromArgb(255, 229, 57, 53))
+    $glass = Get-Brush ([System.Drawing.Color]::FromArgb(255, 69, 90, 100))
 
     # Stove Body
     $g.FillRectangle($stove, 45, 100, 166, 125)
@@ -238,7 +238,7 @@ Create-PNG "kitchen" {
     $g.DrawLine($pen, 171, 75, 186, 75)
 
     # Steam
-    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,3,169,244)) 5
+    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 3, 169, 244)) 5
     $g.DrawArc($sPen, 105, 20, 16, 20, 90, 180)
     $g.DrawArc($sPen, 130, 20, 16, 20, 270, 180)
 
@@ -248,10 +248,10 @@ Create-PNG "kitchen" {
 # bus_stop (አውቶቡስ ማቆሚያ) - Bus stop sign with bus pole and shelter bench
 Create-PNG "bus_stop" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255,30,136,229))
-    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255,253,216,53))
-    $pole = Get-Brush ([System.Drawing.Color]::FromArgb(255,120,144,156))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255, 30, 136, 229))
+    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255, 253, 216, 53))
+    $pole = Get-Brush ([System.Drawing.Color]::FromArgb(255, 120, 144, 156))
 
     # Pole
     $g.FillRectangle($pole, 70, 70, 16, 155)
@@ -266,14 +266,14 @@ Create-PNG "bus_stop" {
     $g.DrawRectangle($pen, 54, 52, 48, 32)
 
     # Shelter canopy and bench
-    $roof = Get-Brush ([System.Drawing.Color]::FromArgb(255,77,182,172))
+    $roof = Get-Brush ([System.Drawing.Color]::FromArgb(255, 77, 182, 172))
     $g.FillRectangle($roof, 115, 85, 105, 16)
     $g.DrawRectangle($pen, 115, 85, 105, 16)
     $g.DrawLine($pen, 125, 101, 125, 220)
     $g.DrawLine($pen, 210, 101, 210, 220)
 
     # Bench
-    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255,161,136,127))
+    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255, 161, 136, 127))
     $g.FillRectangle($wood, 130, 165, 75, 15)
     $g.DrawRectangle($pen, 130, 165, 75, 15)
 
@@ -283,8 +283,8 @@ Create-PNG "bus_stop" {
 # library (ቤተ መጻሕፍት) - Bookshelf stacked with vibrant books
 Create-PNG "library" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255,141,110,99))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255, 141, 110, 99))
 
     # Bookshelf outline
     $g.FillRectangle($wood, 40, 45, 176, 175)
@@ -295,10 +295,10 @@ Create-PNG "library" {
 
     # Row 1 books
     $colors1 = @(
-        [System.Drawing.Color]::FromArgb(255,229,57,53),
-        [System.Drawing.Color]::FromArgb(255,30,136,229),
-        [System.Drawing.Color]::FromArgb(255,67,160,71),
-        [System.Drawing.Color]::FromArgb(255,251,140,0)
+        [System.Drawing.Color]::FromArgb(255, 229, 57, 53),
+        [System.Drawing.Color]::FromArgb(255, 30, 136, 229),
+        [System.Drawing.Color]::FromArgb(255, 67, 160, 71),
+        [System.Drawing.Color]::FromArgb(255, 251, 140, 0)
     )
     for ($i = 0; $i -lt 4; $i++) {
         $b = Get-Brush $colors1[$i]
@@ -309,10 +309,10 @@ Create-PNG "library" {
 
     # Row 2 books
     $colors2 = @(
-        [System.Drawing.Color]::FromArgb(255,142,36,170),
-        [System.Drawing.Color]::FromArgb(255,0,172,193),
-        [System.Drawing.Color]::FromArgb(255,253,216,53),
-        [System.Drawing.Color]::FromArgb(255,233,30,99)
+        [System.Drawing.Color]::FromArgb(255, 142, 36, 170),
+        [System.Drawing.Color]::FromArgb(255, 0, 172, 193),
+        [System.Drawing.Color]::FromArgb(255, 253, 216, 53),
+        [System.Drawing.Color]::FromArgb(255, 233, 30, 99)
     )
     for ($i = 0; $i -lt 4; $i++) {
         $b = Get-Brush $colors2[$i]
@@ -331,9 +331,9 @@ Create-PNG "library" {
 # jump (መዝለል) - Child jumping in air with curved ground bounce lines
 Create-PNG "jump" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $shirt = Get-Brush ([System.Drawing.Color]::FromArgb(255,230,81,0))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $shirt = Get-Brush ([System.Drawing.Color]::FromArgb(255, 230, 81, 0))
 
     # Head
     $g.FillEllipse($skin, 106, 28, 44, 44)
@@ -344,7 +344,7 @@ Create-PNG "jump" {
     $g.DrawRectangle($pen, 100, 74, 56, 60)
 
     # Arms raised high celebrating
-    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
+    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
     $g.DrawLine($aPen, 100, 85, 60, 50)
     $g.DrawLine($aPen, 156, 85, 196, 50)
 
@@ -355,7 +355,7 @@ Create-PNG "jump" {
     $g.DrawLine($aPen, 171, 175, 151, 190)
 
     # Bounce wind lines under feet
-    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,255,152,0)) 6
+    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 255, 152, 0)) 6
     $g.DrawArc($wPen, 70, 205, 116, 30, 20, 140)
     $g.DrawArc($wPen, 90, 220, 76, 20, 20, 140)
 
@@ -365,13 +365,13 @@ Create-PNG "jump" {
 # sit (መቀመጥ) - Person sitting upright on chair
 Create-PNG "sit" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,150,243))
-    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255,121,85,72))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 150, 243))
+    $wood = Get-Brush ([System.Drawing.Color]::FromArgb(255, 121, 85, 72))
 
     # Chair back & seat
-    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,121,85,72)) 12
+    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 121, 85, 72)) 12
     $g.DrawLine($cPen, 75, 90, 75, 210)
     $g.DrawLine($cPen, 75, 165, 145, 165)
     $g.DrawLine($cPen, 145, 165, 145, 210)
@@ -385,7 +385,7 @@ Create-PNG "sit" {
     $g.DrawRectangle($pen, 96, 79, 42, 65)
 
     # Thighs sitting horizontal
-    $legPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 10
+    $legPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 10
     $g.DrawLine($legPen, 115, 144, 165, 144)
     # Shins vertical down
     $g.DrawLine($legPen, 165, 144, 165, 205)
@@ -396,9 +396,9 @@ Create-PNG "sit" {
 # stand (መቆም) - Figure standing tall and straight
 Create-PNG "stand" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $green = Get-Brush ([System.Drawing.Color]::FromArgb(255,67,160,71))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $green = Get-Brush ([System.Drawing.Color]::FromArgb(255, 67, 160, 71))
 
     # Head
     $g.FillEllipse($skin, 106, 25, 44, 44)
@@ -409,12 +409,12 @@ Create-PNG "stand" {
     $g.DrawRectangle($pen, 98, 72, 60, 72)
 
     # Arms straight at sides
-    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
+    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
     $g.DrawLine($aPen, 98, 78, 80, 140)
     $g.DrawLine($aPen, 158, 78, 176, 140)
 
     # Legs straight down
-    $lPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 10
+    $lPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 10
     $g.DrawLine($lPen, 112, 144, 112, 225)
     $g.DrawLine($lPen, 144, 144, 144, 225)
 
@@ -427,16 +427,16 @@ Create-PNG "stand" {
 # sing (መዘመር) - Singing face with open mouth and musical notes
 Create-PNG "sing" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $face = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,213,79))
-    $mouth = Get-Brush ([System.Drawing.Color]::FromArgb(255,216,27,96))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $face = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 213, 79))
+    $mouth = Get-Brush ([System.Drawing.Color]::FromArgb(255, 216, 27, 96))
 
     # Head circle
     $g.FillEllipse($face, 40, 50, 130, 130)
     $g.DrawEllipse($pen, 40, 50, 130, 130)
 
     # Eyes closed happy singing curves
-    $ePen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 6
+    $ePen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 6
     $g.DrawArc($ePen, 65, 85, 26, 20, 180, 180)
     $g.DrawArc($ePen, 105, 85, 26, 20, 180, 180)
 
@@ -445,8 +445,8 @@ Create-PNG "sing" {
     $g.DrawEllipse($pen, 85, 120, 36, 45)
 
     # Music notes floating
-    $noteBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255,156,39,176))
-    $nPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,156,39,176)) 6
+    $noteBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255, 156, 39, 176))
+    $nPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 156, 39, 176)) 6
     # Note 1
     $g.FillEllipse($noteBrush, 175, 75, 20, 16)
     $g.DrawLine($nPen, 193, 80, 193, 35)
@@ -462,9 +462,9 @@ Create-PNG "sing" {
 # dance (መደነስ) - Lively dancing figure with bent limbs and rhythm lines
 Create-PNG "dance" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255,233,30,99))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255, 233, 30, 99))
 
     # Head
     $g.FillEllipse($skin, 106, 25, 44, 44)
@@ -475,7 +475,7 @@ Create-PNG "dance" {
     $g.DrawRectangle($pen, 100, 72, 56, 65)
 
     # Arms dynamic dance angles
-    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
+    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
     $g.DrawLine($aPen, 100, 80, 65, 60)
     $g.DrawLine($aPen, 65, 60, 55, 100)
     $g.DrawLine($aPen, 156, 80, 195, 100)
@@ -488,7 +488,7 @@ Create-PNG "dance" {
     $g.DrawLine($aPen, 175, 175, 190, 215)
 
     # Dance sparkles
-    $star = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,193,7))
+    $star = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 193, 7))
     $g.FillEllipse($star, 40, 35, 14, 14)
     $g.FillEllipse($star, 215, 120, 14, 14)
 
@@ -498,10 +498,10 @@ Create-PNG "dance" {
 # cook (ማብሰል) - Chef hat and frying pan with spatula
 Create-PNG "cook" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
     $white = Get-Brush ([System.Drawing.Color]::White)
-    $pan = Get-Brush ([System.Drawing.Color]::FromArgb(255,55,71,79))
-    $food = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,112,67))
+    $pan = Get-Brush ([System.Drawing.Color]::FromArgb(255, 55, 71, 79))
+    $food = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 112, 67))
 
     # Chef Hat
     $g.FillEllipse($white, 80, 25, 50, 50)
@@ -520,11 +520,11 @@ Create-PNG "cook" {
     $g.FillEllipse($food, 65, 142, 70, 40)
 
     # Pan handle
-    $hPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 12
+    $hPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 12
     $g.DrawLine($hPen, 155, 162, 215, 175)
 
     # Spatula
-    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,144,164,174)) 8
+    $sPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 144, 164, 174)) 8
     $g.DrawLine($sPen, 140, 110, 100, 155)
 
     $pen.Dispose(); $white.Dispose(); $pan.Dispose(); $food.Dispose(); $hPen.Dispose(); $sPen.Dispose()
@@ -533,10 +533,10 @@ Create-PNG "cook" {
 # clean (ማጽዳት) - Spray bottle and sparkles
 Create-PNG "clean" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $cyan = Get-Brush ([System.Drawing.Color]::FromArgb(255,0,188,212))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $cyan = Get-Brush ([System.Drawing.Color]::FromArgb(255, 0, 188, 212))
     $white = Get-Brush ([System.Drawing.Color]::White)
-    $trigger = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,167,38))
+    $trigger = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 167, 38))
 
     # Bottle body
     $g.FillRectangle($cyan, 75, 105, 75, 115)
@@ -553,7 +553,7 @@ Create-PNG "clean" {
     $g.DrawLine($pen, 70, 66, 50, 66)
 
     # Spray droplet sparkles
-    $star = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,215,0))
+    $star = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 215, 0))
     $g.FillEllipse($star, 170, 55, 24, 24)
     $g.FillEllipse($star, 205, 85, 18, 18)
     $g.FillEllipse($star, 180, 120, 20, 20)
@@ -564,14 +564,14 @@ Create-PNG "clean" {
 # wait_action (መጠበቅ) - Raised hand gesturing 'wait' with clock
 Create-PNG "wait_action" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $clock = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,249,196))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $clock = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 249, 196))
 
     # Clock in background
     $g.FillEllipse($clock, 110, 40, 100, 100)
     $g.DrawEllipse($pen, 110, 40, 100, 100)
-    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 6
+    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 6
     $g.DrawLine($cPen, 160, 90, 160, 60)
     $g.DrawLine($cPen, 160, 90, 185, 90)
 
@@ -579,7 +579,7 @@ Create-PNG "wait_action" {
     $g.FillEllipse($skin, 55, 110, 80, 95)
     $g.DrawEllipse($pen, 55, 110, 80, 95)
     # Fingers
-    $fPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 10
+    $fPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 10
     $g.DrawLine($fPen, 65, 120, 65, 75)
     $g.DrawLine($fPen, 85, 115, 85, 65)
     $g.DrawLine($fPen, 105, 115, 105, 70)
@@ -595,9 +595,9 @@ Create-PNG "wait_action" {
 # nose (አፍንጫ) - Clear nose illustration
 Create-PNG "nose" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $shadow = Get-Brush ([System.Drawing.Color]::FromArgb(255,238,180,105))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $shadow = Get-Brush ([System.Drawing.Color]::FromArgb(255, 238, 180, 105))
 
     # Nose bridge and bulb
     $nosePath = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -608,7 +608,7 @@ Create-PNG "nose" {
     $g.DrawPath($pen, $nosePath)
 
     # Nostrils
-    $nBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255,100,50,30))
+    $nBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255, 100, 50, 30))
     $g.FillEllipse($nBrush, 96, 175, 18, 12)
     $g.FillEllipse($nBrush, 142, 175, 18, 12)
 
@@ -622,9 +622,9 @@ Create-PNG "nose" {
 # hair (ፀጉር) - Full stylish head of hair
 Create-PNG "hair" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $hairBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255,48,34,26))
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $hairBrush = Get-Brush ([System.Drawing.Color]::FromArgb(255, 48, 34, 26))
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
 
     # Face silhouette below hair
     $g.FillEllipse($skin, 68, 85, 120, 130)
@@ -643,7 +643,7 @@ Create-PNG "hair" {
     $g.DrawPath($pen, $hairPath)
 
     # Hair curl details
-    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,90,65,50)) 5
+    $cPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 90, 65, 50)) 5
     $g.DrawArc($cPen, 85, 55, 40, 30, 0, 180)
     $g.DrawArc($cPen, 135, 55, 40, 30, 0, 180)
 
@@ -653,8 +653,8 @@ Create-PNG "hair" {
 # arm (ክንድ) - Strong flexing arm with bicep
 Create-PNG "arm" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
 
     # Flexed arm path
     $armPath = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -669,7 +669,7 @@ Create-PNG "arm" {
     $g.DrawPath($pen, $armPath)
 
     # Bicep contour line
-    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,216,67,21)) 6
+    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 216, 67, 21)) 6
     $g.DrawArc($bPen, 105, 118, 35, 25, 180, 160)
 
     $pen.Dispose(); $skin.Dispose(); $armPath.Dispose(); $bPen.Dispose()
@@ -678,8 +678,8 @@ Create-PNG "arm" {
 # leg (እግር) - Full leg profile with foot
 Create-PNG "leg" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
 
     $legPath = New-Object System.Drawing.Drawing2D.GraphicsPath
     # Thigh down to knee
@@ -699,7 +699,7 @@ Create-PNG "leg" {
     $g.DrawPath($pen, $legPath)
 
     # Knee cap outline
-    $kPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,216,67,21)) 5
+    $kPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 216, 67, 21)) 5
     $g.DrawArc($kPen, 100, 105, 25, 25, 270, 120)
 
     $pen.Dispose(); $skin.Dispose(); $legPath.Dispose(); $kPen.Dispose()
@@ -708,9 +708,9 @@ Create-PNG "leg" {
 # finger (ጣት) - Clear pointing index finger
 Create-PNG "finger" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $nail = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,243,224))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $nail = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 243, 224))
 
     # Fist with pointing finger
     $g.FillEllipse($skin, 40, 115, 95, 90)
@@ -730,7 +730,7 @@ Create-PNG "finger" {
     $g.DrawEllipse($pen, 185, 122, 18, 20)
 
     # Knuckle creases
-    $kPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,216,67,21)) 5
+    $kPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 216, 67, 21)) 5
     $g.DrawLine($kPen, 140, 122, 140, 142)
     $g.DrawLine($kPen, 168, 122, 168, 142)
 
@@ -740,9 +740,9 @@ Create-PNG "finger" {
 # knee (ጉልበት) - Bent knee joint with highlight indicator
 Create-PNG "knee" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $red = Get-Brush ([System.Drawing.Color]::FromArgb(255,229,57,53))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $skin = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $red = Get-Brush ([System.Drawing.Color]::FromArgb(255, 229, 57, 53))
 
     # Bent leg path
     $kneePath = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -760,7 +760,7 @@ Create-PNG "knee" {
     $g.DrawEllipse($pen, 135, 105, 38, 38)
 
     # Focus spark arrows
-    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,229,57,53)) 5
+    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 229, 57, 53)) 5
     $g.DrawLine($aPen, 195, 105, 215, 95)
     $g.DrawLine($aPen, 195, 140, 215, 150)
 
@@ -770,10 +770,10 @@ Create-PNG "knee" {
 # bandage (ፋሻ) - Adhesive band-aid with cross
 Create-PNG "bandage" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $band = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
-    $pad = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,248,225))
-    $cross = Get-Brush ([System.Drawing.Color]::FromArgb(255,229,57,53))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $band = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
+    $pad = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 248, 225))
+    $cross = Get-Brush ([System.Drawing.Color]::FromArgb(255, 229, 57, 53))
 
     # Band-aid rotated slightly
     $g.TranslateTransform(128, 128)
@@ -791,7 +791,7 @@ Create-PNG "bandage" {
     $g.FillRectangle($cross, -20, -8, 40, 16)
 
     # Air dots on sides
-    $dot = Get-Brush ([System.Drawing.Color]::FromArgb(255,216,160,95))
+    $dot = Get-Brush ([System.Drawing.Color]::FromArgb(255, 216, 160, 95))
     $g.FillEllipse($dot, -65, -15, 8, 8)
     $g.FillEllipse($dot, -65, 7, 8, 8)
     $g.FillEllipse($dot, 55, -15, 8, 8)
@@ -809,13 +809,13 @@ Create-PNG "bandage" {
 # goat (ፍየል) - Cute goat with horns and beard
 Create-PNG "goat" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $white = Get-Brush ([System.Drawing.Color]::FromArgb(255,245,245,245))
-    $horn = Get-Brush ([System.Drawing.Color]::FromArgb(255,215,204,200))
-    $beard = Get-Brush ([System.Drawing.Color]::FromArgb(255,238,238,238))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $white = Get-Brush ([System.Drawing.Color]::FromArgb(255, 245, 245, 245))
+    $horn = Get-Brush ([System.Drawing.Color]::FromArgb(255, 215, 204, 200))
+    $beard = Get-Brush ([System.Drawing.Color]::FromArgb(255, 238, 238, 238))
 
     # Horns
-    $hPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,141,110,99)) 14
+    $hPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 141, 110, 99)) 14
     $g.DrawArc($hPen, 65, 20, 45, 60, 160, 130)
     $g.DrawArc($hPen, 145, 20, 45, 60, 250, 130)
 
@@ -831,18 +831,18 @@ Create-PNG "goat" {
 
     # Beard
     $g.FillPolygon($beard, @(
-        [System.Drawing.Point]::new(115, 180),
-        [System.Drawing.Point]::new(141, 180),
-        [System.Drawing.Point]::new(128, 220)
-    ))
+            [System.Drawing.Point]::new(115, 180),
+            [System.Drawing.Point]::new(141, 180),
+            [System.Drawing.Point]::new(128, 220)
+        ))
     $g.DrawPolygon($pen, @(
-        [System.Drawing.Point]::new(115, 180),
-        [System.Drawing.Point]::new(141, 180),
-        [System.Drawing.Point]::new(128, 220)
-    ))
+            [System.Drawing.Point]::new(115, 180),
+            [System.Drawing.Point]::new(141, 180),
+            [System.Drawing.Point]::new(128, 220)
+        ))
 
     # Eyes & Nose
-    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($eye, 100, 105, 14, 14)
     $g.FillEllipse($eye, 142, 105, 14, 14)
     $g.FillEllipse($eye, 122, 145, 14, 10)
@@ -853,9 +853,9 @@ Create-PNG "goat" {
 # rabbit (ጥንቸል) - Cute bunny with long pink-lined ears
 Create-PNG "rabbit" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
     $white = Get-Brush ([System.Drawing.Color]::White)
-    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255,248,187,208))
+    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255, 248, 187, 208))
 
     # Long ears
     $g.FillEllipse($white, 78, 20, 34, 100)
@@ -871,7 +871,7 @@ Create-PNG "rabbit" {
     $g.DrawEllipse($pen, 73, 95, 110, 105)
 
     # Eyes
-    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($eye, 98, 130, 14, 18)
     $g.FillEllipse($eye, 144, 130, 14, 18)
 
@@ -879,7 +879,7 @@ Create-PNG "rabbit" {
     $g.FillEllipse($pink, 122, 152, 14, 10)
 
     # Whiskers
-    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 5
+    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 5
     $g.DrawLine($wPen, 65, 150, 110, 155)
     $g.DrawLine($wPen, 65, 165, 110, 160)
     $g.DrawLine($wPen, 190, 150, 145, 155)
@@ -891,22 +891,22 @@ Create-PNG "rabbit" {
 # fish (ዓሣ) - Bright orange/blue tropical fish swimming
 Create-PNG "fish" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $orange = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,112,67))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $orange = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 112, 67))
     $white = Get-Brush ([System.Drawing.Color]::White)
-    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255,3,169,244))
+    $blue = Get-Brush ([System.Drawing.Color]::FromArgb(255, 3, 169, 244))
 
     # Tail fin
     $g.FillPolygon($blue, @(
-        [System.Drawing.Point]::new(40, 75),
-        [System.Drawing.Point]::new(85, 128),
-        [System.Drawing.Point]::new(40, 180)
-    ))
+            [System.Drawing.Point]::new(40, 75),
+            [System.Drawing.Point]::new(85, 128),
+            [System.Drawing.Point]::new(40, 180)
+        ))
     $g.DrawPolygon($pen, @(
-        [System.Drawing.Point]::new(40, 75),
-        [System.Drawing.Point]::new(85, 128),
-        [System.Drawing.Point]::new(40, 180)
-    ))
+            [System.Drawing.Point]::new(40, 75),
+            [System.Drawing.Point]::new(85, 128),
+            [System.Drawing.Point]::new(40, 180)
+        ))
 
     # Fish body oval
     $g.FillEllipse($orange, 70, 78, 145, 100)
@@ -920,11 +920,11 @@ Create-PNG "fish" {
     # Eye
     $g.FillEllipse($white, 170, 105, 24, 24)
     $g.DrawEllipse($pen, 170, 105, 24, 24)
-    $pupil = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $pupil = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($pupil, 180, 112, 10, 10)
 
     # Water bubbles
-    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,3,169,244)) 5
+    $bPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 3, 169, 244)) 5
     $g.DrawEllipse($bPen, 218, 85, 15, 15)
     $g.DrawEllipse($bPen, 226, 60, 10, 10)
 
@@ -934,10 +934,10 @@ Create-PNG "fish" {
 # duck (ዳክዬ) - Cute yellow duck with orange beak
 Create-PNG "duck" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,214,0))
-    $orange = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,112,67))
-    $water = Get-Brush ([System.Drawing.Color]::FromArgb(255,129,212,250))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 214, 0))
+    $orange = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 112, 67))
+    $water = Get-Brush ([System.Drawing.Color]::FromArgb(255, 129, 212, 250))
 
     # Water wave below
     $g.FillRectangle($water, 30, 195, 196, 25)
@@ -953,22 +953,22 @@ Create-PNG "duck" {
 
     # Orange beak
     $g.FillPolygon($orange, @(
-        [System.Drawing.Point]::new(190, 85),
-        [System.Drawing.Point]::new(230, 95),
-        [System.Drawing.Point]::new(190, 105)
-    ))
+            [System.Drawing.Point]::new(190, 85),
+            [System.Drawing.Point]::new(230, 95),
+            [System.Drawing.Point]::new(190, 105)
+        ))
     $g.DrawPolygon($pen, @(
-        [System.Drawing.Point]::new(190, 85),
-        [System.Drawing.Point]::new(230, 95),
-        [System.Drawing.Point]::new(190, 105)
-    ))
+            [System.Drawing.Point]::new(190, 85),
+            [System.Drawing.Point]::new(230, 95),
+            [System.Drawing.Point]::new(190, 105)
+        ))
 
     # Eye
-    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($eye, 160, 78, 12, 12)
 
     # Wing contour
-    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,245,127,23)) 6
+    $wPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 245, 127, 23)) 6
     $g.DrawArc($wPen, 65, 130, 65, 45, 180, 180)
 
     $pen.Dispose(); $yellow.Dispose(); $orange.Dispose(); $water.Dispose(); $eye.Dispose(); $wPen.Dispose()
@@ -977,9 +977,9 @@ Create-PNG "duck" {
 # elephant (ዝሆን) - Grey elephant with curved trunk and big ear
 Create-PNG "elephant" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $grey = Get-Brush ([System.Drawing.Color]::FromArgb(255,176,190,197))
-    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255,248,187,208))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $grey = Get-Brush ([System.Drawing.Color]::FromArgb(255, 176, 190, 197))
+    $pink = Get-Brush ([System.Drawing.Color]::FromArgb(255, 248, 187, 208))
 
     # Body
     $g.FillEllipse($grey, 50, 75, 125, 110)
@@ -1007,21 +1007,21 @@ Create-PNG "elephant" {
     $g.FillEllipse($pink, 115, 75, 40, 55)
 
     # Eye
-    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($eye, 160, 85, 12, 12)
 
     # Tusk
     $tusk = Get-Brush ([System.Drawing.Color]::White)
     $g.FillPolygon($tusk, @(
-        [System.Drawing.Point]::new(170, 135),
-        [System.Drawing.Point]::new(195, 140),
-        [System.Drawing.Point]::new(175, 148)
-    ))
+            [System.Drawing.Point]::new(170, 135),
+            [System.Drawing.Point]::new(195, 140),
+            [System.Drawing.Point]::new(175, 148)
+        ))
     $g.DrawPolygon($pen, @(
-        [System.Drawing.Point]::new(170, 135),
-        [System.Drawing.Point]::new(195, 140),
-        [System.Drawing.Point]::new(175, 148)
-    ))
+            [System.Drawing.Point]::new(170, 135),
+            [System.Drawing.Point]::new(195, 140),
+            [System.Drawing.Point]::new(175, 148)
+        ))
 
     $pen.Dispose(); $grey.Dispose(); $pink.Dispose(); $tPath.Dispose(); $eye.Dispose(); $tusk.Dispose()
 }
@@ -1029,9 +1029,9 @@ Create-PNG "elephant" {
 # monkey (ጦጣ) - Cute monkey face with round ears
 Create-PNG "monkey" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $brown = Get-Brush ([System.Drawing.Color]::FromArgb(255,141,110,99))
-    $tan = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,204,128))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $brown = Get-Brush ([System.Drawing.Color]::FromArgb(255, 141, 110, 99))
+    $tan = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 204, 128))
 
     # Ears
     $g.FillEllipse($brown, 30, 85, 55, 55)
@@ -1052,13 +1052,13 @@ Create-PNG "monkey" {
     $g.FillEllipse($tan, 76, 115, 104, 65)
 
     # Eyes
-    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
+    $eye = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
     $g.FillEllipse($eye, 95, 95, 14, 14)
     $g.FillEllipse($eye, 147, 95, 14, 14)
 
     # Nose & smile
     $g.FillEllipse($eye, 120, 135, 16, 10)
-    $mPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 5
+    $mPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 5
     $g.DrawArc($mPen, 108, 142, 40, 25, 0, 180)
 
     $pen.Dispose(); $brown.Dispose(); $tan.Dispose(); $eye.Dispose(); $mPen.Dispose()
@@ -1067,10 +1067,10 @@ Create-PNG "monkey" {
 # bee (ንብ) - Bumblebee with yellow/black stripes and translucent wings
 Create-PNG "bee" {
     param($g, $s)
-    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 8
-    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255,255,214,0))
-    $black = Get-Brush ([System.Drawing.Color]::FromArgb(255,33,33,33))
-    $wings = Get-Brush ([System.Drawing.Color]::FromArgb(180,225,245,254))
+    $pen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 8
+    $yellow = Get-Brush ([System.Drawing.Color]::FromArgb(255, 255, 214, 0))
+    $black = Get-Brush ([System.Drawing.Color]::FromArgb(255, 33, 33, 33))
+    $wings = Get-Brush ([System.Drawing.Color]::FromArgb(180, 225, 245, 254))
 
     # Translucent wings
     $g.FillEllipse($wings, 90, 35, 45, 65)
@@ -1088,16 +1088,16 @@ Create-PNG "bee" {
 
     # Stinger
     $g.FillPolygon($black, @(
-        [System.Drawing.Point]::new(55, 135),
-        [System.Drawing.Point]::new(35, 138),
-        [System.Drawing.Point]::new(55, 141)
-    ))
+            [System.Drawing.Point]::new(55, 135),
+            [System.Drawing.Point]::new(35, 138),
+            [System.Drawing.Point]::new(55, 141)
+        ))
 
     # Eye
     $g.FillEllipse($black, 175, 120, 14, 14)
 
     # Antennae
-    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255,33,33,33)) 5
+    $aPen = Get-Pen ([System.Drawing.Color]::FromArgb(255, 33, 33, 33)) 5
     $g.DrawLine($aPen, 185, 100, 205, 75)
     $g.FillEllipse($black, 203, 70, 8, 8)
 

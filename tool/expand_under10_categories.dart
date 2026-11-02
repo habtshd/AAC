@@ -304,3 +304,4 @@ void main() {
   file.writeAsStringSync(encoder.convert(data));
   print('Successfully updated vocabulary.json to version 5 with 30 new items!');
 }
+
