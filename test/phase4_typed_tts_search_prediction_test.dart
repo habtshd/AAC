@@ -6,9 +6,7 @@ import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/prediction_service.dart';
-import 'package:ethiopian_aac/ui/amharic_keyboard_dialog.dart';
 import 'package:ethiopian_aac/ui/board_screen.dart';
-import 'package:ethiopian_aac/ui/vocabulary_search_dialog.dart';
 
 void main() {
   final testCategories = [
