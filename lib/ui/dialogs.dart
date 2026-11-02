@@ -313,14 +313,14 @@ class SettingsSheetContent extends ConsumerWidget {
               const Divider(height: 28),
 
               // 3. How to use (እንዴት እንደሚጠቀሙ): help section
-              ExpansionTile(
+              const ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                leading: const Icon(Icons.help_outline, color: Color(0xFF1E88E5)),
-                title: const Text(
+                leading: Icon(Icons.help_outline, color: Color(0xFF1E88E5)),
+                title: Text(
                   'እንዴት እንደሚጠቀሙ (How to use)',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                children: const [
+                children: [
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
@@ -338,14 +338,14 @@ class SettingsSheetContent extends ConsumerWidget {
               const Divider(height: 24),
 
               // 4. About (ስለ መተግበሪያው)
-              ExpansionTile(
+              const ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                leading: const Icon(Icons.info_outline, color: Color(0xFF43A047)),
-                title: const Text(
+                leading: Icon(Icons.info_outline, color: Color(0xFF43A047)),
+                title: Text(
                   'ስለ መተግበሪያው (About)',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                children: const [
+                children: [
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
