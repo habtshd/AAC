@@ -103,6 +103,33 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await ref.read(repositoryProvider).saveSetting('text_size', '$clamped');
   }
 
+  Future<void> setActiveProfile(String profileId) async {
+    final preset = ProfilePreset.fromId(profileId);
+    state = state.copyWith(
+      activeProfile: preset.id,
+      gridColumns: preset.defaultGridColumns,
+      textSize: preset.defaultTextSize,
+      highContrast: preset.defaultHighContrast,
+      touchDelayMs: preset.defaultTouchDelayMs,
+      layoutMode: preset.defaultLayoutMode,
+    );
+    final repo = ref.read(repositoryProvider);
+    await repo.saveSetting('active_profile', preset.id);
+    await repo.saveSetting('grid_columns', '${preset.defaultGridColumns}');
+    await repo.saveSetting('text_size', '${preset.defaultTextSize}');
+    await repo.saveSetting('high_contrast', '${preset.defaultHighContrast}');
+    await repo.saveSetting('touch_delay_ms', '${preset.defaultTouchDelayMs}');
+    await repo.saveSetting('layout_mode', preset.defaultLayoutMode);
+  }
+
+  Future<void> setOnboardingCompleted(bool completed) async {
+    state = state.copyWith(hasCompletedOnboarding: completed);
+    await ref.read(repositoryProvider).saveSetting(
+          'onboarding_completed',
+          '$completed',
+        );
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();
@@ -114,6 +141,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
 final settingsProvider =
     NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+
+final activeProfilePresetProvider = Provider<ProfilePreset>((ref) {
+  final profileId = ref.watch(settingsProvider.select((s) => s.activeProfile));
+  return ProfilePreset.fromId(profileId);
+});
 
 final audioServiceProvider = Provider<AudioService>((ref) {
   final service = AudioService();

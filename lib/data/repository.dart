@@ -223,6 +223,7 @@ class SqliteRepository implements Repository {
   Future<AppSettings> loadSettings() async {
     final rows = await _db.query('settings');
     final m = {for (final r in rows) r['name'] as String: r['value'] as String};
+    final bool hasOnboarding = m.containsKey('onboarding_completed');
     return AppSettings(
       gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 5,
       touchDelayMs: int.tryParse(m['touch_delay_ms'] ?? '') ?? 0,
@@ -231,6 +232,9 @@ class SqliteRepository implements Repository {
       textSize: int.tryParse(m['text_size'] ?? '') ?? 0,
       editMode: (m['edit_mode'] ?? 'false') == 'true',
       layoutMode: m['layout_mode'] ?? 'advanced',
+      activeProfile: m['active_profile'] ?? 'general',
+      hasCompletedOnboarding:
+          hasOnboarding ? m['onboarding_completed'] == 'true' : false,
     );
   }
 
@@ -478,6 +482,7 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<AppSettings> loadSettings() async {
+    final bool hasOnboarding = _settings.containsKey('onboarding_completed');
     return AppSettings(
       gridColumns: int.tryParse(_settings['grid_columns'] ?? '') ?? 5,
       touchDelayMs: int.tryParse(_settings['touch_delay_ms'] ?? '') ?? 0,
@@ -486,6 +491,9 @@ class InMemoryRepository implements Repository {
       textSize: int.tryParse(_settings['text_size'] ?? '') ?? 0,
       editMode: (_settings['edit_mode'] ?? 'false') == 'true',
       layoutMode: _settings['layout_mode'] ?? 'advanced',
+      activeProfile: _settings['active_profile'] ?? 'general',
+      hasCompletedOnboarding:
+          hasOnboarding ? _settings['onboarding_completed'] == 'true' : false,
     );
   }
 

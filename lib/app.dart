@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
 import 'ui/board_screen.dart';
+import 'ui/onboarding_screen.dart';
 
 class AacApp extends ConsumerWidget {
   const AacApp({super.key});
@@ -42,7 +43,9 @@ class AacApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const BoardScreen(),
+      home: settings.hasCompletedOnboarding
+          ? const BoardScreen()
+          : const OnboardingScreen(),
     );
   }
 }

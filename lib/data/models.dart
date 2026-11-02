@@ -271,6 +271,109 @@ class SavedSentence {
       };
 }
 
+enum ProfileType {
+  child,
+  adult,
+  olderAdult,
+  general,
+}
+
+class ProfilePreset {
+  const ProfilePreset({
+    required this.id,
+    required this.type,
+    required this.nameAm,
+    required this.nameEn,
+    required this.descriptionAm,
+    required this.descriptionEn,
+    required this.defaultGridColumns,
+    required this.defaultTextSize,
+    required this.defaultHighContrast,
+    required this.defaultTouchDelayMs,
+    required this.defaultLayoutMode,
+    required this.iconName,
+  });
+
+  final String id;
+  final ProfileType type;
+  final String nameAm;
+  final String nameEn;
+  final String descriptionAm;
+  final String descriptionEn;
+  final int defaultGridColumns;
+  final int defaultTextSize;
+  final bool defaultHighContrast;
+  final int defaultTouchDelayMs;
+  final String defaultLayoutMode;
+  final String iconName;
+
+  static const List<ProfilePreset> allPresets = [
+    ProfilePreset(
+      id: 'general',
+      type: ProfileType.general,
+      nameAm: 'አጠቃላይ (General)',
+      nameEn: 'General',
+      descriptionAm: 'ለሁሉም ተጠቃሚዎች ተስማሚ የሆነ ሚዛናዊ የቃላት ሰሌዳ',
+      descriptionEn: 'Balanced vocabulary and standard grid for all communicators',
+      defaultGridColumns: 5,
+      defaultTextSize: 0,
+      defaultHighContrast: false,
+      defaultTouchDelayMs: 0,
+      defaultLayoutMode: 'advanced',
+      iconName: 'grid_view',
+    ),
+    ProfilePreset(
+      id: 'child',
+      type: ProfileType.child,
+      nameAm: 'ልጅ (Child)',
+      nameEn: 'Child',
+      descriptionAm: 'ለትምህርት፣ ለጨዋታና ለቀላል ተግባቦት የተዘጋጁ ትላልቅ አዝራሮች',
+      descriptionEn: 'Play, school, and simplified large tiles for children',
+      defaultGridColumns: 4,
+      defaultTextSize: 1,
+      defaultHighContrast: false,
+      defaultTouchDelayMs: 0,
+      defaultLayoutMode: 'basic',
+      iconName: 'child_care',
+    ),
+    ProfilePreset(
+      id: 'adult',
+      type: ProfileType.adult,
+      nameAm: 'አዋቂ (Adult)',
+      nameEn: 'Adult',
+      descriptionAm: 'ለዕለታዊ ኑሮ፣ ማህበራዊ ግንኙነትና ዝርዝር ቃላት',
+      descriptionEn: 'Complete vocabulary for daily living, work, and community',
+      defaultGridColumns: 5,
+      defaultTextSize: 0,
+      defaultHighContrast: false,
+      defaultTouchDelayMs: 0,
+      defaultLayoutMode: 'advanced',
+      iconName: 'person',
+    ),
+    ProfilePreset(
+      id: 'older_adult',
+      type: ProfileType.olderAdult,
+      nameAm: 'አረጋዊ (Older Adult)',
+      nameEn: 'Older Adult',
+      descriptionAm: 'ለጤና፣ እንክብካቤ፣ ከፍተኛ ንፅፅር እና ትላልቅ ፊደላት',
+      descriptionEn: 'Large text, health priorities, and simplified high-contrast view',
+      defaultGridColumns: 3,
+      defaultTextSize: 2,
+      defaultHighContrast: false,
+      defaultTouchDelayMs: 0,
+      defaultLayoutMode: 'basic',
+      iconName: 'elderly',
+    ),
+  ];
+
+  static ProfilePreset fromId(String id) {
+    return allPresets.firstWhere(
+      (p) => p.id == id,
+      orElse: () => allPresets.first,
+    );
+  }
+}
+
 class AppSettings {
   const AppSettings({
     this.gridColumns = 5,
@@ -280,6 +383,8 @@ class AppSettings {
     this.textSize = 0,
     this.editMode = false,
     this.layoutMode = 'advanced',
+    this.activeProfile = 'general',
+    this.hasCompletedOnboarding = true,
   });
 
   final int gridColumns;
@@ -302,6 +407,12 @@ class AppSettings {
   /// Layout mode: 'basic' (fewer larger tiles) or 'advanced' (more smaller tiles).
   final String layoutMode;
 
+  /// Active profile preset ID ('general', 'child', 'adult', 'older_adult').
+  final String activeProfile;
+
+  /// Whether the initial first-run onboarding has been completed or skipped.
+  final bool hasCompletedOnboarding;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
@@ -310,6 +421,8 @@ class AppSettings {
     int? textSize,
     bool? editMode,
     String? layoutMode,
+    String? activeProfile,
+    bool? hasCompletedOnboarding,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -319,5 +432,8 @@ class AppSettings {
         textSize: textSize ?? this.textSize,
         editMode: editMode ?? this.editMode,
         layoutMode: layoutMode ?? this.layoutMode,
+        activeProfile: activeProfile ?? this.activeProfile,
+        hasCompletedOnboarding:
+            hasCompletedOnboarding ?? this.hasCompletedOnboarding,
       );
 }

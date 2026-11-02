@@ -51,6 +51,146 @@ class SettingsSheetContent extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
+              // 0. የተጠቃሚ መገለጫ (Communication Profile Switcher)
+              const Text(
+                'የተጠቃሚ መገለጫ (User Profile)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              Builder(
+                builder: (context) {
+                  final activePreset = ProfilePreset.fromId(s.activeProfile);
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: s.highContrast
+                          ? const Color(0xFF222222)
+                          : const Color(0xFFE3F2FD).withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: s.highContrast
+                            ? Colors.white38
+                            : const Color(0xFF1E88E5),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: const Color(0xFF1E88E5),
+                          foregroundColor: Colors.white,
+                          radius: 20,
+                          child: Icon(
+                            activePreset.type == ProfileType.child
+                                ? Icons.child_care
+                                : activePreset.type == ProfileType.adult
+                                    ? Icons.person
+                                    : activePreset.type == ProfileType.olderAdult
+                                        ? Icons.elderly
+                                        : Icons.grid_view_rounded,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                activePreset.nameAm,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              Text(
+                                activePreset.descriptionAm,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(64, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: () async {
+                            // If Caregiver PIN set, verify PIN before switching profiles
+                            if (currentPin != null && currentPin.isNotEmpty) {
+                              final entered = await showPinDialog(
+                                context,
+                                title: 'Enter Caregiver PIN to change profile',
+                              );
+                              if (entered != currentPin) {
+                                if (context.mounted && entered != null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text(
+                                            'Wrong PIN. Profile unchanged.')),
+                                  );
+                                }
+                                return;
+                              }
+                            }
+                            if (!context.mounted) return;
+                            // Show profile picker dialog
+                            showDialog<void>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('መገለጫ ይምረጡ (Select Profile)'),
+                                content: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children:
+                                        ProfilePreset.allPresets.map((preset) {
+                                      final isSel =
+                                          preset.id == s.activeProfile;
+                                      return ListTile(
+                                        leading: Icon(
+                                          preset.type == ProfileType.child
+                                              ? Icons.child_care
+                                              : preset.type == ProfileType.adult
+                                                  ? Icons.person
+                                                  : preset.type ==
+                                                          ProfileType.olderAdult
+                                                      ? Icons.elderly
+                                                      : Icons.grid_view_rounded,
+                                          color: isSel
+                                              ? const Color(0xFF1E88E5)
+                                              : null,
+                                        ),
+                                        title: Text(
+                                          preset.nameAm,
+                                          style: TextStyle(
+                                            fontWeight: isSel
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                          ),
+                                        ),
+                                        subtitle: Text(preset.descriptionAm),
+                                        trailing: isSel
+                                            ? const Icon(Icons.check,
+                                                color: Color(0xFF1E88E5))
+                                            : null,
+                                        onTap: () {
+                                          notifier.setActiveProfile(preset.id);
+                                          Navigator.pop(ctx);
+                                        },
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          child: const Text('ቀይር (Switch)'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
               // 1. የማስተካከያ ሁኔታ (Edit Mode): toggle
               Material(
                 color: editMode
@@ -365,6 +505,17 @@ class SettingsSheetContent extends ConsumerWidget {
                   icon: const Icon(Icons.audio_file_outlined),
                   label: const Text('Audio check'),
                   onPressed: () => showAudioCheckDialog(context, ref),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.auto_fix_high),
+                  label: const Text('የማስተዋወቂያ መመሪያውን እንደገና ክፈት (Re-run setup wizard)'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    notifier.setOnboardingCompleted(false);
+                  },
                 ),
               ),
             ],
