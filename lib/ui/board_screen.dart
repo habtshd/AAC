@@ -443,7 +443,14 @@ class _CategoryButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: textColor, size: 22),
+                  Image.asset(
+                    'assets/symbols/${category.slug}.png',
+                    width: 26,
+                    height: 26,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        Icon(icon, color: textColor, size: 22),
+                  ),
                   const SizedBox(width: 8),
                   Column(
                     mainAxisSize: MainAxisSize.min,
@@ -904,10 +911,21 @@ class _ResponseTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: contentColor,
+                  Image.asset(
+                    'assets/symbols/${switch (slug) {
+                      'resp_yes' => 'yes',
+                      'resp_no' => 'no',
+                      'pain_shortcut' => 'pain',
+                      _ => slug,
+                    }}.png',
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      icon,
+                      size: 20,
+                      color: contentColor,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(

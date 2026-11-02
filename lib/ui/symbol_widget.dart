@@ -21,22 +21,42 @@ class AacSymbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     try {
-      if (!kIsWeb && path != null && path!.isNotEmpty) {
-        final bool isAbs = path!.startsWith('/') || (path!.length > 2 && path![1] == ':');
-        if (isAbs) {
-          final f = File(path!);
-          if (f.existsSync()) {
-            return Image.file(
-              f,
-              width: size,
-              height: size,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => _buildVectorIcon(context),
-            );
-          }
+      final bool isAbs = !kIsWeb &&
+          path != null &&
+          path!.isNotEmpty &&
+          (path!.startsWith('/') || (path!.length > 2 && path![1] == ':'));
+
+      if (isAbs) {
+        final f = File(path!);
+        if (f.existsSync()) {
+          return Image.file(
+            f,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+          );
         }
       }
-      return _buildVectorIcon(context);
+
+      final cleanSlug = slug.contains('.') ? slug.split('.').last : slug;
+      final String primaryPath = (path != null && path!.isNotEmpty && !isAbs)
+          ? (path!.startsWith('assets/') ? path! : 'assets/$path')
+          : 'assets/symbols/$cleanSlug.png';
+
+      return Image.asset(
+        primaryPath,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Image.asset(
+          'assets/symbols/$cleanSlug.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+        ),
+      );
     } catch (_) {
       return _buildVectorIcon(context);
     }
