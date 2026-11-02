@@ -231,7 +231,43 @@ class SettingsScreen extends ConsumerWidget {
 
           const SizedBox(height: 16),
 
-          // 4. How to Use Section
+          // 4. Backup & Kiosk Mode Section
+          const _SectionHeader(title: 'የውሂብ ጥበቃና መቆለፊያ (Backup & Kiosk)'),
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.backup_outlined, color: Color(0xFF1E88E5)),
+                  title: const Text('ውሂብ አስቀምጥ/ላክ (Backup / Export)'),
+                  subtitle: const Text('ብጁ ቃላትንና አቀማመጦችን ያስቀምጡ'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => showBackupExportDialog(context, ref),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.settings_backup_restore, color: Color(0xFF43A047)),
+                  title: const Text('ውሂብ አስመጣ (Restore / Import)'),
+                  subtitle: const Text('የተቀመጠ የመጠባበቂያ ፋይል መልሰው ይጫኑ'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => showBackupImportDialog(context, ref),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.screen_lock_portrait, color: Color(0xFFEF6C00)),
+                  title: const Text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)'),
+                  subtitle: const Text('ልጆች ከመተግበሪያው እንዳይወጡ ስክሪኑን ይቆልፉ'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => showKioskModeGuideDialog(context),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // 5. How to Use Section
           const _SectionHeader(title: 'የአጠቃቀም መመሪያ (How to Use)'),
           Card(
             margin: const EdgeInsets.symmetric(vertical: 8),

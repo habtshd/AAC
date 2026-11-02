@@ -39,6 +39,8 @@ abstract class Repository {
   Future<void> saveSetting(String name, String value);
   Future<String?> getSetting(String name);
   Future<void> resetAllData();
+  Future<Map<String, dynamic>> exportBackup();
+  Future<void> importBackup(Map<String, dynamic> data);
 }
 
 class SqliteRepository implements Repository {
@@ -260,6 +262,96 @@ class SqliteRepository implements Repository {
       await txn.delete('saved_sentences');
       await txn.delete('items', where: 'is_custom = 1');
       await txn.delete('settings', where: 'name != ?', whereArgs: ['seed_version']);
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportBackup() async {
+    final customRows = await _db.query('items', where: 'is_custom = 1');
+    final customItems = customRows.map((r) => {
+      'category_id': r['category_id'],
+      'label_am': r['label_am'],
+      'label_en': r['label_en'],
+      'symbol_path': r['symbol_path'],
+      'audio_path': r['audio_path'],
+      'word_type': r['word_type'],
+      'sort_order': r['sort_order'],
+      'position': r['position'],
+    }).toList();
+
+    final layouts = await getUserLayouts();
+    final sentences = await getSavedSentences();
+    final settingsRows = await _db.query('settings');
+    final settings = {for (final r in settingsRows) r['name'] as String: r['value'] as String};
+
+    return {
+      'version': 1,
+      'exported_at': DateTime.now().toIso8601String(),
+      'custom_items': customItems,
+      'user_layouts': layouts.map((k, v) => MapEntry(k.toString(), v)),
+      'saved_sentences': sentences.map((s) => s.toMap()).toList(),
+      'settings': settings,
+    };
+  }
+
+  @override
+  Future<void> importBackup(Map<String, dynamic> data) async {
+    await _db.transaction((txn) async {
+      if (data['custom_items'] is List) {
+        for (final item in data['custom_items'] as List) {
+          if (item is Map) {
+            await txn.insert('items', {
+              'category_id': item['category_id'] ?? 1,
+              'label_am': item['label_am'] ?? '',
+              'label_en': item['label_en'],
+              'symbol_path': item['symbol_path'],
+              'audio_path': item['audio_path'],
+              'word_type': item['word_type'],
+              'is_custom': 1,
+              'sort_order': item['sort_order'] ?? 0,
+              'position': item['position'] ?? 0,
+            });
+          }
+        }
+      }
+
+      if (data['user_layouts'] is Map) {
+        final layouts = data['user_layouts'] as Map;
+        for (final entry in layouts.entries) {
+          final tileId = int.tryParse(entry.key.toString());
+          final pos = int.tryParse(entry.value.toString());
+          if (tileId != null && pos != null) {
+            await txn.insert(
+              'user_layouts',
+              {'tile_id': tileId, 'position': pos},
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+
+      if (data['saved_sentences'] is List) {
+        for (final s in data['saved_sentences'] as List) {
+          if (s is Map) {
+            await txn.insert('saved_sentences', {
+              'tile_ids': s['tile_ids'] is String ? s['tile_ids'] : jsonEncode(s['tile_ids'] ?? []),
+              'sentence_text': s['sentence_text'] ?? '',
+              'created_at': s['created_at'] ?? DateTime.now().millisecondsSinceEpoch,
+            });
+          }
+        }
+      }
+
+      if (data['settings'] is Map) {
+        final settings = data['settings'] as Map;
+        for (final entry in settings.entries) {
+          await txn.insert(
+            'settings',
+            {'name': entry.key.toString(), 'value': entry.value.toString()},
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
     });
   }
 }
@@ -511,5 +603,89 @@ class InMemoryRepository implements Repository {
     _savedSentences.clear();
     _items.removeWhere((it) => it.isCustom);
     _settings.clear();
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportBackup() async {
+    final customItems = _items.where((it) => it.isCustom).map((it) => {
+      'category_id': it.categoryId,
+      'label_am': it.labelAm,
+      'label_en': it.labelEn,
+      'symbol_path': it.symbolPath,
+      'audio_path': it.audioPath,
+      'word_type': it.wordType,
+      'sort_order': it.position,
+      'position': it.position,
+    }).toList();
+
+    return {
+      'version': 1,
+      'exported_at': DateTime.now().toIso8601String(),
+      'custom_items': customItems,
+      'user_layouts': _userLayouts.map((k, v) => MapEntry(k.toString(), v)),
+      'saved_sentences': _savedSentences.map((s) => s.toMap()).toList(),
+      'settings': Map<String, String>.from(_settings),
+    };
+  }
+
+  @override
+  Future<void> importBackup(Map<String, dynamic> data) async {
+    if (data['custom_items'] is List) {
+      for (final item in data['custom_items'] as List) {
+        if (item is Map) {
+          final id = _items.length + 1;
+          _items.add(Item(
+            id: id,
+            categoryId: (item['category_id'] as num?)?.toInt() ?? 1,
+            labelAm: item['label_am'] as String? ?? '',
+            labelEn: item['label_en'] as String?,
+            symbolPath: item['symbol_path'] as String?,
+            audioPath: item['audio_path'] as String?,
+            wordType: item['word_type'] as String?,
+            position: (item['position'] as num?)?.toInt() ?? _items.length,
+            isCustom: true,
+          ));
+        }
+      }
+    }
+
+    if (data['user_layouts'] is Map) {
+      final layouts = data['user_layouts'] as Map;
+      for (final entry in layouts.entries) {
+        final tileId = int.tryParse(entry.key.toString());
+        final pos = int.tryParse(entry.value.toString());
+        if (tileId != null && pos != null) {
+          _userLayouts[tileId] = pos;
+        }
+      }
+    }
+
+    if (data['saved_sentences'] is List) {
+      for (final s in data['saved_sentences'] as List) {
+        if (s is Map) {
+          List<int> tileIds = [];
+          if (s['tile_ids'] is String) {
+            try {
+              tileIds = (jsonDecode(s['tile_ids'] as String) as List).map((e) => (e as num).toInt()).toList();
+            } catch (_) {}
+          } else if (s['tile_ids'] is List) {
+            tileIds = (s['tile_ids'] as List).map((e) => (e as num).toInt()).toList();
+          }
+          _savedSentences.add(SavedSentence(
+            id: _savedSentences.length + 1,
+            tileIds: tileIds,
+            sentenceText: s['sentence_text'] as String? ?? '',
+            createdAt: (s['created_at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
+          ));
+        }
+      }
+    }
+
+    if (data['settings'] is Map) {
+      final settings = data['settings'] as Map;
+      for (final entry in settings.entries) {
+        _settings[entry.key.toString()] = entry.value.toString();
+      }
+    }
   }
 }

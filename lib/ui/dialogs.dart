@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -438,6 +439,40 @@ class SettingsSheetContent extends ConsumerWidget {
                     ),
                   ],
                 ),
+              const Divider(height: 28),
+
+              // 2.5 Backup & Kiosk Mode Section
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                leading: const Icon(Icons.security, color: Color(0xFFEF6C00)),
+                title: const Text(
+                  'የውሂብ ጥበቃና መቆለፊያ (Backup & Kiosk)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.backup_outlined, color: Color(0xFF1E88E5)),
+                    title: const Text('ውሂብ አስቀምጥ/ላክ (Backup / Export)'),
+                    subtitle: const Text('ብጁ ቃላትንና አቀማመጦችን ያስቀምጡ'),
+                    onTap: () => showBackupExportDialog(context, ref),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.settings_backup_restore, color: Color(0xFF43A047)),
+                    title: const Text('ውሂብ አስመጣ (Restore / Import)'),
+                    subtitle: const Text('የተቀመጠ የመጠባበቂያ ፋይል መልሰው ይጫኑ'),
+                    onTap: () => showBackupImportDialog(context, ref),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.screen_lock_portrait, color: Color(0xFFEF6C00)),
+                    title: const Text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)'),
+                    subtitle: const Text('ልጆች ከመተግበሪያው እንዳይወጡ ስክሪኑን ይቆልፉ'),
+                    onTap: () => showKioskModeGuideDialog(context),
+                  ),
+                ],
+              ),
               const Divider(height: 28),
 
               // 3. How to use (እንዴት እንደሚጠቀሙ): help section
@@ -1301,6 +1336,271 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Dialog displaying exported JSON backup for user layouts, custom vocabulary, and settings.
+Future<void> showBackupExportDialog(BuildContext context, WidgetRef ref) async {
+  final repo = ref.read(repositoryProvider);
+  final backupData = await repo.exportBackup();
+  final jsonString = const JsonEncoder.withIndent('  ').convert(backupData);
+
+  if (!context.mounted) return;
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.backup, color: Color(0xFF1E88E5)),
+          SizedBox(width: 10),
+          Expanded(child: Text('ውሂብ አስቀምጥ/ላክ (Backup Data)')),
+        ],
+      ),
+      content: SizedBox(
+        width: 500,
+        height: 320,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'የብጁ ቃላት፣ የቦታ አቀማመጥ እና የቅንብሮች መረጃ። ይህን ኮድ ገልብጠው ያስቀምጡ።',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    jsonString,
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('ዝጋ (Close)'),
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.copy),
+          label: const Text('ወደ ቅንጥብ ሰሌዳ ቅዳ (Copy)'),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: jsonString));
+            if (ctx.mounted) {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('የመጠባበቂያ ውሂብ ወደ ቅንጥብ ሰሌዳ ተቀድቷል (Copied to clipboard)'),
+                ),
+              );
+            }
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+/// Dialog allowing caregiver to paste and restore JSON backup data.
+Future<void> showBackupImportDialog(BuildContext context, WidgetRef ref) async {
+  final controller = TextEditingController();
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.settings_backup_restore, color: Color(0xFF43A047)),
+          SizedBox(width: 10),
+          Expanded(child: Text('ውሂብ አስመጣ (Import Backup)')),
+        ],
+      ),
+      content: SizedBox(
+        width: 500,
+        height: 260,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'ቀደም ሲል የተቀመጠውን የመጠባበቂያ JSON ኮድ እዚህ ይለጥፉ፡',
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                maxLines: null,
+                expands: true,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                decoration: const InputDecoration(
+                  hintText: '{"version": 1, ...}',
+                  border: OutlineInputBorder(),
+                  contentPadding: EdgeInsets.all(10),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('ተው (Cancel)'),
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.download_done),
+          label: const Text('አስመጣ (Restore)'),
+          onPressed: () => Navigator.pop(ctx, true),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed == true && context.mounted) {
+    final text = controller.text.trim();
+    if (text.isEmpty) return;
+
+    try {
+      final decoded = jsonDecode(text) as Map<String, dynamic>;
+      final repo = ref.read(repositoryProvider);
+      await repo.importBackup(decoded);
+
+      // Invalidate relevant providers to refresh the UI immediately
+      ref.invalidate(allItemsProvider);
+      ref.invalidate(categoriesProvider);
+      ref.invalidate(settingsProvider);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF2E7D32),
+            content: Text('ውሂብ በተሳካ ሁኔታ ተመልሷል (Data restored successfully)'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.red.shade700,
+            content: Text('የተሳሳተ የውሂብ ቅርጽ፡ $e (Invalid backup format)'),
+          ),
+        );
+      }
+    }
+  }
+}
+
+/// Educational dialog showing caregivers how to enable Kiosk / App Pinning on Android.
+Future<void> showKioskModeGuideDialog(BuildContext context) async {
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Row(
+        children: [
+          Icon(Icons.screen_lock_portrait, color: Color(0xFFEF6C00)),
+          SizedBox(width: 10),
+          Expanded(child: Text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)')),
+        ],
+      ),
+      content: const SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ህጻናት ወይም ተጠቃሚዎች በአጋጣሚ ከመተግበሪያው እንዳይወጡ ስክሪኑን በአንድሮይድ App Pinning ቆልፈው ማቆየት ይችላሉ።\n\n'
+              'Follow these steps to lock this AAC app on screen:',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            SizedBox(height: 14),
+            _KioskStep(
+              step: '1',
+              titleAm: 'የአንድሮይድ ቅንብሮች ይክፈቱ',
+              titleEn: 'Settings -> Security -> App Pinning',
+              desc: 'በስልኩ ቅንብሮች ውስጥ "App Pinning" (የመተግበሪያ መሰኪያ) የሚለውን ያብሩ።',
+            ),
+            SizedBox(height: 10),
+            _KioskStep(
+              step: '2',
+              titleAm: 'የቅርብ መተግበሪያዎችን ይክፈቱ',
+              titleEn: 'Open Recent Apps',
+              desc: 'የአማርኛ AAC መተግበሪያውን ከፍተው በስልኩ ታችኛው ክፍል ወደ ላይ በማንሸራተት የተከፈቱ መተግበሪያዎችን ያሳዩ።',
+            ),
+            SizedBox(height: 10),
+            _KioskStep(
+              step: '3',
+              titleAm: '"ይሰኩ" (Pin) የሚለውን ይምረጡ',
+              titleEn: 'Tap app icon -> Pin',
+              desc: 'በመተግበሪያው አዶ ላይ በመንካት "ይሰኩ" (Pin) የሚለውን ይምረጡ። አሁን መተግበሪያው ተቆልፏል!',
+            ),
+            SizedBox(height: 10),
+            _KioskStep(
+              step: '4',
+              titleAm: 'ለመውጣት / ለመክፈት',
+              titleEn: 'How to Unpin',
+              desc: 'መተግበሪያውን ለመልቀቅ የኋሊት (Back) እና የመነሻ (Home) ቁልፎችን በአንድነት ተጭነው ይያዙ።',
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('ተረድቻለሁ (Understood)'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _KioskStep extends StatelessWidget {
+  const _KioskStep({
+    required this.step,
+    required this.titleAm,
+    required this.titleEn,
+    required this.desc,
+  });
+
+  final String step;
+  final String titleAm;
+  final String titleEn;
+  final String desc;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 12,
+          backgroundColor: const Color(0xFFEF6C00),
+          child: Text(step, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$titleAm ($titleEn)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 2),
+              Text(desc, style: const TextStyle(fontSize: 12, color: Colors.black87)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
