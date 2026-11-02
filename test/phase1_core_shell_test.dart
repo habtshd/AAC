@@ -3,18 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
-import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/ui/board_screen.dart';
-import 'package:ethiopian_aac/ui/message_bar.dart';
 
 void main() {
   final testCategories = [
     const Category(
       id: 1,
-      slug: 'core',
-      nameAm: 'መሰረታዊ',
-      nameEn: 'Core',
+      slug: 'home',
+      nameAm: 'መነሻ ገጽ',
+      nameEn: 'Home',
       color: 0xFFEF6C00,
       sortOrder: 0,
     ),
@@ -62,7 +60,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Find Emergency tile in the Response Panel
-      final emergencyTile = find.widgetWithText(Semantics, 'እርዳኝ!, Help!');
+      final emergencyTile = find.text('እርዳኝ!');
       expect(emergencyTile, findsOneWidget);
 
       // Tap Emergency tile
@@ -102,7 +100,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Find Pain tile
-      final painTile = find.widgetWithText(Semantics, "አመመኝ, I'm in pain");
+      final painTile = find.text('አመመኝ');
       expect(painTile, findsOneWidget);
 
       await tester.tap(painTile);
@@ -134,9 +132,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap vocabulary tiles 'እኔ' and 'ውሃ'
-      await tester.tap(find.widgetWithText(Semantics, 'እኔ, I'));
+      await tester.tap(find.text('እኔ'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(Semantics, 'ውሃ, Water'));
+      await tester.tap(find.text('ውሃ'));
       await tester.pumpAndSettle();
 
       expect(container.read(messageProvider).length, 2);
@@ -144,14 +142,14 @@ void main() {
       expect(container.read(messageProvider)[1].labelAm, 'ውሃ');
 
       // Tap backspace button (Delete last word)
-      await tester.tap(find.byTooltip('የመጨረሻውን አጥፋ (Delete last word)'));
+      await tester.tap(find.byIcon(Icons.backspace_outlined));
       await tester.pumpAndSettle();
 
       expect(container.read(messageProvider).length, 1);
       expect(container.read(messageProvider)[0].labelAm, 'እኔ');
 
       // Tap clear button (Empty sentence bar)
-      await tester.tap(find.byTooltip('ሁሉንም አጽዳ (Clear all)'));
+      await tester.tap(find.byIcon(Icons.delete_sweep_outlined));
       await tester.pumpAndSettle();
 
       expect(container.read(messageProvider).isEmpty, isTrue);
@@ -177,18 +175,18 @@ void main() {
       await tester.pumpWidget(buildApp(container));
       await tester.pumpAndSettle();
 
-      // Initially on Home (መሰረታዊ)
-      expect(find.text('መሰረታዊ'), findsWidgets);
+      // Initially on Home (መነሻ ገጽ)
+      expect(find.text('መነሻ ገጽ'), findsOneWidget);
 
       // Select category 2 (ፍላጎቶች)
-      await tester.tap(find.widgetWithText(Semantics, 'ፍላጎቶች'));
+      await tester.tap(find.text('ፍላጎቶች'));
       await tester.pumpAndSettle();
 
       // Verify category selected
       expect(container.read(selectedCategoryProvider), 2);
 
       // Verify Back button ("ተመለስ") is displayed at the top of the rail
-      final backButton = find.widgetWithText(Semantics, 'ተመለስ, Back to home');
+      final backButton = find.text('ተመለስ');
       expect(backButton, findsOneWidget);
 
       // Tap Back button
