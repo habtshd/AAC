@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
@@ -727,38 +728,84 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('ተዛማጅ ቅርጾች (${item.labelAm})'),
+      title: Row(
+        children: [
+          const Icon(Icons.add_circle_outline, color: Color(0xFF673AB7)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'ተዛማጅ ቅርጾች (${item.labelAm})',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
-        width: 380,
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: forms.map((form) {
-            final am = form['am'] ?? '';
-            final en = form['en'] ?? '';
-            return ActionChip(
-              avatar: const Icon(Icons.touch_app, size: 18),
-              label: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(am, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  if (en.isNotEmpty)
-                    Text(en, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                ],
-              ),
-              onPressed: () {
-                final formItem = item.copyWith(labelAm: am, labelEn: en);
-                ref.read(messageProvider.notifier).add(formItem);
-                ref.read(audioServiceProvider).speak([formItem]);
-                Navigator.pop(ctx);
-              },
-            );
-          }).toList(),
+        width: 420,
+        child: SingleChildScrollView(
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: forms.map((form) {
+              final am = form['am'] ?? '';
+              final en = form['en'] ?? '';
+              return Semantics(
+                button: true,
+                label: '$am, $en',
+                child: Material(
+                  color: const Color(0xFFEDE7F6),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(
+                        color: Color(0xFF673AB7), width: 1.5),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      final formItem = item.copyWith(labelAm: am, labelEn: en);
+                      ref.read(messageProvider.notifier).add(formItem);
+                      ref.read(audioServiceProvider).speak([formItem]);
+                      Navigator.pop(ctx);
+                    },
+                    child: Container(
+                      constraints:
+                          const BoxConstraints(minWidth: 100, minHeight: 48),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            am,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Color(0xFF311B92),
+                            ),
+                          ),
+                          if (en.isNotEmpty)
+                            Text(
+                              en,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
         ),
       ),
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(80, 48)),
           onPressed: () => Navigator.pop(ctx),
           child: const Text('ተመለስ (Close)'),
         ),

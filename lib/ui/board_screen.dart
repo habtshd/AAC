@@ -1372,7 +1372,18 @@ class _ItemTileState extends State<_ItemTile> {
               color: tileColor,
               shape: shape,
               clipBehavior: Clip.antiAlias,
-              child: InkWell(onTap: widget.onSelect, child: body),
+              child: Consumer(
+                builder: (context, ref, _) => InkWell(
+                  onTap: widget.onSelect,
+                  onLongPress: item.hasRelated
+                      ? () {
+                          HapticFeedback.mediumImpact();
+                          showRelatedFormsDialog(context, ref, item);
+                        }
+                      : null,
+                  child: body,
+                ),
+              ),
             )
           : Listener(
               onPointerDown: _down,
