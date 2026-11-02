@@ -1150,16 +1150,6 @@ class _ItemTileState extends State<_ItemTile> {
             ],
           ),
         ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: englishFontSize,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
 
         // "+" badge for tiles with related forms or inflections
         if (item.hasRelated)
