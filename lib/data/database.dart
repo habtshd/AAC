@@ -135,6 +135,10 @@ Future<Database> openAppDatabase() async {
         // Version 5: expanded categories with items < 10 (places, actions, body, animals to 16 items each)
         // No schema changes needed — seed_version check in _seedIfNeeded handles data
       }
+      if (oldVersion < 6) {
+        // Version 6: expanded all 10 categories with 11+ new items each (316 items total)
+        // No schema changes needed — seed_version check in _seedIfNeeded handles data
+      }
     },
   );
   await _seedIfNeeded(db);
