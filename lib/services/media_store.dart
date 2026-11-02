@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -34,7 +35,9 @@ Future<String> newAudioPath() async {
 
 /// Deletes the file at [path], ignoring any errors.
 Future<void> deleteFile(String? path) async {
-  if (path == null || path.isEmpty) return;
+  if (kIsWeb || path == null || path.isEmpty) return;
+  final bool isAbs = path.startsWith('/') || (path.length > 2 && path[1] == ':');
+  if (!isAbs) return;
   try {
     final file = File(path);
     if (await file.exists()) {

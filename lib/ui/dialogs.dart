@@ -1248,7 +1248,10 @@ class _ItemEditScreenState extends ConsumerState<ItemEditScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                if (!kIsWeb && _photoPath != null) ...[
+                if (!kIsWeb &&
+                    _photoPath != null &&
+                    (_photoPath!.startsWith('/') ||
+                        (_photoPath!.length > 2 && _photoPath![1] == ':'))) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.file(

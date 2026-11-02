@@ -20,8 +20,8 @@ class AacSymbol extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb && path != null && path!.isNotEmpty) {
-      try {
+    try {
+      if (!kIsWeb && path != null && path!.isNotEmpty) {
         final bool isAbs = path!.startsWith('/') || (path!.length > 2 && path![1] == ':');
         if (isAbs) {
           final f = File(path!);
@@ -35,33 +35,36 @@ class AacSymbol extends StatelessWidget {
             );
           }
         }
-      } catch (_) {
-        // Fall back gracefully to vector icon on any file/platform error
       }
+      return _buildVectorIcon(context);
+    } catch (_) {
+      return _buildVectorIcon(context);
     }
-
-    return _buildVectorIcon(context);
   }
 
   Widget _buildVectorIcon(BuildContext context) {
-    final cleanSlug = slug.contains('.') ? slug.split('.').last : slug;
-    final iconData = _getSymbolIcon(cleanSlug, wordType);
-    final color = _getSymbolColor(wordType, categorySlug);
+    try {
+      final cleanSlug = slug.contains('.') ? slug.split('.').last : slug;
+      final iconData = _getSymbolIcon(cleanSlug, wordType);
+      final color = _getSymbolColor(wordType, categorySlug);
 
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      child: CustomPaint(
-        size: Size(size, size),
-        painter: _SymbolPainter(
-          slug: cleanSlug,
-          wordType: wordType,
-          color: color,
-          fallbackIcon: iconData,
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        child: CustomPaint(
+          size: Size(size, size),
+          painter: _SymbolPainter(
+            slug: cleanSlug,
+            wordType: wordType,
+            color: color,
+            fallbackIcon: iconData,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (_) {
+      return Icon(Icons.touch_app, size: size, color: const Color(0xFF37474F));
+    }
   }
 
   IconData _getSymbolIcon(String s, String? type) {
@@ -207,57 +210,61 @@ class _SymbolPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
+    try {
+      final w = size.width;
+      final h = size.height;
 
-    // Draw rich illustration for people with diverse darker skin tones
-    if (wordType == 'people' || slug == 'mom' || slug == 'dad' || slug == 'brother' ||
-        slug == 'sister' || slug == 'grandma' || slug == 'grandpa' || slug == 'baby' ||
-        slug == 'doctor' || slug == 'police') {
-      _drawPersonIllustration(canvas, size);
-      return;
-    }
+      // Draw rich illustration for people with diverse darker skin tones
+      if (wordType == 'people' || slug == 'mom' || slug == 'dad' || slug == 'brother' ||
+          slug == 'sister' || slug == 'grandma' || slug == 'grandpa' || slug == 'baby' ||
+          slug == 'doctor' || slug == 'police') {
+        _drawPersonIllustration(canvas, size);
+        return;
+      }
 
-    // Draw special food illustrations
-    if (slug == 'injera') {
-      _drawInjera(canvas, size);
-      return;
-    }
+      // Draw special food illustrations
+      if (slug == 'injera') {
+        _drawInjera(canvas, size);
+        return;
+      }
 
-    if (slug == 'coffee' || slug == 'tea') {
-      _drawCoffee(canvas, size);
-      return;
-    }
+      if (slug == 'coffee' || slug == 'tea') {
+        _drawCoffee(canvas, size);
+        return;
+      }
 
-    // Default: draw crisp icon with soft circular backdrop
-    final bgPaint = Paint()
-      ..color = color.withValues(alpha: 0.12)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, bgPaint);
+      // Default: draw crisp icon with soft circular backdrop
+      final bgPaint = Paint()
+        ..color = color.withValues(alpha: 0.12)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, bgPaint);
 
-    final borderPaint = Paint()
-      ..color = color.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
-    canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, borderPaint);
+      final borderPaint = Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0;
+      canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, borderPaint);
 
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(fallbackIcon.codePoint),
-        style: TextStyle(
-          fontSize: w * 0.58,
-          fontFamily: fallbackIcon.fontFamily,
-          package: fallbackIcon.fontPackage,
-          color: color,
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: String.fromCharCode(fallbackIcon.codePoint),
+          style: TextStyle(
+            fontSize: w * 0.58,
+            fontFamily: fallbackIcon.fontFamily,
+            package: fallbackIcon.fontPackage,
+            color: color,
+          ),
         ),
-      ),
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout();
-    textPainter.paint(
-      canvas,
-      Offset((w - textPainter.width) / 2, (h - textPainter.height) / 2),
-    );
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(
+        canvas,
+        Offset((w - textPainter.width) / 2, (h - textPainter.height) / 2),
+      );
+    } catch (_) {
+      // In case of canvas/text layout issues, ensure painter never throws
+    }
   }
 
   void _drawPersonIllustration(Canvas canvas, Size size) {
