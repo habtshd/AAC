@@ -95,3 +95,4 @@ class PredictionService {
     return predictions;
   }
 }
+
