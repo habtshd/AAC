@@ -392,6 +392,10 @@ class _CategoryButton extends StatelessWidget {
     if (slug == 'objects') return Icons.inventory_2_outlined;
     if (slug == 'people') return Icons.people_alt_outlined;
     if (slug == 'greetings') return Icons.waving_hand_outlined;
+    if (slug == 'places') return Icons.place_outlined;
+    if (slug == 'actions') return Icons.directions_run;
+    if (slug == 'body') return Icons.accessibility_new;
+    if (slug == 'animals') return Icons.pets;
     return Icons.category_outlined;
   }
 

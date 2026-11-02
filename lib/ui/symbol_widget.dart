@@ -203,6 +203,10 @@ class AacSymbol extends StatelessWidget {
     if (type == 'object') return const Color(0xFFC2185B);
     if (type == 'people') return const Color(0xFF558B2F);
     if (type == 'greeting') return const Color(0xFF546E7A);
+    if (type == 'place') return const Color(0xFF7B1FA2);
+    if (type == 'action') return const Color(0xFFE65100);
+    if (type == 'body') return const Color(0xFFD84315);
+    if (type == 'animal') return const Color(0xFFF57F17);
 
     if (cat == 'home') return const Color(0xFF0288D1);
     if (cat == 'feelings') return const Color(0xFF388E3C);
@@ -210,6 +214,10 @@ class AacSymbol extends StatelessWidget {
     if (cat == 'objects') return const Color(0xFFC2185B);
     if (cat == 'people') return const Color(0xFF558B2F);
     if (cat == 'greetings') return const Color(0xFF546E7A);
+    if (cat == 'places') return const Color(0xFF7B1FA2);
+    if (cat == 'actions') return const Color(0xFFE65100);
+    if (cat == 'body') return const Color(0xFFD84315);
+    if (cat == 'animals') return const Color(0xFFF57F17);
 
     return const Color(0xFF37474F);
   }

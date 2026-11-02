@@ -18,6 +18,10 @@ void main() {
     const Category(id: 4, slug: 'objects', nameAm: 'እቃዎች', nameEn: 'Objects', color: 0xFFE91E63, sortOrder: 3, icon: 'inventory_2'),
     const Category(id: 5, slug: 'people', nameAm: 'ቤተሰብ/ሰዎች', nameEn: 'Family/People', color: 0xFF7CB342, sortOrder: 4, icon: 'people'),
     const Category(id: 6, slug: 'greetings', nameAm: 'ሰላምታ', nameEn: 'Greetings', color: 0xFF78909C, sortOrder: 5, icon: 'waving_hand'),
+    const Category(id: 7, slug: 'places', nameAm: 'ቦታዎች', nameEn: 'Places', color: 0xFF7B1FA2, sortOrder: 6, icon: 'place'),
+    const Category(id: 8, slug: 'actions', nameAm: 'እንቅስቃሴዎች', nameEn: 'Actions', color: 0xFFE65100, sortOrder: 7, icon: 'directions_run'),
+    const Category(id: 9, slug: 'body', nameAm: 'የሰውነት ክፍሎች', nameEn: 'Body & Health', color: 0xFFD84315, sortOrder: 8, icon: 'accessibility_new'),
+    const Category(id: 10, slug: 'animals', nameAm: 'እንስሳት', nameEn: 'Animals', color: 0xFFF57F17, sortOrder: 9, icon: 'pets'),
   ];
 
   final mockHomeItems = [
@@ -78,6 +82,10 @@ void main() {
       expect(find.text('እቃዎች'), findsOneWidget);
       expect(find.text('ቤተሰብ/ሰዎች'), findsOneWidget);
       expect(find.text('ሰላምታ'), findsOneWidget);
+      expect(find.text('ቦታዎች'), findsOneWidget);
+      expect(find.text('እንቅስቃሴዎች'), findsOneWidget);
+      expect(find.text('የሰውነት ክፍሎች'), findsOneWidget);
+      expect(find.text('እንስሳት'), findsOneWidget);
     });
 
     testWidgets('2. Back button (ተመለስ) replaces Home button inside any category', (tester) async {

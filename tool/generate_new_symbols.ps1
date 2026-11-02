@@ -1277,3 +1277,4 @@ Create-PNG "congratulations" {
 }
 
 Write-Output "Successfully finished generating 36 new symbols!"
+

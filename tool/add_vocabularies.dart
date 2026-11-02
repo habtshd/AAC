@@ -333,3 +333,4 @@ void main() {
   file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(data));
   print('Successfully updated vocabulary.json!');
 }
+
