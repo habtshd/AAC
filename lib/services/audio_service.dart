@@ -9,12 +9,24 @@ import '../data/models.dart';
 /// Plays recorded clips one after another so any composed message is speakable.
 /// Missing clips are skipped instead of stalling the sequence.
 class AudioService {
+  AudioService() {
+    _initPlayer();
+  }
+
   final AudioPlayer _player = AudioPlayer();
   final Map<String, bool> _assetExists = {};
   int _currentGen = 0;
 
   /// Indicates whether speech is currently in progress.
   final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
+
+  Future<void> _initPlayer() async {
+    try {
+      await _player.setPlayerMode(PlayerMode.lowLatency);
+    } catch (_) {
+      // In tests or environments without native SoundPool, ignore error.
+    }
+  }
 
   Future<void> speak(List<Item> items, {int gapMs = 80}) async {
     final gen = ++_currentGen;
