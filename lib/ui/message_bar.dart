@@ -3,7 +3,10 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../services/prediction_service.dart';
+import 'amharic_keyboard_dialog.dart';
 import 'dialogs.dart';
+import 'vocabulary_search_dialog.dart';
 
 class MessageBar extends ConsumerWidget {
   const MessageBar({super.key});
@@ -235,6 +238,32 @@ class MessageBar extends ConsumerWidget {
                 ),
               ),
 
+              // ፈልግ (Search vocabulary)
+              Semantics(
+                button: true,
+                label: 'Search vocabulary',
+                child: IconButton(
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  iconSize: 24,
+                  tooltip: 'ፈልግ (Search)',
+                  icon: const Icon(Icons.search),
+                  onPressed: () => showVocabularySearchDialog(context, ref),
+                ),
+              ),
+
+              // ኪቦርድ (Amharic typed keyboard)
+              Semantics(
+                button: true,
+                label: 'Open Amharic keyboard',
+                child: IconButton(
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  iconSize: 24,
+                  tooltip: 'ኪቦርድ (Keyboard)',
+                  icon: const Icon(Icons.keyboard_alt_outlined),
+                  onPressed: () => showAmharicKeyboardDialog(context, ref),
+                ),
+              ),
+
               // አስታዉስ/አስቀምጥ (Save/Recall)
               Semantics(
                 button: true,
@@ -281,6 +310,85 @@ class MessageBar extends ConsumerWidget {
           );
         }
 
+        Widget buildPredictionRow() {
+          final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
+          final predictions = PredictionService.predictNext(
+            currentMessage: message,
+            allAvailableItems: allItems,
+            limit: 5,
+          );
+
+          if (predictions.isEmpty) return const SizedBox.shrink();
+
+          return Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome,
+                        size: 14,
+                        color: settings.highContrast
+                            ? Colors.amberAccent
+                            : const Color(0xFF1E88E5),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'ግምት:',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: settings.highContrast
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ),
+                ),
+                ...predictions.map((item) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ActionChip(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: settings.highContrast
+                          ? const Color(0xFF262626)
+                          : const Color(0xFF1E88E5).withValues(alpha: 0.10),
+                      side: BorderSide(
+                        color: settings.highContrast
+                            ? Colors.white54
+                            : const Color(0xFF1E88E5).withValues(alpha: 0.4),
+                      ),
+                      label: Text(
+                        item.labelAm,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: settings.highContrast
+                              ? Colors.white
+                              : const Color(0xFF0D47A1),
+                        ),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        ref.read(messageProvider.notifier).add(item);
+                        ref.read(audioServiceProvider).speak([item]);
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+          );
+        }
+
         return Container(
           decoration: BoxDecoration(
             color: settings.highContrast
@@ -296,8 +404,11 @@ class MessageBar extends ConsumerWidget {
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: isWide
-              ? Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isWide)
+                Row(
                   children: [
                     buildLogo(),
                     const SizedBox(width: 4),
@@ -306,7 +417,8 @@ class MessageBar extends ConsumerWidget {
                     buildToolbarButtons(),
                   ],
                 )
-              : Column(
+              else
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
@@ -323,6 +435,9 @@ class MessageBar extends ConsumerWidget {
                     ),
                   ],
                 ),
+              buildPredictionRow(),
+            ],
+          ),
         );
       },
     );

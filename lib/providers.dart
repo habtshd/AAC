@@ -29,6 +29,9 @@ final itemsProvider = FutureProvider.family<List<Item>, int>((ref, categoryId) {
 final quickAccessItemsProvider = FutureProvider<List<Item>>(
     (ref) => ref.watch(repositoryProvider).quickAccessItems());
 
+final allItemsProvider = FutureProvider<List<Item>>(
+    (ref) => ref.watch(repositoryProvider).allItems());
+
 final savedSentencesProvider = FutureProvider<List<SavedSentence>>(
     (ref) => ref.watch(repositoryProvider).getSavedSentences());
 
