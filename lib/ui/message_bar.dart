@@ -34,6 +34,7 @@ class MessageBar extends ConsumerWidget {
                           style: TextStyle(color: scheme.onSurfaceVariant)),
                     )
                   : ListView.separated(
+                      key: const PageStorageKey<String>('message_bar_list'),
                       scrollDirection: Axis.horizontal,
                       itemCount: message.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 6),

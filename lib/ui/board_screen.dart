@@ -194,7 +194,7 @@ class _Board extends ConsumerWidget {
           return Column(
             children: [
               SizedBox(
-                height: 68,
+                height: 72,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding:
@@ -273,31 +273,34 @@ class _CategoryButton extends StatelessWidget {
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             alignment: Alignment.center,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  category.nameAm,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: textColor,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    category.nameAm,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
                   ),
-                ),
-                Text(
-                  category.nameEn,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isHighContrast
-                        ? (isSelected ? Colors.white : Colors.white70)
-                        : (isSelected ? Colors.white70 : color),
+                  Text(
+                    category.nameEn,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isHighContrast
+                          ? (isSelected ? Colors.white : Colors.white70)
+                          : (isSelected ? Colors.white70 : color),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -317,7 +320,7 @@ class _ItemGrid extends ConsumerWidget {
 
   bool _hasSymbol(String? path, Set<String> assets) {
     if (path == null || path.isEmpty) return false;
-    if (path.startsWith('/')) {
+    if (path.startsWith('/') || File(path).isAbsolute) {
       return File(path).existsSync();
     }
     return assets.contains('assets/$path');
@@ -607,7 +610,7 @@ class _Symbol extends StatelessWidget {
     if (p == null) return const SizedBox.shrink();
     Widget fallback(BuildContext c, Object e, StackTrace? s) =>
         const SizedBox.shrink();
-    return p.startsWith('/')
+    return (p.startsWith('/') || File(p).isAbsolute)
         ? Image.file(File(p), fit: BoxFit.contain, errorBuilder: fallback)
         : Image.asset('assets/$p', fit: BoxFit.contain, errorBuilder: fallback);
   }

@@ -1,32 +1,49 @@
+import 'dart:io' as io;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'data/database.dart';
+import 'data/models.dart';
 import 'data/repository.dart';
 import 'providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  Repository repo;
+  AppSettings settings;
+  String? pin;
+
   try {
     final db = await openAppDatabase();
-    final repo = Repository(db);
-    final settings = await repo.loadSettings();
-    final pin = await repo.getSetting('edit_pin');
-
-    runApp(ProviderScope(
-      overrides: [
-        repositoryProvider.overrideWithValue(repo),
-        initialSettingsProvider.overrideWithValue(settings),
-        editPinProvider.overrideWith((ref) => pin),
-      ],
-      child: const AacApp(),
-    ));
+    repo = Repository(db);
+    settings = await repo.loadSettings();
+    pin = await repo.getSetting('edit_pin');
   } catch (e) {
-    runApp(DatabaseErrorApp(
-      error: e.toString(),
-      onRetry: () => main(),
-    ));
+    final isDesktopOrWeb =
+        kIsWeb || io.Platform.isWindows || io.Platform.isMacOS || io.Platform.isLinux;
+    if (isDesktopOrWeb) {
+      repo = await InMemoryRepository.loadFromSeed();
+      settings = await repo.loadSettings();
+      pin = await repo.getSetting('edit_pin');
+    } else {
+      runApp(DatabaseErrorApp(
+        error: e.toString(),
+        onRetry: () => main(),
+      ));
+      return;
+    }
   }
+
+  runApp(ProviderScope(
+    overrides: [
+      repositoryProvider.overrideWithValue(repo),
+      initialSettingsProvider.overrideWithValue(settings),
+      editPinProvider.overrideWith((ref) => pin),
+    ],
+    child: const AacApp(),
+  ));
 }
