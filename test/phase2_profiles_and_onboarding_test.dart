@@ -37,8 +37,10 @@ void main() {
   group('Phase 2: Onboarding, Profiles, and Presets', () {
     testWidgets('1. App shows OnboardingScreen when hasCompletedOnboarding is false',
         (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
+          repositoryProvider.overrideWithValue(repo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),
@@ -59,8 +61,10 @@ void main() {
 
     testWidgets('2. Always-visible Skip button finishes onboarding immediately',
         (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
+          repositoryProvider.overrideWithValue(repo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),
@@ -85,8 +89,10 @@ void main() {
 
     testWidgets('3. Step-by-step Onboarding flow selects Child profile and completes',
         (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
+          repositoryProvider.overrideWithValue(repo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),
@@ -133,8 +139,10 @@ void main() {
 
     testWidgets('4. Profile Switcher in Settings switches profile and updates layout',
         (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
+          repositoryProvider.overrideWithValue(repo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: true, activeProfile: 'general'),
           ),
@@ -177,8 +185,10 @@ void main() {
 
     testWidgets('5. Caregiver PIN protects profile switching when PIN is active',
         (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
+          repositoryProvider.overrideWithValue(repo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: true, activeProfile: 'general'),
           ),
