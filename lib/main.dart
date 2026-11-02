@@ -34,11 +34,20 @@ Future<void> main() async {
       settings = await repo.loadSettings();
       pin = await repo.getSetting('edit_pin');
     } catch (e) {
-      runApp(DatabaseErrorApp(
-        error: e.toString(),
-        onRetry: () => main(),
-      ));
-      return;
+      // Resilient fallback: If native SQLite fails on startup, fall back to
+      // the bundled in-memory seed repository so a non-speaking communicator
+      // is never blocked with an error screen.
+      try {
+        repo = await InMemoryRepository.loadFromSeed();
+        settings = await repo.loadSettings();
+        pin = await repo.getSetting('edit_pin');
+      } catch (inner) {
+        runApp(DatabaseErrorApp(
+          error: e.toString(),
+          onRetry: () => main(),
+        ));
+        return;
+      }
     }
   }
 
