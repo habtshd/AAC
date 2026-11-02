@@ -40,3 +40,4 @@ if (-not (Test-Path $parentDir)) {
 $resized.Save($DstPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $resized.Dispose()
 Write-Output "Successfully saved transparent PNG: $DstPath"
+

@@ -303,3 +303,4 @@ Create-Symbol "toilet" {
     $waterBrush.Dispose()
     $seatBrush.Dispose()
 }
+

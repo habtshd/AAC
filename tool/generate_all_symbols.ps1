@@ -600,3 +600,4 @@ Create-PNG "coffee" {
 }
 
 Write-Output "Core AAC symbol generation batch 1 complete!"
+

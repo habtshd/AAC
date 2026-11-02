@@ -708,3 +708,4 @@ Create-PNG "greetings" {
 }
 
 Write-Output "Batch 4 complete! All symbols generated!"
+

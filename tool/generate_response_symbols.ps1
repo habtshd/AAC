@@ -138,3 +138,4 @@ Create-PNG "resp_why" {
 }
 
 Write-Output "Response panel symbols generated!"
+
