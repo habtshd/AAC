@@ -224,13 +224,13 @@ class SqliteRepository implements Repository {
     final rows = await _db.query('settings');
     final m = {for (final r in rows) r['name'] as String: r['value'] as String};
     return AppSettings(
-      gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 3,
+      gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 5,
       touchDelayMs: int.tryParse(m['touch_delay_ms'] ?? '') ?? 0,
       clipGapMs: int.tryParse(m['clip_gap_ms'] ?? '') ?? 80,
       highContrast: (m['high_contrast'] ?? 'false') == 'true',
       textSize: int.tryParse(m['text_size'] ?? '') ?? 0,
       editMode: (m['edit_mode'] ?? 'false') == 'true',
-      layoutMode: m['layout_mode'] ?? 'basic',
+      layoutMode: m['layout_mode'] ?? 'advanced',
     );
   }
 
@@ -479,13 +479,13 @@ class InMemoryRepository implements Repository {
   @override
   Future<AppSettings> loadSettings() async {
     return AppSettings(
-      gridColumns: int.tryParse(_settings['grid_columns'] ?? '') ?? 3,
+      gridColumns: int.tryParse(_settings['grid_columns'] ?? '') ?? 5,
       touchDelayMs: int.tryParse(_settings['touch_delay_ms'] ?? '') ?? 0,
       clipGapMs: int.tryParse(_settings['clip_gap_ms'] ?? '') ?? 80,
       highContrast: (_settings['high_contrast'] ?? 'false') == 'true',
       textSize: int.tryParse(_settings['text_size'] ?? '') ?? 0,
       editMode: (_settings['edit_mode'] ?? 'false') == 'true',
-      layoutMode: _settings['layout_mode'] ?? 'basic',
+      layoutMode: _settings['layout_mode'] ?? 'advanced',
     );
   }
 

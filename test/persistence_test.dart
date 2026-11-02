@@ -58,25 +58,28 @@ void main() {
 
     test('AppSettings defaults and value parsing', () {
       const defaultSettings = AppSettings();
-      expect(defaultSettings.gridColumns, equals(3));
+      expect(defaultSettings.gridColumns, equals(5));
       expect(defaultSettings.touchDelayMs, equals(0));
       expect(defaultSettings.clipGapMs, equals(80));
       expect(defaultSettings.highContrast, isFalse);
       expect(defaultSettings.textSize, equals(0));
+      expect(defaultSettings.layoutMode, equals('advanced'));
 
       final customSettings = defaultSettings.copyWith(
-        gridColumns: 5,
+        gridColumns: 6,
         highContrast: true,
         textSize: 2,
         clipGapMs: 150,
         touchDelayMs: 200,
+        layoutMode: 'basic',
       );
 
-      expect(customSettings.gridColumns, equals(5));
+      expect(customSettings.gridColumns, equals(6));
       expect(customSettings.highContrast, isTrue);
       expect(customSettings.textSize, equals(2));
       expect(customSettings.clipGapMs, equals(150));
       expect(customSettings.touchDelayMs, equals(200));
+      expect(customSettings.layoutMode, equals('basic'));
     });
   });
 }

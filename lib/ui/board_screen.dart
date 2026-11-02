@@ -777,6 +777,54 @@ class _ResponseTile extends StatelessWidget {
   }
 }
 
+/// Dynamically calculates responsive AAC grid column count based on available grid width:
+/// - Below 400 px: 2 columns
+/// - 400–599 px: 3 columns
+/// - 600–799 px: 4 columns
+/// - 800–1099 px: 5 columns (Target tablet default!)
+/// - 1100–1399 px: 6 columns
+/// - 1400 px and above: 7 or more columns
+///
+/// In Basic Mode:
+/// Provides larger tiles, fewer columns, and more space between elements.
+int calculateResponsiveColumns({
+  required double availableWidth,
+  required bool isAdvanced,
+}) {
+  if (isAdvanced) {
+    if (availableWidth < 400) {
+      return 2;
+    } else if (availableWidth < 600) {
+      return 3;
+    } else if (availableWidth < 800) {
+      return 4;
+    } else if (availableWidth < 1100) {
+      return 5;
+    } else if (availableWidth < 1400) {
+      return 6;
+    } else {
+      // 1400 px and above: 7 or more columns (~180px per tile)
+      final cols = (availableWidth / 180).floor();
+      return math.max(7, cols);
+    }
+  } else {
+    // Basic Mode: larger tiles, fewer columns
+    if (availableWidth < 450) {
+      return 2;
+    } else if (availableWidth < 750) {
+      return 3;
+    } else if (availableWidth < 1100) {
+      return 4;
+    } else if (availableWidth < 1400) {
+      return 5;
+    } else {
+      // 1400 px and above in basic mode (~220px per tile)
+      final cols = (availableWidth / 220).floor();
+      return math.max(6, cols);
+    }
+  }
+}
+
 class _ItemGrid extends ConsumerWidget {
   const _ItemGrid({
     required this.category,
@@ -816,25 +864,38 @@ class _ItemGrid extends ConsumerWidget {
             final gridWidth = constraints.maxWidth;
             final isAdvanced = settings.layoutMode == 'advanced';
 
-            // Layout Mode:
-            // Basic layout shows fewer, larger tiles (3 columns on wide screens, 2-3 on phones).
-            // Advanced layout shows more, smaller tiles (5-6 columns on wide screens, 3-4 on phones).
-            final int columns;
+            final columns = calculateResponsiveColumns(
+              availableWidth: gridWidth,
+              isAdvanced: isAdvanced,
+            );
+
+            final spacing = isAdvanced ? 10.0 : 14.0;
+            final padding = EdgeInsets.all(isAdvanced ? 10.0 : 14.0);
+
+            // Responsive child aspect ratio (width / height)
+            // Accommodates larger text sizes by increasing tile height:
+            final double childAspectRatio;
             if (isAdvanced) {
-              final maxCols = ((gridWidth - 12) ~/ 90).clamp(3, 7);
-              columns = math.min(settings.gridColumns > 3 ? settings.gridColumns : 5, maxCols);
+              childAspectRatio = switch (settings.textSize) {
+                1 => 0.88,
+                2 => 0.80,
+                _ => 0.95,
+              };
             } else {
-              final maxCols = ((gridWidth - 12) ~/ 115).clamp(2, 5);
-              columns = math.min(settings.gridColumns, maxCols);
+              childAspectRatio = switch (settings.textSize) {
+                1 => 0.84,
+                2 => 0.76,
+                _ => 0.90,
+              };
             }
 
             return GridView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: padding,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: isAdvanced ? 0.95 : 0.90,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                childAspectRatio: childAspectRatio,
               ),
               itemCount: items.length,
               itemBuilder: (context, i) {
@@ -1017,15 +1078,15 @@ class _ItemTileState extends State<_ItemTile> {
               : BorderSide.none),
     );
 
-    final baseFontSize = widget.isAdvanced ? 17.0 : 22.0;
-    final amharicFontSize = const [0.0, 4.0, 8.0][widget.textSize] + baseFontSize;
-    final englishFontSize = (widget.isAdvanced ? 10.0 : 12.0) + widget.textSize;
-    final symbolSize = widget.isAdvanced ? 44.0 : 54.0;
+    final baseFontSize = widget.isAdvanced ? 16.0 : 20.0;
+    final amharicFontSize = const [0.0, 3.5, 7.0][widget.textSize] + baseFontSize;
+    final englishFontSize = (widget.isAdvanced ? 10.5 : 12.5) + widget.textSize * 1.5;
+    final symbolSize = widget.isAdvanced ? 42.0 : 52.0;
 
     final body = Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.all(6),
+          padding: EdgeInsets.all(widget.isAdvanced ? 6 : 8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1037,12 +1098,12 @@ class _ItemTileState extends State<_ItemTile> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(widget.isAdvanced ? 10 : 12),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.10),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1.5),
                           ),
                         ],
                       ),
@@ -1058,7 +1119,7 @@ class _ItemTileState extends State<_ItemTile> {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -1068,6 +1129,7 @@ class _ItemTileState extends State<_ItemTile> {
                     color: Colors.white,
                     fontSize: amharicFontSize,
                     fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansEthiopic',
                   ),
                 ),
               ),
@@ -1077,6 +1139,17 @@ class _ItemTileState extends State<_ItemTile> {
                   child: Text(
                     item.labelEn!,
                     maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: englishFontSize,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white70,

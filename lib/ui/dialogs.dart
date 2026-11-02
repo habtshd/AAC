@@ -171,9 +171,9 @@ class SettingsSheetContent extends ConsumerWidget {
               ),
               Slider(
                 min: 2,
-                max: 6,
-                divisions: 4,
-                value: s.gridColumns.toDouble(),
+                max: 7,
+                divisions: 5,
+                value: s.gridColumns.toDouble().clamp(2, 7),
                 label: '${s.gridColumns}',
                 onChanged: (v) => notifier.setGridColumns(v.round()),
               ),

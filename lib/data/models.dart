@@ -273,13 +273,13 @@ class SavedSentence {
 
 class AppSettings {
   const AppSettings({
-    this.gridColumns = 3,
+    this.gridColumns = 5,
     this.touchDelayMs = 0,
     this.clipGapMs = 80,
     this.highContrast = false,
     this.textSize = 0,
     this.editMode = false,
-    this.layoutMode = 'basic',
+    this.layoutMode = 'advanced',
   });
 
   final int gridColumns;
