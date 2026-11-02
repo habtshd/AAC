@@ -9,160 +9,515 @@
       "color": "#0288D1",
       "icon": "home",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "quick", "name_am": "ፈጣን", "name_en": "Quick Access" },
-        { "slug": "questions", "name_am": "ጥያቄዎች", "name_en": "Questions" },
-        { "slug": "verbs", "name_am": "ግሶች", "name_en": "Verbs" },
-        { "slug": "core", "name_am": "መሰረታዊ", "name_en": "Core" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "quick",
+          "name_am": "ፈጣን",
+          "name_en": "Quick Access"
+        },
+        {
+          "slug": "questions",
+          "name_am": "ጥያቄዎች",
+          "name_en": "Questions"
+        },
+        {
+          "slug": "verbs",
+          "name_am": "ግሶች",
+          "name_en": "Verbs"
+        },
+        {
+          "slug": "core",
+          "name_am": "መሰረታዊ",
+          "name_en": "Core"
+        }
       ],
       "items": [
-        { "slug": "yes", "am": "አዎ", "en": "Yes", "subcategory": "quick", "quick_access": true, "word_type": "core" },
-        { "slug": "no", "am": "አይ", "en": "No", "subcategory": "quick", "quick_access": true, "word_type": "core" },
-        { "slug": "drank", "am": "ጠጣሁ", "en": "I drank", "subcategory": "quick", "quick_access": true, "word_type": "verb" },
-        { "slug": "water", "am": "ውሃ", "en": "Water", "subcategory": "quick", "quick_access": true, "word_type": "food" },
-        { "slug": "thank_you", "am": "እመሰግናለሁ", "en": "Thank you", "subcategory": "quick", "quick_access": true, "word_type": "greeting" },
-        { "slug": "what", "am": "ምን", "en": "What", "subcategory": "questions", "word_type": "question" },
-        { "slug": "who", "am": "ማን", "en": "Who", "subcategory": "questions", "word_type": "question" },
-        { "slug": "where", "am": "የት", "en": "Where", "subcategory": "questions", "word_type": "question" },
-        { "slug": "when", "am": "መቼ", "en": "When", "subcategory": "questions", "word_type": "question" },
         {
-          "slug": "want", "am": "እፈልጋለሁ", "en": "I want", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "yes",
+          "am": "አዎ",
+          "en": "Yes",
+          "subcategory": "quick",
+          "quick_access": true,
+          "word_type": "core"
+        },
+        {
+          "slug": "no",
+          "am": "አይ",
+          "en": "No",
+          "subcategory": "quick",
+          "quick_access": true,
+          "word_type": "core"
+        },
+        {
+          "slug": "drank",
+          "am": "ጠጣሁ",
+          "en": "I drank",
+          "subcategory": "quick",
+          "quick_access": true,
+          "word_type": "verb"
+        },
+        {
+          "slug": "water",
+          "am": "ውሃ",
+          "en": "Water",
+          "subcategory": "quick",
+          "quick_access": true,
+          "word_type": "food"
+        },
+        {
+          "slug": "thank_you",
+          "am": "እመሰግናለሁ",
+          "en": "Thank you",
+          "subcategory": "quick",
+          "quick_access": true,
+          "word_type": "greeting"
+        },
+        {
+          "slug": "what",
+          "am": "ምን",
+          "en": "What",
+          "subcategory": "questions",
+          "word_type": "question"
+        },
+        {
+          "slug": "who",
+          "am": "ማን",
+          "en": "Who",
+          "subcategory": "questions",
+          "word_type": "question"
+        },
+        {
+          "slug": "where",
+          "am": "የት",
+          "en": "Where",
+          "subcategory": "questions",
+          "word_type": "question"
+        },
+        {
+          "slug": "when",
+          "am": "መቼ",
+          "en": "When",
+          "subcategory": "questions",
+          "word_type": "question"
+        },
+        {
+          "slug": "want",
+          "am": "እፈልጋለሁ",
+          "en": "I want",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "እፈልጋለሁ", "en": "I want" },
-            { "am": "ትፈልጋለህ", "en": "You want (m)" },
-            { "am": "ትፈልጊያለሽ", "en": "You want (f)" },
-            { "am": "ይፈልጋል", "en": "He wants" },
-            { "am": "ትፈልጋለች", "en": "She wants" },
-            { "am": "እንፈልጋለን", "en": "We want" },
-            { "am": "አልፈልግም", "en": "I don't want" }
+            {
+              "am": "እፈልጋለሁ",
+              "en": "I want"
+            },
+            {
+              "am": "ትፈልጋለህ",
+              "en": "You want (m)"
+            },
+            {
+              "am": "ትፈልጊያለሽ",
+              "en": "You want (f)"
+            },
+            {
+              "am": "ይፈልጋል",
+              "en": "He wants"
+            },
+            {
+              "am": "ትፈልጋለች",
+              "en": "She wants"
+            },
+            {
+              "am": "እንፈልጋለን",
+              "en": "We want"
+            },
+            {
+              "am": "አልፈልግም",
+              "en": "I don't want"
+            }
           ]
         },
         {
-          "slug": "stopped", "am": "ተውኩኝ", "en": "I stopped", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "stopped",
+          "am": "ተውኩኝ",
+          "en": "I stopped",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ተውኩኝ", "en": "I stopped" },
-            { "am": "ተወው", "en": "Leave it (m)" },
-            { "am": "ተይው", "en": "Leave it (f)" },
-            { "am": "አቁም", "en": "Stop" }
+            {
+              "am": "ተውኩኝ",
+              "en": "I stopped"
+            },
+            {
+              "am": "ተወው",
+              "en": "Leave it (m)"
+            },
+            {
+              "am": "ተይው",
+              "en": "Leave it (f)"
+            },
+            {
+              "am": "አቁም",
+              "en": "Stop"
+            }
           ]
         },
         {
-          "slug": "received", "am": "ተቀበልኩ", "en": "I received", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "received",
+          "am": "ተቀበልኩ",
+          "en": "I received",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ተቀበልኩ", "en": "I received" },
-            { "am": "ተቀበል", "en": "Receive (m)" },
-            { "am": "ተቀበይ", "en": "Receive (f)" },
-            { "am": "ተቀበሉ", "en": "Receive (pl)" }
+            {
+              "am": "ተቀበልኩ",
+              "en": "I received"
+            },
+            {
+              "am": "ተቀበል",
+              "en": "Receive (m)"
+            },
+            {
+              "am": "ተቀበይ",
+              "en": "Receive (f)"
+            },
+            {
+              "am": "ተቀበሉ",
+              "en": "Receive (pl)"
+            }
           ]
         },
         {
-          "slug": "gave", "am": "ሰጠሁ", "en": "I gave", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "gave",
+          "am": "ሰጠሁ",
+          "en": "I gave",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ሰጠሁ", "en": "I gave" },
-            { "am": "ስጠኝ", "en": "Give me (m)" },
-            { "am": "ስጪኝ", "en": "Give me (f)" },
-            { "am": "ስጡኝ", "en": "Give me (pl)" }
+            {
+              "am": "ሰጠሁ",
+              "en": "I gave"
+            },
+            {
+              "am": "ስጠኝ",
+              "en": "Give me (m)"
+            },
+            {
+              "am": "ስጪኝ",
+              "en": "Give me (f)"
+            },
+            {
+              "am": "ስጡኝ",
+              "en": "Give me (pl)"
+            }
           ]
         },
         {
-          "slug": "helped", "am": "ረዳሁ", "en": "I helped", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "helped",
+          "am": "ረዳሁ",
+          "en": "I helped",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ረዳሁ", "en": "I helped" },
-            { "am": "እርዳኝ", "en": "Help me (m)" },
-            { "am": "እርጂኝ", "en": "Help me (f)" },
-            { "am": "እርዱኝ", "en": "Help me (pl)" }
+            {
+              "am": "ረዳሁ",
+              "en": "I helped"
+            },
+            {
+              "am": "እርዳኝ",
+              "en": "Help me (m)"
+            },
+            {
+              "am": "እርጂኝ",
+              "en": "Help me (f)"
+            },
+            {
+              "am": "እርዱኝ",
+              "en": "Help me (pl)"
+            }
           ]
         },
         {
-          "slug": "drank_verb", "am": "ጠጣሁ", "en": "I drank", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "drank_verb",
+          "am": "ጠጣሁ",
+          "en": "I drank",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ጠጣሁ", "en": "I drank" },
-            { "am": "እጠጣለሁ", "en": "I drink" },
-            { "am": "ጠጣ", "en": "Drink (m)" },
-            { "am": "ጠጪ", "en": "Drink (f)" }
+            {
+              "am": "ጠጣሁ",
+              "en": "I drank"
+            },
+            {
+              "am": "እጠጣለሁ",
+              "en": "I drink"
+            },
+            {
+              "am": "ጠጣ",
+              "en": "Drink (m)"
+            },
+            {
+              "am": "ጠጪ",
+              "en": "Drink (f)"
+            }
           ]
         },
         {
-          "slug": "saw", "am": "አየሁ", "en": "I saw", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "saw",
+          "am": "አየሁ",
+          "en": "I saw",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "አየሁ", "en": "I saw" },
-            { "am": "አያለሁ", "en": "I see" },
-            { "am": "እይ", "en": "Look (f)" },
-            { "am": "እይው", "en": "Look at it" }
+            {
+              "am": "አየሁ",
+              "en": "I saw"
+            },
+            {
+              "am": "አያለሁ",
+              "en": "I see"
+            },
+            {
+              "am": "እይ",
+              "en": "Look (f)"
+            },
+            {
+              "am": "እይው",
+              "en": "Look at it"
+            }
           ]
         },
         {
-          "slug": "placed", "am": "አስቀመጥኩ", "en": "I placed", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "placed",
+          "am": "አስቀመጥኩ",
+          "en": "I placed",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "አስቀመጥኩ", "en": "I placed" },
-            { "am": "አስቀምጥ", "en": "Put it (m)" },
-            { "am": "አስቀምጪ", "en": "Put it (f)" }
+            {
+              "am": "አስቀመጥኩ",
+              "en": "I placed"
+            },
+            {
+              "am": "አስቀምጥ",
+              "en": "Put it (m)"
+            },
+            {
+              "am": "አስቀምጪ",
+              "en": "Put it (f)"
+            }
           ]
         },
         {
-          "slug": "ate", "am": "በላሁ", "en": "I ate", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "ate",
+          "am": "በላሁ",
+          "en": "I ate",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "በላሁ", "en": "I ate" },
-            { "am": "እበላለሁ", "en": "I eat" },
-            { "am": "ብላ", "en": "Eat (m)" },
-            { "am": "ብዪ", "en": "Eat (f)" }
+            {
+              "am": "በላሁ",
+              "en": "I ate"
+            },
+            {
+              "am": "እበላለሁ",
+              "en": "I eat"
+            },
+            {
+              "am": "ብላ",
+              "en": "Eat (m)"
+            },
+            {
+              "am": "ብዪ",
+              "en": "Eat (f)"
+            }
           ]
         },
         {
-          "slug": "went", "am": "ሄድኩኝ", "en": "I went", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "went",
+          "am": "ሄድኩኝ",
+          "en": "I went",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ሄድኩኝ", "en": "I went" },
-            { "am": "እሄዳለሁ", "en": "I go" },
-            { "am": "ሂድ", "en": "Go (m)" },
-            { "am": "ሂጂ", "en": "Go (f)" }
+            {
+              "am": "ሄድኩኝ",
+              "en": "I went"
+            },
+            {
+              "am": "እሄዳለሁ",
+              "en": "I go"
+            },
+            {
+              "am": "ሂድ",
+              "en": "Go (m)"
+            },
+            {
+              "am": "ሂጂ",
+              "en": "Go (f)"
+            }
           ]
         },
         {
-          "slug": "played", "am": "ተጫወትኩ", "en": "I played", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "played",
+          "am": "ተጫወትኩ",
+          "en": "I played",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ተጫወትኩ", "en": "I played" },
-            { "am": "እጫወታለሁ", "en": "I play" },
-            { "am": "ተጫወት", "en": "Play (m)" },
-            { "am": "ተጫወቺ", "en": "Play (f)" }
+            {
+              "am": "ተጫወትኩ",
+              "en": "I played"
+            },
+            {
+              "am": "እጫወታለሁ",
+              "en": "I play"
+            },
+            {
+              "am": "ተጫወት",
+              "en": "Play (m)"
+            },
+            {
+              "am": "ተጫወቺ",
+              "en": "Play (f)"
+            }
           ]
         },
         {
-          "slug": "came", "am": "መጣሁ", "en": "I came", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "came",
+          "am": "መጣሁ",
+          "en": "I came",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "መጣሁ", "en": "I came" },
-            { "am": "እመጣለሁ", "en": "I come" },
-            { "am": "ና", "en": "Come (m)" },
-            { "am": "ነይ", "en": "Come (f)" }
+            {
+              "am": "መጣሁ",
+              "en": "I came"
+            },
+            {
+              "am": "እመጣለሁ",
+              "en": "I come"
+            },
+            {
+              "am": "ና",
+              "en": "Come (m)"
+            },
+            {
+              "am": "ነይ",
+              "en": "Come (f)"
+            }
           ]
         },
         {
-          "slug": "sitting", "am": "ቁጭ ብያለሁ", "en": "I am sitting", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "sitting",
+          "am": "ቁጭ ብያለሁ",
+          "en": "I am sitting",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ቁጭ ብያለሁ", "en": "I am sitting" },
-            { "am": "ተቀመጥ", "en": "Sit down (m)" },
-            { "am": "ተቀመጪ", "en": "Sit down (f)" }
+            {
+              "am": "ቁጭ ብያለሁ",
+              "en": "I am sitting"
+            },
+            {
+              "am": "ተቀመጥ",
+              "en": "Sit down (m)"
+            },
+            {
+              "am": "ተቀመጪ",
+              "en": "Sit down (f)"
+            }
           ]
         },
         {
-          "slug": "waited", "am": "ጠበቅሁ", "en": "I waited", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "waited",
+          "am": "ጠበቅሁ",
+          "en": "I waited",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ጠበቅሁ", "en": "I waited" },
-            { "am": "እጠብቃለሁ", "en": "I wait" },
-            { "am": "ቆይ", "en": "Wait" }
+            {
+              "am": "ጠበቅሁ",
+              "en": "I waited"
+            },
+            {
+              "am": "እጠብቃለሁ",
+              "en": "I wait"
+            },
+            {
+              "am": "ቆይ",
+              "en": "Wait"
+            }
           ]
         },
         {
-          "slug": "finished", "am": "ጨረስኩ", "en": "I finished", "subcategory": "verbs", "word_type": "verb", "has_related": true,
+          "slug": "finished",
+          "am": "ጨረስኩ",
+          "en": "I finished",
+          "subcategory": "verbs",
+          "word_type": "verb",
+          "has_related": true,
           "related": [
-            { "am": "ጨረስኩ", "en": "I finished" },
-            { "am": "ጨርሻለሁ", "en": "I am finished" },
-            { "am": "አልቋል", "en": "It is done" }
+            {
+              "am": "ጨረስኩ",
+              "en": "I finished"
+            },
+            {
+              "am": "ጨርሻለሁ",
+              "en": "I am finished"
+            },
+            {
+              "am": "አልቋል",
+              "en": "It is done"
+            }
           ]
         },
-        { "slug": "mom", "am": "እናቴ", "en": "My Mom", "subcategory": "core", "word_type": "people" },
-        { "slug": "dad", "am": "አባቴ", "en": "My Dad", "subcategory": "core", "word_type": "people" },
-        { "slug": "happy", "am": "ደስ አለኝ", "en": "I am happy", "subcategory": "core", "word_type": "feeling" },
-        { "slug": "toilet", "am": "ሽንት ቤት", "en": "Toilet", "subcategory": "core", "word_type": "core" }
+        {
+          "slug": "mom",
+          "am": "እናቴ",
+          "en": "My Mom",
+          "subcategory": "core",
+          "word_type": "people"
+        },
+        {
+          "slug": "dad",
+          "am": "አባቴ",
+          "en": "My Dad",
+          "subcategory": "core",
+          "word_type": "people"
+        },
+        {
+          "slug": "happy",
+          "am": "ደስ አለኝ",
+          "en": "I am happy",
+          "subcategory": "core",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "toilet",
+          "am": "ሽንት ቤት",
+          "en": "Toilet",
+          "subcategory": "core",
+          "word_type": "core"
+        }
       ]
     },
     {
@@ -172,27 +527,135 @@
       "color": "#43A047",
       "icon": "sentiment_satisfied_alt",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "feelings", "name_am": "ስሜቶች", "name_en": "Feelings" },
-        { "slug": "time", "name_am": "የጊዜ ቃላት", "name_en": "Time Words" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "feelings",
+          "name_am": "ስሜቶች",
+          "name_en": "Feelings"
+        },
+        {
+          "slug": "time",
+          "name_am": "የጊዜ ቃላት",
+          "name_en": "Time Words"
+        }
       ],
       "items": [
-        { "slug": "happy", "am": "ደስ አለኝ", "en": "I am happy", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "very_happy", "am": "በጣም ደስ አለኝ", "en": "Very happy", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "shy", "am": "አፈርኩኝ", "en": "Shy / Embarrassed", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "bored", "am": "ደበረኝ", "en": "Bored", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "fell", "am": "ወደቅኩኝ", "en": "I fell down", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "sleepy", "am": "እንቅልፍ መጣ", "en": "Sleepy", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "thinking", "am": "እያሰብኩኝ ነው", "en": "Thinking", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "dont_understand", "am": "አልገባኝም", "en": "I don't understand", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "scared", "am": "ፈራሁኝ", "en": "Scared", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "calm", "am": "ረጋ ብያለሁ", "en": "Calm", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "sad", "am": "አዘንኩኝ", "en": "Sad", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "angry", "am": "ተናደድኩኝ", "en": "Angry", "subcategory": "feelings", "word_type": "feeling" },
-        { "slug": "now", "am": "አሁን", "en": "Now", "subcategory": "time", "word_type": "time" },
-        { "slug": "today", "am": "ዛሬ", "en": "Today", "subcategory": "time", "word_type": "time" },
-        { "slug": "earlier", "am": "ቅድም", "en": "Earlier", "subcategory": "time", "word_type": "time" },
-        { "slug": "yesterday", "am": "ትላንት", "en": "Yesterday", "subcategory": "time", "word_type": "time" }
+        {
+          "slug": "happy",
+          "am": "ደስ አለኝ",
+          "en": "I am happy",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "very_happy",
+          "am": "በጣም ደስ አለኝ",
+          "en": "Very happy",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "shy",
+          "am": "አፈርኩኝ",
+          "en": "Shy / Embarrassed",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "bored",
+          "am": "ደበረኝ",
+          "en": "Bored",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "fell",
+          "am": "ወደቅኩኝ",
+          "en": "I fell down",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "sleepy",
+          "am": "እንቅልፍ መጣ",
+          "en": "Sleepy",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "thinking",
+          "am": "እያሰብኩኝ ነው",
+          "en": "Thinking",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "dont_understand",
+          "am": "አልገባኝም",
+          "en": "I don't understand",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "scared",
+          "am": "ፈራሁኝ",
+          "en": "Scared",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "calm",
+          "am": "ረጋ ብያለሁ",
+          "en": "Calm",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "sad",
+          "am": "አዘንኩኝ",
+          "en": "Sad",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "angry",
+          "am": "ተናደድኩኝ",
+          "en": "Angry",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "now",
+          "am": "አሁን",
+          "en": "Now",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "today",
+          "am": "ዛሬ",
+          "en": "Today",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "earlier",
+          "am": "ቅድም",
+          "en": "Earlier",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "yesterday",
+          "am": "ትላንት",
+          "en": "Yesterday",
+          "subcategory": "time",
+          "word_type": "time"
+        }
       ]
     },
     {
@@ -202,32 +665,166 @@
       "color": "#1976D2",
       "icon": "restaurant",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "traditional", "name_am": "ባህላዊ ምግቦች", "name_en": "Traditional" },
-        { "slug": "everyday", "name_am": "ፈጣን ምግብ", "name_en": "Everyday" },
-        { "slug": "drinks", "name_am": "መጠጦች", "name_en": "Drinks" },
-        { "slug": "breakfast", "name_am": "ቁርስ", "name_en": "Breakfast" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "traditional",
+          "name_am": "ባህላዊ ምግቦች",
+          "name_en": "Traditional"
+        },
+        {
+          "slug": "everyday",
+          "name_am": "ፈጣን ምግብ",
+          "name_en": "Everyday"
+        },
+        {
+          "slug": "drinks",
+          "name_am": "መጠጦች",
+          "name_en": "Drinks"
+        },
+        {
+          "slug": "breakfast",
+          "name_am": "ቁርስ",
+          "name_en": "Breakfast"
+        }
       ],
       "items": [
-        { "slug": "injera", "am": "እንጀራ", "en": "Injera", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "gomen", "am": "ጎመን", "en": "Gomen", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "pasta", "am": "ፓስታ", "en": "Pasta", "subcategory": "everyday", "word_type": "food" },
-        { "slug": "scrambled_eggs", "am": "እንቁላል ፍርፍር", "en": "Scrambled eggs", "subcategory": "breakfast", "word_type": "food" },
-        { "slug": "shiro", "am": "ሽሮ", "en": "Shiro", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "potato", "am": "ድንች", "en": "Potato", "subcategory": "everyday", "word_type": "food" },
-        { "slug": "rice", "am": "ሩዝ", "en": "Rice", "subcategory": "everyday", "word_type": "food" },
-        { "slug": "meat", "am": "ስጋ", "en": "Meat", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "dabo", "am": "ዳቦ", "en": "Bread", "subcategory": "breakfast", "word_type": "food" },
-        { "slug": "pizza", "am": "ፒዛ", "en": "Pizza", "subcategory": "everyday", "word_type": "food" },
-        { "slug": "burger", "am": "በርገር", "en": "Burger", "subcategory": "everyday", "word_type": "food" },
-        { "slug": "wat", "am": "ወጥ", "en": "Stew / Wat", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "doro_wat", "am": "ዶሮ ወጥ", "en": "Doro Wat", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "tibs", "am": "ጥብስ", "en": "Tibs", "subcategory": "traditional", "word_type": "food" },
-        { "slug": "water", "am": "ውሃ", "en": "Water", "subcategory": "drinks", "word_type": "food" },
-        { "slug": "milk", "am": "ወተት", "en": "Milk", "subcategory": "drinks", "word_type": "food" },
-        { "slug": "juice", "am": "ጭማቂ", "en": "Juice", "subcategory": "drinks", "word_type": "food" },
-        { "slug": "tea", "am": "ሻይ", "en": "Tea", "subcategory": "drinks", "word_type": "food" },
-        { "slug": "coffee", "am": "ቡና", "en": "Coffee", "subcategory": "drinks", "word_type": "food" }
+        {
+          "slug": "injera",
+          "am": "እንጀራ",
+          "en": "Injera",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "gomen",
+          "am": "ጎመን",
+          "en": "Gomen",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "pasta",
+          "am": "ፓስታ",
+          "en": "Pasta",
+          "subcategory": "everyday",
+          "word_type": "food"
+        },
+        {
+          "slug": "scrambled_eggs",
+          "am": "እንቁላል ፍርፍር",
+          "en": "Scrambled eggs",
+          "subcategory": "breakfast",
+          "word_type": "food"
+        },
+        {
+          "slug": "shiro",
+          "am": "ሽሮ",
+          "en": "Shiro",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "potato",
+          "am": "ድንች",
+          "en": "Potato",
+          "subcategory": "everyday",
+          "word_type": "food"
+        },
+        {
+          "slug": "rice",
+          "am": "ሩዝ",
+          "en": "Rice",
+          "subcategory": "everyday",
+          "word_type": "food"
+        },
+        {
+          "slug": "meat",
+          "am": "ስጋ",
+          "en": "Meat",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "dabo",
+          "am": "ዳቦ",
+          "en": "Bread",
+          "subcategory": "breakfast",
+          "word_type": "food"
+        },
+        {
+          "slug": "pizza",
+          "am": "ፒዛ",
+          "en": "Pizza",
+          "subcategory": "everyday",
+          "word_type": "food"
+        },
+        {
+          "slug": "burger",
+          "am": "በርገር",
+          "en": "Burger",
+          "subcategory": "everyday",
+          "word_type": "food"
+        },
+        {
+          "slug": "wat",
+          "am": "ወጥ",
+          "en": "Stew / Wat",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "doro_wat",
+          "am": "ዶሮ ወጥ",
+          "en": "Doro Wat",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "tibs",
+          "am": "ጥብስ",
+          "en": "Tibs",
+          "subcategory": "traditional",
+          "word_type": "food"
+        },
+        {
+          "slug": "water",
+          "am": "ውሃ",
+          "en": "Water",
+          "subcategory": "drinks",
+          "word_type": "food"
+        },
+        {
+          "slug": "milk",
+          "am": "ወተት",
+          "en": "Milk",
+          "subcategory": "drinks",
+          "word_type": "food"
+        },
+        {
+          "slug": "juice",
+          "am": "ጭማቂ",
+          "en": "Juice",
+          "subcategory": "drinks",
+          "word_type": "food"
+        },
+        {
+          "slug": "tea",
+          "am": "ሻይ",
+          "en": "Tea",
+          "subcategory": "drinks",
+          "word_type": "food"
+        },
+        {
+          "slug": "coffee",
+          "am": "ቡና",
+          "en": "Coffee",
+          "subcategory": "drinks",
+          "word_type": "food"
+        }
       ]
     },
     {
@@ -237,31 +834,161 @@
       "color": "#E91E63",
       "icon": "inventory_2",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "clothes", "name_am": "ልብሶች", "name_en": "Clothes" },
-        { "slug": "school", "name_am": "የትምህርት", "name_en": "School" },
-        { "slug": "home", "name_am": "የቤት", "name_en": "Home" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "clothes",
+          "name_am": "ልብሶች",
+          "name_en": "Clothes"
+        },
+        {
+          "slug": "school",
+          "name_am": "የትምህርት",
+          "name_en": "School"
+        },
+        {
+          "slug": "home",
+          "name_am": "የቤት",
+          "name_en": "Home"
+        }
       ],
       "items": [
-        { "slug": "sweater", "am": "ሹራብ", "en": "Sweater", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "shoes", "am": "ጫማ", "en": "Shoes", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "pen", "am": "እስኪብርቶ", "en": "Pen", "subcategory": "school", "word_type": "object" },
-        { "slug": "pencil", "am": "እርሳስ", "en": "Pencil", "subcategory": "school", "word_type": "object" },
-        { "slug": "balloon", "am": "ፊኛ", "en": "Balloon", "subcategory": "school", "word_type": "object" },
-        { "slug": "bag", "am": "ቦርሳ", "en": "Bag", "subcategory": "school", "word_type": "object" },
-        { "slug": "toy", "am": "አሻንጉሊት", "en": "Doll / Toy", "subcategory": "school", "word_type": "object" },
-        { "slug": "dress", "am": "ቀሚስ", "en": "Dress", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "glasses", "am": "መነጽር", "en": "Glasses", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "pants", "am": "ሱሪ", "en": "Pants", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "chair", "am": "ወንበር", "en": "Chair", "subcategory": "home", "word_type": "object" },
-        { "slug": "table", "am": "ጠረጴዛ", "en": "Table", "subcategory": "home", "word_type": "object" },
-        { "slug": "window", "am": "መስኮት", "en": "Window", "subcategory": "home", "word_type": "object" },
-        { "slug": "door", "am": "በር", "en": "Door", "subcategory": "home", "word_type": "object" },
-        { "slug": "phone", "am": "ስልክ", "en": "Phone", "subcategory": "home", "word_type": "object" },
-        { "slug": "socks", "am": "ካልሲ", "en": "Socks", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "scarf", "am": "ስካርፍ", "en": "Scarf", "subcategory": "clothes", "word_type": "object" },
-        { "slug": "eraser", "am": "ላጲስ", "en": "Eraser", "subcategory": "school", "word_type": "object" },
-        { "slug": "sharpener", "am": "መቅረጫ", "en": "Sharpener", "subcategory": "school", "word_type": "object" }
+        {
+          "slug": "sweater",
+          "am": "ሹራብ",
+          "en": "Sweater",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "shoes",
+          "am": "ጫማ",
+          "en": "Shoes",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "pen",
+          "am": "እስኪብርቶ",
+          "en": "Pen",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "pencil",
+          "am": "እርሳስ",
+          "en": "Pencil",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "balloon",
+          "am": "ፊኛ",
+          "en": "Balloon",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "bag",
+          "am": "ቦርሳ",
+          "en": "Bag",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "toy",
+          "am": "አሻንጉሊት",
+          "en": "Doll / Toy",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "dress",
+          "am": "ቀሚስ",
+          "en": "Dress",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "glasses",
+          "am": "መነጽር",
+          "en": "Glasses",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "pants",
+          "am": "ሱሪ",
+          "en": "Pants",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "chair",
+          "am": "ወንበር",
+          "en": "Chair",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "table",
+          "am": "ጠረጴዛ",
+          "en": "Table",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "window",
+          "am": "መስኮት",
+          "en": "Window",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "door",
+          "am": "በር",
+          "en": "Door",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "phone",
+          "am": "ስልክ",
+          "en": "Phone",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "socks",
+          "am": "ካልሲ",
+          "en": "Socks",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "scarf",
+          "am": "ስካርፍ",
+          "en": "Scarf",
+          "subcategory": "clothes",
+          "word_type": "object"
+        },
+        {
+          "slug": "eraser",
+          "am": "ላጲስ",
+          "en": "Eraser",
+          "subcategory": "school",
+          "word_type": "object"
+        },
+        {
+          "slug": "sharpener",
+          "am": "መቅረጫ",
+          "en": "Sharpener",
+          "subcategory": "school",
+          "word_type": "object"
+        }
       ]
     },
     {
@@ -271,26 +998,128 @@
       "color": "#7CB342",
       "icon": "people",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "family", "name_am": "ቤተሰብ", "name_en": "Family" },
-        { "slug": "community", "name_am": "ማህበረሰብ", "name_en": "Community" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "family",
+          "name_am": "ቤተሰብ",
+          "name_en": "Family"
+        },
+        {
+          "slug": "community",
+          "name_am": "ማህበረሰብ",
+          "name_en": "Community"
+        }
       ],
       "items": [
-        { "slug": "mom", "am": "እናቴ", "en": "Mom", "subcategory": "family", "word_type": "people" },
-        { "slug": "dad", "am": "አባቴ", "en": "Dad", "subcategory": "family", "word_type": "people" },
-        { "slug": "brother", "am": "ወንድሜ", "en": "Brother", "subcategory": "family", "word_type": "people" },
-        { "slug": "sister", "am": "እህቴ", "en": "Sister", "subcategory": "family", "word_type": "people" },
-        { "slug": "uncle", "am": "አጎቴ", "en": "Uncle", "subcategory": "family", "word_type": "people" },
-        { "slug": "aunt", "am": "አክስቴ", "en": "Aunt", "subcategory": "family", "word_type": "people" },
-        { "slug": "grandma", "am": "ቤት አያቴ", "en": "Grandmother", "subcategory": "family", "word_type": "people" },
-        { "slug": "grandpa", "am": "ወንድ አያቴ", "en": "Grandfather", "subcategory": "family", "word_type": "people" },
-        { "slug": "baby", "am": "ህፃን ሆኜ", "en": "Baby", "subcategory": "family", "word_type": "people" },
-        { "slug": "cousin_uncle", "am": "የአጎቴ ልጅ", "en": "Cousin (Uncle's)", "subcategory": "family", "word_type": "people" },
-        { "slug": "cousin_aunt", "am": "የአክስቴ ልጅ", "en": "Cousin (Aunt's)", "subcategory": "family", "word_type": "people" },
-        { "slug": "family", "am": "ቤተሰቤ", "en": "My Family", "subcategory": "family", "word_type": "people" },
-        { "slug": "police", "am": "ፖሊስ", "en": "Police Officer", "subcategory": "community", "word_type": "people" },
-        { "slug": "doctor", "am": "ዶክተር", "en": "Doctor", "subcategory": "community", "word_type": "people" },
-        { "slug": "neighbor", "am": "ጎረቤት", "en": "Neighbor", "subcategory": "community", "word_type": "people" }
+        {
+          "slug": "mom",
+          "am": "እናቴ",
+          "en": "Mom",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "dad",
+          "am": "አባቴ",
+          "en": "Dad",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "brother",
+          "am": "ወንድሜ",
+          "en": "Brother",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "sister",
+          "am": "እህቴ",
+          "en": "Sister",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "uncle",
+          "am": "አጎቴ",
+          "en": "Uncle",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "aunt",
+          "am": "አክስቴ",
+          "en": "Aunt",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "grandma",
+          "am": "ቤት አያቴ",
+          "en": "Grandmother",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "grandpa",
+          "am": "ወንድ አያቴ",
+          "en": "Grandfather",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "baby",
+          "am": "ህፃን ሆኜ",
+          "en": "Baby",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "cousin_uncle",
+          "am": "የአጎቴ ልጅ",
+          "en": "Cousin (Uncle's)",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "cousin_aunt",
+          "am": "የአክስቴ ልጅ",
+          "en": "Cousin (Aunt's)",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "family",
+          "am": "ቤተሰቤ",
+          "en": "My Family",
+          "subcategory": "family",
+          "word_type": "people"
+        },
+        {
+          "slug": "police",
+          "am": "ፖሊስ",
+          "en": "Police Officer",
+          "subcategory": "community",
+          "word_type": "people"
+        },
+        {
+          "slug": "doctor",
+          "am": "ዶክተር",
+          "en": "Doctor",
+          "subcategory": "community",
+          "word_type": "people"
+        },
+        {
+          "slug": "neighbor",
+          "am": "ጎረቤት",
+          "en": "Neighbor",
+          "subcategory": "community",
+          "word_type": "people"
+        }
       ]
     },
     {
@@ -300,66 +1129,208 @@
       "color": "#78909C",
       "icon": "waving_hand",
       "subcategories": [
-        { "slug": "all", "name_am": "ሁሉንም", "name_en": "All" },
-        { "slug": "greetings", "name_am": "ሰላምታ", "name_en": "Greetings" },
-        { "slug": "polite", "name_am": "ትህትና", "name_en": "Polite" }
+        {
+          "slug": "all",
+          "name_am": "ሁሉንም",
+          "name_en": "All"
+        },
+        {
+          "slug": "greetings",
+          "name_am": "ሰላምታ",
+          "name_en": "Greetings"
+        },
+        {
+          "slug": "polite",
+          "name_am": "ትህትና",
+          "name_en": "Polite"
+        }
       ],
       "items": [
         {
-          "slug": "fine", "am": "ደህና ነኝ", "en": "I am fine", "subcategory": "greetings", "word_type": "greeting", "has_related": true,
+          "slug": "fine",
+          "am": "ደህና ነኝ",
+          "en": "I am fine",
+          "subcategory": "greetings",
+          "word_type": "greeting",
+          "has_related": true,
           "related": [
-            { "am": "ደህና ነኝ", "en": "I am fine" },
-            { "am": "ደህና ነህ", "en": "You are fine (m)" },
-            { "am": "ደህና ነሽ", "en": "You are fine (f)" },
-            { "am": "ደህና ናቸው", "en": "They are fine" },
-            { "am": "ደህና ነን", "en": "We are fine" }
+            {
+              "am": "ደህና ነኝ",
+              "en": "I am fine"
+            },
+            {
+              "am": "ደህና ነህ",
+              "en": "You are fine (m)"
+            },
+            {
+              "am": "ደህና ነሽ",
+              "en": "You are fine (f)"
+            },
+            {
+              "am": "ደህና ናቸው",
+              "en": "They are fine"
+            },
+            {
+              "am": "ደህና ነን",
+              "en": "We are fine"
+            }
           ]
         },
         {
-          "slug": "welcome", "am": "ደህና መጣህ", "en": "Welcome", "subcategory": "greetings", "word_type": "greeting", "has_related": true,
+          "slug": "welcome",
+          "am": "ደህና መጣህ",
+          "en": "Welcome",
+          "subcategory": "greetings",
+          "word_type": "greeting",
+          "has_related": true,
           "related": [
-            { "am": "ደህና መጣህ", "en": "Welcome (m)" },
-            { "am": "ደህና መጣሽ", "en": "Welcome (f)" },
-            { "am": "ደህና መጣችሁ", "en": "Welcome (pl)" }
+            {
+              "am": "ደህና መጣህ",
+              "en": "Welcome (m)"
+            },
+            {
+              "am": "ደህና መጣሽ",
+              "en": "Welcome (f)"
+            },
+            {
+              "am": "ደህና መጣችሁ",
+              "en": "Welcome (pl)"
+            }
           ]
         },
         {
-          "slug": "good_morning", "am": "ደህና አደርክ/አደራችሁ", "en": "Good morning", "subcategory": "greetings", "word_type": "greeting", "has_related": true,
+          "slug": "good_morning",
+          "am": "ደህና አደርክ/አደራችሁ",
+          "en": "Good morning",
+          "subcategory": "greetings",
+          "word_type": "greeting",
+          "has_related": true,
           "related": [
-            { "am": "ደህና አደርክ", "en": "Good morning (m)" },
-            { "am": "ደህና አደርሽ", "en": "Good morning (f)" },
-            { "am": "ደህና አደራችሁ", "en": "Good morning (pl)" }
+            {
+              "am": "ደህና አደርክ",
+              "en": "Good morning (m)"
+            },
+            {
+              "am": "ደህና አደርሽ",
+              "en": "Good morning (f)"
+            },
+            {
+              "am": "ደህና አደራችሁ",
+              "en": "Good morning (pl)"
+            }
           ]
         },
         {
-          "slug": "good_day", "am": "ደህና ዋልክ/ዋላችሁ", "en": "Good day", "subcategory": "greetings", "word_type": "greeting", "has_related": true,
+          "slug": "good_day",
+          "am": "ደህና ዋልክ/ዋላችሁ",
+          "en": "Good day",
+          "subcategory": "greetings",
+          "word_type": "greeting",
+          "has_related": true,
           "related": [
-            { "am": "ደህና ዋልክ", "en": "Good day (m)" },
-            { "am": "ደህና ዋልሽ", "en": "Good day (f)" },
-            { "am": "ደህና ዋላችሁ", "en": "Good day (pl)" }
+            {
+              "am": "ደህና ዋልክ",
+              "en": "Good day (m)"
+            },
+            {
+              "am": "ደህና ዋልሽ",
+              "en": "Good day (f)"
+            },
+            {
+              "am": "ደህና ዋላችሁ",
+              "en": "Good day (pl)"
+            }
           ]
         },
         {
-          "slug": "are_you_fine", "am": "ደህና ናቸው/ናችሁ", "en": "Are you fine?", "subcategory": "greetings", "word_type": "greeting", "has_related": true,
+          "slug": "are_you_fine",
+          "am": "ደህና ናቸው/ናችሁ",
+          "en": "Are you fine?",
+          "subcategory": "greetings",
+          "word_type": "greeting",
+          "has_related": true,
           "related": [
-            { "am": "ደህና ናቸው", "en": "They are fine" },
-            { "am": "ደህና ናችሁ", "en": "Are you fine? (pl)" },
-            { "am": "እንደምን አላችሁ", "en": "How are you all?" }
+            {
+              "am": "ደህና ናቸው",
+              "en": "They are fine"
+            },
+            {
+              "am": "ደህና ናችሁ",
+              "en": "Are you fine? (pl)"
+            },
+            {
+              "am": "እንደምን አላችሁ",
+              "en": "How are you all?"
+            }
           ]
         },
-        { "slug": "hello", "am": "ሰላም", "en": "Hello", "subcategory": "greetings", "word_type": "greeting" },
-        { "slug": "thank_you", "am": "አመሰግናለሁ", "en": "Thank you", "subcategory": "polite", "word_type": "greeting" },
-        { "slug": "sorry", "am": "ይቅርታ", "en": "Sorry / Excuse me", "subcategory": "polite", "word_type": "greeting" },
-        { "slug": "please", "am": "እባክህ", "en": "Please (m)", "subcategory": "polite", "word_type": "greeting" }
+        {
+          "slug": "hello",
+          "am": "ሰላም",
+          "en": "Hello",
+          "subcategory": "greetings",
+          "word_type": "greeting"
+        },
+        {
+          "slug": "thank_you",
+          "am": "አመሰግናለሁ",
+          "en": "Thank you",
+          "subcategory": "polite",
+          "word_type": "greeting"
+        },
+        {
+          "slug": "sorry",
+          "am": "ይቅርታ",
+          "en": "Sorry / Excuse me",
+          "subcategory": "polite",
+          "word_type": "greeting"
+        },
+        {
+          "slug": "please",
+          "am": "እባክህ",
+          "en": "Please (m)",
+          "subcategory": "polite",
+          "word_type": "greeting"
+        }
       ]
     }
   ],
   "response_items": [
-    { "slug": "resp_yes", "am": "አዎ", "en": "Yes", "icon": "thumb_up" },
-    { "slug": "resp_no", "am": "አይ", "en": "No", "icon": "thumb_down" },
-    { "slug": "resp_is", "am": "ነው", "en": "It is", "icon": "check" },
-    { "slug": "resp_is_not", "am": "አይደለም", "en": "It is not", "icon": "close" },
-    { "slug": "resp_ok", "am": "እሺ", "en": "OK", "icon": "thumb_up" },
-    { "slug": "resp_why", "am": "ለምን", "en": "Why", "icon": "help" }
+    {
+      "slug": "resp_yes",
+      "am": "አዎ",
+      "en": "Yes",
+      "icon": "thumb_up"
+    },
+    {
+      "slug": "resp_no",
+      "am": "አይ",
+      "en": "No",
+      "icon": "thumb_down"
+    },
+    {
+      "slug": "resp_is",
+      "am": "ነው",
+      "en": "It is",
+      "icon": "check"
+    },
+    {
+      "slug": "resp_is_not",
+      "am": "አይደለም",
+      "en": "It is not",
+      "icon": "close"
+    },
+    {
+      "slug": "resp_ok",
+      "am": "እሺ",
+      "en": "OK",
+      "icon": "thumb_up"
+    },
+    {
+      "slug": "resp_why",
+      "am": "ለምን",
+      "en": "Why",
+      "icon": "help"
+    }
   ]
 }
