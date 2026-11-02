@@ -908,3 +908,4 @@ Create-PNG "leopard" {
 }
 
 Write-Output "Batch 3 complete (32 symbols generated)!"
+

@@ -330,3 +330,4 @@ void main() {
   file.writeAsStringSync(encoder.convert(data));
   print('\nSuccessfully added $totalAdded items across all 10 categories! Version bumped to 6.');
 }
+
