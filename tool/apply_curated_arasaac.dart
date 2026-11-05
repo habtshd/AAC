@@ -4,6 +4,15 @@ import 'dart:io';
 
 import 'verify_curation_coverage.dart';
 
+const Set<String> protectedCoreSymbols = {
+  'yes',
+  'no',
+  'what',
+  'who',
+  'where',
+  'thank_you',
+};
+
 Future<void> main() async {
   final seedFile = File('assets/seed/vocabulary.json');
   final data = jsonDecode(seedFile.readAsStringSync()) as Map<String, dynamic>;
@@ -38,6 +47,12 @@ Future<void> main() async {
       final entry = queue[cursor++];
       final slug = entry.key;
       final id = entry.value;
+
+      if (protectedCoreSymbols.contains(slug)) {
+        successCount++;
+        print('[$successCount/${queue.length}] Preserved handcrafted core symbol $slug.png');
+        continue;
+      }
 
       final targetFile = File('${targetDir.path}/$slug.png');
       bool downloaded = false;
@@ -94,3 +109,4 @@ Future<void> main() async {
     print('ALL 311 AAC SYMBOLS ARE OFFICIALLY CURATED AND VERIFIED!');
   }
 }
+
