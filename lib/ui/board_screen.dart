@@ -385,24 +385,9 @@ class _CategoryButton extends StatelessWidget {
   final bool isHighContrast;
   final VoidCallback onTap;
 
-  IconData _categoryIcon(String? iconStr, String slug) {
-    if (slug == 'home') return Icons.home;
-    if (slug == 'feelings') return Icons.sentiment_satisfied_alt;
-    if (slug == 'food') return Icons.restaurant;
-    if (slug == 'objects') return Icons.inventory_2_outlined;
-    if (slug == 'people') return Icons.people_alt_outlined;
-    if (slug == 'greetings') return Icons.waving_hand_outlined;
-    if (slug == 'places') return Icons.place_outlined;
-    if (slug == 'actions') return Icons.directions_run;
-    if (slug == 'body') return Icons.accessibility_new;
-    if (slug == 'animals') return Icons.pets;
-    return Icons.category_outlined;
-  }
-
   @override
   Widget build(BuildContext context) {
     final color = Color(category.color);
-    final icon = _categoryIcon(category.icon, category.slug);
 
     final ShapeBorder shape;
     final Color bgColor;
@@ -439,47 +424,37 @@ class _CategoryButton extends StatelessWidget {
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             alignment: Alignment.center,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Row(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Image.asset(
-                    'assets/symbols/${category.slug}.png',
-                    width: 26,
-                    height: 26,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
-                        Icon(icon, color: textColor, size: 22),
+                  Text(
+                    category.nameAm,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        category.nameAm,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
+                  if (category.nameEn.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      category.nameEn,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isHighContrast
+                            ? (isSelected ? Colors.white : Colors.white70)
+                            : (isSelected ? Colors.white70 : color),
                       ),
-                      if (category.nameEn.isNotEmpty)
-                        Text(
-                          category.nameEn,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isHighContrast
-                                ? (isSelected ? Colors.white : Colors.white70)
-                                : (isSelected ? Colors.white70 : color),
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
               ),
             ),
