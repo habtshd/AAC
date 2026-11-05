@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
 
@@ -97,3 +98,4 @@ Future<void> main() async {
   print('Skipped (already existed): $skippedCount');
   print('Failed: $failedCount');
 }
+
