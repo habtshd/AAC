@@ -137,24 +137,11 @@ class _Board extends ConsumerWidget {
 
               const VerticalDivider(width: 1),
 
-              // Center Area: Subcategory chip row + Scrollable tile grid
+              // Center Area: Scrollable tile grid
               Expanded(
-                child: Column(
-                  children: [
-                    // 6. Subcategory chip row (horizontally scrolling)
-                    _SubcategoryChipRow(
-                      category: selected,
-                      isHome: isHome,
-                    ),
-
-                    // 7. Main Area: Scrollable grid of large tiles
-                    Expanded(
-                      child: _ItemGrid(
-                        category: selected,
-                        isWide: true,
-                      ),
-                    ),
-                  ],
+                child: _ItemGrid(
+                  category: selected,
+                  isWide: true,
                 ),
               ),
 
@@ -176,19 +163,13 @@ class _Board extends ConsumerWidget {
             children: [
               // Top Category Bar
               SizedBox(
-                height: 68,
+                height: 58,
                 child: _CategoryRailHorizontal(
                   categories: categories,
                   homeCategory: homeCat,
                   selectedCategory: selected,
                   isHome: isHome,
                 ),
-              ),
-
-              // Subcategory chip row
-              _SubcategoryChipRow(
-                category: selected,
-                isHome: isHome,
               ),
 
               // Main Area Tile Grid
@@ -372,7 +353,7 @@ class _BackButton extends StatelessWidget {
   }
 }
 
-class _CategoryButton extends StatelessWidget {
+class _CategoryButton extends ConsumerWidget {
   const _CategoryButton({
     required this.category,
     required this.isSelected,
@@ -385,9 +366,80 @@ class _CategoryButton extends StatelessWidget {
   final bool isHighContrast;
   final VoidCallback onTap;
 
+  void _showSubcategoriesMenu(
+    BuildContext context,
+    WidgetRef ref,
+    List<Subcategory> subcats,
+    int? selectedSubId,
+  ) {
+    final renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox == null) return;
+    final offset = renderBox.localToGlobal(Offset.zero);
+    final rect = RelativeRect.fromLTRB(
+      offset.dx,
+      offset.dy + renderBox.size.height,
+      offset.dx + renderBox.size.width,
+      offset.dy + renderBox.size.height + 10,
+    );
+
+    showMenu<int?>(
+      context: context,
+      position: rect,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      items: subcats.map((sub) {
+        final isCurrent = sub.id == selectedSubId ||
+            (selectedSubId == null && sub.slug == 'all');
+        return PopupMenuItem<int?>(
+          value: sub.slug == 'all' ? null : sub.id,
+          child: Row(
+            children: [
+              if (isCurrent)
+                const Icon(Icons.check, size: 18, color: Color(0xFF1E88E5))
+              else
+                const SizedBox(width: 18),
+              const SizedBox(width: 8),
+              Text(
+                sub.nameAm,
+                style: TextStyle(
+                  fontWeight:
+                      isCurrent ? FontWeight.bold : FontWeight.normal,
+                  color: isCurrent ? const Color(0xFF1E88E5) : null,
+                ),
+              ),
+              if (sub.nameEn != null && sub.nameEn!.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '(${sub.nameEn})',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
+    ).then((chosenSubId) {
+      if (chosenSubId != null || selectedSubId != null) {
+        HapticFeedback.lightImpact();
+        ref.read(selectedSubcategoryProvider.notifier).state = chosenSubId;
+      }
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final color = Color(category.color);
+    final subcatsAsync = ref.watch(subcategoriesProvider(category.id));
+    final subcats = subcatsAsync.valueOrNull ?? [];
+    final selectedSubId = ref.watch(selectedSubcategoryProvider);
+    final selectedSubItem =
+        subcats.where((s) => s.id == selectedSubId).firstOrNull;
+    final subcatText =
+        (selectedSubItem != null && selectedSubItem.slug != 'all')
+            ? selectedSubItem.nameAm
+            : null;
 
     final ShapeBorder shape;
     final Color bgColor;
@@ -421,10 +473,17 @@ class _CategoryButton extends StatelessWidget {
         shape: shape,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          onTap: () {
+            HapticFeedback.lightImpact();
+            if (!isSelected) {
+              onTap();
+            } else if (subcats.length > 1) {
+              _showSubcategoriesMenu(context, ref, subcats, selectedSubId);
+            }
+          },
           child: Container(
-            constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            constraints: const BoxConstraints(minWidth: 88, minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             alignment: Alignment.center,
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -433,14 +492,41 @@ class _CategoryButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    category.nameAm,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        subcatText != null
+                            ? '${category.nameAm}: $subcatText'
+                            : category.nameAm,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      if (subcats.length > 1) ...[
+                        const SizedBox(width: 2),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            if (!isSelected) {
+                              onTap();
+                            }
+                            _showSubcategoriesMenu(
+                                context, ref, subcats, selectedSubId);
+                          },
+                          child: Icon(
+                            Icons.arrow_drop_down,
+                            size: 20,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (category.nameEn.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -465,138 +551,7 @@ class _CategoryButton extends StatelessWidget {
   }
 }
 
-class _SubcategoryChipRow extends ConsumerWidget {
-  const _SubcategoryChipRow({
-    required this.category,
-    required this.isHome,
-  });
 
-  final Category category;
-  final bool isHome;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-
-    if (isHome) {
-      // 6. On Home: Quick-access chip row: አዎ, አይ, ጠጣሁ, ውሃ, እመሰግናለሁ
-      final quickItems = ref.watch(quickAccessItemsProvider);
-
-      return Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: settings.highContrast
-              ? const Color(0xFF1A1A1A)
-              : Colors.grey.withValues(alpha: 0.08),
-          border: const Border(
-            bottom: BorderSide(color: Colors.black12, width: 1),
-          ),
-        ),
-        child: quickItems.when(
-          data: (items) => ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final it = items[i];
-              return ActionChip(
-                backgroundColor: settings.highContrast
-                    ? Colors.black
-                    : const Color(0xFF0288D1).withValues(alpha: 0.14),
-                side: BorderSide(
-                  color: settings.highContrast
-                      ? Colors.white
-                      : const Color(0xFF0288D1),
-                  width: 1.5,
-                ),
-                label: Text(
-                  it.labelAm,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: settings.highContrast
-                        ? Colors.white
-                        : const Color(0xFF01579B),
-                  ),
-                ),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
-                  ref.read(messageProvider.notifier).add(it);
-                  ref.read(audioServiceProvider).speak([it]);
-                },
-              );
-            },
-          ),
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
-        ),
-      );
-    } else {
-      // Inside category: Subcategory chips
-      final subcats = ref.watch(subcategoriesProvider(category.id));
-      final selectedSub = ref.watch(selectedSubcategoryProvider);
-
-      return Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: settings.highContrast
-              ? const Color(0xFF1A1A1A)
-              : Colors.grey.withValues(alpha: 0.08),
-          border: const Border(
-            bottom: BorderSide(color: Colors.black12, width: 1),
-          ),
-        ),
-        child: subcats.when(
-          data: (list) {
-            if (list.isEmpty) return const SizedBox.shrink();
-
-            return ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final sub = list[i];
-                final isSelected = sub.id == selectedSub || (selectedSub == null && sub.slug == 'all');
-
-                return FilterChip(
-                  selected: isSelected,
-                  backgroundColor: settings.highContrast ? Colors.black : Colors.white,
-                  selectedColor: Color(category.color).withValues(alpha: 0.25),
-                  side: BorderSide(
-                    color: isSelected ? Color(category.color) : Colors.grey.shade400,
-                    width: isSelected ? 2 : 1,
-                  ),
-                  label: Text(
-                    sub.nameAm,
-                    style: TextStyle(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 14,
-                      color: isSelected
-                          ? (settings.highContrast ? Colors.white : Color(category.color))
-                          : null,
-                    ),
-                  ),
-                  onSelected: (_) {
-                    HapticFeedback.lightImpact();
-                    if (sub.slug == 'all') {
-                      ref.read(selectedSubcategoryProvider.notifier).state = null;
-                    } else {
-                      ref.read(selectedSubcategoryProvider.notifier).state = sub.id;
-                    }
-                  },
-                );
-              },
-            );
-          },
-          loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
-        ),
-      );
-    }
-  }
-}
 
 class _ResponsePanel extends ConsumerWidget {
   const _ResponsePanel({required this.isVertical});

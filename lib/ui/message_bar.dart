@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
-import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'dialogs.dart';
 import 'symbol_widget.dart';
@@ -407,51 +406,148 @@ class _MessageBarState extends ConsumerState<MessageBar> {
         final isWide = constraints.maxWidth >= 720;
 
         Widget buildLogo() {
-          return Semantics(
-            label: 'አማርኛ AAC Logo',
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF0288D1), Color(0xFF7B1FA2)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 3,
-                          offset: const Offset(0, 1),
+          return PopupMenuButton<String>(
+            tooltip: 'ምናሌ (Menu)',
+            offset: const Offset(0, 48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            onSelected: (val) {
+              switch (val) {
+                case 'search':
+                  _focusNode.requestFocus();
+                  showVocabularySearchDialog(context, ref);
+                  break;
+                case 'keyboard':
+                  showAmharicKeyboardDialog(context, ref);
+                  break;
+                case 'saved':
+                  showSavedSentencesDialog(context, ref);
+                  break;
+                case 'settings':
+                  showSettingsSheet(context);
+                  break;
+                case 'add':
+                  showAddItemDialog(context, ref);
+                  break;
+                case 'clear':
+                  ref.read(messageProvider.notifier).clear();
+                  break;
+              }
+            },
+            itemBuilder: (ctx) => [
+              const PopupMenuItem(
+                value: 'search',
+                child: Row(
+                  children: [
+                    Icon(Icons.search, color: Color(0xFF1E88E5)),
+                    SizedBox(width: 10),
+                    Text('ፈልግ (Search)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'keyboard',
+                child: Row(
+                  children: [
+                    Icon(Icons.keyboard_alt_outlined, color: Color(0xFF1E88E5)),
+                    SizedBox(width: 10),
+                    Text('ኪቦርድ (Keyboard)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'saved',
+                child: Row(
+                  children: [
+                    Icon(Icons.bookmark_outline, color: Color(0xFF1E88E5)),
+                    SizedBox(width: 10),
+                    Text('አስታዉስ/አስቀምጥ (Saved)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.settings_outlined, color: Colors.grey),
+                    SizedBox(width: 10),
+                    Text('ቅንብሮች (Settings)'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'add',
+                child: Row(
+                  children: [
+                    Icon(Icons.add_circle_outline, color: Colors.red),
+                    SizedBox(width: 10),
+                    Text('አዲስ ቃል (Add Word)'),
+                  ],
+                ),
+              ),
+              if (message.isNotEmpty)
+                const PopupMenuItem(
+                  value: 'clear',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_sweep_outlined, color: Colors.red),
+                      SizedBox(width: 10),
+                      Text('ሁሉንም አጽዳ (Clear All)'),
+                    ],
+                  ),
+                ),
+            ],
+            child: Semantics(
+              button: true,
+              label: 'አማርኛ AAC Logo and Menu',
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0288D1), Color(0xFF7B1FA2)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'አ',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'አ',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 5),
-                  const Text(
-                    'አማርኛ AAC',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+                    if (isWide) ...[
+                      const SizedBox(width: 5),
+                      const Text(
+                        'አማርኛ AAC',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_drop_down, size: 18, color: Colors.grey),
+                  ],
+                ),
               ),
             ),
           );
@@ -647,64 +743,83 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
+        Widget buildSpeakButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: isSpeaking ? 'Stop speaking' : 'Speak message',
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                padding: compact
+                    ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                minimumSize: compact ? const Size(44, 44) : const Size(96, 52),
+                backgroundColor: isSpeaking
+                    ? const Color(0xFF1976D2)
+                    : const Color(0xFF2E7D32),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () {
+                if (isSpeaking) {
+                  ref.read(audioServiceProvider).stop();
+                } else {
+                  if (message.isEmpty) return;
+                  ref.read(audioServiceProvider).speak(message,
+                      gapMs: settings.clipGapMs);
+                }
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSpeaking ? Icons.stop : Icons.volume_up,
+                    size: compact ? 22 : 24,
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 4),
+                    const Text(
+                      'Speak',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        Widget buildBackspaceButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: 'Delete last word',
+            child: IconButton(
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              padding: compact ? EdgeInsets.zero : const EdgeInsets.all(8),
+              iconSize: compact ? 22 : 24,
+              tooltip: 'Delete last',
+              icon: const Icon(Icons.backspace_outlined),
+              onPressed: message.isEmpty
+                  ? null
+                  : () {
+                      HapticFeedback.lightImpact();
+                      ref.read(messageProvider.notifier).backspace();
+                    },
+            ),
+          );
+        }
+
         Widget buildToolbarButtons({bool compact = false}) {
           return Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ተናገር (Speak)
-              Semantics(
-                button: true,
-                label: isSpeaking ? 'Stop speaking' : 'Speak message',
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(96, 52),
-                    backgroundColor: isSpeaking
-                        ? const Color(0xFF1976D2)
-                        : const Color(0xFF2E7D32),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: Icon(
-                    isSpeaking ? Icons.stop : Icons.volume_up,
-                    size: 24,
-                  ),
-                  label: const Text(
-                    'Speak',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                  onPressed: () {
-                    if (isSpeaking) {
-                      ref.read(audioServiceProvider).stop();
-                    } else {
-                      if (message.isEmpty) return;
-                      ref.read(audioServiceProvider).speak(message,
-                          gapMs: settings.clipGapMs);
-                    }
-                  },
-                ),
-              ),
-
+              buildSpeakButton(compact: compact),
               const SizedBox(width: 2),
-
-              // Backspace (Delete last)
-              Semantics(
-                button: true,
-                label: 'Delete last word',
-                child: IconButton(
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                  iconSize: 24,
-                  tooltip: 'Delete last',
-                  icon: const Icon(Icons.backspace_outlined),
-                  onPressed: message.isEmpty
-                      ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-                          ref.read(messageProvider.notifier).backspace();
-                        },
-                ),
-              ),
+              buildBackspaceButton(compact: compact),
 
               // ሰርዝ (Clear all)
               Semantics(
@@ -797,83 +912,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
-        Widget buildPredictionRow() {
-          final predictions = PredictionService.predictNext(
-            currentMessage: message,
-            allAvailableItems: allItems,
-            limit: 5,
-          );
 
-          if (predictions.isEmpty) return const SizedBox.shrink();
-
-          return Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.auto_awesome,
-                        size: 14,
-                        color: settings.highContrast
-                            ? Colors.amberAccent
-                            : const Color(0xFF1E88E5),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'ግምት:',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: settings.highContrast
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade700,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                  ),
-                ),
-                ...predictions.map((item) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ActionChip(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: settings.highContrast
-                          ? const Color(0xFF262626)
-                          : const Color(0xFF1E88E5).withValues(alpha: 0.10),
-                      side: BorderSide(
-                        color: settings.highContrast
-                            ? Colors.white54
-                            : const Color(0xFF1E88E5).withValues(alpha: 0.4),
-                      ),
-                      label: Text(
-                        item.labelAm,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: settings.highContrast
-                              ? Colors.white
-                              : const Color(0xFF0D47A1),
-                        ),
-                      ),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        ref.read(messageProvider.notifier).add(item);
-                        ref.read(audioServiceProvider).speak([item]);
-                      },
-                    ),
-                  );
-                }),
-              ],
-            ),
-          );
-        }
 
         return Container(
           decoration: BoxDecoration(
@@ -904,24 +943,16 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ],
                 )
               else
-                Column(
-                  mainAxisSize: MainAxisSize.min,
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        buildLogo(),
-                        const SizedBox(width: 4),
-                        Expanded(child: buildSentenceArea()),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: buildToolbarButtons(compact: true),
-                    ),
+                    buildLogo(),
+                    const SizedBox(width: 4),
+                    Expanded(child: buildSentenceArea()),
+                    const SizedBox(width: 4),
+                    buildSpeakButton(compact: true),
+                    buildBackspaceButton(compact: true),
                   ],
                 ),
-              buildPredictionRow(),
             ],
           ),
         );
