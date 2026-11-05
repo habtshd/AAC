@@ -2,26 +2,405 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models.dart';
 import '../providers.dart';
 import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'dialogs.dart';
+import 'symbol_widget.dart';
 import 'vocabulary_search_dialog.dart';
 
-class MessageBar extends ConsumerWidget {
+class MessageBar extends ConsumerStatefulWidget {
   const MessageBar({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MessageBar> createState() => _MessageBarState();
+}
+
+class _MessageBarState extends ConsumerState<MessageBar> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  final LayerLink _layerLink = LayerLink();
+  final ValueNotifier<String> _searchQuery = ValueNotifier<String>('');
+  final ScrollController _sentenceScrollController = ScrollController();
+
+  OverlayEntry? _overlayEntry;
+  bool _isFocused = false;
+  int _lastMessageLength = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  void _onFocusChange() {
+    setState(() => _isFocused = _focusNode.hasFocus);
+    if (_focusNode.hasFocus && _searchController.text.trim().isNotEmpty) {
+      _showOverlay();
+    }
+  }
+
+  @override
+  void dispose() {
+    _hideOverlay();
+    _focusNode.removeListener(_onFocusChange);
+    _focusNode.dispose();
+    _searchController.dispose();
+    _searchQuery.dispose();
+    _sentenceScrollController.dispose();
+    super.dispose();
+  }
+
+  void _showOverlay() {
+    if (_overlayEntry != null) return;
+    _overlayEntry = _createOverlayEntry();
+    Overlay.of(context).insert(_overlayEntry!);
+  }
+
+  void _hideOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  List<Item> _filterItems(String query, List<Item> allItems) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+
+    final exact = <Item>[];
+    final startsWith = <Item>[];
+    final containsAm = <Item>[];
+    final containsEn = <Item>[];
+
+    for (final item in allItems) {
+      final am = item.labelAm.toLowerCase();
+      final en = (item.labelEn ?? '').toLowerCase();
+      final slug = (item.slug ?? '').toLowerCase();
+
+      if (am == q || en == q) {
+        exact.add(item);
+      } else if (am.startsWith(q) || en.startsWith(q)) {
+        startsWith.add(item);
+      } else if (am.contains(q)) {
+        containsAm.add(item);
+      } else if (en.contains(q) || slug.contains(q)) {
+        containsEn.add(item);
+      }
+    }
+
+    return [...exact, ...startsWith, ...containsAm, ...containsEn];
+  }
+
+  void _selectItem(Item item) {
+    HapticFeedback.lightImpact();
+    ref.read(messageProvider.notifier).add(item);
+    ref.read(audioServiceProvider).speak([item]);
+    _searchController.clear();
+    _searchQuery.value = '';
+    _hideOverlay();
+    _focusNode.requestFocus();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_sentenceScrollController.hasClients) {
+        _sentenceScrollController.animateTo(
+          _sentenceScrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _handleSubmitted(String text, List<Item> allItems) {
+    final results = _filterItems(text, allItems);
+    if (results.isNotEmpty) {
+      _selectItem(results.first);
+    } else if (text.trim().isNotEmpty) {
+      final customItem = Item(
+        id: -DateTime.now().millisecondsSinceEpoch,
+        categoryId: -1,
+        labelAm: text.trim(),
+      );
+      _selectItem(customItem);
+    }
+  }
+
+  OverlayEntry _createOverlayEntry() {
+    final renderBox = context.findRenderObject() as RenderBox?;
+    final size = renderBox?.size ?? const Size(600, 56);
+
+    return OverlayEntry(
+      builder: (ctx) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final settings = ref.watch(settingsProvider);
+            final isHighContrast = settings.highContrast;
+            final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
+            final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
+            final catMap = {for (final c in categories) c.id: c.nameAm};
+
+            final cardBg = isHighContrast ? const Color(0xFF1E1E1E) : Colors.white;
+            final textColor = isHighContrast ? Colors.white : Colors.black87;
+
+        return Stack(
+          children: [
+            // Barrier to dismiss overlay on tap outside
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () {
+                  _hideOverlay();
+                  _focusNode.unfocus();
+                },
+              ),
+            ),
+
+            // Dropdown results anchored under message bar
+            Positioned(
+              top: 0,
+              left: 0,
+              child: CompositedTransformFollower(
+                link: _layerLink,
+                showWhenUnlinked: false,
+                offset: const Offset(0, 58),
+                child: SizedBox(
+                  width: size.width.clamp(320.0, 720.0),
+                  child: Material(
+                  elevation: 10,
+                  borderRadius: BorderRadius.circular(16),
+                  color: cardBg,
+                  shadowColor: Colors.black.withValues(alpha: 0.3),
+                  child: Container(
+                    constraints: const BoxConstraints(maxHeight: 360),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isHighContrast
+                            ? Colors.white70
+                            : const Color(0xFF1976D2).withValues(alpha: 0.4),
+                        width: 1.5,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: _searchQuery,
+                      builder: (context, query, _) {
+                        final results = _filterItems(query, allItems);
+
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Header: Query stats & Actions
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.search, size: 18, color: Color(0xFF1976D2)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'የተገኙ ቃላት (Found): ${results.length}',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: isHighContrast
+                                            ? Colors.white70
+                                            : Colors.grey.shade800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    TextButton.icon(
+                                      style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      ),
+                                      icon: const Icon(Icons.keyboard_alt_outlined, size: 16),
+                                      label: const Text('ኪቦርድ', style: TextStyle(fontSize: 12)),
+                                      onPressed: () {
+                                        _hideOverlay();
+                                        showAmharicKeyboardDialog(context, ref);
+                                      },
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.close, size: 18),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: 'ዝጋ (Close)',
+                                      onPressed: () {
+                                        _hideOverlay();
+                                        _focusNode.unfocus();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 12),
+
+                            // Results list or Empty State
+                            Flexible(
+                              child: results.isEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 20),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.search_off,
+                                            size: 40,
+                                            color: isHighContrast ? Colors.grey : Colors.grey.shade400,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            'ምንም ቃል አልተገኘም (No words matched "$query")',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                          if (query.trim().isNotEmpty) ...[
+                                            const SizedBox(height: 12),
+                                            FilledButton.icon(
+                                              icon: const Icon(Icons.add, size: 18),
+                                              label: Text('እንደ ቃል አክል "$query"'),
+                                              onPressed: () {
+                                                _handleSubmitted(query, allItems);
+                                              },
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      shrinkWrap: true,
+                                      itemCount: results.length,
+                                      separatorBuilder: (_, __) => const Divider(height: 1),
+                                      itemBuilder: (context, index) {
+                                        final item = results[index];
+                                        final catName = catMap[item.categoryId] ?? '';
+
+                                        return ListTile(
+                                          dense: true,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                          leading: SizedBox(
+                                            width: 38,
+                                            height: 38,
+                                            child: AacSymbol(
+                                              path: item.symbolPath,
+                                              slug: item.slug ?? '',
+                                              size: 34,
+                                            ),
+                                          ),
+                                          title: Row(
+                                            children: [
+                                              Text(
+                                                item.labelAm,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 16,
+                                                  color: textColor,
+                                                ),
+                                              ),
+                                              if (item.labelEn != null &&
+                                                  item.labelEn!.isNotEmpty) ...[
+                                                const SizedBox(width: 8),
+                                                Text(
+                                                  '(${item.labelEn})',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: isHighContrast
+                                                        ? Colors.grey.shade400
+                                                        : Colors.grey.shade600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (catName.isNotEmpty)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                      horizontal: 8, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFF1976D2)
+                                                        .withValues(alpha: 0.12),
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                  child: Text(
+                                                    catName,
+                                                    style: const TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: Color(0xFF0D47A1),
+                                                    ),
+                                                  ),
+                                                ),
+                                              const SizedBox(width: 4),
+                                              IconButton(
+                                                icon: const Icon(Icons.volume_up,
+                                                    size: 20, color: Color(0xFF1976D2)),
+                                                tooltip: 'አሰማ (Play audio)',
+                                                onPressed: () {
+                                                  ref.read(audioServiceProvider).speak([item]);
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                          onTap: () => _selectItem(item),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ],
+        );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final message = ref.watch(messageProvider);
     final isSpeaking = ref.watch(isSpeakingProvider);
     final settings = ref.watch(settingsProvider);
+    final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
     final scheme = Theme.of(context).colorScheme;
 
     final chipFontSize = const [20.0, 26.0, 32.0][settings.textSize];
-    final barHeight = settings.textSize == 2
-        ? 74.0
-        : (settings.textSize == 1 ? 66.0 : 56.0);
+    final barHeight =
+        settings.textSize == 2 ? 74.0 : (settings.textSize == 1 ? 66.0 : 56.0);
+
+    // Auto-scroll when new message items arrive
+    if (message.length != _lastMessageLength) {
+      _lastMessageLength = message.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_sentenceScrollController.hasClients) {
+          _sentenceScrollController.animateTo(
+            _sentenceScrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -79,88 +458,191 @@ class MessageBar extends ConsumerWidget {
         }
 
         Widget buildSentenceArea() {
-          return Container(
-            height: barHeight,
-            decoration: BoxDecoration(
-              color: settings.highContrast ? Colors.black : scheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: settings.highContrast
-                    ? Colors.white
-                    : scheme.outline.withValues(alpha: 0.3),
-                width: settings.highContrast ? 2 : 1.5,
+          return CompositedTransformTarget(
+            link: _layerLink,
+            child: Container(
+              height: barHeight,
+              decoration: BoxDecoration(
+                color: settings.highContrast ? Colors.black : scheme.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _isFocused
+                      ? const Color(0xFF1976D2)
+                      : (settings.highContrast
+                          ? Colors.white
+                          : scheme.outline.withValues(alpha: 0.3)),
+                  width: _isFocused ? 2.0 : (settings.highContrast ? 2.0 : 1.5),
+                ),
+                boxShadow: _isFocused
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF1976D2).withValues(alpha: 0.2),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
               ),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: message.isEmpty
-                      ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              'ንጣፎችን በመንካት ዓረፍተ ነገር ይገንቡ...',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: settings.highContrast
-                                    ? Colors.white70
-                                    : scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          key: const PageStorageKey<String>('message_bar_list'),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: message.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 4),
-                          itemBuilder: (_, i) => Semantics(
-                            button: true,
-                            label: '${message[i].labelAm}, tap or hold to remove',
-                            child: Chip(
-                              backgroundColor: settings.highContrast
-                                  ? const Color(0xFF262626)
-                                  : scheme.surfaceContainerHighest,
-                              labelPadding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 1),
-                              label: Text(
-                                message[i].labelAm,
-                                style: TextStyle(
-                                  fontSize: chipFontSize,
-                                  fontWeight: FontWeight.w600,
-                                  color: settings.highContrast
-                                      ? Colors.white
-                                      : null,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Row(
+                children: [
+                  // Search icon
+                  GestureDetector(
+                    onTap: () {
+                      _focusNode.requestFocus();
+                      if (_searchController.text.trim().isNotEmpty) {
+                        _showOverlay();
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, right: 6),
+                      child: Icon(
+                        Icons.search,
+                        size: 22,
+                        color: _isFocused
+                            ? const Color(0xFF1976D2)
+                            : (settings.highContrast
+                                ? Colors.white70
+                                : Colors.grey.shade600),
+                      ),
+                    ),
+                  ),
+
+                  // Scrollable Sentence Chips + Inline Search TextField
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _focusNode.requestFocus(),
+                      child: SingleChildScrollView(
+                        controller: _sentenceScrollController,
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Render existing sentence chips
+                            for (var i = 0; i < message.length; i++) ...[
+                              Semantics(
+                                button: true,
+                                label: '${message[i].labelAm}, tap to speak, remove on x',
+                                child: InputChip(
+                                  backgroundColor: settings.highContrast
+                                      ? const Color(0xFF262626)
+                                      : scheme.surfaceContainerHighest,
+                                  labelPadding: const EdgeInsets.symmetric(
+                                      horizontal: 4, vertical: 1),
+                                  label: Text(
+                                    message[i].labelAm,
+                                    style: TextStyle(
+                                      fontSize: chipFontSize,
+                                      fontWeight: FontWeight.w600,
+                                      color: settings.highContrast
+                                          ? Colors.white
+                                          : null,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    ref.read(audioServiceProvider).speak([message[i]]);
+                                  },
+                                  deleteIcon: const Icon(Icons.close, size: 16),
+                                  onDeleted: () {
+                                    HapticFeedback.lightImpact();
+                                    ref.read(messageProvider.notifier).removeAt(i);
+                                  },
                                 ),
                               ),
-                              deleteIcon: const Icon(Icons.close, size: 16),
-                              onDeleted: () {
-                                HapticFeedback.lightImpact();
-                                ref.read(messageProvider.notifier).removeAt(i);
-                              },
+                              const SizedBox(width: 4),
+                            ],
+
+                            // Inline Search TextField inside the sentence bar
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minWidth: message.isEmpty ? 220 : 120,
+                              ),
+                              child: IntrinsicWidth(
+                                child: TextField(
+                                  controller: _searchController,
+                                  focusNode: _focusNode,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: settings.highContrast
+                                        ? Colors.white
+                                        : scheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: message.isEmpty
+                                        ? 'ቃል ይፈልጉ... (Search all vocabulary)'
+                                        : '+ ቃል ፈልግ...',
+                                    hintStyle: TextStyle(
+                                      fontSize: 14,
+                                      color: settings.highContrast
+                                          ? Colors.white54
+                                          : Colors.grey.shade500,
+                                    ),
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 8),
+                                  ),
+                                  onChanged: (text) {
+                                    _searchQuery.value = text;
+                                    if (text.trim().isNotEmpty) {
+                                      _showOverlay();
+                                    } else {
+                                      _hideOverlay();
+                                    }
+                                  },
+                                  onSubmitted: (text) =>
+                                      _handleSubmitted(text, allItems),
+                                ),
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                ),
-                Semantics(
-                  button: true,
-                  label: 'Refresh sentence bar',
-                  child: IconButton(
-                    icon: const Icon(Icons.refresh, size: 22),
-                    tooltip: 'አድስ (Refresh)',
-                    onPressed: message.isEmpty
-                        ? null
-                        : () {
-                            HapticFeedback.lightImpact();
-                            ref.read(messageProvider.notifier).clear();
-                          },
+                      ),
+                    ),
                   ),
-                ),
-              ],
+
+                  // Clear search query button
+                  ValueListenableBuilder<String>(
+                    valueListenable: _searchQuery,
+                    builder: (_, q, __) {
+                      if (q.isEmpty) return const SizedBox.shrink();
+                      return IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        tooltip: 'አጽዳ (Clear search)',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          _searchController.clear();
+                          _searchQuery.value = '';
+                          _hideOverlay();
+                        },
+                      );
+                    },
+                  ),
+
+                  // Refresh / Clear sentence button
+                  Semantics(
+                    button: true,
+                    label: 'Refresh sentence bar',
+                    child: IconButton(
+                      icon: const Icon(Icons.refresh, size: 22),
+                      tooltip: 'አድስ (Refresh)',
+                      onPressed: message.isEmpty && _searchController.text.isEmpty
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              _searchController.clear();
+                              _searchQuery.value = '';
+                              _hideOverlay();
+                              ref.read(messageProvider.notifier).clear();
+                            },
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
@@ -180,13 +662,12 @@ class MessageBar extends ConsumerWidget {
                         ? const Color(0xFF1976D2)
                         : const Color(0xFF2E7D32),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   icon: Icon(
-                    isSpeaking ? Icons.volume_up : Icons.chat_bubble_outline,
+                    isSpeaking ? Icons.stop : Icons.volume_up,
                     size: 24,
                   ),
                   label: const Text(
@@ -213,19 +694,22 @@ class MessageBar extends ConsumerWidget {
                 label: 'Delete last word',
                 child: IconButton(
                   constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                  iconSize: 22,
+                  iconSize: 24,
                   tooltip: 'Delete last',
                   icon: const Icon(Icons.backspace_outlined),
                   onPressed: message.isEmpty
                       ? null
-                      : () => ref.read(messageProvider.notifier).backspace(),
+                      : () {
+                          HapticFeedback.lightImpact();
+                          ref.read(messageProvider.notifier).backspace();
+                        },
                 ),
               ),
 
-              // አጥፋ (Clear)
+              // ሰርዝ (Clear all)
               Semantics(
                 button: true,
-                label: 'Clear sentence',
+                label: 'Clear entire sentence',
                 child: IconButton(
                   constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                   iconSize: 24,
@@ -247,7 +731,10 @@ class MessageBar extends ConsumerWidget {
                   iconSize: 24,
                   tooltip: 'ፈልግ (Search)',
                   icon: const Icon(Icons.search),
-                  onPressed: () => showVocabularySearchDialog(context, ref),
+                  onPressed: () {
+                    _focusNode.requestFocus();
+                    showVocabularySearchDialog(context, ref);
+                  },
                 ),
               ),
 
@@ -311,7 +798,6 @@ class MessageBar extends ConsumerWidget {
         }
 
         Widget buildPredictionRow() {
-          final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
           final predictions = PredictionService.predictNext(
             currentMessage: message,
             allAvailableItems: allItems,

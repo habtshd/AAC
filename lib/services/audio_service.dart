@@ -18,6 +18,7 @@ class AudioService {
   final Map<String, bool> _assetExists = {};
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
+  bool _isDisposed = false;
 
   /// Indicates whether speech is currently in progress.
   final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
@@ -98,7 +99,9 @@ class AudioService {
     try {
       await _player.stop();
     } catch (_) {}
-    speaking.value = false;
+    if (!_isDisposed) {
+      speaking.value = false;
+    }
   }
 
   /// Resolves the playable asset path for an item, normalizing prefixes and candidate slug variations.
@@ -176,7 +179,12 @@ class AudioService {
   }
 
   void dispose() {
-    stop();
+    _isDisposed = true;
+    _itemCompleter?.complete();
+    _itemCompleter = null;
+    try {
+      _player.stop();
+    } catch (_) {}
     speaking.dispose();
     _player.dispose();
   }
