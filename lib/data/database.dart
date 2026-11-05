@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 6,
+    version: 7,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
@@ -139,6 +139,10 @@ Future<Database> openAppDatabase() async {
         // Version 6: expanded all 10 categories with 11+ new items each (316 items total)
         // No schema changes needed — seed_version check in _seedIfNeeded handles data
       }
+      if (oldVersion < 7) {
+        // Version 7: updated audio paths to use bare slug (audio/am/$rawSlug.mp3)
+        // seed_version check in _seedIfNeeded handles data
+      }
     },
   );
   await _seedIfNeeded(db);
@@ -210,7 +214,8 @@ Future<void> _seedIfNeeded(Database db) async {
       var itemOrder = 0;
       for (final i in cat['items'] as List) {
         final item = i as Map<String, dynamic>;
-        final slug = '$catSlug.${item['slug']}';
+        final rawSlug = item['slug'] as String;
+        final slug = '$catSlug.$rawSlug';
         final subSlug = item['subcategory'] as String?;
         final subcatId = subSlug != null ? subcatMap[subSlug] : null;
 
@@ -223,7 +228,7 @@ Future<void> _seedIfNeeded(Database db) async {
             'label_am': item['am'],
             'label_en': item['en'],
             'symbol_path': item['symbol'] ?? 'symbols/$slug.png',
-            'audio_path': item['audio'] ?? 'audio/am/$slug.mp3',
+            'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
             'tts_text': item['tts_text'] ?? item['am'],
             'word_type': item['word_type'],
             'is_custom': 0,

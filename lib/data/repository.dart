@@ -416,7 +416,8 @@ class InMemoryRepository implements Repository {
       var itemOrder = 0;
       for (final i in cat['items'] as List) {
         final item = i as Map<String, dynamic>;
-        final itemSlug = '$slug.${item['slug']}';
+        final rawSlug = item['slug'] as String;
+        final itemSlug = '$slug.$rawSlug';
         final subSlug = item['subcategory'] as String?;
         final currentSubcatId = subSlug != null ? subcatMap[subSlug] : null;
 
@@ -428,7 +429,7 @@ class InMemoryRepository implements Repository {
           labelAm: item['am'] as String,
           labelEn: item['en'] as String?,
           symbolPath: item['symbol'] as String? ?? 'symbols/$itemSlug.png',
-          audioPath: item['audio'] as String? ?? 'audio/am/$itemSlug.mp3',
+          audioPath: item['audio'] as String? ?? 'audio/am/$rawSlug.mp3',
           ttsText: (item['tts_text'] ?? item['am']) as String?,
           wordType: item['word_type'] as String?,
           hasRelated: item['has_related'] == true,
