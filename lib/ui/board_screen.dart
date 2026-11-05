@@ -797,7 +797,8 @@ class _ResponsePanel extends ConsumerWidget {
             );
           },
         ),
-      );
+      ),
+    );
     }
   }
 }
