@@ -95,7 +95,7 @@ void main() {
       expect(find.text('ውሃ'), findsWidgets);
 
       // Tap matching word in search overlay
-      await tester.tap(find.text('ውሃ').first);
+      await tester.tap(find.widgetWithText(ListTile, 'ውሃ'));
       await tester.pumpAndSettle();
 
       // Word should be added to message bar as an InputChip
