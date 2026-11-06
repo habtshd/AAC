@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../services/tts_service.dart';
 import 'dialogs.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -223,6 +224,77 @@ class SettingsScreen extends ConsumerWidget {
                       label: const Text('የድምፅ ቅጂዎች ሁኔታ ፈትሽ (Audio Check)'),
                       onPressed: () => showAudioCheckDialog(context, ref),
                     ),
+                  ),
+                  const Divider(height: 24),
+                  const Text('የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  ValueListenableBuilder<TtsVoiceStatus>(
+                    valueListenable: ref.watch(ttsServiceProvider).statusNotifier,
+                    builder: (context, status, _) {
+                      Widget statusTile;
+                      switch (status) {
+                        case TtsVoiceStatus.available:
+                          statusTile = const ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
+                            title: Text('የአማርኛ ድምፅ ዝግጁ ነው (Ready / Installed)'),
+                            subtitle: Text('ያልተቀዱና የተጻፉ ቃላት ከመስመር ውጭ ይሰማሉ (Offline Amharic TTS active)'),
+                          );
+                          break;
+                        case TtsVoiceStatus.missingData:
+                          statusTile = const ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                            title: Text('የአማርኛ ድምፅ አልተጫነም (Voice data missing)'),
+                            subtitle: Text('የተጻፉ ቃላትን ለመስማት የአንድሮይድ የአማርኛ ድምፅ ያውርዱ (Install via Android TTS Settings)'),
+                          );
+                          break;
+                        case TtsVoiceStatus.networkRequired:
+                          statusTile = const ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.cloud_off, color: Colors.orange),
+                            title: Text('ከመስመር ውጭ ድምፅ አልተገኘም (Offline voice required)'),
+                            subtitle: Text('የደመና ድምፅ በአካባቢያዊ ኤኤሲ ተከልክሏል (Cloud TTS disabled for privacy)'),
+                          );
+                          break;
+                        case TtsVoiceStatus.notSupported:
+                          statusTile = const ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.cancel_outlined, color: Colors.red),
+                            title: Text('በመሳሪያው አይደገፍም (Amharic not supported)'),
+                            subtitle: Text('የመሳሪያው ድምፅ ሞተር አማርኛን አይደግፍም (Device engine lacks Amharic)'),
+                          );
+                          break;
+                        case TtsVoiceStatus.unsupportedPlatform:
+                        case TtsVoiceStatus.notInitialized:
+                          statusTile = const ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.info_outline, color: Colors.grey),
+                            title: Text('የአማርኛ ድምፅ ሁኔታ (Amharic TTS Status)'),
+                            subtitle: Text('በአንድሮይድ መሳሪያ ላይ ብቻ ይሰራል (Active on Android devices)'),
+                          );
+                          break;
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          statusTile,
+                          const SizedBox(height: 6),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.record_voice_over, size: 18),
+                            label: const Text('የአንድሮይድ ድምፅ ቅንብሮች ክፈት (Open TTS Settings)'),
+                            onPressed: () => ref.read(ttsServiceProvider).openTtsSettings(),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

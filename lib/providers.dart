@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'services/audio_service.dart';
+import 'services/tts_service.dart';
 
 /// Overridden in main() once the database is open and seeded.
 final repositoryProvider =
@@ -133,6 +134,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
         );
   }
 
+  Future<void> setPlayEmergencyAlertTone(bool value) async {
+    state = state.copyWith(playEmergencyAlertTone: value);
+    await ref.read(repositoryProvider).saveSetting(
+          'play_emergency_alert_tone',
+          '$value',
+        );
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();
@@ -150,8 +159,15 @@ final activeProfilePresetProvider = Provider<ProfilePreset>((ref) {
   return ProfilePreset.fromId(profileId);
 });
 
+final ttsServiceProvider = Provider<TtsService>((ref) {
+  final service = MethodChannelTtsService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
 final audioServiceProvider = Provider<AudioService>((ref) {
-  final service = AudioService();
+  final tts = ref.watch(ttsServiceProvider);
+  final service = AudioService(ttsService: tts);
   ref.onDispose(service.dispose);
   return service;
 });

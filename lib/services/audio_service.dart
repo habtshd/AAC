@@ -1,33 +1,107 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../data/models.dart';
+import 'tts_service.dart';
+
+/// State of emergency phrase playback.
+enum EmergencyPlaybackStatus {
+  idle,
+  playing,
+  completed,
+  failed,
+}
+
+/// Generates a clean 16-bit PCM mono WAV alert chime (two-tone: 880 Hz + 1320 Hz)
+/// in standard RIFF WAV bytes with smooth sine envelopes to prevent speaker pops.
+Uint8List generateAlertChime() {
+  const sampleRate = 16000;
+  const tone1Duration = 0.12; // 120ms
+  const tone2Duration = 0.14; // 140ms
+  const gapDuration = 0.04;   // 40ms
+  const totalDuration = tone1Duration + gapDuration + tone2Duration;
+  final numSamples = (sampleRate * totalDuration).round();
+
+  final pcmData = ByteData(numSamples * 2);
+
+  for (int i = 0; i < numSamples; i++) {
+    final t = i / sampleRate;
+    double sample = 0.0;
+    if (t < tone1Duration) {
+      // 880 Hz (A5)
+      final envelope = math.sin((t / tone1Duration) * math.pi);
+      sample = math.sin(2 * math.pi * 880 * t) * envelope;
+    } else if (t >= tone1Duration + gapDuration && t < totalDuration) {
+      // 1320 Hz (E6)
+      final t2 = t - (tone1Duration + gapDuration);
+      final envelope = math.sin((t2 / tone2Duration) * math.pi);
+      sample = math.sin(2 * math.pi * 1320 * t2) * envelope;
+    }
+    final intSample = (sample * 24000).clamp(-32768, 32767).toInt();
+    pcmData.setInt16(i * 2, intSample, Endian.little);
+  }
+
+  // RIFF WAV Header (44 bytes)
+  final byteLength = pcmData.lengthInBytes;
+  final header = ByteData(44);
+  header.setUint8(0, 0x52); header.setUint8(1, 0x49); header.setUint8(2, 0x46); header.setUint8(3, 0x46); // "RIFF"
+  header.setUint32(4, 36 + byteLength, Endian.little);
+  header.setUint8(8, 0x57); header.setUint8(9, 0x41); header.setUint8(10, 0x56); header.setUint8(11, 0x45); // "WAVE"
+  header.setUint8(12, 0x66); header.setUint8(13, 0x6D); header.setUint8(14, 0x74); header.setUint8(15, 0x20); // "fmt "
+  header.setUint32(16, 16, Endian.little); // Subchunk1Size
+  header.setUint16(20, 1, Endian.little);  // AudioFormat (PCM)
+  header.setUint16(22, 1, Endian.little);  // NumChannels (1 mono)
+  header.setUint32(24, sampleRate, Endian.little); // SampleRate
+  header.setUint32(28, sampleRate * 2, Endian.little); // ByteRate
+  header.setUint16(32, 2, Endian.little);  // BlockAlign
+  header.setUint16(34, 16, Endian.little); // BitsPerSample
+  header.setUint8(36, 0x64); header.setUint8(37, 0x61); header.setUint8(38, 0x74); header.setUint8(39, 0x61); // "data"
+  header.setUint32(40, byteLength, Endian.little);
+
+  final wavBytes = Uint8List(44 + byteLength);
+  wavBytes.setRange(0, 44, header.buffer.asUint8List());
+  wavBytes.setRange(44, 44 + byteLength, pcmData.buffer.asUint8List());
+  return wavBytes;
+}
 
 /// Plays recorded Amharic voice clips one after another so any composed sentence is speakable.
 ///
 /// Ensures rock-solid reliability:
-/// - Resolves asset and local recorded audio paths with multiple fallback strategies.
+/// - Priority 1: High quality human-recorded Amharic voice clips.
+/// - Priority 2: Offline on-device Amharic Text-To-Speech (TTS) for typed Fidel text and unrecorded words.
+/// - Priority 3: Accessible visual feedback if speech cannot be produced audibly.
 /// - Validates file existence and non-zero byte size to avoid playing corrupt audio.
 /// - Prevents overlapping playback via generational cancellation.
 /// - Rapid repeated taps predictably interrupt previous playback and restart immediately.
 /// - Strict sequential (FIFO) sentence playback following word order.
-/// - Missing or corrupted clips are skipped gracefully without stalling or crashing.
+/// - Prevents duplicate speech (never calls TTS for an item that has a recorded clip).
+/// - Never speaks Amharic text through an unrelated language voice (e.g. English).
+/// - Emergency audio requests transient Android audio focus to pause background media,
+///   releasing focus immediately upon completion.
 /// - Returns a [Future<bool>] from [speak] indicating whether any audio actually played,
 ///   preventing silent failures from being mistaken for successful speech.
 class AudioService {
-  AudioService({AudioPlayer? player}) : _player = player ?? AudioPlayer() {
+  AudioService({AudioPlayer? player, TtsService? ttsService})
+      : _player = player ?? AudioPlayer(),
+        _ttsService = ttsService ?? MethodChannelTtsService() {
     _initPlayer();
   }
 
   final AudioPlayer _player;
+  final TtsService _ttsService;
   final Map<String, bool> _assetExists = {};
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
   bool _isDisposed = false;
+
+  /// Exposes the underlying [TtsService] for diagnostics and state queries.
+  TtsService get ttsService => _ttsService;
 
   /// Indicates whether speech is currently in progress.
   final ValueNotifier<bool> speaking = ValueNotifier<bool>(false);
@@ -35,10 +109,51 @@ class AudioService {
   /// Holds the last playback error message for diagnostics/logging, or null if healthy.
   final ValueNotifier<String?> lastPlaybackError = ValueNotifier<String?>(null);
 
+  /// Notifies listeners when accessible visual feedback should be presented
+  /// (e.g. when an unrecorded word or typed text cannot be spoken aloud).
+  final ValueNotifier<String?> visualFeedbackNotifier = ValueNotifier<String?>(null);
+
+  /// Emits the current state of emergency phrase playback for visual UI confirmation.
+  final ValueNotifier<EmergencyPlaybackStatus> emergencyStatusNotifier =
+      ValueNotifier<EmergencyPlaybackStatus>(EmergencyPlaybackStatus.idle);
+
+  /// Standard audio context for non-emergency speech: transient audio focus that ducks
+  /// or gently pauses other audio.
+  static final standardAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      isSpeakerphoneOn: false,
+      stayAwake: false,
+      contentType: AndroidContentType.speech,
+      usageType: AndroidUsageType.assistanceAccessibility,
+      audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: {AVAudioSessionOptions.duckOthers},
+    ),
+  );
+
+  /// High-priority audio context for emergency phrases: requests transient exclusive focus,
+  /// routing through the alarm/assistance stream so background media is paused.
+  static final emergencyAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      isSpeakerphoneOn: false, // Respect device's user sound and volume controls
+      stayAwake: true,
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.alarm,
+      audioFocus: AndroidAudioFocus.gainTransient,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: {AVAudioSessionOptions.duckOthers},
+    ),
+  );
+
   Future<void> _initPlayer() async {
     try {
       if (!kIsWeb) {
         await _player.setPlayerMode(PlayerMode.lowLatency);
+        await _player.setAudioContext(standardAudioContext);
       }
     } catch (_) {
       // In tests or environments without native SoundPool, ignore error.
@@ -74,9 +189,13 @@ class AudioService {
 
     speaking.value = true;
 
-    try {
-      await _player.stop();
-    } catch (_) {}
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
 
     // Check if superseded during stop
     if (gen != _currentGen || _isDisposed) return false;
@@ -91,53 +210,83 @@ class AudioService {
         final source = await _sourceFor(item);
 
         if (gen != _currentGen || _isDisposed) break;
-        if (source == null) continue;
+        if (source != null) {
+          // Priority 1: High quality human-recorded Amharic voice clip
+          final completer = Completer<void>();
+          _itemCompleter = completer;
 
-        final completer = Completer<void>();
-        _itemCompleter = completer;
+          StreamSubscription<void>? completeSub;
+          StreamSubscription<PlayerState>? stateSub;
 
-        StreamSubscription<void>? completeSub;
-        StreamSubscription<PlayerState>? stateSub;
-
-        void finish() {
-          if (!completer.isCompleted) completer.complete();
-        }
-
-        completeSub = _player.onPlayerComplete.listen(
-          (_) => finish(),
-          onError: (_) => finish(),
-          onDone: () => finish(),
-          cancelOnError: true,
-        );
-
-        stateSub = _player.onPlayerStateChanged.listen(
-          (state) {
-            if (state == PlayerState.completed || state == PlayerState.stopped) {
-              finish();
-            }
-          },
-          onError: (_) => finish(),
-          cancelOnError: true,
-        );
-
-        try {
-          await _player.play(source);
-          playedAny = true;
-
-          // Short AAC words are typically 0.5 - 2s. Timeout safeguards against frozen native handles.
-          await completer.future.timeout(
-            const Duration(milliseconds: 3500),
-            onTimeout: () {},
-          );
-        } catch (e) {
-          if (!_isDisposed) {
-            lastPlaybackError.value = 'Failed to play ${item.labelAm}: $e';
+          void finish() {
+            if (!completer.isCompleted) completer.complete();
           }
-        } finally {
-          await completeSub.cancel();
-          await stateSub.cancel();
-          if (_itemCompleter == completer) {
-            _itemCompleter = null;
+
+          completeSub = _player.onPlayerComplete.listen(
+            (_) => finish(),
+            onError: (_) => finish(),
+            onDone: () => finish(),
+            cancelOnError: true,
+          );
+
+          stateSub = _player.onPlayerStateChanged.listen(
+            (state) {
+              if (state == PlayerState.completed || state == PlayerState.stopped) {
+                finish();
+              }
+            },
+            onError: (_) => finish(),
+            cancelOnError: true,
+          );
+
+          try {
+            await _player.play(source);
+            playedAny = true;
+
+            // Short AAC words are typically 0.5 - 2s. Timeout safeguards against frozen native handles.
+            await completer.future.timeout(
+              const Duration(milliseconds: 3500),
+              onTimeout: () {},
+            );
+          } catch (e) {
+            if (!_isDisposed) {
+              lastPlaybackError.value = 'Failed to play ${item.labelAm}: $e';
+            }
+          } finally {
+            await completeSub.cancel();
+            await stateSub.cancel();
+            if (_itemCompleter == completer) {
+              _itemCompleter = null;
+            }
+          }
+        } else {
+          // Priority 2: Offline on-device Amharic Text-To-Speech (TTS) fallback
+          final text = (item.ttsText?.trim().isNotEmpty == true)
+              ? item.ttsText!.trim()
+              : item.labelAm.trim();
+
+          if (text.isNotEmpty) {
+            final ttsAvailable = await _ttsService.isAmharicAvailable();
+            if (gen != _currentGen || _isDisposed) break;
+
+            if (ttsAvailable) {
+              try {
+                final ttsSuccess = await _ttsService.speak(text);
+                if (ttsSuccess) {
+                  playedAny = true;
+                } else {
+                  _triggerVisualFeedback(text);
+                }
+              } catch (e) {
+                if (!_isDisposed) {
+                  lastPlaybackError.value = 'TTS failed for $text: $e';
+                }
+                _triggerVisualFeedback(text);
+              }
+            } else {
+              // Priority 3: Accessible visual feedback if speech is unavailable
+              _triggerVisualFeedback(text);
+            }
           }
         }
 
@@ -165,13 +314,125 @@ class AudioService {
     }
     _itemCompleter = null;
 
-    try {
-      await _player.stop();
-    } catch (_) {}
+    final futures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      futures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(futures);
 
     if (!_isDisposed) {
       speaking.value = false;
     }
+  }
+
+  /// Plays the emergency communication phrase ("እርዳኝ!") with transient Android audio focus.
+  ///
+  /// - Requests transient audio focus ([AndroidAudioFocus.gainTransient]) with alarm usage.
+  /// - Respects user volume controls without overriding hardware limits.
+  /// - Optionally plays a gentle attention-getting alert chime before speaking.
+  /// - Speaks the recorded emergency clip or falls back to Amharic TTS.
+  /// - Releases audio focus immediately and restores standard audio context upon completion.
+  /// - Emits status updates on [emergencyStatusNotifier] for accessible visual feedback.
+  Future<bool> speakEmergency({
+    Item? item,
+    bool withAlertTone = true,
+  }) async {
+    if (_isDisposed) return false;
+
+    final emergencyItem = item ??
+        const Item(
+          id: -99,
+          categoryId: 1,
+          labelAm: 'እርዳኝ!',
+          labelEn: 'Help!',
+          ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
+          audioPath: 'audio/am/help.mp3',
+          wordType: 'emergency',
+        );
+
+    final gen = ++_currentGen;
+    emergencyStatusNotifier.value = EmergencyPlaybackStatus.playing;
+
+    // Interrupt previous playback
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
+
+    if (gen != _currentGen || _isDisposed) return false;
+
+    speaking.value = true;
+    bool playedAny = false;
+
+    try {
+      // 1. Request transient audio focus for emergency communication
+      if (!kIsWeb) {
+        try {
+          await _player.setAudioContext(emergencyAudioContext);
+        } catch (_) {}
+      }
+
+      if (gen != _currentGen || _isDisposed) return false;
+
+      // 2. Play alert chime if enabled
+      if (withAlertTone) {
+        try {
+          final chimeBytes = generateAlertChime();
+          final chimeCompleter = Completer<void>();
+          final sub = _player.onPlayerComplete.listen((_) {
+            if (!chimeCompleter.isCompleted) chimeCompleter.complete();
+          });
+
+          await _player.play(BytesSource(chimeBytes));
+          await chimeCompleter.future.timeout(
+            const Duration(milliseconds: 600),
+            onTimeout: () {},
+          );
+          await sub.cancel();
+          playedAny = true;
+        } catch (_) {
+          // If chime playback fails, proceed to emergency speech without crashing
+        }
+      }
+
+      if (gen != _currentGen || _isDisposed) return false;
+
+      // 3. Play the emergency phrase (recorded audio or TTS fallback)
+      final speechSuccess = await speak([emergencyItem], gapMs: 60);
+      if (speechSuccess) playedAny = true;
+
+      if (!_isDisposed && gen == _currentGen) {
+        emergencyStatusNotifier.value =
+            playedAny ? EmergencyPlaybackStatus.completed : EmergencyPlaybackStatus.failed;
+      }
+    } catch (e) {
+      if (!_isDisposed && gen == _currentGen) {
+        lastPlaybackError.value = 'Emergency playback failed: $e';
+        emergencyStatusNotifier.value = EmergencyPlaybackStatus.failed;
+      }
+    } finally {
+      // 4. Properly release emergency audio focus and restore standard context
+      if (!kIsWeb && !_isDisposed) {
+        try {
+          await _player.setAudioContext(standardAudioContext);
+        } catch (_) {}
+      }
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
+
+    return playedAny;
+  }
+
+  void _triggerVisualFeedback(String text) {
+    if (_isDisposed) return;
+    visualFeedbackNotifier.value = 'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
   }
 
   /// Checks if an item has a playable, non-empty audio file either locally on device or bundled in assets.
@@ -283,10 +544,19 @@ class AudioService {
       _player.stop();
     } catch (_) {}
     try {
+      _ttsService.stop();
+    } catch (_) {}
+    try {
       speaking.dispose();
     } catch (_) {}
     try {
       lastPlaybackError.dispose();
+    } catch (_) {}
+    try {
+      visualFeedbackNotifier.dispose();
+    } catch (_) {}
+    try {
+      _ttsService.dispose();
     } catch (_) {}
     try {
       _player.dispose();

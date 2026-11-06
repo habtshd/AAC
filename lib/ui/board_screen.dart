@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
+import '../services/audio_service.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
 import 'symbol_widget.dart';
@@ -31,10 +32,46 @@ class BoardScreen extends ConsumerStatefulWidget {
 
 class _BoardScreenState extends ConsumerState<BoardScreen>
     with WidgetsBindingObserver {
+  AudioService? _audioService;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _audioService = ref.read(audioServiceProvider);
+    _audioService?.visualFeedbackNotifier.addListener(_onVisualFeedback);
+  }
+
+  void _onVisualFeedback() {
+    final msg = _audioService?.visualFeedbackNotifier.value;
+    if (msg != null && mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF263238),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          content: Row(
+            children: [
+              const Icon(Icons.volume_off, color: Colors.amber, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  msg,
+                  style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.3),
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: 'ቅንብሮች',
+            textColor: Colors.amber,
+            onPressed: () => showSettingsSheet(context),
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -43,12 +80,13 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
       ref.read(editModeProvider.notifier).state = false;
-      ref.read(audioServiceProvider).stop();
+      _audioService?.stop();
     }
   }
 
   @override
   void dispose() {
+    _audioService?.visualFeedbackNotifier.removeListener(_onVisualFeedback);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

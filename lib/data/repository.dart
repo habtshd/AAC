@@ -237,6 +237,7 @@ class SqliteRepository implements Repository {
       activeProfile: m['active_profile'] ?? 'general',
       hasCompletedOnboarding:
           hasOnboarding ? m['onboarding_completed'] == 'true' : false,
+      playEmergencyAlertTone: (m['play_emergency_alert_tone'] ?? 'true') == 'true',
     );
   }
 

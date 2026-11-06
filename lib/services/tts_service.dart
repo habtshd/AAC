@@ -44,7 +44,11 @@ class MethodChannelTtsService implements TtsService {
   MethodChannelTtsService({MethodChannel? channel})
       : _channel = channel ?? const MethodChannel('et.aac/tts') {
     _channel.setMethodCallHandler(_handleMethodCall);
-    checkStatus();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      checkStatus();
+    } else {
+      statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+    }
   }
 
   final MethodChannel _channel;

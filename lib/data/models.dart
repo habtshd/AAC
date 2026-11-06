@@ -385,6 +385,7 @@ class AppSettings {
     this.layoutMode = 'advanced',
     this.activeProfile = 'general',
     this.hasCompletedOnboarding = true,
+    this.playEmergencyAlertTone = true,
   });
 
   final int gridColumns;
@@ -413,6 +414,9 @@ class AppSettings {
   /// Whether the initial first-run onboarding has been completed or skipped.
   final bool hasCompletedOnboarding;
 
+  /// Whether to play a recognizable alert tone before speaking the emergency phrase.
+  final bool playEmergencyAlertTone;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
@@ -423,6 +427,7 @@ class AppSettings {
     String? layoutMode,
     String? activeProfile,
     bool? hasCompletedOnboarding,
+    bool? playEmergencyAlertTone,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -435,5 +440,7 @@ class AppSettings {
         activeProfile: activeProfile ?? this.activeProfile,
         hasCompletedOnboarding:
             hasCompletedOnboarding ?? this.hasCompletedOnboarding,
+        playEmergencyAlertTone:
+            playEmergencyAlertTone ?? this.playEmergencyAlertTone,
       );
 }
