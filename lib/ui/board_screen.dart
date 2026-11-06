@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show AssetManifest, HapticFeedback, rootBundle;
 import 'package:flutter/services.dart'
     show AssetManifest, HapticFeedback, rootBundle, SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +61,12 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     final settings = ref.watch(settingsProvider);
     final mediaQuery = MediaQuery.of(context);
 
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 1. Top Bar & Wide Sentence Bar with Toolbar
+            const MessageBar(),
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: settings.highContrast
           ? SystemUiOverlayStyle.light.copyWith(
@@ -84,6 +91,15 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                 // 1. Top Bar & Wide Sentence Bar with Toolbar
                 const MessageBar(),
 
+            // 2. Main Workspace (Sidebar Rail, Subcategory Chips, Tile Grid, Response Panel)
+            Expanded(
+              child: categories.when(
+                data: (cats) => cats.isEmpty
+                    ? const Center(child: Text('No vocabulary found'))
+                    : _Board(categories: cats),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Center(child: Text('Could not load vocabulary: $e')),
+              ),
                 // 2. Main Workspace (Sidebar Rail, Tile Grid, Response Panel)
                 Expanded(
                   child: categories.when(
@@ -98,6 +114,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                 ),
               ],
             ),
+          ],
           ),
         ),
         floatingActionButton: editMode
@@ -114,6 +131,19 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
               )
             : null,
       ),
+      floatingActionButton: editMode
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                final selectedId = ref.read(selectedCategoryProvider) ??
+                    categories.valueOrNull?.firstOrNull?.id;
+                if (selectedId != null) {
+                  showItemEditScreen(context, ref, selectedId);
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('አዲስ ቃል ጨምር (Add word)'),
+            )
+          : null,
     );
   }
 }
@@ -206,6 +236,10 @@ class _Board extends ConsumerWidget {
 
               // Bottom Response Panel
               const Divider(height: 1),
+              const SizedBox(
+                height: 58,
+                child: _ResponsePanel(isVertical: false),
+              ),
               const _ResponsePanel(isVertical: false),
             ],
           );
@@ -754,6 +788,8 @@ class _ResponsePanel extends ConsumerWidget {
         color: settings.highContrast
             ? const Color(0xFF141414)
             : const Color(0xFFF5F5F5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: ListView.separated(
         padding: EdgeInsets.only(left: 8, right: 8, top: 4, bottom: bottomPad),
         child: SizedBox(
           height: 48,
@@ -797,6 +833,7 @@ class _ResponsePanel extends ConsumerWidget {
             );
           },
         ),
+      );
       ),
     );
     }
