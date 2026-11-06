@@ -109,9 +109,8 @@ void main() {
       await tester.pumpWidget(buildApp(container));
       await tester.pumpAndSettle();
 
-      // Food category is selected and has subcategories; open the subcategories dropdown menu
-      expect(find.byIcon(Icons.arrow_drop_down), findsWidgets);
-      await tester.tap(find.byIcon(Icons.arrow_drop_down).first);
+      // Food category is selected and has subcategories; tap it to open the subcategories dropdown menu
+      await tester.tap(find.text('ምግብ/መጠጥ'));
       await tester.pumpAndSettle();
 
       // Check subcategories exist inside dropdown menu

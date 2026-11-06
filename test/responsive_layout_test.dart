@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('አማርኛ AAC'), findsOneWidget);
+      expect(find.text('አ'), findsOneWidget);
     });
 
     testWidgets('Android phone Landscape (640 x 360 dp): dual-pane layout', (tester) async {

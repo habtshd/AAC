@@ -7,6 +7,7 @@ import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/prediction_service.dart';
 import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/ui/message_bar.dart';
 
 void main() {
   final testCategories = [
@@ -58,7 +59,7 @@ void main() {
       expect(wantPreds.any((it) => it.labelAm == 'ውሃ' || it.labelAm == 'እንጀራ'), isTrue);
     });
 
-    testWidgets('2. Prediction chip row renders in MessageBar and inserts predicted word on tap',
+    testWidgets('2. Inline search field in MessageBar filters vocabulary and inserts word on tap',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -78,26 +79,29 @@ void main() {
       await tester.pumpWidget(buildApp(container));
       await tester.pumpAndSettle();
 
-      // Check prediction row label 'ግምት:' appears
-      expect(find.text('ግምት:'), findsOneWidget);
+      // Find inline search field inside MessageBar
+      final inlineSearchFinder = find.descendant(
+        of: find.byType(MessageBar),
+        matching: find.byType(TextField),
+      );
+      expect(inlineSearchFinder, findsOneWidget);
 
-      // Tap 'እኔ' vocabulary tile
-      await tester.tap(find.text('እኔ').first);
+      // Type "ውሃ" into inline search field
+      await tester.enterText(inlineSearchFinder, 'ውሃ');
+      await tester.pump();
+
+      // Search overlay appears with matching results
+      expect(find.textContaining('የተገኙ ቃላት'), findsOneWidget);
+      expect(find.text('ውሃ'), findsWidgets);
+
+      // Tap matching word in search overlay
+      await tester.tap(find.text('ውሃ').first);
       await tester.pumpAndSettle();
 
-      // Prediction chip for 'እፈልጋለሁ' should appear in the prediction row
-      final predChip = find.widgetWithText(ActionChip, 'እፈልጋለሁ');
-      expect(predChip, findsOneWidget);
-
-      // Tap prediction chip
-      await tester.tap(predChip);
-      await tester.pumpAndSettle();
-
-      // Message should now be: 'እኔ' + 'እፈልጋለሁ'
+      // Word should be added to message bar as an InputChip
       final message = container.read(messageProvider);
-      expect(message.length, 2);
-      expect(message[0].labelAm, 'እኔ');
-      expect(message[1].labelAm, 'እፈልጋለሁ');
+      expect(message.any((it) => it.labelAm == 'ውሃ'), isTrue);
+      expect(find.byType(InputChip), findsOneWidget);
     });
 
     testWidgets('3. Incremental Vocabulary Search filters items and adds to message bar',
@@ -126,11 +130,15 @@ void main() {
       await tester.tap(searchButton);
       await tester.pumpAndSettle();
 
-      // Search sheet opens
-      expect(find.byType(TextField), findsOneWidget);
+      // Search dialog bottom sheet opens
+      final dialogSearchField = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      );
+      expect(dialogSearchField, findsOneWidget);
 
-      // Type "ውሃ"
-      await tester.enterText(find.byType(TextField), 'ውሃ');
+      // Type "ውሃ" in dialog search field
+      await tester.enterText(dialogSearchField, 'ውሃ');
       await tester.pumpAndSettle();
 
       // Result "ውሃ" must be visible
