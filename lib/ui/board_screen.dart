@@ -284,6 +284,10 @@ class _Board extends ConsumerWidget {
 
               // Bottom Response Panel
               const Divider(height: 1),
+              const SizedBox(
+                height: 58,
+                child: _ResponsePanel(isVertical: false),
+              ),
               const _ResponsePanel(isVertical: false),
             ],
           );
@@ -888,7 +892,6 @@ class _ResponsePanel extends ConsumerWidget {
               isHighContrast: settings.highContrast,
               isEmergency: isEmergency,
               isPain: isPain,
-              isVertical: true,
               onTap: () {
                 if (isEmergency) {
                   triggerEmergency(context, ref);
@@ -923,7 +926,7 @@ class _ResponsePanel extends ConsumerWidget {
             : const Color(0xFFF5F5F5),
         padding: EdgeInsets.only(left: 8, right: 8, top: 4, bottom: bottomPad),
         child: SizedBox(
-          height: 74,
+          height: 48,
           child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _responses.length,
@@ -941,7 +944,6 @@ class _ResponsePanel extends ConsumerWidget {
               isHighContrast: settings.highContrast,
               isEmergency: isEmergency,
               isPain: isPain,
-              isVertical: false,
               onTap: () {
                 if (isEmergency) {
                   triggerEmergency(context, ref);
@@ -981,7 +983,6 @@ class _ResponseTile extends StatelessWidget {
     required this.onTap,
     this.isEmergency = false,
     this.isPain = false,
-    this.isVertical = false,
   });
 
   final String labelAm;
@@ -992,38 +993,32 @@ class _ResponseTile extends StatelessWidget {
   final VoidCallback onTap;
   final bool isEmergency;
   final bool isPain;
-  final bool isVertical;
 
   @override
   Widget build(BuildContext context) {
+    const greyTileBg = Color(0xFFE0E0E0);
+    const darkTileBg = Color(0xFF262626);
+
     final Color tileColor;
+    final Color contentColor;
     final BorderSide borderSide;
 
     if (isEmergency) {
       tileColor = isHighContrast ? const Color(0xFFB71C1C) : const Color(0xFFD32F2F);
-      borderSide = isHighContrast
-          ? const BorderSide(color: Colors.white, width: 2.5)
-          : BorderSide.none;
+      contentColor = Colors.white;
+      borderSide = const BorderSide(color: Colors.white, width: 2.0);
     } else if (isPain) {
       tileColor = isHighContrast ? const Color(0xFFE65100) : AccessibleAacColors.coreOrange;
-      borderSide = isHighContrast
-          ? const BorderSide(color: Colors.white, width: 2.5)
-          : BorderSide.none;
+      contentColor = Colors.white;
+      borderSide = const BorderSide(color: Colors.white, width: 2.0);
     } else {
-      // Modern AAC rich purple matching modern AAC card design
-      tileColor = isHighContrast ? const Color(0xFF1E1E1E) : const Color(0xFF6A1B9A);
-      borderSide = isHighContrast
-          ? const BorderSide(color: Color(0xFFCE93D8), width: 2.5)
-          : BorderSide.none;
+      tileColor = isHighContrast ? darkTileBg : greyTileBg;
+      contentColor = isHighContrast ? Colors.white : Colors.black87;
+      borderSide = BorderSide(
+        color: isHighContrast ? Colors.white70 : Colors.grey.shade400,
+        width: 1.5,
+      );
     }
-
-    final String assetName = switch (slug) {
-      'resp_yes' => 'yes',
-      'resp_no' => 'no',
-      'pain_shortcut' => 'pain',
-      'emergency' => 'emergency_help',
-      _ => slug,
-    };
 
     return Semantics(
       button: true,
@@ -1031,83 +1026,48 @@ class _ResponseTile extends StatelessWidget {
       child: Material(
         color: tileColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           side: borderSide,
         ),
-        elevation: isHighContrast ? 0 : 2,
-        shadowColor: Colors.black26,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: SizedBox(
-            width: isVertical ? 84 : 68,
-            height: isVertical ? 82 : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 58, minHeight: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(
-                    child: Container(
-                      width: isVertical ? 42 : 34,
-                      height: isVertical ? 42 : 34,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 3,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: Image.asset(
-                        'assets/symbols/$assetName.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Icon(
-                          icon,
-                          size: isVertical ? 24 : 20,
-                          color: isEmergency
-                              ? const Color(0xFFD32F2F)
-                              : (isPain
-                                  ? const Color(0xFFE65100)
-                                  : const Color(0xFF6A1B9A)),
-                        ),
-                      ),
+                  Image.asset(
+                    'assets/symbols/${switch (slug) {
+                      'resp_yes' => 'yes',
+                      'resp_no' => 'no',
+                      'pain_shortcut' => 'pain',
+                      _ => slug,
+                    }}.png',
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      icon,
+                      size: 20,
+                      color: contentColor,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      labelAm,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: 'NotoSansEthiopic',
-                      ),
+                  Text(
+                    labelAm,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: contentColor,
                     ),
                   ),
-                  if (labelEn.isNotEmpty) ...[
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        labelEn,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
