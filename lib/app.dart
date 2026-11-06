@@ -27,12 +27,13 @@ class AacApp extends ConsumerWidget {
           )
         : ThemeData(
             useMaterial3: true,
-            colorSchemeSeed: const Color(0xFF1E88E5),
+            scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+            colorSchemeSeed: const Color(0xFF1565C0),
             fontFamily: 'NotoSansEthiopic',
           );
 
     return MaterialApp(
-      title: 'Ethiopian AAC',
+      title: 'አማርኛ AAC',
       debugShowCheckedModeBanner: false,
       theme: theme,
       builder: (context, child) {

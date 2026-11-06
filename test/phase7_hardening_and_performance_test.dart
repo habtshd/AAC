@@ -34,8 +34,16 @@ void main() {
       final content = await manifestFile.readAsString();
       expect(content.contains('android.permission.INTERNET'), isFalse,
           reason: 'AAC app must operate 100% offline with ZERO network permission');
-      expect(content.contains('አማርኛ AAC'), isTrue,
-          reason: 'Launcher label must be set to Amharic AAC');
+      final hasDirectLabel = content.contains('አማርኛ AAC');
+      final hasStringResource = content.contains('@string/app_name');
+      expect(hasDirectLabel || hasStringResource, isTrue,
+          reason: 'Launcher label must be set to Amharic AAC directly or via @string/app_name');
+      if (hasStringResource) {
+        final stringsFile = File('android/app/src/main/res/values/strings.xml');
+        expect(stringsFile.existsSync(), isTrue);
+        final stringsContent = await stringsFile.readAsString();
+        expect(stringsContent.contains('አማርኛ AAC'), isTrue);
+      }
     });
 
     test('2. Seed Vocabulary Integrity: Zero cloud/remote URLs and valid Amharic text', () async {

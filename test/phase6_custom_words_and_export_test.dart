@@ -176,6 +176,8 @@ void main() {
       // Tap Backup / Export
       final exportTile = find.text('ውሂብ አስቀምጥ/ላክ (Backup / Export)');
       expect(exportTile, findsOneWidget);
+      await tester.ensureVisible(exportTile);
+      await tester.pumpAndSettle();
       await tester.tap(exportTile);
       await tester.pumpAndSettle();
 
@@ -190,6 +192,8 @@ void main() {
       // Tap Kiosk / App Pinning guide
       final kioskTile = find.text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)');
       expect(kioskTile, findsOneWidget);
+      await tester.ensureVisible(kioskTile);
+      await tester.pumpAndSettle();
       await tester.tap(kioskTile);
       await tester.pumpAndSettle();
 

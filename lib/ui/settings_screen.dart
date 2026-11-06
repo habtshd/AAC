@@ -202,6 +202,44 @@ class SettingsScreen extends ConsumerWidget {
                     },
                   ),
                   const Divider(height: 24),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: Text('የማያ አቅጣጫ (Screen Orientation)',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'auto',
+                        icon: Icon(Icons.screen_rotation, size: 18),
+                        label: Text('ራስ-ሰር\n(Auto)'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'portrait',
+                        icon: Icon(Icons.stay_current_portrait, size: 18),
+                        label: Text('ቁም\n(Portrait)'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'landscape',
+                        icon: Icon(Icons.stay_current_landscape, size: 18),
+                        label: Text('አግድም\n(Landscape)'),
+                      ),
+                    ],
+                    selected: {settings.orientationPreference},
+                    onSelectionChanged: (set) {
+                      if (set.isNotEmpty) notifier.setOrientationPreference(set.first);
+                    },
+                  ),
+                  const Divider(),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('ማያ እንዳይጠፋ አድርግ (Keep Screen Awake)',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('መተግበሪያውን በሚጠቀሙበት ጊዜ ማያው እንደበራ ይቆያል (Keep screen awake while using AAC)'),
+                    value: settings.keepScreenAwake,
+                    onChanged: (v) => notifier.setKeepScreenAwake(v),
+                  ),
+                  const Divider(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

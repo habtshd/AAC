@@ -301,6 +301,49 @@ class SettingsSheetContent extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
+              // Orientation Preference
+              const Text('የማያ አቅጣጫ (Screen Orientation)',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment<String>(
+                      value: 'auto',
+                      icon: Icon(Icons.screen_rotation, size: 16),
+                      label: Text('Auto'),
+                    ),
+                    ButtonSegment<String>(
+                      value: 'portrait',
+                      icon: Icon(Icons.stay_current_portrait, size: 16),
+                      label: Text('Portrait'),
+                    ),
+                    ButtonSegment<String>(
+                      value: 'landscape',
+                      icon: Icon(Icons.stay_current_landscape, size: 16),
+                      label: Text('Landscape'),
+                    ),
+                  ],
+                  selected: {s.orientationPreference},
+                  onSelectionChanged: (set) {
+                    if (set.isNotEmpty) notifier.setOrientationPreference(set.first);
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Keep Screen Awake
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Keep screen awake',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('Prevents screen from sleeping while AAC is active'),
+                value: s.keepScreenAwake,
+                onChanged: (v) => notifier.setKeepScreenAwake(v),
+              ),
+              const SizedBox(height: 16),
+
               // Grid columns
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models.dart';
 import '../providers.dart';
 import '../services/audio_service.dart';
+import '../services/device_control_service.dart';
+import 'contrast.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
 import 'symbol_widget.dart';
@@ -40,6 +42,12 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     WidgetsBinding.instance.addObserver(this);
     _audioService = ref.read(audioServiceProvider);
     _audioService?.visualFeedbackNotifier.addListener(_onVisualFeedback);
+
+    final initialSettings = ref.read(settingsProvider);
+    DeviceControlService.applyOrientationPreference(initialSettings.orientationPreference);
+    if (initialSettings.keepScreenAwake) {
+      DeviceControlService.setKeepScreenAwake(true);
+    }
   }
 
   void _onVisualFeedback() {
@@ -81,6 +89,18 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
         state == AppLifecycleState.hidden) {
       ref.read(editModeProvider.notifier).state = false;
       _audioService?.stop();
+      // Temporarily release wake lock while in background
+      DeviceControlService.setKeepScreenAwake(false);
+    } else if (state == AppLifecycleState.resumed) {
+      final settings = ref.read(settingsProvider);
+      DeviceControlService.applyOrientationPreference(settings.orientationPreference);
+      if (settings.keepScreenAwake) {
+        DeviceControlService.setKeepScreenAwake(true);
+      }
+    } else if (state == AppLifecycleState.detached) {
+      // Exiting application: restore device orientation and release wake lock
+      DeviceControlService.restoreDeviceOrientation();
+      DeviceControlService.setKeepScreenAwake(false);
     }
   }
 
@@ -88,11 +108,31 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
   void dispose() {
     _audioService?.visualFeedbackNotifier.removeListener(_onVisualFeedback);
     WidgetsBinding.instance.removeObserver(this);
+    DeviceControlService.restoreDeviceOrientation();
+    DeviceControlService.setKeepScreenAwake(false);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String>(
+      settingsProvider.select((s) => s.orientationPreference),
+      (previous, next) {
+        if (previous != next) {
+          DeviceControlService.applyOrientationPreference(next);
+        }
+      },
+    );
+
+    ref.listen<bool>(
+      settingsProvider.select((s) => s.keepScreenAwake),
+      (previous, next) {
+        if (previous != next) {
+          DeviceControlService.setKeepScreenAwake(next);
+        }
+      },
+    );
+
     final categories = ref.watch(categoriesProvider);
     final editMode = ref.watch(editModeProvider);
     final settings = ref.watch(settingsProvider);
@@ -493,7 +533,7 @@ class _CategoryButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final color = Color(category.color);
+    final color = AccessibleAacColors.ensureAccessible(Color(category.color));
     final subcatsAsync = ref.watch(subcategoriesProvider(category.id));
     final subcats = subcatsAsync.valueOrNull ?? [];
     final selectedSubId = ref.watch(selectedSubcategoryProvider);
@@ -968,7 +1008,7 @@ class _ResponseTile extends StatelessWidget {
       contentColor = Colors.white;
       borderSide = const BorderSide(color: Colors.white, width: 2.0);
     } else if (isPain) {
-      tileColor = isHighContrast ? const Color(0xFFE65100) : const Color(0xFFEF6C00);
+      tileColor = isHighContrast ? const Color(0xFFE65100) : AccessibleAacColors.coreOrange;
       contentColor = Colors.white;
       borderSide = const BorderSide(color: Colors.white, width: 2.0);
     } else {
@@ -1322,13 +1362,16 @@ class _ItemTileState extends State<_ItemTile> {
     if (wt == 'object') return const Color(0xFFC2185B);
     if (wt == 'people') return const Color(0xFF558B2F);
     if (wt == 'greeting') return const Color(0xFF546E7A);
-    return Color(category.color);
+    return AccessibleAacColors.ensureAccessible(Color(category.color));
   }
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final tileColor = _getTileColor(item, widget.category, widget.highContrast);
+    final computedTextColor = widget.highContrast
+        ? Colors.white
+        : accessibleTextColor(tileColor);
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
@@ -1387,7 +1430,7 @@ class _ItemTileState extends State<_ItemTile> {
                   item.labelAm,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: computedTextColor,
                     fontSize: amharicFontSize,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'NotoSansEthiopic',
@@ -1402,7 +1445,7 @@ class _ItemTileState extends State<_ItemTile> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: computedTextColor.withValues(alpha: 0.90),
                       fontSize: englishFontSize,
                       fontWeight: FontWeight.w500,
                     ),

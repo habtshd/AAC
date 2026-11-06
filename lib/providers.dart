@@ -142,6 +142,19 @@ class SettingsNotifier extends Notifier<AppSettings> {
         );
   }
 
+  Future<void> setOrientationPreference(String preference) async {
+    final valid = (preference == 'portrait' || preference == 'landscape')
+        ? preference
+        : 'auto';
+    state = state.copyWith(orientationPreference: valid);
+    await ref.read(repositoryProvider).saveSetting('orientation_preference', valid);
+  }
+
+  Future<void> setKeepScreenAwake(bool value) async {
+    state = state.copyWith(keepScreenAwake: value);
+    await ref.read(repositoryProvider).saveSetting('keep_screen_awake', '$value');
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();

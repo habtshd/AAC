@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -37,6 +38,24 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 }
                 "openTtsSettings" -> {
                     openTtsSettings()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        val deviceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "et.aac/device")
+        deviceChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setKeepScreenOn" -> {
+                    val keepOn = call.argument<Boolean>("keepOn") ?: false
+                    runOnUiThread {
+                        if (keepOn) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                    }
                     result.success(true)
                 }
                 else -> result.notImplemented()

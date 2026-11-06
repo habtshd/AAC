@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Outer Emblem Circle -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M64,64 m-56,0 a56,56 0 1 0 112,0 a56,56 0 1 0 -112,0" />
+
+    <!-- Secondary Dialogue Bubble (Amber #FFA000) -->
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M66,32 h28 a8,8 0 0 1 8,8 v14 a8,8 0 0 1 -8,8 h-12 l12,9 l-16,-9 h-12 a8,8 0 0 1 -8,-8 v-14 a8,8 0 0 1 8,-8 z" />
+
+    <!-- Two White Dialogue Dots in Secondary Bubble -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76,43 a2.5,2.5 0 1 0 0.01,0 z M88,43 a2.5,2.5 0 1 0 0.01,0 z" />
+
+    <!-- Primary AAC Speech Bubble (Pure White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,44 h38 a12,12 0 0 1 12,12 v20 a12,12 0 0 1 -12,12 h-26 l-14,14 l0,-14 h-10 a12,12 0 0 1 -12,-12 v-20 a12,12 0 0 1 12,-12 z" />
+
+    <!-- Tile 1: Core Orange (#C44A00) -->
+    <path
+        android:fillColor="#C44A00"
+        android:pathData="M38,58 h10 a2.5,2.5 0 0 1 2.5,2.5 v10 a2.5,2.5 0 0 1 -2.5,2.5 h-10 a2.5,2.5 0 0 1 -2.5,-2.5 v-10 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+
+    <!-- Tile 2: Category Blue (#1565C0) -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M54,58 h10 a2.5,2.5 0 0 1 2.5,2.5 v10 a2.5,2.5 0 0 1 -2.5,2.5 h-10 a2.5,2.5 0 0 1 -2.5,-2.5 v-10 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+
+    <!-- Tile 3: Action Green (#2E7D32) -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M70,58 h10 a2.5,2.5 0 0 1 2.5,2.5 v10 a2.5,2.5 0 0 1 -2.5,2.5 h-10 a2.5,2.5 0 0 1 -2.5,-2.5 v-10 a2.5,2.5 0 0 1 2.5,-2.5 z" />
+</vector>
+
