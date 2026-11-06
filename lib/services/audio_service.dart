@@ -556,6 +556,9 @@ class AudioService {
       visualFeedbackNotifier.dispose();
     } catch (_) {}
     try {
+      emergencyStatusNotifier.dispose();
+    } catch (_) {}
+    try {
       _ttsService.dispose();
     } catch (_) {}
     try {

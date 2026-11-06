@@ -656,7 +656,13 @@ class _ResponsePanel extends ConsumerWidget {
       wordType: 'emergency',
     );
     ref.read(messageProvider.notifier).add(item);
-    ref.read(audioServiceProvider).speak([item]);
+
+    final settings = ref.read(settingsProvider);
+    final audio = ref.read(audioServiceProvider);
+    audio.speakEmergency(
+      item: item,
+      withAlertTone: settings.playEmergencyAlertTone,
+    );
 
     showDialog<void>(
       context: context,
@@ -683,9 +689,84 @@ class _ResponsePanel extends ConsumerWidget {
             ),
           ],
         ),
-        content: const Text(
-          'እባካችሁ እርዳኝ! አሁን አስቸኳይ እርዳታ እፈልጋለሁ!\n\n(I need urgent help immediately!)',
-          style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'እባካችሁ እርዳኝ! አሁን አስቸኳይ እርዳታ እፈልጋለሁ!\n\n(I need urgent help immediately!)',
+              style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            ValueListenableBuilder<EmergencyPlaybackStatus>(
+              valueListenable: audio.emergencyStatusNotifier,
+              builder: (context, status, _) {
+                switch (status) {
+                  case EmergencyPlaybackStatus.playing:
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.volume_up, color: Colors.white, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'የአስቸኳይ ጥሪ በመሰማት ላይ ነው... (Alert sounding...)',
+                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    );
+                  case EmergencyPlaybackStatus.completed:
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade800,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'የአስቸኳይ ጥሪ ተሰምቷል (Alert sounded)',
+                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    );
+                  case EmergencyPlaybackStatus.failed:
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade900,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.volume_off, color: Colors.white, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'ድምፅ አልተሰማም: እባክዎ በአቅራቢያዎ ያለን ሰው ይጠሩ!',
+                              style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  case EmergencyPlaybackStatus.idle:
+                    return const SizedBox.shrink();
+                }
+              },
+            ),
+          ],
         ),
         actions: [
           FilledButton.icon(
@@ -696,7 +777,10 @@ class _ResponsePanel extends ConsumerWidget {
             icon: const Icon(Icons.volume_up),
             label: const Text('እንደገና ተናገር (Repeat Alarm)'),
             onPressed: () {
-              ref.read(audioServiceProvider).speak([item]);
+              audio.speakEmergency(
+                item: item,
+                withAlertTone: settings.playEmergencyAlertTone,
+              );
             },
           ),
           OutlinedButton(
@@ -704,7 +788,10 @@ class _ResponsePanel extends ConsumerWidget {
               foregroundColor: Colors.white,
               side: const BorderSide(color: Colors.white),
             ),
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () {
+              audio.stop();
+              Navigator.pop(ctx);
+            },
             child: const Text('አቁም (Dismiss)'),
           ),
         ],
