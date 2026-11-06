@@ -16,7 +16,6 @@ if (keystorePropertiesFile.exists()) {
         keystoreProperties.load(stream)
     }
 }
-println(">>> DEBUG: keystorePropertiesFile=${keystorePropertiesFile.absolutePath}, exists=${keystorePropertiesFile.exists()}, storeFileProp=${keystoreProperties.getProperty("storeFile")}")
 
 android {
     namespace = "et.aac.ethiopian_aac"
@@ -48,7 +47,7 @@ android {
                         ?: project.file("../$storeFilePath").takeIf { it.exists() }
                         ?: project.file(storeFilePath)
                 }
-                storeFile = resolvedStoreFile
+                storeFile = resolvedStoreFile.absoluteFile
                 storePassword = keystoreProperties.getProperty("storePassword")
                     ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -62,7 +61,6 @@ android {
     buildTypes {
         release {
             val releaseConfig = signingConfigs.getByName("release")
-            println(">>> DEBUG RELEASE CONFIG: storeFile=${releaseConfig.storeFile}, exists=${releaseConfig.storeFile?.exists()}")
             if (releaseConfig.storeFile?.exists() == true) {
                 signingConfig = releaseConfig
             } else {
