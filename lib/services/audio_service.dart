@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -129,7 +128,7 @@ class AudioService {
     ),
     iOS: AudioContextIOS(
       category: AVAudioSessionCategory.playback,
-      options: {AVAudioSessionOptions.duckOthers},
+      options: const {AVAudioSessionOptions.duckOthers},
     ),
   );
 
@@ -145,7 +144,7 @@ class AudioService {
     ),
     iOS: AudioContextIOS(
       category: AVAudioSessionCategory.playback,
-      options: {AVAudioSessionOptions.duckOthers},
+      options: const {AVAudioSessionOptions.duckOthers},
     ),
   );
 
@@ -200,9 +199,17 @@ class AudioService {
     // Check if superseded during stop
     if (gen != _currentGen || _isDisposed) return false;
 
-    bool playedAny = false;
-
     try {
+      return await _playSequence(items, gen, gapMs: gapMs);
+    } finally {
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
+  }
+
+  Future<bool> _playSequence(List<Item> items, int gen, {int gapMs = 80}) async {
+    bool playedAny = false;
       for (int i = 0; i < items.length; i++) {
         if (gen != _currentGen || _isDisposed) break;
 
@@ -297,14 +304,9 @@ class AudioService {
           await Future<void>.delayed(Duration(milliseconds: gapMs));
         }
       }
-    } finally {
-      if (gen == _currentGen && !_isDisposed) {
-        speaking.value = false;
-      }
-    }
 
-    return playedAny;
-  }
+      return playedAny;
+    }
 
   /// Immediately interrupts any active speech playback.
   Future<void> stop() async {
@@ -345,15 +347,22 @@ class AudioService {
         const Item(
           id: -99,
           categoryId: 1,
+          slug: 'help_me',
           labelAm: 'እርዳኝ!',
           labelEn: 'Help!',
           ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
-          audioPath: 'audio/am/help.mp3',
+          audioPath: 'audio/am/help_me.mp3',
           wordType: 'emergency',
         );
 
     final gen = ++_currentGen;
     emergencyStatusNotifier.value = EmergencyPlaybackStatus.playing;
+
+    // Interrupt any active in-flight word completer immediately
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
 
     // Interrupt previous playback
     final stopFutures = <Future<void>>[
@@ -403,7 +412,7 @@ class AudioService {
       if (gen != _currentGen || _isDisposed) return false;
 
       // 3. Play the emergency phrase (recorded audio or TTS fallback)
-      final speechSuccess = await speak([emergencyItem], gapMs: 60);
+      final speechSuccess = await _playSequence([emergencyItem], gen, gapMs: 60);
       if (speechSuccess) playedAny = true;
 
       if (!_isDisposed && gen == _currentGen) {
@@ -487,6 +496,13 @@ class AudioService {
 
       if (!norm.contains('.')) {
         candidates.add('$norm.mp3');
+        candidates.add('$norm.wav');
+      } else {
+        if (norm.endsWith('.mp3')) {
+          candidates.add('${norm.substring(0, norm.length - 4)}.wav');
+        } else if (norm.endsWith('.wav')) {
+          candidates.add('${norm.substring(0, norm.length - 4)}.mp3');
+        }
       }
 
       // Handle dot-prefixed category paths like "audio/am/home.yes.mp3" -> "audio/am/yes.mp3"
@@ -504,9 +520,11 @@ class AudioService {
 
     if (cleanSlug.isNotEmpty) {
       candidates.add('audio/am/$cleanSlug.mp3');
+      candidates.add('audio/am/$cleanSlug.wav');
     }
     if (s.isNotEmpty) {
       candidates.add('audio/am/$s.mp3');
+      candidates.add('audio/am/$s.wav');
     }
 
     for (final c in candidates) {

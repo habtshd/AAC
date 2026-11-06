@@ -649,10 +649,11 @@ class _ResponsePanel extends ConsumerWidget {
     const item = Item(
       id: -99,
       categoryId: 1,
+      slug: 'help_me',
       labelAm: 'እርዳኝ!',
       labelEn: 'Help!',
       ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
-      audioPath: 'audio/am/help.mp3',
+      audioPath: 'audio/am/help_me.mp3',
       wordType: 'emergency',
     );
     ref.read(messageProvider.notifier).add(item);

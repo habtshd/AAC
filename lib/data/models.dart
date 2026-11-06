@@ -386,6 +386,8 @@ class AppSettings {
     this.activeProfile = 'general',
     this.hasCompletedOnboarding = true,
     this.playEmergencyAlertTone = true,
+    this.orientationPreference = 'auto',
+    this.keepScreenAwake = false,
   });
 
   final int gridColumns;
@@ -417,6 +419,12 @@ class AppSettings {
   /// Whether to play a recognizable alert tone before speaking the emergency phrase.
   final bool playEmergencyAlertTone;
 
+  /// Orientation preference: 'auto' (automatic/sensor), 'portrait', or 'landscape'.
+  final String orientationPreference;
+
+  /// Whether to keep the screen awake while using the AAC application.
+  final bool keepScreenAwake;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
@@ -428,6 +436,8 @@ class AppSettings {
     String? activeProfile,
     bool? hasCompletedOnboarding,
     bool? playEmergencyAlertTone,
+    String? orientationPreference,
+    bool? keepScreenAwake,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -442,5 +452,8 @@ class AppSettings {
             hasCompletedOnboarding ?? this.hasCompletedOnboarding,
         playEmergencyAlertTone:
             playEmergencyAlertTone ?? this.playEmergencyAlertTone,
+        orientationPreference:
+            orientationPreference ?? this.orientationPreference,
+        keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       );
 }

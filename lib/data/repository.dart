@@ -238,6 +238,8 @@ class SqliteRepository implements Repository {
       hasCompletedOnboarding:
           hasOnboarding ? m['onboarding_completed'] == 'true' : false,
       playEmergencyAlertTone: (m['play_emergency_alert_tone'] ?? 'true') == 'true',
+      orientationPreference: m['orientation_preference'] ?? 'auto',
+      keepScreenAwake: (m['keep_screen_awake'] ?? 'false') == 'true',
     );
   }
 
@@ -588,6 +590,9 @@ class InMemoryRepository implements Repository {
       activeProfile: _settings['active_profile'] ?? 'general',
       hasCompletedOnboarding:
           hasOnboarding ? _settings['onboarding_completed'] == 'true' : false,
+      playEmergencyAlertTone: (_settings['play_emergency_alert_tone'] ?? 'true') == 'true',
+      orientationPreference: _settings['orientation_preference'] ?? 'auto',
+      keepScreenAwake: (_settings['keep_screen_awake'] ?? 'false') == 'true',
     );
   }
 
