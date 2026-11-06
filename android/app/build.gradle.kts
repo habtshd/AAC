@@ -7,13 +7,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val keystorePropertiesFile = rootProject.file("key.properties")
+val keystorePropertiesFile = rootProject.file("key.properties").takeIf { it.exists() }
+    ?: project.file("../key.properties").takeIf { it.exists() }
+    ?: project.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { stream ->
         keystoreProperties.load(stream)
     }
 }
+println(">>> DEBUG: keystorePropertiesFile=${keystorePropertiesFile.absolutePath}, exists=${keystorePropertiesFile.exists()}, storeFileProp=${keystoreProperties.getProperty("storeFile")}")
 
 android {
     namespace = "et.aac.ethiopian_aac"
@@ -41,7 +44,9 @@ android {
                 val resolvedStoreFile = if (file(storeFilePath).isAbsolute) {
                     file(storeFilePath)
                 } else {
-                    rootProject.file(storeFilePath)
+                    rootProject.file(storeFilePath).takeIf { it.exists() }
+                        ?: project.file("../$storeFilePath").takeIf { it.exists() }
+                        ?: project.file(storeFilePath)
                 }
                 storeFile = resolvedStoreFile
                 storePassword = keystoreProperties.getProperty("storePassword")
@@ -57,6 +62,7 @@ android {
     buildTypes {
         release {
             val releaseConfig = signingConfigs.getByName("release")
+            println(">>> DEBUG RELEASE CONFIG: storeFile=${releaseConfig.storeFile}, exists=${releaseConfig.storeFile?.exists()}")
             if (releaseConfig.storeFile?.exists() == true) {
                 signingConfig = releaseConfig
             } else {

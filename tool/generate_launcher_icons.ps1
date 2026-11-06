@@ -16,7 +16,8 @@ function Draw-AacIcon([System.Drawing.Graphics]$g, [int]$size, [bool]$isRound) {
 
     if ($isRound) {
         $g.FillEllipse($bgBrush, $inset, $inset, $w, $h)
-    } else {
+    }
+    else {
         $corner = [float](22.0 * $scale)
         $rect = New-Object System.Drawing.RectangleF($inset, $inset, $w, $h)
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
