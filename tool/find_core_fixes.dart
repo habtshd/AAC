@@ -4,16 +4,6 @@ import 'dart:io';
 
 void main() async {
   final client = HttpClient();
-  final testMap = {
-    'what_22620': 22620,
-    'what_22624': 22624,
-    'who_9853': 9853,
-    'who_9854': 9854,
-    'yes_5584': 5584,
-    'yes_5583': 5583,
-    'yes_31973': 31973,
-    'thumbs_up_search': null,
-  };
 
   final dir = Directory('scratch/check_fixes');
   if (!dir.existsSync()) dir.createSync(recursive: true);

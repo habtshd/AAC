@@ -49,7 +49,7 @@ void main() {
 
     // 4. Verify Semantics on chip
     expect(
-      find.bySemanticsLabel('ውሃ, tap or hold to remove'),
+      find.bySemanticsLabel('ውሃ, tap to speak, remove on x'),
       findsOneWidget,
     );
   });

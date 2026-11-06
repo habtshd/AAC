@@ -88,7 +88,7 @@ void main() {
       expect(find.text('ሰላምታ'), findsOneWidget);
     });
 
-    testWidgets('2. Subcategory chip row filters items dynamically inside categories',
+    testWidgets('2. Subcategory dropdown menu filters items dynamically inside categories',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -109,12 +109,17 @@ void main() {
       await tester.pumpWidget(buildApp(container));
       await tester.pumpAndSettle();
 
-      // Check subcategory chips exist inside Food category
+      // Food category is selected and has subcategories; open the subcategories dropdown menu
+      expect(find.byIcon(Icons.arrow_drop_down), findsWidgets);
+      await tester.tap(find.byIcon(Icons.arrow_drop_down).first);
+      await tester.pumpAndSettle();
+
+      // Check subcategories exist inside dropdown menu
       expect(find.text('ሁሉንም'), findsOneWidget);
       expect(find.text('ምግቦች'), findsOneWidget);
       expect(find.text('መጠጦች'), findsOneWidget);
 
-      // Tap 'መጠጦች' (Drinks) subcategory chip
+      // Tap 'መጠጦች' (Drinks) subcategory
       await tester.tap(find.text('መጠጦች'));
       await tester.pumpAndSettle();
 
