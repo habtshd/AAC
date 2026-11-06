@@ -1,0 +1,13 @@
+# Android Release Keystore Configuration Template
+# Copy this file to "key.properties" in the android/ directory and fill in your actual production signing credentials.
+# DO NOT commit "key.properties" or the *.jks / *.keystore file into version control.
+#
+# To generate a new upload key (run in the android/ directory or terminal):
+# keytool -genkey -v -keystore app-upload-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# Then fill in the following properties:
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=app-upload-key.jks
+

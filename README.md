@@ -95,33 +95,40 @@ lib/
 
 ## 🧪 Automated Test Suite
 
-Run the full automated test suite (86 passing tests across 10 test suites):
+Run the full automated test suite (148 passing tests across 28 test suites):
 
 ```bash
 flutter test
 ```
 
-### Test Suites:
-- `test/phase0_spike_test.dart`: Cold start load, audio latency, Amharic TTS compatibility.
-- `test/phase1_core_shell_test.dart`: Responsive shell, sentence bar, emergency/pain controls.
-- `test/phase2_profiles_and_onboarding_test.dart`: 4 profile presets, onboarding wizard, PIN switcher.
-- `test/phase3_categories_and_related_forms_test.dart`: 6 categories, subcategory filtering, `+` inflection badges.
-- `test/phase4_typed_tts_search_prediction_test.dart`: Ge'ez Fidel keyboard, incremental search, prediction strip.
-- `test/phase5_settings_edit_mode_accessibility_test.dart`: PIN protection, tile drag & drop, lifecycle auto-lock, touch delay.
-- `test/phase6_custom_words_and_export_test.dart`: Custom item CRUD, JSON backup export & restore, Kiosk guide.
+### Key Test Suites:
+- `test/phase9_production_audit_test.dart`: End-to-end production readiness audit across communication, personalization, accessibility, and stability.
+- `test/phase8_release_pipeline_test.dart`: Android SDK targets, release signing security, Proguard keep rules, and zero-network verification.
+- `test/phase7_branding_and_launch_test.dart`: Launcher icons (all 5 mipmap densities), adaptive vector layers, and native splash screens.
 - `test/phase7_hardening_and_performance_test.dart`: Security audits, zero internet verification, latency benchmarks.
-- `test/responsive_grid_test.dart`: Multi-device responsive column calculations and tablet layout verification.
-- `test/accessibility_test.dart`: WCAG contrast, touch sizes, semantics.
+- `test/phase6_tablet_accessibility_test.dart`: Orientation preference, keep screen awake, WCAG AA color contrast, responsive grid.
+- `test/emergency_audio_test.dart`: Transient audio focus, alert chimes, volume limits, and rapid interrupt safety.
+- `test/audio_validation_test.dart`: AudioService sequential FIFO playback, missing/corrupt audio resilience, and disposal.
+- `test/tts_fallback_test.dart`: Native offline Amharic TTS fallback and language voice guardrails.
+- `test/accessibility_test.dart`: WCAG contrast, touch sizes (>= 48x48 dp), and TalkBack semantics.
+- `test/responsive_grid_test.dart` & `test/responsive_layout_test.dart`: Phone (portrait/landscape) and tablet (8-inch, 10-inch, 12-inch) responsive layouts.
 
 ---
 
-## 📦 Building Standalone Release APK
+## 📦 Building for Production Release
 
-To build the standalone offline Android release APK:
+Detailed release configuration and Google Play Store Data Safety guidelines are documented in:
+- [docs/PRODUCTION_READINESS.md](file:///c:/Users/habts/Downloads/AAc/docs/PRODUCTION_READINESS.md)
+- [android/RELEASE_PIPELINE.md](file:///c:/Users/habts/Downloads/AAc/android/RELEASE_PIPELINE.md)
 
+### 1. Production Google Play App Bundle (AAB):
+```bash
+flutter build appbundle --release
+```
+Artifact location: `build/app/outputs/bundle/release/app-release.aab`
+
+### 2. Standalone Release APK:
 ```bash
 flutter build apk --release
 ```
-
-The compiled APK will be located at:
-`build/app/outputs/flutter-apk/app-release.apk`
+Artifact location: `build/app/outputs/flutter-apk/app-release.apk`
