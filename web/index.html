@@ -41,6 +41,15 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    {{flutter_js}}
+    {{flutter_build_config}}
+    _flutter.buildConfig.useLocalCanvasKit = true;
+    _flutter.loader.load({
+      config: {
+        canvasKitBaseUrl: 'canvaskit/',
+      },
+    });
+  </script>
 </body>
 </html>
