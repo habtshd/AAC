@@ -20,6 +20,8 @@ class AacSymbol extends StatelessWidget {
   final double size;
   final bool? animate;
 
+  // Kept for hot-reload compatibility with const AacSymbol instances.
+  // ignore: unused_field
   static const Set<String> _animatedVerbSlugs = {
     'sleep',
     'open',
@@ -60,11 +62,7 @@ class AacSymbol extends StatelessWidget {
         final s => s,
       };
 
-      final bool isVerbOrAction = wordType == 'verb' || wordType == 'action';
-      final bool useGif = (animate ?? false) &&
-          isVerbOrAction &&
-          (_animatedVerbSlugs.contains(cleanSlug) ||
-              (path != null && path!.toLowerCase().endsWith('.gif')));
+      final bool useGif = animate ?? false;
 
       String? resolvedPath = path;
       if (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs) {

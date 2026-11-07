@@ -45,7 +45,7 @@ const Map<String, int> curatedArasaacIds = {
   'how': 8333,             // how
   'why': 24763,            // why
   'all_core': 5596,        // all
-  'good': 24798,           // good checkmark
+  'good': 10197,           // good
   'bad': 4690,             // bad cross
   'now_core': 13026,       // now
   'help_me': 7171,         // help me
@@ -193,7 +193,7 @@ const Map<String, int> curatedArasaacIds = {
   'sheikh': 24113,         // sheikh / imam
 
   // === GREETINGS ===
-  'fine': 24798,           // fine / good
+  'fine': 10197,           // fine / good
   'welcome': 6936,         // welcome banner / door
   'good_morning': 6944,    // morning sun rising
   'good_day': 6943,        // bright sunny day
@@ -211,7 +211,7 @@ const Map<String, int> curatedArasaacIds = {
   'peace': 8182,           // peace dove / sign
   'take_care': 5896,       // take care waving
   'excuse_me': 8194,       // excuse me
-  'no_problem': 24798,     // no problem / fine
+  'no_problem': 10197,     // no problem / fine
   'have_a_nice_day': 6943, // nice day sun
   'see_you_tomorrow': 5896,// see you tomorrow
   'god_bless_you': 8129,   // blessing / praying

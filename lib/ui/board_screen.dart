@@ -1326,9 +1326,7 @@ class _ItemTileState extends State<_ItemTile> {
   int? _tapAnimId;
 
   void _triggerSelect(bool animateSymbols) {
-    final isVerbOrAction =
-        widget.item.wordType == 'verb' || widget.item.wordType == 'action';
-    if (animateSymbols && isVerbOrAction && mounted) {
+    if (animateSymbols && mounted) {
       setState(() {
         _tapAnimId = (_tapAnimId ?? 0) + 1;
       });
