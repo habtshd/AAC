@@ -58,7 +58,26 @@
           "en": "I drank",
           "subcategory": "quick",
           "quick_access": true,
-          "word_type": "verb"
+          "word_type": "verb",
+          "has_related": true,
+          "related": [
+            {
+              "am": "ጠጣሁ",
+              "en": "I drank"
+            },
+            {
+              "am": "እጠጣለሁ",
+              "en": "I drink"
+            },
+            {
+              "am": "ጠጣ",
+              "en": "Drink (m)"
+            },
+            {
+              "am": "ጠጪ",
+              "en": "Drink (f)"
+            }
+          ]
         },
         {
           "slug": "water",
@@ -243,32 +262,6 @@
             {
               "am": "እርዱኝ",
               "en": "Help me (pl)"
-            }
-          ]
-        },
-        {
-          "slug": "drank_verb",
-          "am": "ጠጣሁ",
-          "en": "I drank",
-          "subcategory": "verbs",
-          "word_type": "verb",
-          "has_related": true,
-          "related": [
-            {
-              "am": "ጠጣሁ",
-              "en": "I drank"
-            },
-            {
-              "am": "እጠጣለሁ",
-              "en": "I drink"
-            },
-            {
-              "am": "ጠጣ",
-              "en": "Drink (m)"
-            },
-            {
-              "am": "ጠጪ",
-              "en": "Drink (f)"
             }
           ]
         },
