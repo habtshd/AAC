@@ -39,23 +39,72 @@ class AacSymbol extends StatelessWidget {
         }
       }
 
-      final cleanSlug = slug.contains('.') ? slug.split('.').last : slug;
-      final String primaryPath = (path != null && path!.isNotEmpty && !isAbs)
-          ? (path!.startsWith('assets/') ? path! : 'assets/$path')
-          : 'assets/symbols/$cleanSlug.png';
+      final rawCleanSlug = slug.contains('.') ? slug.split('.').last : slug;
+      final cleanSlug = switch (rawCleanSlug) {
+        'resp_yes' => 'yes',
+        'resp_no' => 'no',
+        'pain_shortcut' => 'pain',
+        'emergency' => 'emergency_help',
+        final s => s,
+      };
+
+      String? resolvedPath = path;
+      if (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs) {
+        if (!resolvedPath.startsWith('assets/')) {
+          resolvedPath = 'assets/$resolvedPath';
+        }
+        if (resolvedPath.startsWith('assets/symbols/')) {
+          final fileName = resolvedPath.substring('assets/symbols/'.length);
+          if (fileName.contains('.')) {
+            final parts = fileName.split('.');
+            if (parts.length > 2) {
+              final mapped = switch (parts[parts.length - 2]) {
+                'resp_yes' => 'yes',
+                'resp_no' => 'no',
+                'pain_shortcut' => 'pain',
+                'emergency' => 'emergency_help',
+                final s => s,
+              };
+              resolvedPath = 'assets/symbols/$mapped.${parts.last}';
+            } else {
+              final base = parts.first;
+              final mapped = switch (base) {
+                'resp_yes' => 'yes',
+                'resp_no' => 'no',
+                'pain_shortcut' => 'pain',
+                'emergency' => 'emergency_help',
+                final s => s,
+              };
+              resolvedPath = 'assets/symbols/$mapped.${parts.last}';
+            }
+          }
+        }
+      }
+
+      final String primaryPath =
+          (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs)
+              ? resolvedPath
+              : 'assets/symbols/$cleanSlug.png';
+
+      final fallbackAssetPath = 'assets/symbols/$cleanSlug.png';
 
       return Image.asset(
         primaryPath,
         width: size,
         height: size,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Image.asset(
-          'assets/symbols/$cleanSlug.png',
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => _buildVectorIcon(context),
-        ),
+        errorBuilder: (_, __, ___) {
+          if (primaryPath != fallbackAssetPath) {
+            return Image.asset(
+              fallbackAssetPath,
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+            );
+          }
+          return _buildVectorIcon(context);
+        },
       );
     } catch (_) {
       return _buildVectorIcon(context);

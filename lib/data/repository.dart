@@ -431,7 +431,7 @@ class InMemoryRepository implements Repository {
           slug: itemSlug,
           labelAm: item['am'] as String,
           labelEn: item['en'] as String?,
-          symbolPath: item['symbol'] as String? ?? 'symbols/$itemSlug.png',
+          symbolPath: item['symbol'] as String? ?? 'symbols/$rawSlug.png',
           audioPath: item['audio'] as String? ?? 'audio/am/$rawSlug.mp3',
           ttsText: (item['tts_text'] ?? item['am']) as String?,
           wordType: item['word_type'] as String?,

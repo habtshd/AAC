@@ -284,10 +284,6 @@ class _Board extends ConsumerWidget {
 
               // Bottom Response Panel
               const Divider(height: 1),
-              const SizedBox(
-                height: 58,
-                child: _ResponsePanel(isVertical: false),
-              ),
               const _ResponsePanel(isVertical: false),
             ],
           );
@@ -1047,6 +1043,7 @@ class _ResponseTile extends StatelessWidget {
                       'resp_yes' => 'yes',
                       'resp_no' => 'no',
                       'pain_shortcut' => 'pain',
+                      'emergency' => 'emergency_help',
                       _ => slug,
                     }}.png',
                     width: 22,

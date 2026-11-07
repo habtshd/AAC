@@ -227,7 +227,7 @@ Future<void> _seedIfNeeded(Database db) async {
             'subcategory_id': subcatId,
             'label_am': item['am'],
             'label_en': item['en'],
-            'symbol_path': item['symbol'] ?? 'symbols/$slug.png',
+            'symbol_path': item['symbol'] ?? 'symbols/$rawSlug.png',
             'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
             'tts_text': item['tts_text'] ?? item['am'],
             'word_type': item['word_type'],
