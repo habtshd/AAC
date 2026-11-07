@@ -62,8 +62,6 @@ class AacSymbol extends StatelessWidget {
         final s => s,
       };
 
-      final bool useGif = animate ?? false;
-
       String? resolvedPath = path;
       if (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs) {
         if (!resolvedPath.startsWith('assets/')) {
@@ -82,18 +80,16 @@ class AacSymbol extends StatelessWidget {
               'emergency' => 'emergency_help',
               final s => s,
             };
-            final ext = useGif ? 'gif' : 'png';
-            resolvedPath = 'assets/symbols/$mapped.$ext';
+            resolvedPath = 'assets/symbols/$mapped.${parts.last}';
           }
         }
       }
 
       final fallbackAssetPath = 'assets/symbols/$cleanSlug.png';
-      final String primaryPath = useGif
-          ? 'assets/symbols/$cleanSlug.gif'
-          : ((resolvedPath != null && resolvedPath.isNotEmpty && !isAbs)
+      final String primaryPath =
+          (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs)
               ? resolvedPath
-              : fallbackAssetPath);
+              : fallbackAssetPath;
 
       return Image.asset(
         primaryPath,

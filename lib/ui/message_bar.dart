@@ -625,13 +625,6 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                   backgroundColor: settings.highContrast
                                       ? const Color(0xFF262626)
                                       : scheme.surfaceContainerHighest,
-                                  avatar: AacSymbol(
-                                    path: message[i].symbolPath,
-                                    slug: message[i].slug ?? 'item_${message[i].id}',
-                                    wordType: message[i].wordType,
-                                    size: 22,
-                                    animate: settings.animateSymbols ?? true,
-                                  ),
                                   labelPadding: const EdgeInsets.symmetric(
                                       horizontal: 4, vertical: 1),
                                   label: Text(

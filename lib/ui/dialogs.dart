@@ -299,18 +299,6 @@ class SettingsSheetContent extends ConsumerWidget {
                   if (set.isNotEmpty) notifier.setTextSize(set.first);
                 },
               ),
-              const SizedBox(height: 8),
-
-              // Animate Symbols (GIFs for Verbs & Actions)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('የምልክት እንቅስቃሴ (Animate Symbols)',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text(
-                    'ግሶችን እና ድርጊቶችን ሲነኩ በGIF ያንቀሳቅሱ (Animate verbs & actions on tap / in sentence bar)'),
-                value: s.animateSymbols ?? true,
-                onChanged: (v) => notifier.setAnimateSymbols(v),
-              ),
               const SizedBox(height: 16),
 
               // Orientation Preference

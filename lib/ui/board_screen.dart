@@ -1323,23 +1323,15 @@ class _ItemTileState extends State<_ItemTile> {
   Timer? _timer;
   Offset? _start;
   bool _pressed = false;
+  // ignore: unused_field
   int? _tapAnimId;
 
-  void _triggerSelect(bool animateSymbols) {
-    if (animateSymbols && mounted) {
-      setState(() {
-        _tapAnimId = (_tapAnimId ?? 0) + 1;
-      });
-    }
-    widget.onSelect();
-  }
-
-  void _down(PointerDownEvent e, bool animateSymbols) {
+  void _down(PointerDownEvent e) {
     _start = e.position;
     setState(() => _pressed = true);
     _timer = Timer(Duration(milliseconds: widget.delayMs), () {
       if (mounted) setState(() => _pressed = false);
-      _triggerSelect(animateSymbols);
+      widget.onSelect();
     });
   }
 
@@ -1419,46 +1411,12 @@ class _ItemTileState extends State<_ItemTile> {
                         ],
                       ),
                       padding: const EdgeInsets.all(4),
-                      child: Consumer(
-                        builder: (context, ref, _) {
-                          final animateSymbols = ref.watch(
-                                  settingsProvider
-                                      .select((s) => s.animateSymbols)) ??
-                              true;
-                          final animId = _tapAnimId ?? 0;
-                          if (!animateSymbols || animId == 0) {
-                            return AacSymbol(
-                              path: item.symbolPath,
-                              slug: item.slug ?? 'item_${item.id}',
-                              wordType: item.wordType,
-                              categorySlug: widget.category.slug,
-                              size: symbolSize,
-                              animate: false,
-                            );
-                          }
-                          return TweenAnimationBuilder<double>(
-                            key: ValueKey<int>(animId),
-                            tween: Tween<double>(begin: 0.0, end: 1.0),
-                            duration: const Duration(milliseconds: 900),
-                            builder: (context, t, _) {
-                              final isPlaying = t < 1.0;
-                              final scale = isPlaying
-                                  ? 1.0 + 0.14 * math.sin(t * math.pi * 2)
-                                  : 1.0;
-                              return Transform.scale(
-                                scale: scale,
-                                child: AacSymbol(
-                                  path: item.symbolPath,
-                                  slug: item.slug ?? 'item_${item.id}',
-                                  wordType: item.wordType,
-                                  categorySlug: widget.category.slug,
-                                  size: symbolSize,
-                                  animate: isPlaying,
-                                ),
-                              );
-                            },
-                          );
-                        },
+                      child: AacSymbol(
+                        path: item.symbolPath,
+                        slug: item.slug ?? 'item_${item.id}',
+                        wordType: item.wordType,
+                        categorySlug: widget.category.slug,
+                        size: symbolSize,
                       ),
                     ),
                   ),
@@ -1557,47 +1515,42 @@ class _ItemTileState extends State<_ItemTile> {
       ],
     );
 
-    return Consumer(
-      builder: (context, ref, _) {
-        final animateSymbols =
-            ref.watch(settingsProvider.select((s) => s.animateSymbols)) ?? true;
-        return Semantics(
-          button: true,
-          label:
-              '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
-          child: widget.delayMs <= 0
-              ? Material(
+    return Semantics(
+      button: true,
+      label: '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
+      child: widget.delayMs <= 0
+          ? Material(
+              color: tileColor,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: Consumer(
+                builder: (context, ref, _) => InkWell(
+                  onTap: widget.onSelect,
+                  onLongPress: item.hasRelated
+                      ? () {
+                          HapticFeedback.mediumImpact();
+                          showRelatedFormsDialog(context, ref, item);
+                        }
+                      : null,
+                  child: body,
+                ),
+              ),
+            )
+          : Listener(
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _cancel,
+              onPointerCancel: _cancel,
+              child: AnimatedOpacity(
+                opacity: _pressed ? 0.6 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: Material(
                   color: tileColor,
                   shape: shape,
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => _triggerSelect(animateSymbols),
-                    onLongPress: item.hasRelated
-                        ? () {
-                            HapticFeedback.mediumImpact();
-                            showRelatedFormsDialog(context, ref, item);
-                          }
-                        : null,
-                    child: body,
-                  ),
-                )
-              : Listener(
-                  onPointerDown: (e) => _down(e, animateSymbols),
-                  onPointerMove: _move,
-                  onPointerUp: _cancel,
-                  onPointerCancel: _cancel,
-                  child: AnimatedOpacity(
-                    opacity: _pressed ? 0.6 : 1,
-                    duration: const Duration(milliseconds: 120),
-                    child: Material(
-                      color: tileColor,
-                      shape: shape,
-                      child: body,
-                    ),
-                  ),
+                  child: body,
                 ),
-        );
-      },
+              ),
+            ),
     );
   }
 }
