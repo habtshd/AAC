@@ -42,7 +42,7 @@ const Map<String, int> curatedArasaacIds = {
   'stop': 7195,            // person holding hand stop
   'go': 8142,              // person walking go
   'look_core': 6564,       // person looking
-  'how': 8333,             // how
+  'how': 22619,            // how
   'why': 24763,            // why
   'all_core': 5596,        // all
   'good': 10197,           // good
