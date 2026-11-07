@@ -1319,30 +1319,19 @@ class _ItemTile extends StatefulWidget {
   State<_ItemTile> createState() => _ItemTileState();
 }
 
-class _ItemTileState extends State<_ItemTile>
-    with SingleTickerProviderStateMixin {
+class _ItemTileState extends State<_ItemTile> {
   Timer? _timer;
   Offset? _start;
   bool _pressed = false;
-  AnimationController? _tapAnimController;
-
-  AnimationController _getTapAnimController() {
-    return _tapAnimController ??= AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted) {
-          setState(() {});
-        }
-      });
-  }
+  int? _tapAnimId;
 
   void _triggerSelect(bool animateSymbols) {
     final isVerbOrAction =
         widget.item.wordType == 'verb' || widget.item.wordType == 'action';
     if (animateSymbols && isVerbOrAction && mounted) {
-      setState(() {});
-      _getTapAnimController().forward(from: 0.0);
+      setState(() {
+        _tapAnimId = (_tapAnimId ?? 0) + 1;
+      });
     }
     widget.onSelect();
   }
@@ -1368,7 +1357,6 @@ class _ItemTileState extends State<_ItemTile>
   @override
   void dispose() {
     _timer?.cancel();
-    _tapAnimController?.dispose();
     super.dispose();
   }
 
@@ -1439,29 +1427,38 @@ class _ItemTileState extends State<_ItemTile>
                                   settingsProvider
                                       .select((s) => s.animateSymbols)) ??
                               true;
-                          final animCtrl = _getTapAnimController();
-                          final isAnimatingTap =
-                              animateSymbols && animCtrl.isAnimating;
-                          return AnimatedBuilder(
-                            animation: animCtrl,
-                            builder: (context, child) {
-                              if (!isAnimatingTap) return child!;
-                              final t = animCtrl.value;
-                              final scale =
-                                  1.0 + 0.14 * math.sin(t * math.pi * 2);
-                              return Transform.scale(
-                                scale: scale,
-                                child: child,
-                              );
-                            },
-                            child: AacSymbol(
+                          final animId = _tapAnimId ?? 0;
+                          if (!animateSymbols || animId == 0) {
+                            return AacSymbol(
                               path: item.symbolPath,
                               slug: item.slug ?? 'item_${item.id}',
                               wordType: item.wordType,
                               categorySlug: widget.category.slug,
                               size: symbolSize,
-                              animate: isAnimatingTap,
-                            ),
+                              animate: false,
+                            );
+                          }
+                          return TweenAnimationBuilder<double>(
+                            key: ValueKey<int>(animId),
+                            tween: Tween<double>(begin: 0.0, end: 1.0),
+                            duration: const Duration(milliseconds: 900),
+                            builder: (context, t, _) {
+                              final isPlaying = t < 1.0;
+                              final scale = isPlaying
+                                  ? 1.0 + 0.14 * math.sin(t * math.pi * 2)
+                                  : 1.0;
+                              return Transform.scale(
+                                scale: scale,
+                                child: AacSymbol(
+                                  path: item.symbolPath,
+                                  slug: item.slug ?? 'item_${item.id}',
+                                  wordType: item.wordType,
+                                  categorySlug: widget.category.slug,
+                                  size: symbolSize,
+                                  animate: isPlaying,
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
