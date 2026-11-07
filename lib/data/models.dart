@@ -388,7 +388,8 @@ class AppSettings {
     this.playEmergencyAlertTone = true,
     this.orientationPreference = 'auto',
     this.keepScreenAwake = false,
-  });
+    bool? animateSymbols = true,
+  }) : _animateSymbols = animateSymbols;
 
   final int gridColumns;
 
@@ -425,6 +426,11 @@ class AppSettings {
   /// Whether to keep the screen awake while using the AAC application.
   final bool keepScreenAwake;
 
+  final bool? _animateSymbols;
+
+  /// Whether to animate verb/action symbols on tap and in the sentence bar.
+  bool get animateSymbols => _animateSymbols ?? true;
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
@@ -438,6 +444,7 @@ class AppSettings {
     bool? playEmergencyAlertTone,
     String? orientationPreference,
     bool? keepScreenAwake,
+    bool? animateSymbols,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -455,5 +462,6 @@ class AppSettings {
         orientationPreference:
             orientationPreference ?? this.orientationPreference,
         keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
+        animateSymbols: animateSymbols ?? this.animateSymbols,
       );
 }

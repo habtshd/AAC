@@ -10,13 +10,27 @@ class AacSymbol extends StatelessWidget {
     this.wordType,
     this.categorySlug,
     this.size = 56,
-  });
+    bool? animate = false,
+  }) : _animate = animate;
 
   final String? path;
   final String slug;
   final String? wordType;
   final String? categorySlug;
   final double size;
+  final bool? _animate;
+
+  bool get animate => _animate ?? false;
+
+  static const Set<String> _animatedVerbSlugs = {
+    'sleep',
+    'open',
+    'open_action',
+    'finished',
+    'want',
+    'drank',
+    'ate',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +62,12 @@ class AacSymbol extends StatelessWidget {
         final s => s,
       };
 
+      final bool isVerbOrAction = wordType == 'verb' || wordType == 'action';
+      final bool useGif = animate &&
+          isVerbOrAction &&
+          (_animatedVerbSlugs.contains(cleanSlug) ||
+              (path != null && path!.toLowerCase().endsWith('.gif')));
+
       String? resolvedPath = path;
       if (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs) {
         if (!resolvedPath.startsWith('assets/')) {
@@ -57,36 +77,27 @@ class AacSymbol extends StatelessWidget {
           final fileName = resolvedPath.substring('assets/symbols/'.length);
           if (fileName.contains('.')) {
             final parts = fileName.split('.');
-            if (parts.length > 2) {
-              final mapped = switch (parts[parts.length - 2]) {
-                'resp_yes' => 'yes',
-                'resp_no' => 'no',
-                'pain_shortcut' => 'pain',
-                'emergency' => 'emergency_help',
-                final s => s,
-              };
-              resolvedPath = 'assets/symbols/$mapped.${parts.last}';
-            } else {
-              final base = parts.first;
-              final mapped = switch (base) {
-                'resp_yes' => 'yes',
-                'resp_no' => 'no',
-                'pain_shortcut' => 'pain',
-                'emergency' => 'emergency_help',
-                final s => s,
-              };
-              resolvedPath = 'assets/symbols/$mapped.${parts.last}';
-            }
+            final rawBase =
+                parts.length > 2 ? parts[parts.length - 2] : parts.first;
+            final mapped = switch (rawBase) {
+              'resp_yes' => 'yes',
+              'resp_no' => 'no',
+              'pain_shortcut' => 'pain',
+              'emergency' => 'emergency_help',
+              final s => s,
+            };
+            final ext = useGif ? 'gif' : 'png';
+            resolvedPath = 'assets/symbols/$mapped.$ext';
           }
         }
       }
 
-      final String primaryPath =
-          (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs)
-              ? resolvedPath
-              : 'assets/symbols/$cleanSlug.png';
-
       final fallbackAssetPath = 'assets/symbols/$cleanSlug.png';
+      final String primaryPath = useGif
+          ? 'assets/symbols/$cleanSlug.gif'
+          : ((resolvedPath != null && resolvedPath.isNotEmpty && !isAbs)
+              ? resolvedPath
+              : fallbackAssetPath);
 
       return Image.asset(
         primaryPath,

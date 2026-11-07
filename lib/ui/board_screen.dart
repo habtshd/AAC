@@ -1319,17 +1319,40 @@ class _ItemTile extends StatefulWidget {
   State<_ItemTile> createState() => _ItemTileState();
 }
 
-class _ItemTileState extends State<_ItemTile> {
+class _ItemTileState extends State<_ItemTile>
+    with SingleTickerProviderStateMixin {
   Timer? _timer;
   Offset? _start;
   bool _pressed = false;
+  AnimationController? _tapAnimController;
 
-  void _down(PointerDownEvent e) {
+  AnimationController _getTapAnimController() {
+    return _tapAnimController ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() {});
+        }
+      });
+  }
+
+  void _triggerSelect(bool animateSymbols) {
+    final isVerbOrAction =
+        widget.item.wordType == 'verb' || widget.item.wordType == 'action';
+    if (animateSymbols && isVerbOrAction && mounted) {
+      setState(() {});
+      _getTapAnimController().forward(from: 0.0);
+    }
+    widget.onSelect();
+  }
+
+  void _down(PointerDownEvent e, bool animateSymbols) {
     _start = e.position;
     setState(() => _pressed = true);
     _timer = Timer(Duration(milliseconds: widget.delayMs), () {
       if (mounted) setState(() => _pressed = false);
-      widget.onSelect();
+      _triggerSelect(animateSymbols);
     });
   }
 
@@ -1345,6 +1368,7 @@ class _ItemTileState extends State<_ItemTile> {
   @override
   void dispose() {
     _timer?.cancel();
+    _tapAnimController?.dispose();
     super.dispose();
   }
 
@@ -1409,12 +1433,37 @@ class _ItemTileState extends State<_ItemTile> {
                         ],
                       ),
                       padding: const EdgeInsets.all(4),
-                      child: AacSymbol(
-                        path: item.symbolPath,
-                        slug: item.slug ?? 'item_${item.id}',
-                        wordType: item.wordType,
-                        categorySlug: widget.category.slug,
-                        size: symbolSize,
+                      child: Consumer(
+                        builder: (context, ref, _) {
+                          final animateSymbols = ref.watch(
+                                  settingsProvider
+                                      .select((s) => s.animateSymbols)) ==
+                              true;
+                          final animCtrl = _getTapAnimController();
+                          final isAnimatingTap =
+                              animateSymbols && (animCtrl.isAnimating == true);
+                          return AnimatedBuilder(
+                            animation: animCtrl,
+                            builder: (context, child) {
+                              if (!isAnimatingTap) return child!;
+                              final t = animCtrl.value;
+                              final scale =
+                                  1.0 + 0.14 * math.sin(t * math.pi * 2);
+                              return Transform.scale(
+                                scale: scale,
+                                child: child,
+                              );
+                            },
+                            child: AacSymbol(
+                              path: item.symbolPath,
+                              slug: item.slug ?? 'item_${item.id}',
+                              wordType: item.wordType,
+                              categorySlug: widget.category.slug,
+                              size: symbolSize,
+                              animate: isAnimatingTap,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -1513,42 +1562,47 @@ class _ItemTileState extends State<_ItemTile> {
       ],
     );
 
-    return Semantics(
-      button: true,
-      label: '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
-      child: widget.delayMs <= 0
-          ? Material(
-              color: tileColor,
-              shape: shape,
-              clipBehavior: Clip.antiAlias,
-              child: Consumer(
-                builder: (context, ref, _) => InkWell(
-                  onTap: widget.onSelect,
-                  onLongPress: item.hasRelated
-                      ? () {
-                          HapticFeedback.mediumImpact();
-                          showRelatedFormsDialog(context, ref, item);
-                        }
-                      : null,
-                  child: body,
-                ),
-              ),
-            )
-          : Listener(
-              onPointerDown: _down,
-              onPointerMove: _move,
-              onPointerUp: _cancel,
-              onPointerCancel: _cancel,
-              child: AnimatedOpacity(
-                opacity: _pressed ? 0.6 : 1,
-                duration: const Duration(milliseconds: 120),
-                child: Material(
+    return Consumer(
+      builder: (context, ref, _) {
+        final animateSymbols =
+            ref.watch(settingsProvider.select((s) => s.animateSymbols)) == true;
+        return Semantics(
+          button: true,
+          label:
+              '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
+          child: widget.delayMs <= 0
+              ? Material(
                   color: tileColor,
                   shape: shape,
-                  child: body,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _triggerSelect(animateSymbols),
+                    onLongPress: item.hasRelated
+                        ? () {
+                            HapticFeedback.mediumImpact();
+                            showRelatedFormsDialog(context, ref, item);
+                          }
+                        : null,
+                    child: body,
+                  ),
+                )
+              : Listener(
+                  onPointerDown: (e) => _down(e, animateSymbols),
+                  onPointerMove: _move,
+                  onPointerUp: _cancel,
+                  onPointerCancel: _cancel,
+                  child: AnimatedOpacity(
+                    opacity: _pressed ? 0.6 : 1,
+                    duration: const Duration(milliseconds: 120),
+                    child: Material(
+                      color: tileColor,
+                      shape: shape,
+                      child: body,
+                    ),
+                  ),
                 ),
-              ),
-            ),
+        );
+      },
     );
   }
 }

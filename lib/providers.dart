@@ -155,6 +155,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await ref.read(repositoryProvider).saveSetting('keep_screen_awake', '$value');
   }
 
+  Future<void> setAnimateSymbols(bool value) async {
+    state = state.copyWith(animateSymbols: value);
+    await ref.read(repositoryProvider).saveSetting('animate_symbols', '$value');
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();
