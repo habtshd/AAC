@@ -1437,11 +1437,11 @@ class _ItemTileState extends State<_ItemTile>
                         builder: (context, ref, _) {
                           final animateSymbols = ref.watch(
                                   settingsProvider
-                                      .select((s) => s.animateSymbols)) ==
+                                      .select((s) => s.animateSymbols)) ??
                               true;
                           final animCtrl = _getTapAnimController();
                           final isAnimatingTap =
-                              animateSymbols && (animCtrl.isAnimating == true);
+                              animateSymbols && animCtrl.isAnimating;
                           return AnimatedBuilder(
                             animation: animCtrl,
                             builder: (context, child) {
@@ -1565,7 +1565,7 @@ class _ItemTileState extends State<_ItemTile>
     return Consumer(
       builder: (context, ref, _) {
         final animateSymbols =
-            ref.watch(settingsProvider.select((s) => s.animateSymbols)) == true;
+            ref.watch(settingsProvider.select((s) => s.animateSymbols)) ?? true;
         return Semantics(
           button: true,
           label:

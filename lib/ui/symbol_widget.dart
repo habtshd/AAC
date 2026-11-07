@@ -10,17 +10,15 @@ class AacSymbol extends StatelessWidget {
     this.wordType,
     this.categorySlug,
     this.size = 56,
-    bool? animate = false,
-  }) : _animate = animate;
+    this.animate = false,
+  });
 
   final String? path;
   final String slug;
   final String? wordType;
   final String? categorySlug;
   final double size;
-  final bool? _animate;
-
-  bool get animate => _animate ?? false;
+  final bool? animate;
 
   static const Set<String> _animatedVerbSlugs = {
     'sleep',
@@ -63,7 +61,7 @@ class AacSymbol extends StatelessWidget {
       };
 
       final bool isVerbOrAction = wordType == 'verb' || wordType == 'action';
-      final bool useGif = animate &&
+      final bool useGif = (animate ?? false) &&
           isVerbOrAction &&
           (_animatedVerbSlugs.contains(cleanSlug) ||
               (path != null && path!.toLowerCase().endsWith('.gif')));

@@ -308,7 +308,7 @@ class SettingsSheetContent extends ConsumerWidget {
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: const Text(
                     'ግሶችን እና ድርጊቶችን ሲነኩ በGIF ያንቀሳቅሱ (Animate verbs & actions on tap / in sentence bar)'),
-                value: s.animateSymbols,
+                value: s.animateSymbols ?? true,
                 onChanged: (v) => notifier.setAnimateSymbols(v),
               ),
               const SizedBox(height: 16),

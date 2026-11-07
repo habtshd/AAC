@@ -630,7 +630,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                     slug: message[i].slug ?? 'item_${message[i].id}',
                                     wordType: message[i].wordType,
                                     size: 22,
-                                    animate: settings.animateSymbols,
+                                    animate: settings.animateSymbols ?? true,
                                   ),
                                   labelPadding: const EdgeInsets.symmetric(
                                       horizontal: 4, vertical: 1),
