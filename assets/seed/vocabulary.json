@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -16,8 +16,8 @@
         },
         {
           "slug": "quick",
-          "name_am": "ፈጣን",
-          "name_en": "Quick Access"
+          "name_am": "ፈጣን ቃላት",
+          "name_en": "Quick Words"
         },
         {
           "slug": "questions",
@@ -26,13 +26,18 @@
         },
         {
           "slug": "verbs",
-          "name_am": "ግሶች",
+          "name_am": "ተግባራት",
           "name_en": "Verbs"
         },
         {
           "slug": "core",
-          "name_am": "መሰረታዊ",
-          "name_en": "Core"
+          "name_am": "ዋና ቃላት",
+          "name_en": "Core Words"
+        },
+        {
+          "slug": "time",
+          "name_am": "ጊዜ",
+          "name_en": "Time"
         }
       ],
       "items": [
@@ -78,22 +83,6 @@
               "en": "Drink (f)"
             }
           ]
-        },
-        {
-          "slug": "water",
-          "am": "ውሃ",
-          "en": "Water",
-          "subcategory": "quick",
-          "quick_access": true,
-          "word_type": "food"
-        },
-        {
-          "slug": "thank_you",
-          "am": "እመሰግናለሁ",
-          "en": "Thank you",
-          "subcategory": "quick",
-          "quick_access": true,
-          "word_type": "greeting"
         },
         {
           "slug": "what",
@@ -484,34 +473,6 @@
           ]
         },
         {
-          "slug": "mom",
-          "am": "እናቴ",
-          "en": "My Mom",
-          "subcategory": "core",
-          "word_type": "people"
-        },
-        {
-          "slug": "dad",
-          "am": "አባቴ",
-          "en": "My Dad",
-          "subcategory": "core",
-          "word_type": "people"
-        },
-        {
-          "slug": "happy",
-          "am": "ደስ አለኝ",
-          "en": "I am happy",
-          "subcategory": "core",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "toilet",
-          "am": "ሽንት ቤት",
-          "en": "Toilet",
-          "subcategory": "core",
-          "word_type": "core"
-        },
-        {
           "slug": "open",
           "am": "ክፈት",
           "en": "Open",
@@ -610,32 +571,6 @@
           "en": "I don't like",
           "subcategory": "verbs",
           "word_type": "verb"
-        },
-        {
-          "slug": "sleep",
-          "am": "ተኛሁ",
-          "en": "I sleep",
-          "subcategory": "verbs",
-          "word_type": "verb",
-          "has_related": true,
-          "related": [
-            {
-              "am": "ተኛሁ",
-              "en": "I slept"
-            },
-            {
-              "am": "እተኛለሁ",
-              "en": "I will sleep"
-            },
-            {
-              "am": "ተኛ",
-              "en": "Sleep (m)"
-            },
-            {
-              "am": "ተኚ",
-              "en": "Sleep (f)"
-            }
-          ]
         },
         {
           "slug": "again",
@@ -738,8 +673,8 @@
           "slug": "now_core",
           "am": "አሁን",
           "en": "Now",
-          "subcategory": "quick",
-          "word_type": "core"
+          "subcategory": "time",
+          "word_type": "time"
         },
         {
           "slug": "help_me",
@@ -748,6 +683,55 @@
           "subcategory": "verbs",
           "word_type": "verb",
           "quick_access": true
+        },
+        {
+          "slug": "dont_understand",
+          "am": "አልገባኝም",
+          "en": "I don't understand",
+          "subcategory": "core",
+          "word_type": "core"
+        },
+        {
+          "slug": "today",
+          "am": "ዛሬ",
+          "en": "Today",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "earlier",
+          "am": "ቅድም",
+          "en": "Earlier",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "yesterday",
+          "am": "ትላንት",
+          "en": "Yesterday",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "tomorrow",
+          "am": "ነገ",
+          "en": "Tomorrow",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "tonight",
+          "am": "ዛሬ ማታ",
+          "en": "Tonight",
+          "subcategory": "time",
+          "word_type": "time"
+        },
+        {
+          "slug": "soon",
+          "am": "በቅርቡ",
+          "en": "Soon",
+          "subcategory": "time",
+          "word_type": "time"
         }
       ]
     },
@@ -772,11 +756,6 @@
           "slug": "needs",
           "name_am": "አካላዊ ስሜቶች",
           "name_en": "Physical States"
-        },
-        {
-          "slug": "time",
-          "name_am": "ጊዜ",
-          "name_en": "Time"
         }
       ],
       "items": [
@@ -802,31 +781,10 @@
           "word_type": "feeling"
         },
         {
-          "slug": "fell",
-          "am": "ወደቅኩኝ",
-          "en": "I fell down",
-          "subcategory": "needs",
-          "word_type": "feeling"
-        },
-        {
           "slug": "sleepy",
           "am": "እንቅልፍ መጣ",
           "en": "Sleepy",
           "subcategory": "needs",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "thinking",
-          "am": "እያሰብኩኝ ነው",
-          "en": "Thinking",
-          "subcategory": "feelings",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "dont_understand",
-          "am": "አልገባኝም",
-          "en": "I don't understand",
-          "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
@@ -855,41 +813,6 @@
           "am": "ተናደድኩኝ",
           "en": "Angry",
           "subcategory": "feelings",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "now",
-          "am": "አሁን",
-          "en": "Now",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "today",
-          "am": "ዛሬ",
-          "en": "Today",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "earlier",
-          "am": "ቅድም",
-          "en": "Earlier",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "yesterday",
-          "am": "ትላንት",
-          "en": "Yesterday",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "sick",
-          "am": "አመመኝ",
-          "en": "Sick / Pain",
-          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
@@ -982,27 +905,6 @@
           "en": "Lonely",
           "subcategory": "feelings",
           "word_type": "feeling"
-        },
-        {
-          "slug": "tomorrow",
-          "am": "ነገ",
-          "en": "Tomorrow",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "tonight",
-          "am": "ዛሬ ማታ",
-          "en": "Tonight",
-          "subcategory": "time",
-          "word_type": "time"
-        },
-        {
-          "slug": "soon",
-          "am": "በቅርቡ",
-          "en": "Soon",
-          "subcategory": "time",
-          "word_type": "time"
         }
       ]
     },
@@ -1045,6 +947,13 @@
         }
       ],
       "items": [
+        {
+          "slug": "water",
+          "am": "ውሃ",
+          "en": "Water",
+          "subcategory": "drinks",
+          "word_type": "food"
+        },
         {
           "slug": "injera",
           "am": "እንጀራ",
@@ -1141,13 +1050,6 @@
           "am": "ጥብስ",
           "en": "Tibs",
           "subcategory": "traditional",
-          "word_type": "food"
-        },
-        {
-          "slug": "water",
-          "am": "ውሃ",
-          "en": "Water",
-          "subcategory": "everyday",
           "word_type": "food"
         },
         {
@@ -1628,14 +1530,14 @@
         {
           "slug": "mom",
           "am": "እናቴ",
-          "en": "Mom",
+          "en": "My Mom",
           "subcategory": "family",
           "word_type": "person"
         },
         {
           "slug": "dad",
           "am": "አባቴ",
-          "en": "Dad",
+          "en": "My Dad",
           "subcategory": "family",
           "word_type": "person"
         },
@@ -1869,6 +1771,13 @@
       ],
       "items": [
         {
+          "slug": "thank_you",
+          "am": "እመሰግናለሁ",
+          "en": "Thank you",
+          "subcategory": "polite",
+          "word_type": "greeting"
+        },
+        {
           "slug": "fine",
           "am": "ደህና ነኝ",
           "en": "I am fine",
@@ -1991,13 +1900,6 @@
           "am": "ሰላም",
           "en": "Hello",
           "subcategory": "greetings",
-          "word_type": "greeting"
-        },
-        {
-          "slug": "thank_you",
-          "am": "አመሰግናለሁ",
-          "en": "Thank you",
-          "subcategory": "polite",
           "word_type": "greeting"
         },
         {
@@ -2157,6 +2059,13 @@
         }
       ],
       "items": [
+        {
+          "slug": "toilet",
+          "am": "ሽንት ቤት",
+          "en": "Toilet",
+          "subcategory": "daily",
+          "word_type": "place"
+        },
         {
           "slug": "school",
           "am": "ትምህርት ቤት",
@@ -2377,6 +2286,32 @@
         }
       ],
       "items": [
+        {
+          "slug": "sleep",
+          "am": "ተኛሁ",
+          "en": "I sleep",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
+          "has_related": true,
+          "related": [
+            {
+              "am": "ተኛሁ",
+              "en": "I slept"
+            },
+            {
+              "am": "እተኛለሁ",
+              "en": "I will sleep"
+            },
+            {
+              "am": "ተኛ",
+              "en": "Sleep (m)"
+            },
+            {
+              "am": "ተኚ",
+              "en": "Sleep (f)"
+            }
+          ]
+        },
         {
           "slug": "play",
           "am": "መጫወት",
@@ -2994,6 +2929,20 @@
               "en": "Push (m)"
             }
           ]
+        },
+        {
+          "slug": "fell",
+          "am": "ወደቅኩኝ",
+          "en": "I fell down",
+          "subcategory": "movement",
+          "word_type": "verb"
+        },
+        {
+          "slug": "thinking",
+          "am": "እያሰብኩኝ ነው",
+          "en": "Thinking",
+          "subcategory": "learning",
+          "word_type": "verb"
         }
       ]
     },
@@ -3212,6 +3161,13 @@
           "slug": "injection",
           "am": "መርፌ",
           "en": "Injection",
+          "subcategory": "health",
+          "word_type": "body"
+        },
+        {
+          "slug": "sick",
+          "am": "አመመኝ",
+          "en": "Sick / Pain",
           "subcategory": "health",
           "word_type": "body"
         }

@@ -372,7 +372,10 @@ class InMemoryRepository implements Repository {
   final Map<String, String> _settings = {};
 
   static Future<InMemoryRepository> loadFromSeed() async {
-    final str = await rootBundle.loadString('assets/seed/vocabulary.json');
+    final str = await rootBundle.loadString(
+      'assets/seed/vocabulary.json',
+      cache: false,
+    );
     final data = jsonDecode(str) as Map<String, dynamic>;
     final categories = <Category>[];
     final subcategories = <Subcategory>[];

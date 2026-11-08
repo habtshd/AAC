@@ -150,7 +150,7 @@ Future<Database> openAppDatabase() async {
 }
 
 Future<void> _seedIfNeeded(Database db) async {
-  final data = jsonDecode(await rootBundle.loadString(_seedAsset))
+  final data = jsonDecode(await rootBundle.loadString(_seedAsset, cache: false))
       as Map<String, dynamic>;
   final version = data['version'] as int;
 

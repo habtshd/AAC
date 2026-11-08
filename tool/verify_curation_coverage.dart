@@ -18,7 +18,6 @@ const Map<String, int> curatedArasaacIds = {
   'received': 17042,       // person receiving object
   'gave': 28431,           // hands giving / offering object
   'helped': 32648,         // person helping person up
-  'drank_verb': 2276,      // drinking glass
   'saw': 6564,             // eye looking / seeing
   'placed': 6989,          // hand placing down on mark
   'ate': 6456,             // person eating food
@@ -61,7 +60,6 @@ const Map<String, int> curatedArasaacIds = {
   'calm': 32826,           // calm / serene
   'sad': 2606,             // sad tear face
   'angry': 2374,           // angry red face
-  'now': 13026,            // now
   'today': 7131,           // today calendar
   'earlier': 13028,        // past clock
   'yesterday': 6926,       // yesterday

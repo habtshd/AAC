@@ -1353,21 +1353,6 @@ class _ItemTileState extends State<_ItemTile> {
 
   Color _getTileColor(Item item, Category category, bool highContrast) {
     if (highContrast) return Colors.black;
-    if (category.slug != 'home' && item.wordType != 'time') {
-      return AccessibleAacColors.ensureAccessible(Color(category.color));
-    }
-    final wt = item.wordType;
-    if (wt == 'question' || wt == 'core') return const Color(0xFF7B1FA2);
-    if (wt == 'verb') return const Color(0xFF673AB7);
-    if (wt == 'feeling') return const Color(0xFF388E3C);
-    if (wt == 'time') return const Color(0xFF8E24AA);
-    if (wt == 'food') return const Color(0xFF1976D2);
-    if (wt == 'object') return const Color(0xFFC2185B);
-    if (wt == 'people' || wt == 'person') return const Color(0xFF558B2F);
-    if (wt == 'greeting' || wt == 'greetings') return const Color(0xFF546E7A);
-    if (wt == 'place') return const Color(0xFF7B1FA2);
-    if (wt == 'body') return const Color(0xFFD84315);
-    if (wt == 'animal') return const Color(0xFFF57F17);
     return AccessibleAacColors.ensureAccessible(Color(category.color));
   }
 
