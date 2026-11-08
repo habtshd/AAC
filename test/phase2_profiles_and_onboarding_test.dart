@@ -56,7 +56,7 @@ void main() {
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(find.byType(BoardScreen), findsNothing);
       expect(find.text('ደረጃ 1፡ ማን ይጠቀምበታል?'), findsOneWidget);
-      expect(find.text('ዝለል: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'), findsOneWidget);
+      expect(find.text('ተሻገር: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'), findsOneWidget);
     });
 
     testWidgets('2. Always-visible Skip button finishes onboarding immediately',
@@ -78,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap skip button
-      await tester.tap(find.text('ዝለል: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'));
+      await tester.tap(find.text('ተሻገር: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'));
       await tester.pumpAndSettle();
 
       // Verify onboarding completed and BoardScreen is now displayed
