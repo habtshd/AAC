@@ -20,6 +20,11 @@ const Set<String> protectedCoreSymbols = {
   'take_care',
   'peace',
   'see_you',
+  'have_a_nice_day',
+  'please',
+  'congratulations',
+  'no_problem',
+  'fine',
 };
 
 Future<void> main() async {
