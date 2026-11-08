@@ -74,8 +74,6 @@ const Map<String, int> curatedArasaacIds = {
   'nervous': 11312,        // nervous
   'brave': 36163,          // brave strong
   'confused': 2352,        // confused
-  'excited': 39090,        // excited cheering
-  'embarrassed': 6922,     // embarrassed
   'lonely': 7253,          // lonely solitary person
   'tomorrow': 38278,       // tomorrow
   'tonight': 6942,         // night moon

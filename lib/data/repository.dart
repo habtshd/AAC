@@ -615,6 +615,24 @@ class InMemoryRepository implements Repository {
     _savedSentences.clear();
     _items.removeWhere((it) => it.isCustom);
     _settings.clear();
+    await reloadFromSeed();
+  }
+
+  Future<void> reloadFromSeed() async {
+    try {
+      final fresh = await InMemoryRepository.loadFromSeed();
+      final customItems = _items.where((it) => it.isCustom).toList();
+      _categories
+        ..clear()
+        ..addAll(fresh._categories);
+      _subcategories
+        ..clear()
+        ..addAll(fresh._subcategories);
+      _items
+        ..clear()
+        ..addAll(fresh._items)
+        ..addAll(customItems);
+    } catch (_) {}
   }
 
   @override

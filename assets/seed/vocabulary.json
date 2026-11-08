@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 12,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -750,12 +750,7 @@
         {
           "slug": "feelings",
           "name_am": "ስሜቶች",
-          "name_en": "Emotions"
-        },
-        {
-          "slug": "needs",
-          "name_am": "አካላዊ ስሜቶች",
-          "name_en": "Physical States"
+          "name_en": "Feelings"
         }
       ],
       "items": [
@@ -784,7 +779,14 @@
           "slug": "sleepy",
           "am": "እንቅልፍ መጣ",
           "en": "Sleepy",
-          "subcategory": "needs",
+          "subcategory": "feelings",
+          "word_type": "feeling"
+        },
+        {
+          "slug": "thinking",
+          "am": "እያሰብኩኝ ነው",
+          "en": "Thinking",
+          "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
@@ -819,35 +821,21 @@
           "slug": "tired",
           "am": "ደከመኝ",
           "en": "Tired",
-          "subcategory": "needs",
+          "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
           "slug": "hungry",
           "am": "ራበኝ",
           "en": "Hungry",
-          "subcategory": "needs",
+          "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
           "slug": "thirsty",
           "am": "ጠማኝ",
           "en": "Thirsty",
-          "subcategory": "needs",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "hot",
-          "am": "ሙቀት ተሰማኝ",
-          "en": "Hot",
-          "subcategory": "needs",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "cold",
-          "am": "ብርድ ተሰማኝ",
-          "en": "Cold",
-          "subcategory": "needs",
+          "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
@@ -882,20 +870,6 @@
           "slug": "confused",
           "am": "የተደናገረ",
           "en": "Confused",
-          "subcategory": "feelings",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "excited",
-          "am": "የተደሰተ",
-          "en": "Excited",
-          "subcategory": "feelings",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "embarrassed",
-          "am": "ያፈረ",
-          "en": "Embarrassed",
           "subcategory": "feelings",
           "word_type": "feeling"
         },
@@ -2936,13 +2910,6 @@
           "en": "I fell down",
           "subcategory": "movement",
           "word_type": "verb"
-        },
-        {
-          "slug": "thinking",
-          "am": "እያሰብኩኝ ነው",
-          "en": "Thinking",
-          "subcategory": "learning",
-          "word_type": "verb"
         }
       ]
     },
@@ -3168,6 +3135,20 @@
           "slug": "sick",
           "am": "አመመኝ",
           "en": "Sick / Pain",
+          "subcategory": "health",
+          "word_type": "body"
+        },
+        {
+          "slug": "hot",
+          "am": "ሙቀት ተሰማኝ",
+          "en": "Hot",
+          "subcategory": "health",
+          "word_type": "body"
+        },
+        {
+          "slug": "cold",
+          "am": "ብርድ ተሰማኝ",
+          "en": "Cold",
           "subcategory": "health",
           "word_type": "body"
         }

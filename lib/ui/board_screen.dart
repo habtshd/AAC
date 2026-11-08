@@ -7,6 +7,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
+import '../data/repository.dart';
 import '../providers.dart';
 import '../services/audio_service.dart';
 import '../services/device_control_service.dart';
@@ -47,6 +48,22 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     DeviceControlService.applyOrientationPreference(initialSettings.orientationPreference);
     if (initialSettings.keepScreenAwake) {
       DeviceControlService.setKeepScreenAwake(true);
+    }
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    final repo = ref.read(repositoryProvider);
+    if (repo is InMemoryRepository) {
+      repo.reloadFromSeed().then((_) {
+        if (!mounted) return;
+        ref.invalidate(categoriesProvider);
+        ref.invalidate(subcategoriesProvider);
+        ref.invalidate(itemsProvider);
+        ref.invalidate(quickAccessItemsProvider);
+        ref.invalidate(allItemsProvider);
+      });
     }
   }
 
