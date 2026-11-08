@@ -27,8 +27,12 @@ class AacApp extends ConsumerWidget {
           )
         : ThemeData(
             useMaterial3: true,
-            scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-            colorSchemeSeed: const Color(0xFF1565C0),
+            scaffoldBackgroundColor: const Color(0xFFF0EEF9),
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF4F35C7),
+              surface: Colors.white,
+              surfaceContainerHighest: const Color(0xFFEEEDFC),
+            ),
             fontFamily: 'NotoSansEthiopic',
           );
 

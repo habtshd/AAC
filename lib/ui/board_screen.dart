@@ -11,10 +11,10 @@ import '../data/repository.dart';
 import '../providers.dart';
 import '../services/audio_service.dart';
 import '../services/device_control_service.dart';
-import 'contrast.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
 import 'symbol_widget.dart';
+import 'vocabulary_search_dialog.dart';
 
 /// Offline asset manifest provider to determine which symbols actually exist on disk/assets.
 final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
@@ -171,29 +171,31 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
         body: SafeArea(
           top: true,
           bottom: true,
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: mediaQuery.padding.top == 0 ? 12.0 : 4.0,
-              bottom: mediaQuery.padding.bottom == 0 ? 8.0 : 4.0,
-            ),
-            child: Column(
-              children: [
-                // 1. Top Bar & Wide Sentence Bar with Toolbar
-                const MessageBar(),
+          child: BoardScope(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: mediaQuery.padding.top == 0 ? 10.0 : 4.0,
+                bottom: mediaQuery.padding.bottom == 0 ? 8.0 : 4.0,
+              ),
+              child: Column(
+                children: [
+                  // 1. Top Bar & Message Bar
+                  const MessageBar(),
 
-                // 2. Main Workspace (Sidebar Rail, Tile Grid, Response Panel)
-                Expanded(
-                  child: categories.when(
-                    data: (cats) => cats.isEmpty
-                        ? const Center(child: Text('No vocabulary found'))
-                        : _Board(categories: cats),
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (e, _) =>
-                        Center(child: Text('Could not load vocabulary: $e')),
+                  // 2. Main Workspace (Sidebar Rail, Tile Grid, Response Panel)
+                  Expanded(
+                    child: categories.when(
+                      data: (cats) => cats.isEmpty
+                          ? const Center(child: Text('No vocabulary found'))
+                          : _Board(categories: cats),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (e, _) =>
+                          Center(child: Text('Could not load vocabulary: $e')),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -241,13 +243,13 @@ class _Board extends ConsumerWidget {
 
         if (isLandscape) {
           // Tablet & Landscape layout:
-          // Left sidebar rail -> EXACTLY ONE VerticalDivider -> Center Area -> Right Response Panel (bordered)
+          // Left sidebar rail -> VerticalDivider -> Center Area (Header + Grid) -> Right Response Panel
           return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 5. Left Sidebar (Category rail, scrollable, 6 rounded colored buttons)
-              // 8. Back button: grey ተመለስ button at top inside any category replacing Home
+              // 1. Left Sidebar (Category rail, scrollable)
               SizedBox(
-                width: 168,
+                width: 178,
                 child: _CategoryRail(
                   categories: categories,
                   homeCategory: homeCat,
@@ -256,25 +258,21 @@ class _Board extends ConsumerWidget {
                 ),
               ),
 
-              const VerticalDivider(width: 1),
+              const VerticalDivider(width: 1, color: Colors.transparent),
 
-              // Center Area: Scrollable tile grid
+              // 2. Center Area: Category Header + Scrollable tile grid
               Expanded(
                 child: _ItemGrid(
                   category: selected,
                   isWide: true,
+                  isHome: isHome,
                 ),
               ),
 
-              // 4. Response Panel (grey tiles, always visible on the right in landscape)
-              Container(
-                width: 104,
-                decoration: const BoxDecoration(
-                  border: Border(
-                    left: BorderSide(color: Colors.black12, width: 1),
-                  ),
-                ),
-                child: const _ResponsePanel(isVertical: true),
+              // 3. Right Action Panel (pastel action cards matching mockup)
+              const SizedBox(
+                width: 124,
+                child: _ResponsePanel(isVertical: true),
               ),
             ],
           );
@@ -284,7 +282,7 @@ class _Board extends ConsumerWidget {
             children: [
               // Top Category Bar
               SizedBox(
-                height: 58,
+                height: 60,
                 child: _CategoryRailHorizontal(
                   categories: categories,
                   homeCategory: homeCat,
@@ -298,11 +296,11 @@ class _Board extends ConsumerWidget {
                 child: _ItemGrid(
                   category: selected,
                   isWide: false,
+                  isHome: isHome,
                 ),
               ),
 
               // Bottom Response Panel
-              const Divider(height: 1),
               const _ResponsePanel(isVertical: false),
             ],
           );
@@ -330,12 +328,12 @@ class _CategoryRail extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       itemCount: categories.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (_, i) {
         if (i == 0 && !isHome) {
-          // 8. Grey ተመለስ (Back) button at the top inside any category replacing Home
+          // Grey/White ተመለስ (Back) button at the top inside any category replacing Home
           return _BackButton(
             isHighContrast: settings.highContrast,
             onTap: () {
@@ -423,43 +421,79 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const greyColor = Color(0xFF616161);
-
     return Semantics(
       button: true,
       label: 'ተመለስ, Back to home',
       child: Material(
-        color: isHighContrast ? Colors.black : const Color(0xFFEEEEEE),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: isHighContrast ? Colors.white : greyColor,
-            width: 2,
-          ),
-        ),
+        color: isHighContrast ? Colors.black : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 0,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minWidth: 88, minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            constraints: const BoxConstraints(minWidth: 88, minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: isHighContrast ? Colors.black : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isHighContrast
+                    ? Colors.white
+                    : const Color(0xFFE2E0F5),
+                width: 1.2,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x06000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
             alignment: Alignment.center,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.arrow_back,
-                  color: isHighContrast ? Colors.white : greyColor,
-                  size: 22,
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFEDE9FE),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Color(0xFF4F35C7),
+                    size: 18,
+                  ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  'ተመለስ',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isHighContrast ? Colors.white : greyColor,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ተመለስ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isHighContrast
+                              ? Colors.white
+                              : const Color(0xFF1E1B4B),
+                        ),
+                      ),
+                      Text(
+                        'Back to home',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isHighContrast
+                              ? Colors.white70
+                              : const Color(0xFF6B7280),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -484,6 +518,64 @@ class _CategoryButton extends ConsumerWidget {
   final bool isHighContrast;
   final VoidCallback onTap;
 
+  static IconData getCategoryIcon(String slug) {
+    switch (slug) {
+      case 'home':
+      case 'core':
+        return Icons.home_rounded;
+      case 'feelings':
+        return Icons.sentiment_satisfied_alt_rounded;
+      case 'food':
+      case 'eat':
+        return Icons.restaurant_rounded;
+      case 'objects':
+        return Icons.inventory_2_rounded;
+      case 'people':
+        return Icons.people_rounded;
+      case 'places':
+        return Icons.place_rounded;
+      case 'actions':
+        return Icons.directions_run_rounded;
+      case 'body':
+        return Icons.favorite_rounded;
+      case 'animals':
+        return Icons.pets_rounded;
+      case 'greetings':
+        return Icons.waving_hand_rounded;
+      default:
+        return Icons.category_rounded;
+    }
+  }
+
+  static Color getCategoryBadgeColor(String slug) {
+    switch (slug) {
+      case 'home':
+      case 'core':
+        return const Color(0xFF4F35C7);
+      case 'feelings':
+        return const Color(0xFF22C55E);
+      case 'food':
+      case 'eat':
+        return const Color(0xFFF97316);
+      case 'objects':
+        return const Color(0xFF3B82F6);
+      case 'people':
+        return const Color(0xFF8B5CF6);
+      case 'places':
+        return const Color(0xFFEC4899);
+      case 'actions':
+        return const Color(0xFFEAB308);
+      case 'body':
+        return const Color(0xFFEF4444);
+      case 'animals':
+        return const Color(0xFFA16207);
+      case 'greetings':
+        return const Color(0xFF06B6D4);
+      default:
+        return const Color(0xFF6B7280);
+    }
+  }
+
   void _showSubcategoriesMenu(
     BuildContext context,
     WidgetRef ref,
@@ -503,7 +595,7 @@ class _CategoryButton extends ConsumerWidget {
     showMenu<int>(
       context: context,
       position: rect,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       items: subcats.map((sub) {
         final isCurrent = sub.id == selectedSubId ||
             (selectedSubId == null && sub.slug == 'all');
@@ -512,7 +604,7 @@ class _CategoryButton extends ConsumerWidget {
           child: Row(
             children: [
               if (isCurrent)
-                const Icon(Icons.check, size: 18, color: Color(0xFF1E88E5))
+                const Icon(Icons.check, size: 18, color: Color(0xFF4F35C7))
               else
                 const SizedBox(width: 18),
               const SizedBox(width: 8),
@@ -521,7 +613,7 @@ class _CategoryButton extends ConsumerWidget {
                 style: TextStyle(
                   fontWeight:
                       isCurrent ? FontWeight.bold : FontWeight.normal,
-                  color: isCurrent ? const Color(0xFF1E88E5) : null,
+                  color: isCurrent ? const Color(0xFF4F35C7) : null,
                 ),
               ),
               if (sub.nameEn != null && sub.nameEn!.isNotEmpty) ...[
@@ -549,7 +641,6 @@ class _CategoryButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final color = AccessibleAacColors.ensureAccessible(Color(category.color));
     final subcatsAsync = ref.watch(subcategoriesProvider(category.id));
     final subcats = subcatsAsync.valueOrNull ?? [];
     final selectedSubId = ref.watch(selectedSubcategoryProvider);
@@ -560,108 +651,225 @@ class _CategoryButton extends ConsumerWidget {
             ? selectedSubItem.nameAm
             : null;
 
-    final ShapeBorder shape;
-    final Color bgColor;
-    final Color textColor;
+    final badgeColor = getCategoryBadgeColor(category.slug);
+    final iconData = getCategoryIcon(category.slug);
 
     if (isHighContrast) {
-      bgColor = Colors.black;
-      textColor = Colors.white;
-      shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isSelected ? Colors.white : color,
-          width: isSelected ? 3.5 : 2.0,
-        ),
+      final bgColor = isSelected ? const Color(0xFF1E1E1E) : Colors.black;
+      final borderSide = BorderSide(
+        color: isSelected ? Colors.white : Colors.white60,
+        width: isSelected ? 3.0 : 1.5,
       );
-    } else {
-      bgColor = isSelected ? color : color.withValues(alpha: 0.16);
-      textColor = isSelected ? Colors.white : color;
-      shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: isSelected ? BorderSide(color: color, width: 2) : BorderSide.none,
+
+      return Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${category.nameAm}, ${category.nameEn}',
+        child: Material(
+          color: bgColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: borderSide,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              if (!isSelected) {
+                onTap();
+              } else if (subcats.length > 1) {
+                _showSubcategoriesMenu(context, ref, subcats, selectedSubId);
+              }
+            },
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 88, minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              alignment: Alignment.centerLeft,
+              child: Row(
+                children: [
+                  Icon(iconData, color: Colors.white, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          subcatText != null
+                              ? '${category.nameAm}: $subcatText'
+                              : category.nameAm,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (category.nameEn.isNotEmpty)
+                          Text(
+                            category.nameEn,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white70,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
     }
 
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: '${category.nameAm}, ${category.nameEn}',
-      child: Material(
-        color: bgColor,
-        shape: shape,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            HapticFeedback.lightImpact();
-            if (!isSelected) {
-              onTap();
-            } else if (subcats.length > 1) {
-              _showSubcategoriesMenu(context, ref, subcats, selectedSubId);
-            }
-          },
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 88, minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        subcatText != null
-                            ? '${category.nameAm}: $subcatText'
-                            : category.nameAm,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                        ),
-                      ),
-                      if (subcats.length > 1) ...[
-                        const SizedBox(width: 2),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () {
-                            HapticFeedback.lightImpact();
-                            if (!isSelected) {
-                              onTap();
-                            }
-                            _showSubcategoriesMenu(
-                                context, ref, subcats, selectedSubId);
-                          },
-                          child: Icon(
-                            Icons.arrow_drop_down,
-                            size: 20,
-                            color: textColor,
-                          ),
-                        ),
-                      ],
-                    ],
+    if (isSelected) {
+      // Vibrant Purple card matching the exact mockup
+      return Semantics(
+        button: true,
+        selected: true,
+        label: '${category.nameAm}, ${category.nameEn}',
+        child: Material(
+          color: const Color(0xFF4F35C7),
+          borderRadius: BorderRadius.circular(16),
+          elevation: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              if (subcats.length > 1) {
+                _showSubcategoriesMenu(context, ref, subcats, selectedSubId);
+              }
+            },
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 88, minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF4F35C7),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF4F35C7).withValues(alpha: 0.35),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
-                  if (category.nameEn.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      category.nameEn,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isHighContrast
-                            ? (isSelected ? Colors.white : Colors.white70)
-                            : (isSelected ? Colors.white70 : color),
-                      ),
-                    ),
-                  ],
                 ],
               ),
+              child: Row(
+                children: [
+                  Icon(iconData, color: Colors.white, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          subcatText != null
+                              ? '${category.nameAm}: $subcatText'
+                              : category.nameAm,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (category.nameEn.isNotEmpty)
+                          Text(
+                            category.nameEn,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white70,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Unselected: Pure white card with soft circular colored badge
+    return Semantics(
+      button: true,
+      selected: false,
+      label: '${category.nameAm}, ${category.nameEn}',
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onTap();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 88, minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: const Color(0xFFE2E0F5),
+                width: 1.0,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x06000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(iconData, color: Colors.white, size: 18),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        category.nameAm,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E1B4B),
+                        ),
+                      ),
+                      if (category.nameEn.isNotEmpty)
+                        Text(
+                          category.nameEn,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -670,35 +878,10 @@ class _CategoryButton extends ConsumerWidget {
   }
 }
 
-
-
 class _ResponsePanel extends ConsumerWidget {
   const _ResponsePanel({required this.isVertical});
 
   final bool isVertical;
-
-  static const _responses = [
-    {'am': 'አዎ', 'en': 'Yes', 'slug': 'resp_yes', 'icon': Icons.thumb_up},
-    {'am': 'አይ', 'en': 'No', 'slug': 'resp_no', 'icon': Icons.thumb_down},
-    {'am': 'ነው', 'en': 'It is', 'slug': 'resp_is', 'icon': Icons.check},
-    {'am': 'አይደለም', 'en': "It isn't", 'slug': 'resp_is_not', 'icon': Icons.close},
-    {'am': 'እሺ', 'en': 'OK', 'slug': 'resp_ok', 'icon': Icons.done},
-    {'am': 'ለምን', 'en': 'Why', 'slug': 'resp_why', 'icon': Icons.help_outline},
-    {
-      'am': 'እርዳኝ!',
-      'en': 'Help!',
-      'slug': 'emergency_help',
-      'icon': Icons.warning_rounded,
-      'isEmergency': true,
-    },
-    {
-      'am': 'አመመኝ',
-      'en': 'Pain',
-      'slug': 'pain_shortcut',
-      'icon': Icons.medical_services_outlined,
-      'isPain': true,
-    },
-  ];
 
   static void triggerEmergency(BuildContext context, WidgetRef ref) {
     HapticFeedback.heavyImpact();
@@ -886,48 +1069,137 @@ class _ResponsePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
 
+    final actions = [
+      _ActionItem(
+        labelAm: 'አዎ',
+        labelEn: 'Yes',
+        icon: Icons.check_circle_rounded,
+        bgColor: const Color(0xFFEDFDF4),
+        fgColor: const Color(0xFF16A34A),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          const item = Item(
+            id: -1,
+            categoryId: 1,
+            labelAm: 'አዎ',
+            labelEn: 'Yes',
+            symbolPath: 'symbols/yes.png',
+            audioPath: 'audio/am/resp_yes.mp3',
+            wordType: 'response',
+          );
+          ref.read(messageProvider.notifier).add(item);
+          ref.read(audioServiceProvider).speak([item]);
+        },
+      ),
+      _ActionItem(
+        labelAm: 'አይ',
+        labelEn: 'No',
+        icon: Icons.cancel_rounded,
+        bgColor: const Color(0xFFFEF2F2),
+        fgColor: const Color(0xFFDC2626),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          const item = Item(
+            id: -2,
+            categoryId: 1,
+            labelAm: 'አይ',
+            labelEn: 'No',
+            symbolPath: 'symbols/no.png',
+            audioPath: 'audio/am/resp_no.mp3',
+            wordType: 'response',
+          );
+          ref.read(messageProvider.notifier).add(item);
+          ref.read(audioServiceProvider).speak([item]);
+        },
+      ),
+      _ActionItem(
+        labelAm: 'ተስማማሁ',
+        labelEn: 'OK',
+        icon: Icons.check_rounded,
+        bgColor: const Color(0xFFF0FDF4),
+        fgColor: const Color(0xFF16A34A),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          const item = Item(
+            id: -3,
+            categoryId: 1,
+            labelAm: 'ተስማማሁ',
+            labelEn: 'OK',
+            symbolPath: 'symbols/fine.png',
+            audioPath: 'audio/am/resp_ok.mp3',
+            wordType: 'response',
+          );
+          ref.read(messageProvider.notifier).add(item);
+          ref.read(audioServiceProvider).speak([item]);
+        },
+      ),
+      _ActionItem(
+        labelAm: 'አደጋ',
+        labelEn: 'Problem',
+        subAm: 'እርዳኝ!',
+        icon: Icons.warning_rounded,
+        bgColor: const Color(0xFFFEF3C7),
+        fgColor: const Color(0xFFD97706),
+        isEmergency: true,
+        onTap: () => triggerEmergency(context, ref),
+      ),
+      _ActionItem(
+        labelAm: 'መሰረዝ',
+        labelEn: 'Delete last',
+        icon: Icons.backspace_outlined,
+        bgColor: const Color(0xFFF1F5F9),
+        fgColor: const Color(0xFF475569),
+        tooltip: 'Delete last',
+        onTap: () {
+          HapticFeedback.lightImpact();
+          ref.read(messageProvider.notifier).backspace();
+        },
+      ),
+      _ActionItem(
+        labelAm: 'ሁሉን አጥፋ',
+        labelEn: 'Clear all',
+        icon: Icons.delete_sweep_outlined,
+        bgColor: const Color(0xFFFEF2F2),
+        fgColor: const Color(0xFFDC2626),
+        tooltip: 'Clear',
+        onTap: () {
+          HapticFeedback.lightImpact();
+          ref.read(messageProvider.notifier).clear();
+        },
+      ),
+      _ActionItem(
+        labelAm: 'አመመኝ',
+        labelEn: 'Pain',
+        icon: Icons.healing_rounded,
+        bgColor: const Color(0xFFFFF7ED),
+        fgColor: const Color(0xFFEA580C),
+        isPain: true,
+        onTap: () => triggerPain(context, ref),
+      ),
+    ];
+
     if (isVertical) {
       return Container(
         color: settings.highContrast
             ? const Color(0xFF141414)
-            : const Color(0xFFF5F5F5),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: ListView.separated(
-          itemCount: _responses.length,
+          padding: EdgeInsets.zero,
+          itemCount: actions.length,
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
-            final resp = _responses[i];
-            final isEmergency = resp['isEmergency'] == true;
-            final isPain = resp['isPain'] == true;
-
-            return _ResponseTile(
-              labelAm: resp['am'] as String,
-              labelEn: resp['en'] as String,
-              slug: resp['slug'] as String,
-              icon: resp['icon'] as IconData,
+            final act = actions[i];
+            return _ResponseCardWidget(
+              labelAm: act.labelAm,
+              labelEn: act.labelEn,
+              subAm: act.subAm,
+              icon: act.icon,
+              bgColor: act.bgColor,
+              fgColor: act.fgColor,
               isHighContrast: settings.highContrast,
-              isEmergency: isEmergency,
-              isPain: isPain,
-              onTap: () {
-                if (isEmergency) {
-                  triggerEmergency(context, ref);
-                } else if (isPain) {
-                  triggerPain(context, ref);
-                } else {
-                  HapticFeedback.lightImpact();
-                  final item = Item(
-                    id: -(i + 1),
-                    categoryId: 1,
-                    labelAm: resp['am'] as String,
-                    labelEn: resp['en'] as String,
-                    symbolPath: 'symbols/${resp['slug']}.png',
-                    audioPath: 'audio/am/${resp['slug']}.mp3',
-                    wordType: 'response',
-                  );
-                  ref.read(messageProvider.notifier).add(item);
-                  ref.read(audioServiceProvider).speak([item]);
-                }
-              },
+              onTap: act.onTap,
+              tooltip: act.tooltip,
             );
           },
         ),
@@ -939,158 +1211,165 @@ class _ResponsePanel extends ConsumerWidget {
       return Container(
         color: settings.highContrast
             ? const Color(0xFF141414)
-            : const Color(0xFFF5F5F5),
+            : Colors.transparent,
         padding: EdgeInsets.only(left: 8, right: 8, top: 4, bottom: bottomPad),
         child: SizedBox(
-          height: 48,
+          height: 56,
           child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: _responses.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
-          itemBuilder: (_, i) {
-            final resp = _responses[i];
-            final isEmergency = resp['isEmergency'] == true;
-            final isPain = resp['isPain'] == true;
-
-            return _ResponseTile(
-              labelAm: resp['am'] as String,
-              labelEn: resp['en'] as String,
-              slug: resp['slug'] as String,
-              icon: resp['icon'] as IconData,
-              isHighContrast: settings.highContrast,
-              isEmergency: isEmergency,
-              isPain: isPain,
-              onTap: () {
-                if (isEmergency) {
-                  triggerEmergency(context, ref);
-                } else if (isPain) {
-                  triggerPain(context, ref);
-                } else {
-                  HapticFeedback.lightImpact();
-                  final item = Item(
-                    id: -(i + 1),
-                    categoryId: 1,
-                    labelAm: resp['am'] as String,
-                    labelEn: resp['en'] as String,
-                    symbolPath: 'symbols/${resp['slug']}.png',
-                    audioPath: 'audio/am/${resp['slug']}.mp3',
-                    wordType: 'response',
-                  );
-                  ref.read(messageProvider.notifier).add(item);
-                  ref.read(audioServiceProvider).speak([item]);
-                }
-              },
-            );
-          },
+            scrollDirection: Axis.horizontal,
+            itemCount: actions.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final act = actions[i];
+              return _ResponseCardWidget(
+                labelAm: act.labelAm,
+                labelEn: act.labelEn,
+                subAm: act.subAm,
+                icon: act.icon,
+                bgColor: act.bgColor,
+                fgColor: act.fgColor,
+                isHighContrast: settings.highContrast,
+                onTap: act.onTap,
+                tooltip: act.tooltip,
+              );
+            },
+          ),
         ),
-      ),
-    );
+      );
     }
   }
 }
 
-class _ResponseTile extends StatelessWidget {
-  const _ResponseTile({
+class _ActionItem {
+  const _ActionItem({
     required this.labelAm,
     required this.labelEn,
-    required this.slug,
+    this.subAm,
     required this.icon,
-    required this.isHighContrast,
+    required this.bgColor,
+    required this.fgColor,
     required this.onTap,
+    this.tooltip,
     this.isEmergency = false,
     this.isPain = false,
   });
 
   final String labelAm;
   final String labelEn;
-  final String slug;
+  final String? subAm;
   final IconData icon;
-  final bool isHighContrast;
+  final Color bgColor;
+  final Color fgColor;
   final VoidCallback onTap;
+  final String? tooltip;
   final bool isEmergency;
   final bool isPain;
+}
+
+class _ResponseCardWidget extends StatelessWidget {
+  const _ResponseCardWidget({
+    required this.labelAm,
+    required this.labelEn,
+    this.subAm,
+    required this.icon,
+    required this.bgColor,
+    required this.fgColor,
+    required this.isHighContrast,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  final String labelAm;
+  final String labelEn;
+  final String? subAm;
+  final IconData icon;
+  final Color bgColor;
+  final Color fgColor;
+  final bool isHighContrast;
+  final VoidCallback onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    const greyTileBg = Color(0xFFE0E0E0);
-    const darkTileBg = Color(0xFF262626);
+    final effectiveBg = isHighContrast ? const Color(0xFF1E1E1E) : bgColor;
+    final effectiveFg = isHighContrast ? Colors.white : fgColor;
+    final border = Border.all(
+      color: isHighContrast ? Colors.white70 : fgColor.withValues(alpha: 0.25),
+      width: isHighContrast ? 2.0 : 1.0,
+    );
 
-    final Color tileColor;
-    final Color contentColor;
-    final BorderSide borderSide;
+    Widget content = Material(
+      color: effectiveBg,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 70, minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: BoxDecoration(
+            color: effectiveBg,
+            borderRadius: BorderRadius.circular(16),
+            border: border,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x06000000),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(icon, color: effectiveFg, size: 24),
+              const SizedBox(height: 3),
+              Text(
+                labelAm,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: effectiveFg,
+                ),
+              ),
+              if (subAm != null) ...[
+                Text(
+                  subAm!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: effectiveFg,
+                  ),
+                ),
+              ],
+              Text(
+                labelEn,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: effectiveFg.withValues(alpha: 0.85),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
-    if (isEmergency) {
-      tileColor = isHighContrast ? const Color(0xFFB71C1C) : const Color(0xFFD32F2F);
-      contentColor = Colors.white;
-      borderSide = const BorderSide(color: Colors.white, width: 2.0);
-    } else if (isPain) {
-      tileColor = isHighContrast ? const Color(0xFFE65100) : AccessibleAacColors.coreOrange;
-      contentColor = Colors.white;
-      borderSide = const BorderSide(color: Colors.white, width: 2.0);
-    } else {
-      tileColor = isHighContrast ? darkTileBg : greyTileBg;
-      contentColor = isHighContrast ? Colors.white : Colors.black87;
-      borderSide = BorderSide(
-        color: isHighContrast ? Colors.white70 : Colors.grey.shade400,
-        width: 1.5,
-      );
+    if (tooltip != null) {
+      content = Tooltip(message: tooltip!, child: content);
     }
 
     return Semantics(
       button: true,
       label: '$labelAm, $labelEn',
-      child: Material(
-        color: tileColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: borderSide,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 58, minHeight: 46),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset(
-                    'assets/symbols/${switch (slug) {
-                      'resp_yes' => 'yes',
-                      'resp_no' => 'no',
-                      'pain_shortcut' => 'pain',
-                      'emergency' => 'emergency_help',
-                      _ => slug,
-                    }}.png',
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => Icon(
-                      icon,
-                      size: 20,
-                      color: contentColor,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    labelAm,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: contentColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: content,
     );
   }
 }
@@ -1143,14 +1422,132 @@ int calculateResponsiveColumns({
   }
 }
 
+class _GridHeader extends ConsumerWidget {
+  const _GridHeader({
+    required this.category,
+    required this.isHome,
+  });
+
+  final Category category;
+  final bool isHome;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final titleAm = isHome ? 'ፈጣን ቃላት' : category.nameAm;
+    final titleEn = isHome ? 'Quick Words' : category.nameEn;
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, right: 12, top: 4, bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Left: Category Title & Subtitle
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                titleAm,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: settings.highContrast
+                      ? Colors.white
+                      : const Color(0xFF1E1B4B),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              if (titleEn.isNotEmpty) ...[
+                const SizedBox(height: 1),
+                Text(
+                  titleEn,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: settings.highContrast
+                        ? Colors.white70
+                        : const Color(0xFF6B7280),
+                  ),
+                ),
+              ],
+            ],
+          ),
+
+          // Right: Pill Search Bar
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            elevation: 0,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => showVocabularySearchDialog(context, ref),
+              child: Container(
+                height: 40,
+                width: 270,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: settings.highContrast
+                      ? const Color(0xFF1E1E1E)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: settings.highContrast
+                        ? Colors.white54
+                        : const Color(0xFFE2E0F5),
+                    width: 1.2,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x06000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: settings.highContrast
+                          ? Colors.white70
+                          : const Color(0xFF6B7280),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'ቃል ፈልግ... / Search words...',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: settings.highContrast
+                              ? Colors.white54
+                              : const Color(0xFF9CA3AF),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ItemGrid extends ConsumerWidget {
   const _ItemGrid({
     required this.category,
     required this.isWide,
+    this.isHome = false,
   });
 
   final Category category;
   final bool isWide;
+  final bool isHome;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1187,17 +1584,21 @@ class _ItemGrid extends ConsumerWidget {
               isAdvanced: isAdvanced,
             );
 
-            final spacing = isAdvanced ? 10.0 : 14.0;
-            final padding = EdgeInsets.all(isAdvanced ? 10.0 : 14.0);
+            final spacing = isAdvanced ? 10.0 : 12.0;
+            final padding = EdgeInsets.only(
+              left: isAdvanced ? 10.0 : 12.0,
+              right: isAdvanced ? 10.0 : 12.0,
+              top: 4.0,
+              bottom: isAdvanced ? 10.0 : 12.0,
+            );
 
             // Responsive child aspect ratio (width / height)
-            // Accommodates larger text sizes by increasing tile height:
             final double childAspectRatio;
             if (isAdvanced) {
               childAspectRatio = switch (settings.textSize) {
                 1 => 0.88,
                 2 => 0.80,
-                _ => 0.95,
+                _ => 0.94,
               };
             } else {
               childAspectRatio = switch (settings.textSize) {
@@ -1207,102 +1608,110 @@ class _ItemGrid extends ConsumerWidget {
               };
             }
 
-            return GridView.builder(
-              padding: padding,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: spacing,
-                crossAxisSpacing: spacing,
-                childAspectRatio: childAspectRatio,
-              ),
-              itemCount: items.length,
-              itemBuilder: (context, i) {
-                final item = items[i];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isWide) _GridHeader(category: category, isHome: isHome),
+                Expanded(
+                  child: GridView.builder(
+                    padding: padding,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: spacing,
+                      crossAxisSpacing: spacing,
+                      childAspectRatio: childAspectRatio,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (context, i) {
+                      final item = items[i];
 
-                final tileWidget = _ItemTile(
-                  key: ValueKey(item.id),
-                  item: item,
-                  category: category,
-                  availableAssets: availableAssets,
-                  delayMs: settings.touchDelayMs,
-                  highContrast: settings.highContrast,
-                  textSize: settings.textSize,
-                  isAdvanced: isAdvanced,
-                  editMode: editMode,
-                  onSelect: () {
-                    if (editMode) {
-                      showItemEditScreen(
-                        context,
-                        ref,
-                        category.id,
-                        existingItem: item,
+                      final tileWidget = _ItemTile(
+                        key: ValueKey(item.id),
+                        item: item,
+                        category: category,
+                        availableAssets: availableAssets,
+                        delayMs: settings.touchDelayMs,
+                        highContrast: settings.highContrast,
+                        textSize: settings.textSize,
+                        isAdvanced: isAdvanced,
+                        editMode: editMode,
+                        onSelect: () {
+                          if (editMode) {
+                            showItemEditScreen(
+                              context,
+                              ref,
+                              category.id,
+                              existingItem: item,
+                            );
+                            return;
+                          }
+                          ref.read(messageProvider.notifier).add(item);
+                          ref.read(audioServiceProvider).speak([item], gapMs: settings.clipGapMs);
+                        },
                       );
-                      return;
-                    }
-                    ref.read(messageProvider.notifier).add(item);
-                    ref.read(audioServiceProvider).speak([item], gapMs: settings.clipGapMs);
-                  },
-                );
 
-                if (!editMode) {
-                  return tileWidget;
-                }
-
-                // In Edit Mode: Drag and drop to reposition & persist
-                return DragTarget<int>(
-                  onWillAcceptWithDetails: (details) => details.data != item.id,
-                  onAcceptWithDetails: (details) async {
-                    HapticFeedback.mediumImpact();
-                    final fromId = details.data;
-                    final toId = item.id;
-
-                    final fromIndex = items.indexWhere((it) => it.id == fromId);
-                    final toIndex = items.indexWhere((it) => it.id == toId);
-
-                    if (fromIndex != -1 && toIndex != -1) {
-                      final reordered = List<Item>.from(items);
-                      final moved = reordered.removeAt(fromIndex);
-                      reordered.insert(toIndex, moved);
-
-                      final positions = <int, int>{};
-                      for (int idx = 0; idx < reordered.length; idx++) {
-                        positions[reordered[idx].id] = idx;
+                      if (!editMode) {
+                        return tileWidget;
                       }
 
-                      await ref.read(repositoryProvider).saveUserLayouts(positions);
-                      ref.invalidate(itemsProvider(category.id));
-                    }
-                  },
-                  builder: (context, candidateData, rejectedData) {
-                    final isHighlighted = candidateData.isNotEmpty;
-                    return LongPressDraggable<int>(
-                      data: item.id,
-                      feedback: Material(
-                        elevation: 8,
-                        borderRadius: BorderRadius.circular(16),
-                        child: SizedBox(
-                          width: 100,
-                          height: 100,
-                          child: tileWidget,
-                        ),
-                      ),
-                      childWhenDragging: Opacity(
-                        opacity: 0.35,
-                        child: tileWidget,
-                      ),
-                      child: Container(
-                        decoration: isHighlighted
-                            ? BoxDecoration(
-                                border: Border.all(color: Colors.orange, width: 3),
-                                borderRadius: BorderRadius.circular(18),
-                              )
-                            : null,
-                        child: tileWidget,
-                      ),
-                    );
-                  },
-                );
-              },
+                      // In Edit Mode: Drag and drop to reposition & persist
+                      return DragTarget<int>(
+                        onWillAcceptWithDetails: (details) => details.data != item.id,
+                        onAcceptWithDetails: (details) async {
+                          HapticFeedback.mediumImpact();
+                          final fromId = details.data;
+                          final toId = item.id;
+
+                          final fromIndex = items.indexWhere((it) => it.id == fromId);
+                          final toIndex = items.indexWhere((it) => it.id == toId);
+
+                          if (fromIndex != -1 && toIndex != -1) {
+                            final reordered = List<Item>.from(items);
+                            final moved = reordered.removeAt(fromIndex);
+                            reordered.insert(toIndex, moved);
+
+                            final positions = <int, int>{};
+                            for (int idx = 0; idx < reordered.length; idx++) {
+                              positions[reordered[idx].id] = idx;
+                            }
+
+                            await ref.read(repositoryProvider).saveUserLayouts(positions);
+                            ref.invalidate(itemsProvider(category.id));
+                          }
+                        },
+                        builder: (context, candidateData, rejectedData) {
+                          final isHighlighted = candidateData.isNotEmpty;
+                          return LongPressDraggable<int>(
+                            data: item.id,
+                            feedback: Material(
+                              elevation: 8,
+                              borderRadius: BorderRadius.circular(16),
+                              child: SizedBox(
+                                width: 100,
+                                height: 100,
+                                child: tileWidget,
+                              ),
+                            ),
+                            childWhenDragging: Opacity(
+                              opacity: 0.35,
+                              child: tileWidget,
+                            ),
+                            child: Container(
+                              decoration: isHighlighted
+                                  ? BoxDecoration(
+                                      border: Border.all(color: Colors.orange, width: 3),
+                                      borderRadius: BorderRadius.circular(18),
+                                    )
+                                  : null,
+                              child: tileWidget,
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -1343,8 +1752,6 @@ class _ItemTileState extends State<_ItemTile> {
   Timer? _timer;
   Offset? _start;
   bool _pressed = false;
-  // ignore: unused_field
-  int? _tapAnimId;
 
   void _down(PointerDownEvent e) {
     _start = e.position;
@@ -1370,77 +1777,86 @@ class _ItemTileState extends State<_ItemTile> {
     super.dispose();
   }
 
-  Color _getTileColor(Item item, Category category, bool highContrast) {
-    if (highContrast) return Colors.black;
-    return AccessibleAacColors.ensureAccessible(Color(category.color));
-  }
-
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final tileColor = _getTileColor(item, widget.category, widget.highContrast);
-    final computedTextColor = widget.highContrast
-        ? Colors.white
-        : accessibleTextColor(tileColor);
+    final isHighContrast = widget.highContrast;
 
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: widget.highContrast
-          ? BorderSide(color: tileColor == Colors.black ? Colors.white : tileColor, width: 3)
-          : (widget.editMode
-              ? const BorderSide(color: Colors.orange, width: 2.5)
-              : BorderSide.none),
-    );
+    final Color tileColor;
+    final Color amharicColor;
+    final Color englishColor;
+    final ShapeBorder shape;
 
-    final baseFontSize = widget.isAdvanced ? 16.0 : 20.0;
-    final amharicFontSize = const [0.0, 3.5, 7.0][widget.textSize] + baseFontSize;
-    final englishFontSize = (widget.isAdvanced ? 10.5 : 12.5) + widget.textSize * 1.5;
-    final symbolSize = widget.isAdvanced ? 42.0 : 52.0;
+    if (isHighContrast) {
+      tileColor = Colors.black;
+      amharicColor = Colors.white;
+      englishColor = Colors.white70;
+      shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Colors.white, width: 2.5),
+      );
+    } else {
+      tileColor = _pressed ? const Color(0xFFF0EDFD) : Colors.white;
+      amharicColor = const Color(0xFF1E1B4B);
+      englishColor = const Color(0xFF6B7280);
+      shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: _pressed
+            ? const BorderSide(color: Color(0xFF6358DE), width: 1.5)
+            : (widget.editMode
+                ? const BorderSide(color: Colors.orange, width: 2.5)
+                : BorderSide.none),
+      );
+    }
+
+    final baseFontSize = widget.isAdvanced ? 15.0 : 18.0;
+    final amharicFontSize = const [0.0, 3.0, 6.0][widget.textSize] + baseFontSize;
+    final englishFontSize = (widget.isAdvanced ? 11.0 : 13.0) + widget.textSize * 1.5;
+    final symbolSize = widget.isAdvanced ? 48.0 : 56.0;
 
     final body = Stack(
       children: [
-        Padding(
-          padding: EdgeInsets.all(widget.isAdvanced ? 6 : 8),
+        Container(
+          decoration: BoxDecoration(
+            color: tileColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: isHighContrast
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x0A000000),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.isAdvanced ? 6 : 8,
+            vertical: widget.isAdvanced ? 8 : 10,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(widget.isAdvanced ? 10 : 12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.10),
-                            blurRadius: 3,
-                            offset: const Offset(0, 1.5),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(4),
-                      child: AacSymbol(
-                        path: item.symbolPath,
-                        slug: item.slug ?? 'item_${item.id}',
-                        wordType: item.wordType,
-                        categorySlug: widget.category.slug,
-                        size: symbolSize,
-                      ),
-                    ),
+                  child: AacSymbol(
+                    path: item.symbolPath,
+                    slug: item.slug ?? 'item_${item.id}',
+                    wordType: item.wordType,
+                    categorySlug: widget.category.slug,
+                    size: symbolSize,
                   ),
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   item.labelAm,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: computedTextColor,
+                    color: amharicColor,
                     fontSize: amharicFontSize,
                     fontWeight: FontWeight.bold,
                     fontFamily: 'NotoSansEthiopic',
@@ -1455,9 +1871,9 @@ class _ItemTileState extends State<_ItemTile> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: computedTextColor.withValues(alpha: 0.90),
+                      color: englishColor,
                       fontSize: englishFontSize,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.normal,
                     ),
                   ),
                 ),
@@ -1468,8 +1884,8 @@ class _ItemTileState extends State<_ItemTile> {
         // "+" badge for tiles with related forms or inflections
         if (item.hasRelated)
           Positioned(
-            top: 4,
-            right: 4,
+            top: 6,
+            right: 6,
             child: Consumer(
               builder: (context, ref, _) => Semantics(
                 button: true,
@@ -1497,7 +1913,7 @@ class _ItemTileState extends State<_ItemTile> {
                     child: const Icon(
                       Icons.add,
                       size: 18,
-                      color: Color(0xFF673AB7),
+                      color: Color(0xFF4F35C7),
                     ),
                   ),
                 ),
@@ -1508,8 +1924,8 @@ class _ItemTileState extends State<_ItemTile> {
         // Edit Mode badge indicator
         if (widget.editMode)
           Positioned(
-            top: 4,
-            left: 4,
+            top: 6,
+            left: 6,
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: const BoxDecoration(
