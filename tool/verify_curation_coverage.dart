@@ -216,16 +216,16 @@ const Map<String, int> curatedArasaacIds = {
   // === PLACES ===
   'school': 32446,         // school building
   'house': 2317,           // classic residential house
-  'hospital': 36210,       // hospital building with cross
+  'hospital': 3116,        // hospital building with cross
   'church': 3118,          // church with cross
   'mosque': 24177,         // mosque with minarets and dome
-  'market': 32942,         // fresh market produce stall
+  'market': 38297,         // fresh market produce stall
   'playground': 2859,      // playground with swings and slide
-  'restroom': 5921,        // restroom toilet door
+  'restroom': 39122,       // restroom toilet door
   'pharmacy': 3313,        // pharmacy building
-  'park': 5379,            // green public park with trees
-  'shop': 9117,            // retail shop store
-  'restaurant': 32408,     // restaurant dining room
+  'park': 30979,           // green public park with trees
+  'shop': 39922,           // retail shop store
+  'restaurant': 10283,     // restaurant dining room
   'room': 5988,            // cozy bedroom / room
   'kitchen': 5965,         // kitchen with stove and cabinets
   'bus_stop': 2499,        // bus stop shelter
