@@ -252,8 +252,8 @@ class AacSymbol extends StatelessWidget {
     if (type == 'time') return const Color(0xFF8E24AA);
     if (type == 'food') return const Color(0xFF1976D2);
     if (type == 'object') return const Color(0xFFC2185B);
-    if (type == 'people') return const Color(0xFF558B2F);
-    if (type == 'greeting') return const Color(0xFF546E7A);
+    if (type == 'people' || type == 'person') return const Color(0xFF558B2F);
+    if (type == 'greeting' || type == 'greetings') return const Color(0xFF546E7A);
     if (type == 'place') return const Color(0xFF7B1FA2);
     if (type == 'action') return const Color(0xFFE65100);
     if (type == 'body') return const Color(0xFFD84315);
@@ -294,7 +294,7 @@ class _SymbolPainter extends CustomPainter {
       final h = size.height;
 
       // Draw rich illustration for people with diverse darker skin tones
-      if (wordType == 'people' || slug == 'mom' || slug == 'dad' || slug == 'brother' ||
+      if (wordType == 'people' || wordType == 'person' || slug == 'mom' || slug == 'dad' || slug == 'brother' ||
           slug == 'sister' || slug == 'grandma' || slug == 'grandpa' || slug == 'baby' ||
           slug == 'doctor' || slug == 'police') {
         _drawPersonIllustration(canvas, size);

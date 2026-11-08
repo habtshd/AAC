@@ -166,49 +166,84 @@ Future<void> _seedIfNeeded(Database db) async {
       final cat = c as Map<String, dynamic>;
       final catSlug = cat['slug'] as String;
 
-      await txn.insert(
-        'categories',
-        {
-          'slug': catSlug,
-          'name_am': cat['name_am'],
-          'name_en': cat['name_en'] ?? '',
-          'color': _parseColor(cat['color'] as String),
-          'icon': cat['icon'],
-          'sort_order': catOrder++,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      final catValues = {
+        'slug': catSlug,
+        'name_am': cat['name_am'],
+        'name_en': cat['name_en'] ?? '',
+        'color': _parseColor(cat['color'] as String),
+        'icon': cat['icon'],
+        'sort_order': catOrder++,
+      };
 
-      final idRows = await txn.query('categories',
-          columns: ['id'], where: 'slug = ?', whereArgs: [catSlug]);
-      final catId = idRows.first['id'] as int;
+      final existingCat = await txn.query(
+        'categories',
+        columns: ['id'],
+        where: 'slug = ?',
+        whereArgs: [catSlug],
+      );
+      final int catId;
+      if (existingCat.isNotEmpty) {
+        catId = existingCat.first['id'] as int;
+        await txn.update(
+          'categories',
+          catValues,
+          where: 'id = ?',
+          whereArgs: [catId],
+        );
+      } else {
+        catId = await txn.insert('categories', catValues);
+      }
 
       final subcatMap = <String, int>{};
+      final activeSubSlugs = <String>[];
       if (cat['subcategories'] != null) {
         var subOrder = 0;
         for (final sub in cat['subcategories'] as List) {
           final subMap = sub as Map<String, dynamic>;
           final subSlug = subMap['slug'] as String;
-          await txn.insert(
+          activeSubSlugs.add(subSlug);
+          final subValues = {
+            'category_id': catId,
+            'slug': subSlug,
+            'name_am': subMap['name_am'],
+            'name_en': subMap['name_en'],
+            'icon': subMap['icon'],
+            'sort_order': subOrder++,
+          };
+          final existingSub = await txn.query(
             'subcategories',
-            {
-              'category_id': catId,
-              'slug': subSlug,
-              'name_am': subMap['name_am'],
-              'name_en': subMap['name_en'],
-              'icon': subMap['icon'],
-              'sort_order': subOrder++,
-            },
-            conflictAlgorithm: ConflictAlgorithm.replace,
+            columns: ['id'],
+            where: 'category_id = ? AND slug = ?',
+            whereArgs: [catId, subSlug],
           );
-          final subRows = await txn.query('subcategories',
-              columns: ['id'],
-              where: 'category_id = ? AND slug = ?',
-              whereArgs: [catId, subSlug]);
-          if (subRows.isNotEmpty) {
-            subcatMap[subSlug] = subRows.first['id'] as int;
+          if (existingSub.isNotEmpty) {
+            final subId = existingSub.first['id'] as int;
+            await txn.update(
+              'subcategories',
+              subValues,
+              where: 'id = ?',
+              whereArgs: [subId],
+            );
+            subcatMap[subSlug] = subId;
+          } else {
+            final subId = await txn.insert('subcategories', subValues);
+            subcatMap[subSlug] = subId;
           }
         }
+      }
+      if (activeSubSlugs.isNotEmpty) {
+        final subPlaceholders = List.filled(activeSubSlugs.length, '?').join(',');
+        await txn.delete(
+          'subcategories',
+          where: 'category_id = ? AND slug NOT IN ($subPlaceholders)',
+          whereArgs: [catId, ...activeSubSlugs],
+        );
+      } else {
+        await txn.delete(
+          'subcategories',
+          where: 'category_id = ?',
+          whereArgs: [catId],
+        );
       }
 
       var itemOrder = 0;
@@ -221,27 +256,40 @@ Future<void> _seedIfNeeded(Database db) async {
         final subSlug = item['subcategory'] as String?;
         final subcatId = subSlug != null ? subcatMap[subSlug] : null;
 
-        await txn.insert(
+        final itemValues = {
+          'slug': slug,
+          'category_id': catId,
+          'subcategory_id': subcatId,
+          'label_am': item['am'],
+          'label_en': item['en'],
+          'symbol_path': item['symbol'] ?? 'symbols/$rawSlug.png',
+          'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
+          'tts_text': item['tts_text'] ?? item['am'],
+          'word_type': item['word_type'],
+          'is_custom': 0,
+          'has_related': (item['has_related'] == true) ? 1 : 0,
+          'related_json': item['related'] != null ? jsonEncode(item['related']) : null,
+          'is_quick_access': (item['quick_access'] == true) ? 1 : 0,
+          'sort_order': itemOrder,
+          'position': itemOrder,
+        };
+
+        final existingItem = await txn.query(
           'items',
-          {
-            'slug': slug,
-            'category_id': catId,
-            'subcategory_id': subcatId,
-            'label_am': item['am'],
-            'label_en': item['en'],
-            'symbol_path': item['symbol'] ?? 'symbols/$rawSlug.png',
-            'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
-            'tts_text': item['tts_text'] ?? item['am'],
-            'word_type': item['word_type'],
-            'is_custom': 0,
-            'has_related': (item['has_related'] == true) ? 1 : 0,
-            'related_json': item['related'] != null ? jsonEncode(item['related']) : null,
-            'is_quick_access': (item['quick_access'] == true) ? 1 : 0,
-            'sort_order': itemOrder,
-            'position': itemOrder,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+          columns: ['id'],
+          where: 'slug = ?',
+          whereArgs: [slug],
         );
+        if (existingItem.isNotEmpty) {
+          await txn.update(
+            'items',
+            itemValues,
+            where: 'id = ?',
+            whereArgs: [existingItem.first['id']],
+          );
+        } else {
+          await txn.insert('items', itemValues);
+        }
         itemOrder++;
       }
 

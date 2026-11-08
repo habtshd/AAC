@@ -32,12 +32,12 @@ const Map<String, int> curatedArasaacIds = {
   'dad': 2497,             // father
   'happy': 3245,           // smiling happy face
   'toilet': 5921,          // restroom toilet
-  'open': 2698,            // open door / open box
+  'open': 24825,           // open door / open box
   'close': 2697,           // close door / box
   'more': 5508,            // more addition
   'like': 21917,           // smiling like
   'dont_like': 22005,      // thumbs down / dislike
-  'sleep': 2362,           // person sleeping in bed
+  'sleep': 6479,           // person sleeping in bed
   'again': 37163,          // repeat / again
   'stop': 7195,            // person holding hand stop
   'go': 8142,              // person walking go
@@ -62,7 +62,7 @@ const Map<String, int> curatedArasaacIds = {
   'sad': 2606,             // sad tear face
   'angry': 2374,           // angry red face
   'now': 13026,            // now
-  'today': 7230,           // today calendar
+  'today': 7131,           // today calendar
   'earlier': 13028,        // past clock
   'yesterday': 6926,       // yesterday
   'sick': 3308,            // sick person with thermometer
@@ -79,47 +79,47 @@ const Map<String, int> curatedArasaacIds = {
   'excited': 39090,        // excited cheering
   'embarrassed': 6922,     // embarrassed
   'lonely': 7253,          // lonely solitary person
-  'tomorrow': 7230,        // tomorrow
+  'tomorrow': 38278,       // tomorrow
   'tonight': 6942,         // night moon
-  'soon': 13026,           // soon
+  'soon': 32749,           // soon
 
   // === FOOD & DRINK ===
   'injera': 2494,          // traditional flatbread
-  'gomen': 2551,           // cooked greens
-  'pasta': 2437,           // spaghetti pasta
-  'scrambled_eggs': 2404,  // eggs
+  'gomen': 8311,           // cooked greens
+  'pasta': 2383,           // spaghetti pasta
+  'scrambled_eggs': 36442, // scrambled eggs
   'shiro': 5511,           // warm legume soup/stew
-  'potato': 2444,          // potato
-  'rice': 2459,            // bowl of rice
-  'meat': 2463,            // roast meat
+  'potato': 2503,          // potato
+  'rice': 6911,            // bowl of rice
+  'meat': 2316,            // roast meat
   'dabo': 2494,            // bread loaf
-  'pizza': 2441,           // pizza slice
-  'burger': 2415,          // burger
+  'pizza': 2527,           // pizza slice
+  'burger': 2419,          // burger
   'wat': 2342,             // stew pot
-  'doro_wat': 2342,        // poultry stew
-  'tibs': 2463,            // cubed roast meat
-  'milk': 2468,            // glass of milk
-  'juice': 2424,           // fruit juice
-  'tea': 2485,             // cup of hot tea
+  'doro_wat': 4952,        // poultry stew
+  'tibs': 5467,            // cubed roast meat
+  'milk': 2445,            // glass of milk
+  'juice': 2624,           // fruit juice
+  'tea': 29802,            // cup of hot tea
   'coffee': 2296,          // cup of coffee
-  'firfir': 2342,          // seasoned bread stew
-  'kinche': 2378,          // grain cereal
+  'firfir': 2405,          // seasoned bread stew
+  'kinche': 6921,          // grain cereal
   'genfo': 34749,          // porridge
-  'kolo': 2534,            // roasted grains
+  'kolo': 38449,           // roasted grains
   'banana': 2530,          // yellow banana
-  'apple': 2501,           // red apple
-  'egg': 2404,             // egg
-  'kitfo': 2463,           // beef dish
-  'ayib': 2548,            // cottage cheese
-  'misir': 2543,           // lentil stew
-  'kik': 2544,             // split pea stew
-  'honey': 2417,           // honey jar
-  'biscuit': 2409,         // biscuit cookie
-  'soup': 5511,            // hot soup bowl
-  'orange': 2532,          // orange fruit
-  'mango': 2538,           // mango fruit
-  'papaya': 2539,          // papaya fruit
-  'soda': 2470,            // soda can
+  'apple': 2462,           // red apple
+  'egg': 2427,             // egg
+  'kitfo': 35635,          // beef dish
+  'ayib': 2541,            // cottage cheese
+  'misir': 2448,           // lentil stew
+  'kik': 7182,             // split pea stew
+  'honey': 2911,           // honey jar
+  'biscuit': 8312,         // biscuit cookie
+  'soup': 2573,            // hot soup bowl
+  'orange': 2888,          // orange fruit
+  'mango': 16813,          // mango fruit
+  'papaya': 16829,         // papaya fruit
+  'soda': 4732,            // soda can
 
   // === OBJECTS ===
   'sweater': 2436,         // sweater
@@ -196,7 +196,7 @@ const Map<String, int> curatedArasaacIds = {
   'welcome': 6936,         // welcome banner / door
   'good_morning': 6944,    // morning sun rising
   'good_day': 6943,        // bright sunny day
-  'are_you_fine': 6009,    // how are you
+  'are_you_fine': 4740,    // how are you
   'hello': 6009,           // waving hello hand
   'sorry': 11625,          // apologetic person
   'please': 8194,          // please hands
@@ -205,20 +205,20 @@ const Map<String, int> curatedArasaacIds = {
   'goodbye': 5896,         // waving goodbye
   'see_you': 5896,         // see you waving
   'congratulations': 13018,// congratulations party
-  'how_are_you': 6009,     // how are you
-  'how_are_you_f': 6009,   // how are you female
+  'how_are_you': 4740,     // how are you
+  'how_are_you_f': 4740,   // how are you female
   'peace': 8182,           // peace dove / sign
   'take_care': 5896,       // take care waving
-  'excuse_me': 8194,       // excuse me
+  'excuse_me': 11625,      // excuse me
   'no_problem': 10197,     // no problem / fine
   'have_a_nice_day': 6943, // nice day sun
   'see_you_tomorrow': 5896,// see you tomorrow
-  'god_bless_you': 8129,   // blessing / praying
-  'praise_god': 8129,      // praise / praying
-  'happy_holiday': 13018,  // holiday celebration
+  'god_bless_you': 30894,  // blessing / praying
+  'praise_god': 24368,     // praise / praying
+  'happy_holiday': 7099,   // holiday celebration
 
   // === PLACES ===
-  'school': 2320,          // school building
+  'school': 32446,         // school building
   'house': 2317,           // classic residential house
   'hospital': 36210,       // hospital building with cross
   'church': 3118,          // church with cross
@@ -227,7 +227,7 @@ const Map<String, int> curatedArasaacIds = {
   'playground': 2859,      // playground with swings and slide
   'restroom': 5921,        // restroom toilet door
   'pharmacy': 3313,        // pharmacy building
-  'park': 2434,            // green public park with trees
+  'park': 5379,            // green public park with trees
   'shop': 9117,            // retail shop store
   'restaurant': 32408,     // restaurant dining room
   'room': 5988,            // cozy bedroom / room
@@ -240,7 +240,7 @@ const Map<String, int> curatedArasaacIds = {
   'cinema': 4602,          // movie cinema hall
   'bank': 3062,            // bank financial building
   'post_office': 3086,     // post office
-  'swimming_pool': 2850,   // swimming pool with blue water
+  'swimming_pool': 30516,  // swimming pool with blue water
   'zoo': 4773,             // zoo entrance with animals
   'village': 2823,         // rural village houses
   'city': 2704,            // city skyline skyscrapers
@@ -269,66 +269,66 @@ const Map<String, int> curatedArasaacIds = {
   'look_action': 6564,     // person looking intently
   'give_action': 28431,    // hand offering item to hand
   'take_action': 10148,    // hand grasping / picking up item
-  'open_action': 2698,     // hand opening door
+  'open_action': 24825,    // hand opening door
   'close_action': 2697,    // hand closing door
   'swim': 6568,            // person swimming in water
   'climb': 8226,           // person climbing upwards
   'push': 4638,            // person pushing heavy box
 
   // === BODY & HEALTH ===
-  'head': 2410,            // human head
-  'eye': 2715,             // human eye
-  'ear': 2704,             // human ear
-  'mouth': 2736,           // human mouth and lips
-  'teeth': 2806,           // clean white teeth
+  'head': 2673,            // human head
+  'eye': 6573,             // human eye
+  'ear': 2871,             // human ear
+  'mouth': 2663,           // human mouth and lips
+  'teeth': 2737,           // clean white teeth
   'hand': 2928,            // open hand and palm
   'foot': 25327,           // human foot
   'stomach': 2786,         // stomach abdomen
   'medicine': 8163,        // medicine bottle and pills
-  'nose': 2742,            // human nose
-  'hair': 2724,            // head of hair
+  'nose': 2887,            // human nose
+  'hair': 2851,            // head of hair
   'arm': 2669,             // human arm and bicep
-  'leg': 2728,             // human leg
-  'finger': 2719,          // pointing finger
+  'leg': 8666,             // human leg
+  'finger': 3298,          // pointing finger
   'knee': 2810,            // human knee joint
-  'bandage': 2708,         // first aid bandage
-  'face': 2717,            // human face features
-  'shoulder': 2795,        // shoulder
-  'back_body': 2673,       // spine and back
+  'bandage': 5457,         // first aid bandage
+  'face': 2684,            // human face features
+  'shoulder': 2977,        // shoulder
+  'back_body': 2748,       // spine and back
   'chest': 2853,           // chest torso
   'toe': 26035,            // foot toes clearly indicated
-  'tongue': 2808,          // mouth tongue
-  'neck': 2738,            // human neck
+  'tongue': 2944,          // mouth tongue
+  'neck': 2727,            // human neck
   'elbow': 2707,           // elbow joint
   'fever': 2789,           // thermometer with fever mercury
-  'pain': 2746,            // person expressing pain
+  'pain': 2367,            // person expressing pain
   'injection': 5601,       // medical syringe injection
 
   // === ANIMALS ===
-  'dog': 2314,             // full-body domestic dog
-  'cat': 2383,             // full-body domestic cat
-  'cow': 2393,             // full-body dairy cow
-  'sheep': 2488,           // full-body wool sheep
-  'chicken_animal': 2379,  // full-body hen / chicken
-  'bird': 2366,            // full-body colorful songbird
-  'horse': 2419,           // full-body horse
-  'donkey': 2400,          // full-body donkey
-  'lion': 2429,            // full-body male lion with mane
-  'goat': 2413,            // full-body horned goat
-  'rabbit': 2460,          // full-body furry rabbit
-  'fish': 2408,            // full-body swimming fish
-  'duck': 2402,            // full-body duck with beak
-  'elephant': 2405,        // full-body elephant with trunk
-  'monkey': 2433,          // full-body monkey
-  'bee': 2363,             // full-body honeybee
-  'camel': 2372,           // full-body desert camel
-  'zebra': 2498,           // full-body striped zebra
-  'giraffe': 2412,         // full-body tall giraffe
-  'frog': 2411,            // full-body green frog
-  'butterfly': 2370,       // full-body monarch butterfly
-  'snake': 2480,           // full-body slithering snake
-  'turtle': 2490,          // full-body shelled turtle
-  'ant': 2357,             // full-body worker ant
+  'dog': 7202,             // full-body domestic dog
+  'cat': 7114,             // full-body domestic cat
+  'cow': 2609,             // full-body dairy cow
+  'sheep': 2489,           // full-body wool sheep
+  'chicken_animal': 2403,  // full-body hen / chicken
+  'bird': 2490,            // full-body colorful songbird
+  'horse': 2294,           // full-body horse
+  'donkey': 2291,          // full-body donkey
+  'lion': 25187,           // full-body male lion with mane
+  'goat': 25887,           // full-body horned goat
+  'rabbit': 2351,          // full-body furry rabbit
+  'fish': 2520,            // full-body swimming fish
+  'duck': 28479,           // full-body duck with beak
+  'elephant': 2372,        // full-body elephant with trunk
+  'monkey': 2477,          // full-body monkey
+  'bee': 24823,            // full-body honeybee
+  'camel': 8522,           // full-body desert camel
+  'zebra': 2324,           // full-body striped zebra
+  'giraffe': 2437,         // full-body tall giraffe
+  'frog': 28473,           // full-body green frog
+  'butterfly': 26200,      // full-body monarch butterfly
+  'snake': 2568,           // full-body slithering snake
+  'turtle': 10241,         // full-body shelled turtle
+  'ant': 2425,             // full-body worker ant
   'mouse': 2546,           // full-body grey mouse with long tail
   'pig': 2327,             // full-body pink pig
   'leopard': 2942,         // full-body spotted leopard

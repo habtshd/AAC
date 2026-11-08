@@ -481,15 +481,15 @@ class _CategoryButton extends ConsumerWidget {
       offset.dy + renderBox.size.height + 10,
     );
 
-    showMenu<int?>(
+    showMenu<int>(
       context: context,
       position: rect,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: subcats.map((sub) {
         final isCurrent = sub.id == selectedSubId ||
             (selectedSubId == null && sub.slug == 'all');
-        return PopupMenuItem<int?>(
-          value: sub.slug == 'all' ? null : sub.id,
+        return PopupMenuItem<int>(
+          value: sub.slug == 'all' ? -1 : sub.id,
           child: Row(
             children: [
               if (isCurrent)
@@ -520,9 +520,10 @@ class _CategoryButton extends ConsumerWidget {
         );
       }).toList(),
     ).then((chosenSubId) {
-      if (chosenSubId != null || selectedSubId != null) {
+      if (chosenSubId != null) {
         HapticFeedback.lightImpact();
-        ref.read(selectedSubcategoryProvider.notifier).state = chosenSubId;
+        ref.read(selectedSubcategoryProvider.notifier).state =
+            chosenSubId == -1 ? null : chosenSubId;
       }
     });
   }
@@ -1352,6 +1353,9 @@ class _ItemTileState extends State<_ItemTile> {
 
   Color _getTileColor(Item item, Category category, bool highContrast) {
     if (highContrast) return Colors.black;
+    if (category.slug != 'home' && item.wordType != 'time') {
+      return AccessibleAacColors.ensureAccessible(Color(category.color));
+    }
     final wt = item.wordType;
     if (wt == 'question' || wt == 'core') return const Color(0xFF7B1FA2);
     if (wt == 'verb') return const Color(0xFF673AB7);
@@ -1359,8 +1363,11 @@ class _ItemTileState extends State<_ItemTile> {
     if (wt == 'time') return const Color(0xFF8E24AA);
     if (wt == 'food') return const Color(0xFF1976D2);
     if (wt == 'object') return const Color(0xFFC2185B);
-    if (wt == 'people') return const Color(0xFF558B2F);
-    if (wt == 'greeting') return const Color(0xFF546E7A);
+    if (wt == 'people' || wt == 'person') return const Color(0xFF558B2F);
+    if (wt == 'greeting' || wt == 'greetings') return const Color(0xFF546E7A);
+    if (wt == 'place') return const Color(0xFF7B1FA2);
+    if (wt == 'body') return const Color(0xFFD84315);
+    if (wt == 'animal') return const Color(0xFFF57F17);
     return AccessibleAacColors.ensureAccessible(Color(category.color));
   }
 

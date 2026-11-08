@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -648,8 +648,8 @@
           "slug": "stop",
           "am": "ቁም",
           "en": "Stop",
-          "subcategory": "core",
-          "word_type": "core"
+          "subcategory": "verbs",
+          "word_type": "verb"
         },
         {
           "slug": "go",
@@ -745,8 +745,8 @@
           "slug": "help_me",
           "am": "እርዳኝ",
           "en": "Help me",
-          "subcategory": "quick",
-          "word_type": "core",
+          "subcategory": "verbs",
+          "word_type": "verb",
           "quick_access": true
         }
       ]
@@ -766,12 +766,17 @@
         {
           "slug": "feelings",
           "name_am": "ስሜቶች",
-          "name_en": "Feelings"
+          "name_en": "Emotions"
+        },
+        {
+          "slug": "needs",
+          "name_am": "አካላዊ ስሜቶች",
+          "name_en": "Physical States"
         },
         {
           "slug": "time",
-          "name_am": "የጊዜ ቃላት",
-          "name_en": "Time Words"
+          "name_am": "ጊዜ",
+          "name_en": "Time"
         }
       ],
       "items": [
@@ -800,14 +805,14 @@
           "slug": "fell",
           "am": "ወደቅኩኝ",
           "en": "I fell down",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "sleepy",
           "am": "እንቅልፍ መጣ",
           "en": "Sleepy",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
@@ -884,42 +889,42 @@
           "slug": "sick",
           "am": "አመመኝ",
           "en": "Sick / Pain",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "tired",
           "am": "ደከመኝ",
           "en": "Tired",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "hungry",
           "am": "ራበኝ",
           "en": "Hungry",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "thirsty",
           "am": "ጠማኝ",
           "en": "Thirsty",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "hot",
           "am": "ሙቀት ተሰማኝ",
           "en": "Hot",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
           "slug": "cold",
           "am": "ብርድ ተሰማኝ",
           "en": "Cold",
-          "subcategory": "feelings",
+          "subcategory": "needs",
           "word_type": "feeling"
         },
         {
@@ -1019,19 +1024,24 @@
           "name_en": "Traditional"
         },
         {
+          "slug": "breakfast",
+          "name_am": "ቁርስ",
+          "name_en": "Breakfast"
+        },
+        {
           "slug": "everyday",
-          "name_am": "ፈጣን ምግብ",
-          "name_en": "Everyday"
+          "name_am": "የዘወትር ምግቦች",
+          "name_en": "Everyday Food"
+        },
+        {
+          "slug": "fruits",
+          "name_am": "ፍራፍሬዎች",
+          "name_en": "Fruits"
         },
         {
           "slug": "drinks",
           "name_am": "መጠጦች",
           "name_en": "Drinks"
-        },
-        {
-          "slug": "breakfast",
-          "name_am": "ቁርስ",
-          "name_en": "Breakfast"
         }
       ],
       "items": [
@@ -1088,7 +1098,7 @@
           "slug": "meat",
           "am": "ስጋ",
           "en": "Meat",
-          "subcategory": "traditional",
+          "subcategory": "everyday",
           "word_type": "food"
         },
         {
@@ -1137,7 +1147,7 @@
           "slug": "water",
           "am": "ውሃ",
           "en": "Water",
-          "subcategory": "drinks",
+          "subcategory": "everyday",
           "word_type": "food"
         },
         {
@@ -1200,14 +1210,14 @@
           "slug": "banana",
           "am": "ሙዝ",
           "en": "Banana",
-          "subcategory": "everyday",
+          "subcategory": "fruits",
           "word_type": "food"
         },
         {
           "slug": "apple",
           "am": "ፖም",
           "en": "Apple",
-          "subcategory": "everyday",
+          "subcategory": "fruits",
           "word_type": "food"
         },
         {
@@ -1256,7 +1266,7 @@
           "slug": "biscuit",
           "am": "ብስኩት",
           "en": "Biscuit",
-          "subcategory": "everyday",
+          "subcategory": "breakfast",
           "word_type": "food"
         },
         {
@@ -1270,21 +1280,21 @@
           "slug": "orange",
           "am": "ብርቱካን",
           "en": "Orange",
-          "subcategory": "everyday",
+          "subcategory": "fruits",
           "word_type": "food"
         },
         {
           "slug": "mango",
           "am": "ማንጎ",
           "en": "Mango",
-          "subcategory": "everyday",
+          "subcategory": "fruits",
           "word_type": "food"
         },
         {
           "slug": "papaya",
           "am": "ፓፓያ",
           "en": "Papaya",
-          "subcategory": "everyday",
+          "subcategory": "fruits",
           "word_type": "food"
         },
         {
@@ -1315,13 +1325,18 @@
         },
         {
           "slug": "school",
-          "name_am": "የትምህርት",
-          "name_en": "School"
+          "name_am": "የትምህርት እቃዎች",
+          "name_en": "School Items"
         },
         {
           "slug": "home",
-          "name_am": "የቤት",
-          "name_en": "Home"
+          "name_am": "የቤት እቃዎች",
+          "name_en": "Home Objects"
+        },
+        {
+          "slug": "play",
+          "name_am": "መጫወቻዎች",
+          "name_en": "Toys & Play"
         }
       ],
       "items": [
@@ -1357,7 +1372,7 @@
           "slug": "balloon",
           "am": "ፊኛ",
           "en": "Balloon",
-          "subcategory": "school",
+          "subcategory": "play",
           "word_type": "object"
         },
         {
@@ -1371,7 +1386,7 @@
           "slug": "toy",
           "am": "አሻንጉሊት",
           "en": "Doll / Toy",
-          "subcategory": "school",
+          "subcategory": "play",
           "word_type": "object"
         },
         {
@@ -1574,14 +1589,14 @@
           "slug": "ball",
           "am": "ኳስ",
           "en": "Ball",
-          "subcategory": "school",
+          "subcategory": "play",
           "word_type": "object"
         },
         {
           "slug": "car",
           "am": "መኪና",
           "en": "Car",
-          "subcategory": "school",
+          "subcategory": "play",
           "word_type": "object"
         }
       ]
@@ -1615,217 +1630,217 @@
           "am": "እናቴ",
           "en": "Mom",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "dad",
           "am": "አባቴ",
           "en": "Dad",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "brother",
           "am": "ወንድሜ",
           "en": "Brother",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "sister",
           "am": "እህቴ",
           "en": "Sister",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "uncle",
           "am": "አጎቴ",
           "en": "Uncle",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "aunt",
           "am": "አክስቴ",
           "en": "Aunt",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "grandma",
           "am": "ቤት አያቴ",
           "en": "Grandmother",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "grandpa",
           "am": "ወንድ አያቴ",
           "en": "Grandfather",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "baby",
           "am": "ህፃን ሆኜ",
           "en": "Baby",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "cousin_uncle",
           "am": "የአጎቴ ልጅ",
           "en": "Cousin (Uncle's)",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "cousin_aunt",
           "am": "የአክስቴ ልጅ",
           "en": "Cousin (Aunt's)",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "family",
           "am": "ቤተሰቤ",
           "en": "My Family",
           "subcategory": "family",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "police",
           "am": "ፖሊስ",
           "en": "Police Officer",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "doctor",
           "am": "ዶክተር",
           "en": "Doctor",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "neighbor",
           "am": "ጎረቤት",
           "en": "Neighbor",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "teacher",
           "am": "አስተማሪ",
           "en": "Teacher",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "student",
           "am": "ተማሪ",
           "en": "Student",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "friend",
           "am": "ጓደኛ",
           "en": "Friend",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "nurse",
           "am": "ነርስ",
           "en": "Nurse",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "driver",
           "am": "ሹፌር",
           "en": "Driver",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "boy",
           "am": "ወንድ ልጅ",
           "en": "Boy",
-          "subcategory": "family",
-          "word_type": "people"
+          "subcategory": "community",
+          "word_type": "person"
         },
         {
           "slug": "girl",
           "am": "ሴት ልጅ",
           "en": "Girl",
-          "subcategory": "family",
-          "word_type": "people"
+          "subcategory": "community",
+          "word_type": "person"
         },
         {
           "slug": "man",
           "am": "ወንድ",
           "en": "Man",
-          "subcategory": "family",
-          "word_type": "people"
+          "subcategory": "community",
+          "word_type": "person"
         },
         {
           "slug": "woman",
           "am": "ሴት",
           "en": "Woman",
-          "subcategory": "family",
-          "word_type": "people"
+          "subcategory": "community",
+          "word_type": "person"
         },
         {
           "slug": "child",
           "am": "ልጅ",
           "en": "Child",
-          "subcategory": "family",
-          "word_type": "people"
+          "subcategory": "community",
+          "word_type": "person"
         },
         {
           "slug": "classmate",
           "am": "የክፍል ጓደኛ",
           "en": "Classmate",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "cook_person",
           "am": "አብሳይ",
           "en": "Cook",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "farmer",
           "am": "ገበሬ",
           "en": "Farmer",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "guard",
           "am": "ዘበኛ",
           "en": "Guard",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "priest",
           "am": "ቄስ",
           "en": "Priest",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         },
         {
           "slug": "sheikh",
           "am": "ሼህ",
           "en": "Sheikh",
           "subcategory": "community",
-          "word_type": "people"
+          "word_type": "person"
         }
       ]
     },
@@ -2039,77 +2054,77 @@
           "am": "እንደምን አለህ",
           "en": "How are you (m)",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "how_are_you_f",
           "am": "እንደምን አለሽ",
           "en": "How are you (f)",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "peace",
           "am": "ሰላም",
           "en": "Peace",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "take_care",
           "am": "ተጠንቀቅ",
           "en": "Take care",
           "subcategory": "polite",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "excuse_me",
           "am": "ይቅርታ አድርግልኝ",
           "en": "Excuse me",
           "subcategory": "polite",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "no_problem",
           "am": "ችግር የለም",
           "en": "No problem",
           "subcategory": "polite",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "have_a_nice_day",
           "am": "መልካም ቀን",
           "en": "Have a nice day",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "see_you_tomorrow",
           "am": "ነገ እንገናኝ",
           "en": "See you tomorrow",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "god_bless_you",
           "am": "እግዚአብሔር ይባርክህ",
           "en": "God bless you",
           "subcategory": "polite",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "praise_god",
           "am": "እግዚአብሔር ይመስገን",
           "en": "Praise God",
           "subcategory": "polite",
-          "word_type": "greetings"
+          "word_type": "greeting"
         },
         {
           "slug": "happy_holiday",
           "am": "መልካም በዓል",
           "en": "Happy Holiday",
           "subcategory": "greetings",
-          "word_type": "greetings"
+          "word_type": "greeting"
         }
       ]
     },
@@ -2127,13 +2142,18 @@
         },
         {
           "slug": "daily",
-          "name_am": "የዕለት ተዕለት",
-          "name_en": "Daily"
+          "name_am": "የዘወትር ቦታዎች",
+          "name_en": "Everyday Places"
         },
         {
-          "slug": "community",
-          "name_am": "ማህበረሰብ",
-          "name_en": "Community"
+          "slug": "services",
+          "name_am": "አገልግሎት መስጫዎች",
+          "name_en": "Services & Worship"
+        },
+        {
+          "slug": "travel",
+          "name_am": "መዝናኛ እና ጉዞ",
+          "name_en": "Travel & Leisure"
         }
       ],
       "items": [
@@ -2155,28 +2175,28 @@
           "slug": "hospital",
           "am": "ሆስፒታል",
           "en": "Hospital / Clinic",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "church",
           "am": "ቤተክርስቲያን",
           "en": "Church",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "mosque",
           "am": "መስጊድ",
           "en": "Mosque",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "market",
           "am": "ገበያ",
           "en": "Market / Shop",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
@@ -2197,7 +2217,7 @@
           "slug": "pharmacy",
           "am": "መድኃኒት ቤት",
           "en": "Pharmacy",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
@@ -2211,14 +2231,14 @@
           "slug": "shop",
           "am": "ሱቅ",
           "en": "Shop",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "restaurant",
           "am": "ምግብ ቤት",
           "en": "Restaurant",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
@@ -2239,14 +2259,14 @@
           "slug": "bus_stop",
           "am": "አውቶቡስ ማቆሚያ",
           "en": "Bus Stop",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "library",
           "am": "ቤተ መጻሕፍት",
           "en": "Library",
-          "subcategory": "community",
+          "subcategory": "daily",
           "word_type": "place"
         },
         {
@@ -2260,70 +2280,70 @@
           "slug": "stadium",
           "am": "ስታዲየም",
           "en": "Stadium",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "airport",
           "am": "አውሮፕላን ማረፊያ",
           "en": "Airport",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "cinema",
           "am": "ሲኒማ",
           "en": "Cinema",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "bank",
           "am": "ባንክ",
           "en": "Bank",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "post_office",
           "am": "ፖስታ ቤት",
           "en": "Post Office",
-          "subcategory": "community",
+          "subcategory": "services",
           "word_type": "place"
         },
         {
           "slug": "swimming_pool",
           "am": "የመዋኛ ገንዳ",
           "en": "Swimming Pool",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "zoo",
           "am": "የእንስሳት መካነ-አራዊት",
           "en": "Zoo",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "village",
           "am": "መንደር",
           "en": "Village",
-          "subcategory": "daily",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "city",
           "am": "ከተማ",
           "en": "City",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         },
         {
           "slug": "bridge",
           "am": "ድልድይ",
           "en": "Bridge",
-          "subcategory": "community",
+          "subcategory": "travel",
           "word_type": "place"
         }
       ]
@@ -2341,19 +2361,19 @@
           "name_en": "All"
         },
         {
-          "slug": "play",
-          "name_am": "ጨዋታ",
-          "name_en": "Play"
+          "slug": "movement",
+          "name_am": "እንቅስቃሴ",
+          "name_en": "Movement & Play"
         },
         {
-          "slug": "daily",
-          "name_am": "ዕለት ተዕለት",
-          "name_en": "Daily"
+          "slug": "daily_actions",
+          "name_am": "የዕለት ተዕለት",
+          "name_en": "Daily Care & Tasks"
         },
         {
           "slug": "learning",
-          "name_am": "ትምህርት",
-          "name_en": "Learning"
+          "name_am": "ትምህርት እና ፈጠራ",
+          "name_en": "Learning & Senses"
         }
       ],
       "items": [
@@ -2361,8 +2381,8 @@
           "slug": "play",
           "am": "መጫወት",
           "en": "Play",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2391,8 +2411,8 @@
           "slug": "run",
           "am": "መሮጥ",
           "en": "Run",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2417,8 +2437,8 @@
           "slug": "walk",
           "am": "መራመድ",
           "en": "Walk",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2439,8 +2459,8 @@
           "slug": "wash",
           "am": "መታጠብ",
           "en": "Wash",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2466,7 +2486,7 @@
           "am": "ማንበብ",
           "en": "Read",
           "subcategory": "learning",
-          "word_type": "action",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2492,7 +2512,7 @@
           "am": "መጻፍ",
           "en": "Write",
           "subcategory": "learning",
-          "word_type": "action",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2518,7 +2538,7 @@
           "am": "ማዳመጥ",
           "en": "Listen",
           "subcategory": "learning",
-          "word_type": "action",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2543,8 +2563,8 @@
           "slug": "draw",
           "am": "መሳል",
           "en": "Draw",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "learning",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2565,8 +2585,8 @@
           "slug": "jump",
           "am": "መዝለል",
           "en": "Jump",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2591,8 +2611,8 @@
           "slug": "sit",
           "am": "መቀመጥ",
           "en": "Sit",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2613,8 +2633,8 @@
           "slug": "stand",
           "am": "መቆም",
           "en": "Stand",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2635,8 +2655,8 @@
           "slug": "sing",
           "am": "መዘመር",
           "en": "Sing",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "learning",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2661,8 +2681,8 @@
           "slug": "dance",
           "am": "መደነስ",
           "en": "Dance",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2687,8 +2707,8 @@
           "slug": "cook",
           "am": "ማብሰል",
           "en": "Cook",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2709,8 +2729,8 @@
           "slug": "clean",
           "am": "ማጽዳት",
           "en": "Clean",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2731,8 +2751,8 @@
           "slug": "wait_action",
           "am": "መጠበቅ",
           "en": "Wait",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2753,8 +2773,8 @@
           "slug": "eat_action",
           "am": "መብላት",
           "en": "Eat",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2779,8 +2799,8 @@
           "slug": "drink_action",
           "am": "መጠጣት",
           "en": "Drink",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2805,8 +2825,8 @@
           "slug": "help_action",
           "am": "መርዳት",
           "en": "Help",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2824,7 +2844,7 @@
           "am": "ማየት",
           "en": "Look",
           "subcategory": "learning",
-          "word_type": "action",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2845,8 +2865,8 @@
           "slug": "give_action",
           "am": "መስጠት",
           "en": "Give",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2863,8 +2883,8 @@
           "slug": "take_action",
           "am": "መውሰድ",
           "en": "Take",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2881,8 +2901,8 @@
           "slug": "open_action",
           "am": "መክፈት",
           "en": "Open",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2903,8 +2923,8 @@
           "slug": "close_action",
           "am": "መዝጋት",
           "en": "Close",
-          "subcategory": "daily",
-          "word_type": "action",
+          "subcategory": "daily_actions",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2925,8 +2945,8 @@
           "slug": "swim",
           "am": "መዋኘት",
           "en": "Swim",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2943,8 +2963,8 @@
           "slug": "climb",
           "am": "መውጣት",
           "en": "Climb",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2961,8 +2981,8 @@
           "slug": "push",
           "am": "መግፋት",
           "en": "Push",
-          "subcategory": "play",
-          "word_type": "action",
+          "subcategory": "movement",
+          "word_type": "verb",
           "has_related": true,
           "related": [
             {
@@ -2990,19 +3010,19 @@
           "name_en": "All"
         },
         {
-          "slug": "head",
+          "slug": "head_face",
           "name_am": "ራስ እና ፊት",
           "name_en": "Head & Face"
         },
         {
-          "slug": "limbs",
-          "name_am": "እጅ እና እግር",
-          "name_en": "Limbs"
+          "slug": "body_limbs",
+          "name_am": "አካል እና እጅ/እግር",
+          "name_en": "Body & Limbs"
         },
         {
           "slug": "health",
-          "name_am": "ጤና",
-          "name_en": "Health"
+          "name_am": "ጤና እና ህክምና",
+          "name_en": "Health & Medical"
         }
       ],
       "items": [
@@ -3010,56 +3030,56 @@
           "slug": "head",
           "am": "ራስ",
           "en": "Head",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "eye",
           "am": "ዐይን",
           "en": "Eye",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "ear",
           "am": "ጆሮ",
           "en": "Ear",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "mouth",
           "am": "አፍ",
           "en": "Mouth",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "teeth",
           "am": "ጥርስ",
           "en": "Teeth",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "hand",
           "am": "እጅ",
           "en": "Hand",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "foot",
           "am": "እግር",
           "en": "Foot",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "stomach",
           "am": "ሆድ",
           "en": "Stomach",
-          "subcategory": "health",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
@@ -3073,42 +3093,42 @@
           "slug": "nose",
           "am": "አፍንጫ",
           "en": "Nose",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "hair",
           "am": "ፀጉር",
           "en": "Hair",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "arm",
           "am": "ክንድ",
           "en": "Arm",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "leg",
           "am": "እግር",
           "en": "Leg",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "finger",
           "am": "ጣት",
           "en": "Finger",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "knee",
           "am": "ጉልበት",
           "en": "Knee",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
@@ -3122,56 +3142,56 @@
           "slug": "face",
           "am": "ፊት",
           "en": "Face",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "shoulder",
           "am": "ትከሻ",
           "en": "Shoulder",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "back_body",
           "am": "ጀርባ",
           "en": "Back",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "chest",
           "am": "ደረት",
           "en": "Chest",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "toe",
           "am": "የእግር ጣት",
           "en": "Toe",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
           "slug": "tongue",
           "am": "ምላስ",
           "en": "Tongue",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "neck",
           "am": "አንገት",
           "en": "Neck",
-          "subcategory": "head",
+          "subcategory": "head_face",
           "word_type": "body"
         },
         {
           "slug": "elbow",
           "am": "ክርን",
           "en": "Elbow",
-          "subcategory": "limbs",
+          "subcategory": "body_limbs",
           "word_type": "body"
         },
         {
@@ -3210,9 +3230,9 @@
           "name_en": "All"
         },
         {
-          "slug": "pets",
+          "slug": "domestic",
           "name_am": "የቤት እንስሳት",
-          "name_en": "Pets & Farm"
+          "name_en": "Domestic & Farm"
         },
         {
           "slug": "wild",
@@ -3225,56 +3245,56 @@
           "slug": "dog",
           "am": "ውሻ",
           "en": "Dog",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "cat",
           "am": "ድመት",
           "en": "Cat",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "cow",
           "am": "ላም",
           "en": "Cow",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "sheep",
           "am": "በግ",
           "en": "Sheep",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "chicken_animal",
           "am": "ዶሮ",
           "en": "Chicken",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "bird",
           "am": "ወፍ",
           "en": "Bird",
-          "subcategory": "pets",
+          "subcategory": "wild",
           "word_type": "animal"
         },
         {
           "slug": "horse",
           "am": "ፈረስ",
           "en": "Horse",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "donkey",
           "am": "አህያ",
           "en": "Donkey",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
@@ -3288,28 +3308,28 @@
           "slug": "goat",
           "am": "ፍየል",
           "en": "Goat",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "rabbit",
           "am": "ጥንቸል",
           "en": "Rabbit",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
           "slug": "fish",
           "am": "ዓሣ",
           "en": "Fish",
-          "subcategory": "pets",
+          "subcategory": "wild",
           "word_type": "animal"
         },
         {
           "slug": "duck",
           "am": "ዳክዬ",
           "en": "Duck",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
@@ -3337,7 +3357,7 @@
           "slug": "camel",
           "am": "ግመል",
           "en": "Camel",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {
@@ -3393,14 +3413,14 @@
           "slug": "mouse",
           "am": "አይጥ",
           "en": "Mouse",
-          "subcategory": "pets",
+          "subcategory": "wild",
           "word_type": "animal"
         },
         {
           "slug": "pig",
           "am": "አሳማ",
           "en": "Pig",
-          "subcategory": "pets",
+          "subcategory": "domestic",
           "word_type": "animal"
         },
         {

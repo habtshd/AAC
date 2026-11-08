@@ -23,6 +23,12 @@ void main() {
       expect(category['name_am'], isNotEmpty,
           reason: 'Category name_am must not be empty');
 
+      final subcats = (category['subcategories'] as List<dynamic>? ?? [])
+          .map((s) => (s as Map<String, dynamic>)['slug'] as String)
+          .toSet();
+      expect(subcats, contains('all'),
+          reason: 'Category "$catSlug" must include an "all" subcategory');
+
       final items = category['items'] as List<dynamic>;
       expect(items, isNotEmpty,
           reason: 'Category $catSlug must contain at least one item');
@@ -32,11 +38,31 @@ void main() {
         final item = it as Map<String, dynamic>;
         final slug = item['slug'] as String;
         final am = item['am'] as String;
+        final subSlug = item['subcategory'] as String?;
+        final wordType = item['word_type'] as String?;
 
         // Every item has a non-empty Amharic label
         expect(am.trim(), isNotEmpty,
             reason:
                 'Item "$slug" in category "$catSlug" must have a non-empty Amharic label');
+
+        // Every item belongs to a valid subcategory defined in its category
+        expect(subSlug, isNotNull,
+            reason: 'Item "$slug" in category "$catSlug" must have a subcategory');
+        expect(subcats, contains(subSlug),
+            reason:
+                'Item "$slug" in category "$catSlug" has unknown subcategory "$subSlug"');
+
+        // Every item has a valid word_type
+        expect(wordType, isNotEmpty,
+            reason: 'Item "$slug" in category "$catSlug" must have a word_type');
+
+        // Every item has an existing symbol PNG file
+        final symbolFile = File('assets/symbols/$slug.png');
+        expect(symbolFile.existsSync(), isTrue,
+            reason: 'Missing symbol file assets/symbols/$slug.png for "$slug"');
+        expect(symbolFile.lengthSync(), greaterThan(500),
+            reason: 'Corrupt or empty symbol file assets/symbols/$slug.png');
 
         // All item slugs are unique within each category
         expect(slugs.contains(slug), isFalse,
