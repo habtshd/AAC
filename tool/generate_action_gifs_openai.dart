@@ -419,3 +419,4 @@ Future<bool> convert2x2SheetToGif(String sheetPath, String outGifPath) async {
 
   return gifRes.exitCode == 0 && File(outGifPath).existsSync();
 }
+
