@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -1395,6 +1395,13 @@
           "slug": "toothbrush",
           "am": "የጥርስ ብሩሽ",
           "en": "Toothbrush",
+          "subcategory": "home",
+          "word_type": "object"
+        },
+        {
+          "slug": "medicine",
+          "am": "መድኃኒት",
+          "en": "Medicine",
           "subcategory": "home",
           "word_type": "object"
         },
@@ -2996,13 +3003,6 @@
           "am": "ሆድ",
           "en": "Stomach",
           "subcategory": "body_limbs",
-          "word_type": "body"
-        },
-        {
-          "slug": "medicine",
-          "am": "መድኃኒት",
-          "en": "Medicine",
-          "subcategory": "health",
           "word_type": "body"
         },
         {

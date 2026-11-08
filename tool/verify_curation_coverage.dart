@@ -68,7 +68,7 @@ const Map<String, int> curatedArasaacIds = {
   'hungry': 4962,          // hungry stomach
   'thirsty': 4963,         // thirsty glass
   'hot': 2300,             // hot sweating
-  'cold': 4652,            // cold shivering
+  'cold': 35557,           // cold shivering
   'surprised': 2574,       // surprised wide eyes
   'proud': 31408,          // proud chest
   'nervous': 11312,        // nervous
@@ -246,7 +246,7 @@ const Map<String, int> curatedArasaacIds = {
   'play': 23392,           // playing with blocks
   'run': 8544,             // person running
   'walk': 6044,            // person walking
-  'wash': 3323,            // person washing hands
+  'wash': 8975,            // person washing hands
   'read': 7141,            // person reading book
   'write': 2380,           // person writing with pencil
   'listen': 2381,          // person listening to ear
