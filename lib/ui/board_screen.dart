@@ -54,6 +54,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
   @override
   void reassemble() {
     super.reassemble();
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
     final repo = ref.read(repositoryProvider);
     if (repo is InMemoryRepository) {
       repo.reloadFromSeed().then((_) {

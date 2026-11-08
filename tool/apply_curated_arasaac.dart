@@ -13,6 +13,13 @@ const Set<String> protectedCoreSymbols = {
   'thank_you',
   'shy',
   'embarrassed',
+  'good_morning',
+  'good_day',
+  'good_evening',
+  'good_night',
+  'take_care',
+  'peace',
+  'see_you',
 };
 
 Future<void> main() async {
