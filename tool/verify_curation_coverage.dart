@@ -86,7 +86,7 @@ const Map<String, int> curatedArasaacIds = {
   'scrambled_eggs': 36442, // scrambled eggs
   'shiro': 5511,           // warm legume soup/stew
   'potato': 2503,          // potato
-  'rice': 6911,            // bowl of rice
+  'rice': 39387,           // rice plate (ARASAAC ID 39387)
   'meat': 2316,            // roast meat
   'dabo': 2494,            // bread loaf
   'pizza': 2527,           // pizza slice

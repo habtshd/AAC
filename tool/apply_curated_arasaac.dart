@@ -25,6 +25,8 @@ const Set<String> protectedCoreSymbols = {
   'congratulations',
   'no_problem',
   'fine',
+  'rice',
+  'gomen',
 };
 
 Future<void> main() async {

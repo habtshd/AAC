@@ -9,17 +9,6 @@ import 'dialogs.dart';
 import 'symbol_widget.dart';
 import 'vocabulary_search_dialog.dart';
 
-/// Inherited widget indicating that MessageBar is embedded in BoardScreen.
-class BoardScope extends InheritedWidget {
-  const BoardScope({super.key, required super.child});
-
-  static BoardScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<BoardScope>();
-
-  @override
-  bool updateShouldNotify(BoardScope oldWidget) => false;
-}
-
 class MessageBar extends ConsumerStatefulWidget {
   const MessageBar({super.key});
 
@@ -392,8 +381,11 @@ class _MessageBarState extends ConsumerState<MessageBar> {
     final isSpeaking = ref.watch(isSpeakingProvider);
     final settings = ref.watch(settingsProvider);
     final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
+    final scheme = Theme.of(context).colorScheme;
 
     final chipFontSize = const [20.0, 26.0, 32.0][settings.textSize];
+    final barHeight =
+        settings.textSize == 2 ? 56.0 : (settings.textSize == 1 ? 52.0 : 48.0);
 
     // Auto-scroll when new message items arrive
     if (message.length != _lastMessageLength) {
@@ -409,121 +401,36 @@ class _MessageBarState extends ConsumerState<MessageBar> {
       });
     }
 
-    final isEmbedded = BoardScope.maybeOf(context) != null;
-
     return LayoutBuilder(
       builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 720;
+
         Widget buildLogo() {
-          return PopupMenuButton<String>(
-            tooltip: 'ምናሌ (Menu)',
-            offset: const Offset(0, 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            onSelected: (val) {
-              switch (val) {
-                case 'search':
-                  _focusNode.requestFocus();
-                  showVocabularySearchDialog(context, ref);
-                  break;
-                case 'keyboard':
-                  showAmharicKeyboardDialog(context, ref);
-                  break;
-                case 'saved':
-                  showSavedSentencesDialog(context, ref);
-                  break;
-                case 'settings':
-                  showSettingsSheet(context);
-                  break;
-                case 'add':
-                  showAddItemDialog(context, ref);
-                  break;
-                case 'clear':
-                  ref.read(messageProvider.notifier).clear();
-                  break;
-              }
-            },
-            itemBuilder: (ctx) => [
-              const PopupMenuItem(
-                value: 'search',
-                child: Row(
-                  children: [
-                    Icon(Icons.search, color: Color(0xFF4F35C7)),
-                    SizedBox(width: 10),
-                    Text('ፈልግ (Search)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'keyboard',
-                child: Row(
-                  children: [
-                    Icon(Icons.keyboard_alt_outlined, color: Color(0xFF4F35C7)),
-                    SizedBox(width: 10),
-                    Text('ኪቦርድ (Keyboard)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'saved',
-                child: Row(
-                  children: [
-                    Icon(Icons.bookmark_outline, color: Color(0xFF4F35C7)),
-                    SizedBox(width: 10),
-                    Text('አስታዉስ/አስቀምጥ (Saved)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'settings',
-                child: Row(
-                  children: [
-                    Icon(Icons.settings_outlined, color: Colors.grey),
-                    SizedBox(width: 10),
-                    Text('ቅንብሮች (Settings)'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'add',
-                child: Row(
-                  children: [
-                    Icon(Icons.add_circle_outline, color: Colors.red),
-                    SizedBox(width: 10),
-                    Text('አዲስ ቃል (Add Word)'),
-                  ],
-                ),
-              ),
-              if (message.isNotEmpty)
-                const PopupMenuItem(
-                  value: 'clear',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete_sweep_outlined, color: Colors.red),
-                      SizedBox(width: 10),
-                      Text('ሁሉንም አጽዳ (Clear All)'),
-                    ],
-                  ),
-                ),
-            ],
-            child: Semantics(
-              button: true,
-              label: 'አማርኛ AAC Logo and Menu',
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
+          return Semantics(
+            button: true,
+            label: 'አማርኛ AAC',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => showSettingsSheet(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF4F35C7),
-                        borderRadius: BorderRadius.circular(12),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0288D1), Color(0xFF7B1FA2)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(9),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF4F35C7).withValues(alpha: 0.3),
-                            blurRadius: 6,
+                            color: const Color(0xFF0288D1).withValues(alpha: 0.25),
+                            blurRadius: 4,
                             offset: const Offset(0, 2),
                           ),
                         ],
@@ -534,20 +441,24 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontSize: 22,
+                          fontSize: 18,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'አትናፍ AAC',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: Color(0xFF1E1B4B),
-                        letterSpacing: -0.2,
+                    if (isWide) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        'አማርኛ AAC',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: settings.highContrast
+                              ? Colors.white
+                              : const Color(0xFF1E293B),
+                          letterSpacing: -0.2,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -555,101 +466,58 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
-        Widget buildSpeakButton({bool compact = false}) {
-          return Semantics(
-            button: true,
-            label: isSpeaking ? 'Stop speaking' : 'Speak message',
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                minimumSize: const Size(84, 48),
-                backgroundColor: isSpeaking
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF4F35C7),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                elevation: 0,
-              ),
-              onPressed: () {
-                if (isSpeaking) {
-                  ref.read(audioServiceProvider).stop();
-                } else {
-                  if (message.isEmpty) return;
-                  ref.read(audioServiceProvider).speak(message,
-                      gapMs: settings.clipGapMs);
-                }
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isSpeaking ? Icons.stop : Icons.volume_up_rounded,
-                    size: 22,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                  const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ተናገር',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          height: 1.1,
-                        ),
-                      ),
-                      Text(
-                        'Speak',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white70,
-                          height: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        Widget buildCapsuleSentenceArea() {
+        Widget buildSentenceArea() {
           return CompositedTransformTarget(
             link: _layerLink,
             child: Container(
-              height: 58,
+              height: barHeight,
               decoration: BoxDecoration(
                 color: settings.highContrast ? Colors.black : Colors.white,
-                borderRadius: BorderRadius.circular(29),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _isFocused
-                      ? const Color(0xFF4F35C7)
+                      ? const Color(0xFF1976D2)
                       : (settings.highContrast
                           ? Colors.white
-                          : const Color(0xFFE2E0F5)),
-                  width: _isFocused ? 2.0 : 1.2,
+                          : Colors.grey.shade300),
+                  width: _isFocused ? 2.0 : 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: _isFocused
-                        ? const Color(0xFF4F35C7).withValues(alpha: 0.15)
-                        : const Color(0x0A000000),
-                    blurRadius: _isFocused ? 14 : 10,
-                    offset: const Offset(0, 3),
+                        ? const Color(0xFF1976D2).withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.08),
+                    blurRadius: _isFocused ? 8 : 4,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Row(
                 children: [
-                  // Sentence Chips + Cursor + Inline Search TextField
+                  // Search icon
+                  GestureDetector(
+                    onTap: () {
+                      _focusNode.requestFocus();
+                      if (_searchController.text.trim().isNotEmpty) {
+                        _showOverlay();
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, right: 4),
+                      child: Icon(
+                        Icons.search,
+                        size: 20,
+                        color: _isFocused
+                            ? const Color(0xFF1976D2)
+                            : (settings.highContrast
+                                ? Colors.white70
+                                : Colors.grey.shade600),
+                      ),
+                    ),
+                  ),
+
+                  // Scrollable Sentence Chips + Inline Search TextField
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -661,87 +529,54 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // Chips
+                            // Render existing sentence chips
                             for (var i = 0; i < message.length; i++) ...[
                               Semantics(
                                 button: true,
                                 label: '${message[i].labelAm}, tap to speak, remove on x',
                                 child: InputChip(
+                                  elevation: settings.highContrast ? 0.0 : 1.5,
+                                  shadowColor: Colors.black.withValues(alpha: 0.12),
                                   backgroundColor: settings.highContrast
                                       ? const Color(0xFF262626)
-                                      : const Color(0xFFEEEDFC),
+                                      : const Color(0xFFF1F5F9),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    side: BorderSide.none,
-                                  ),
-                                  avatar: SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: AacSymbol(
-                                      path: message[i].symbolPath,
-                                      slug: message[i].slug ?? '',
-                                      wordType: message[i].wordType,
-                                      size: 20,
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: BorderSide(
+                                      color: settings.highContrast
+                                          ? Colors.white38
+                                          : Colors.grey.shade300,
+                                      width: 1.0,
                                     ),
                                   ),
-                                  labelPadding: const EdgeInsets.only(left: 4, right: 6),
-                                  label: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        message[i].labelAm,
-                                        style: TextStyle(
-                                          fontSize: chipFontSize.clamp(13.0, 18.0),
-                                          fontWeight: FontWeight.bold,
-                                          color: settings.highContrast
-                                              ? Colors.white
-                                              : const Color(0xFF1E1B4B),
-                                        ),
-                                      ),
-                                      if (message[i].labelEn != null &&
-                                          message[i].labelEn!.isNotEmpty) ...[
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          message[i].labelEn!,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: settings.highContrast
-                                                ? Colors.white70
-                                                : const Color(0xFF6B7280),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                  labelPadding: const EdgeInsets.symmetric(
+                                      horizontal: 4, vertical: 1),
+                                  label: Text(
+                                    message[i].labelAm,
+                                    style: TextStyle(
+                                      fontSize: chipFontSize,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'NotoSansEthiopic',
+                                      color: settings.highContrast
+                                          ? Colors.white
+                                          : const Color(0xFF1E293B),
+                                    ),
                                   ),
                                   onPressed: () {
                                     HapticFeedback.lightImpact();
                                     ref.read(audioServiceProvider).speak([message[i]]);
                                   },
-                                  deleteIcon: const Icon(Icons.close_rounded, size: 14),
-                                  deleteIconColor: settings.highContrast
-                                      ? Colors.white70
-                                      : const Color(0xFF6B7280),
+                                  deleteIcon: const Icon(Icons.close, size: 16),
                                   onDeleted: () {
                                     HapticFeedback.lightImpact();
                                     ref.read(messageProvider.notifier).removeAt(i);
                                   },
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 4),
                             ],
 
-                            // Cursor
-                            Container(
-                              width: 2,
-                              height: 22,
-                              margin: const EdgeInsets.symmetric(horizontal: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF4F35C7),
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
-
-                            // Inline Search TextField
+                            // Inline Search TextField inside the sentence bar
                             ConstrainedBox(
                               constraints: BoxConstraints(
                                 minWidth: message.isEmpty ? 220 : 120,
@@ -751,21 +586,21 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                   controller: _searchController,
                                   focusNode: _focusNode,
                                   style: TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                     color: settings.highContrast
                                         ? Colors.white
-                                        : const Color(0xFF1E1B4B),
+                                        : scheme.onSurface,
                                   ),
                                   decoration: InputDecoration(
                                     hintText: message.isEmpty
-                                        ? 'ቃል ፈልግ... / Search words...'
+                                        ? 'ቃል ይፈልጉ... (Search...)'
                                         : '+ ቃል ፈልግ...',
                                     hintStyle: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       color: settings.highContrast
                                           ? Colors.white54
-                                          : const Color(0xFF9CA3AF),
+                                          : Colors.grey.shade500,
                                     ),
                                     isDense: true,
                                     border: InputBorder.none,
@@ -797,7 +632,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     builder: (_, q, __) {
                       if (q.isEmpty) return const SizedBox.shrink();
                       return IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: const Icon(Icons.close, size: 18),
                         tooltip: 'አጽዳ (Clear search)',
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
@@ -808,48 +643,65 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                       );
                     },
                   ),
-
-                  // Inline Capsule Speak Button inside the bar
-                  const SizedBox(width: 4),
-                  buildSpeakButton(),
                 ],
               ),
             ),
           );
         }
 
-        Widget buildSettingsButton() {
+        Widget buildSpeakButton({bool compact = false}) {
           return Semantics(
             button: true,
-            label: 'Settings',
-            child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => showSettingsSheet(context),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E0F5), width: 1.2),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x0A000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.settings_outlined,
-                    color: Color(0xFF4B5563),
-                    size: 22,
+            label: isSpeaking ? 'Stop speaking' : 'Speak message',
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                elevation: settings.highContrast ? 0.0 : 2.5,
+                shadowColor: (isSpeaking
+                        ? const Color(0xFF0288D1)
+                        : const Color(0xFF2E7D32))
+                    .withValues(alpha: 0.35),
+                padding: compact
+                    ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
+                    : const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                minimumSize: compact ? const Size(44, 44) : const Size(78, 48),
+                backgroundColor: isSpeaking
+                    ? const Color(0xFF0288D1)
+                    : const Color(0xFF2E7D32),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white
+                        : Colors.white.withValues(alpha: 0.35),
+                    width: 1.2,
                   ),
                 ),
+              ),
+              onPressed: () {
+                if (isSpeaking) {
+                  ref.read(audioServiceProvider).stop();
+                } else {
+                  if (message.isEmpty) return;
+                  ref.read(audioServiceProvider).speak(message,
+                      gapMs: settings.clipGapMs);
+                }
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSpeaking ? Icons.stop : Icons.volume_up,
+                    size: compact ? 20 : 22,
+                  ),
+                  if (!compact) ...[
+                    const SizedBox(width: 4),
+                    const Text(
+                      'Speak',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ],
+                ],
               ),
             ),
           );
@@ -860,9 +712,35 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             button: true,
             label: 'Delete last word',
             child: IconButton(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              iconSize: 24,
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              iconSize: compact ? 20 : 22,
               tooltip: 'Delete last',
+              style: IconButton.styleFrom(
+                elevation: settings.highContrast ? 0.0 : 1.5,
+                shadowColor: Colors.black.withValues(alpha: 0.12),
+                backgroundColor: settings.highContrast
+                    ? const Color(0xFF212121)
+                    : Colors.white,
+                foregroundColor: settings.highContrast
+                    ? Colors.white
+                    : const Color(0xFF37474F),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white38
+                        : Colors.grey.shade300,
+                    width: 1.0,
+                  ),
+                ),
+              ),
               icon: const Icon(Icons.backspace_outlined),
               onPressed: message.isEmpty
                   ? null
@@ -879,66 +757,278 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             button: true,
             label: 'Clear entire sentence',
             child: IconButton(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              iconSize: 24,
-              style: IconButton.styleFrom(foregroundColor: Colors.red),
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              iconSize: compact ? 20 : 22,
+              style: IconButton.styleFrom(
+                elevation: settings.highContrast ? 0.0 : 1.5,
+                shadowColor: Colors.red.withValues(alpha: 0.18),
+                backgroundColor: settings.highContrast
+                    ? const Color(0xFF212121)
+                    : Colors.white,
+                foregroundColor: const Color(0xFFD32F2F),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.red.shade300
+                        : const Color(0xFFD32F2F).withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
+                ),
+              ),
               tooltip: 'Clear',
               icon: const Icon(Icons.delete_sweep_outlined),
               onPressed: message.isEmpty
                   ? null
-                  : () => ref.read(messageProvider.notifier).clear(),
+                  : () {
+                      HapticFeedback.lightImpact();
+                      ref.read(messageProvider.notifier).clear();
+                    },
             ),
           );
         }
 
-        if (!isEmbedded) {
-          // Standalone layout for test suite and isolated testing
-          return Container(
-            decoration: BoxDecoration(
-              color: settings.highContrast
-                  ? const Color(0xFF121212)
-                  : const Color(0xFFF0EEF9),
-              border: Border(
-                bottom: BorderSide(
-                  color: settings.highContrast
-                      ? Colors.white24
-                      : const Color(0xFFE2E0F5),
-                  width: 1,
+        Widget buildSearchButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: 'Search vocabulary',
+            child: IconButton(
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              iconSize: compact ? 20 : 22,
+              style: IconButton.styleFrom(
+                elevation: settings.highContrast ? 0.0 : 1.5,
+                shadowColor: const Color(0xFF1976D2).withValues(alpha: 0.18),
+                backgroundColor: settings.highContrast
+                    ? const Color(0xFF212121)
+                    : Colors.white,
+                foregroundColor: const Color(0xFF1976D2),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white38
+                        : const Color(0xFF1976D2).withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
+                ),
+              ),
+              tooltip: 'ፈልግ (Search)',
+              icon: const Icon(Icons.search),
+              onPressed: () {
+                _focusNode.requestFocus();
+                showVocabularySearchDialog(context, ref);
+              },
+            ),
+          );
+        }
+
+        Widget buildKeyboardButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: 'Open Amharic keyboard',
+            child: IconButton(
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              iconSize: compact ? 20 : 22,
+              style: IconButton.styleFrom(
+                elevation: settings.highContrast ? 0.0 : 1.5,
+                shadowColor: const Color(0xFF6A1B9A).withValues(alpha: 0.18),
+                backgroundColor: settings.highContrast
+                    ? const Color(0xFF212121)
+                    : Colors.white,
+                foregroundColor: const Color(0xFF6A1B9A),
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white38
+                        : const Color(0xFF6A1B9A).withValues(alpha: 0.3),
+                    width: 1.0,
+                  ),
+                ),
+              ),
+              tooltip: 'ኪቦርድ (Keyboard)',
+              icon: const Icon(Icons.keyboard_alt_outlined),
+              onPressed: () => showAmharicKeyboardDialog(context, ref),
+            ),
+          );
+        }
+
+        Widget buildMoreButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: 'More options and tools',
+            child: Container(
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 48,
+                minHeight: compact ? 44 : 48,
+              ),
+              child: Material(
+                color: settings.highContrast
+                    ? const Color(0xFF212121)
+                    : Colors.white,
+                elevation: settings.highContrast ? 0.0 : 1.5,
+                shadowColor: Colors.black.withValues(alpha: 0.12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white38
+                        : Colors.grey.shade300,
+                    width: 1.0,
+                  ),
+                ),
+                child: PopupMenuButton<String>(
+                  tooltip: 'ተጨማሪ (More)',
+                  offset: const Offset(0, 48),
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    size: compact ? 20 : 22,
+                    color: settings.highContrast
+                        ? Colors.white
+                        : const Color(0xFF37474F),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  onSelected: (val) {
+                    switch (val) {
+                      case 'add':
+                        showAddItemDialog(context, ref);
+                        break;
+                      case 'settings':
+                        showSettingsSheet(context);
+                        break;
+                      case 'saved':
+                        showSavedSentencesDialog(context, ref);
+                        break;
+                      case 'keyboard':
+                        showAmharicKeyboardDialog(context, ref);
+                        break;
+                      case 'search':
+                        _focusNode.requestFocus();
+                        showVocabularySearchDialog(context, ref);
+                        break;
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'add',
+                      child: Row(
+                        children: [
+                          Icon(Icons.add_circle_outline, color: Color(0xFFD32F2F)),
+                          SizedBox(width: 12),
+                          Text('አዲስ ቃል (Add Word)'),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'settings',
+                      child: Row(
+                        children: [
+                          Icon(Icons.settings_outlined, color: Color(0xFF455A64)),
+                          SizedBox(width: 12),
+                          Text('ቅንብሮች (Settings)'),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'saved',
+                      child: Row(
+                        children: [
+                          Icon(Icons.bookmark_outline, color: Color(0xFF00897B)),
+                          SizedBox(width: 12),
+                          Text('የተቀመጡ አረፍተ ነገሮች (Saved)'),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              children: [
-                buildLogo(),
-                const SizedBox(width: 8),
-                Expanded(child: buildCapsuleSentenceArea()),
-                const SizedBox(width: 6),
-                buildBackspaceButton(),
-                const SizedBox(width: 4),
-                buildClearButton(),
-                const SizedBox(width: 6),
-                buildSettingsButton(),
-              ],
-            ),
           );
         }
 
-        // Embedded layout inside BoardScreen matching the exact design mockup
+        Widget buildToolbarButtons({bool compact = false}) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              buildSpeakButton(compact: compact),
+              const SizedBox(width: 3),
+              buildBackspaceButton(compact: compact),
+              const SizedBox(width: 3),
+              buildClearButton(compact: compact),
+              const SizedBox(width: 3),
+              buildSearchButton(compact: compact),
+              const SizedBox(width: 3),
+              buildKeyboardButton(compact: compact),
+              const SizedBox(width: 3),
+              buildMoreButton(compact: compact),
+            ],
+          );
+        }
+
         return Container(
           decoration: BoxDecoration(
             color: settings.highContrast
                 ? const Color(0xFF121212)
-                : const Color(0xFFF0EEF9),
+                : Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+            border: Border(
+              bottom: BorderSide(
+                color: settings.highContrast
+                    ? Colors.white24
+                    : Colors.grey.shade200,
+                width: 1,
+              ),
+            ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
               buildLogo(),
-              const SizedBox(width: 14),
-              Expanded(child: buildCapsuleSentenceArea()),
-              const SizedBox(width: 14),
-              buildSettingsButton(),
+              const SizedBox(width: 6),
+              Expanded(child: buildSentenceArea()),
+              const SizedBox(width: 6),
+              if (isWide)
+                buildToolbarButtons()
+              else
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    buildSpeakButton(compact: true),
+                    const SizedBox(width: 2),
+                    buildBackspaceButton(compact: true),
+                    const SizedBox(width: 2),
+                    buildMoreButton(compact: true),
+                  ],
+                ),
             ],
           ),
         );

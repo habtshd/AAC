@@ -9,7 +9,7 @@ class AacSymbol extends StatelessWidget {
     required this.slug,
     this.wordType,
     this.categorySlug,
-    this.size = 56,
+    this.size = 72,
     this.animate = false,
   });
 
