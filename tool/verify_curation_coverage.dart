@@ -54,11 +54,11 @@ const Map<String, int> curatedArasaacIds = {
   'shy': 8707,             // shy / blushing
   'bored': 35531,          // bored
   'fell': 4582,            // person falling down
-  'sleepy': 2362,          // sleepy
-  'thinking': 2352,        // thinking
+  'sleepy': 4553,          // sleepy
+  'thinking': 38796,       // thinking
   'dont_understand': 2352, // confused / don't understand
-  'scared': 2261,          // scared face
-  'calm': 31310,           // calm / serene
+  'scared': 8979,          // scared face
+  'calm': 32826,           // calm / serene
   'sad': 2606,             // sad tear face
   'angry': 2374,           // angry red face
   'now': 13026,            // now
