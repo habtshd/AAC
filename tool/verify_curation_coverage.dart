@@ -214,7 +214,7 @@ const Map<String, int> curatedArasaacIds = {
   'happy_holiday': 7099,   // holiday celebration
 
   // === PLACES ===
-  'school': 32446,         // school building
+  'school': 39028,         // school building
   'house': 2317,           // classic residential house
   'hospital': 3116,        // hospital building with cross
   'church': 3118,          // church with cross
