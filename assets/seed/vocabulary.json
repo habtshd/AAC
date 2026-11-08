@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -779,13 +779,6 @@
           "slug": "happy",
           "am": "ደስ አለኝ",
           "en": "I am happy",
-          "subcategory": "feelings",
-          "word_type": "feeling"
-        },
-        {
-          "slug": "very_happy",
-          "am": "በጣም ደስ አለኝ",
-          "en": "Very happy",
           "subcategory": "feelings",
           "word_type": "feeling"
         },

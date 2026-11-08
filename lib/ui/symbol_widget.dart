@@ -152,7 +152,6 @@ class AacSymbol extends StatelessWidget {
 
     // Feelings
     if (s == 'happy') return Icons.sentiment_satisfied_alt;
-    if (s == 'very_happy') return Icons.sentiment_very_satisfied;
     if (s == 'shy') return Icons.sentiment_neutral;
     if (s == 'bored') return Icons.sentiment_dissatisfied;
     if (s == 'fell') return Icons.personal_injury;

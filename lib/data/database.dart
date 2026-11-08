@@ -212,10 +212,12 @@ Future<void> _seedIfNeeded(Database db) async {
       }
 
       var itemOrder = 0;
+      final activeSlugs = <String>[];
       for (final i in cat['items'] as List) {
         final item = i as Map<String, dynamic>;
         final rawSlug = item['slug'] as String;
         final slug = '$catSlug.$rawSlug';
+        activeSlugs.add(slug);
         final subSlug = item['subcategory'] as String?;
         final subcatId = subSlug != null ? subcatMap[subSlug] : null;
 
@@ -241,6 +243,15 @@ Future<void> _seedIfNeeded(Database db) async {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
         itemOrder++;
+      }
+
+      if (activeSlugs.isNotEmpty) {
+        final placeholders = List.filled(activeSlugs.length, '?').join(',');
+        await txn.delete(
+          'items',
+          where: 'category_id = ? AND is_custom = 0 AND slug NOT IN ($placeholders)',
+          whereArgs: [catId, ...activeSlugs],
+        );
       }
     }
 

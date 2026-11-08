@@ -51,7 +51,6 @@ const Map<String, int> curatedArasaacIds = {
   'help_me': 7171,         // help me
 
   // === FEELINGS ===
-  'very_happy': 3250,      // very happy / cheerful
   'shy': 8707,             // shy / blushing
   'bored': 35531,          // bored
   'fell': 4582,            // person falling down

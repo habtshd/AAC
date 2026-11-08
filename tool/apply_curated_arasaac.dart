@@ -11,6 +11,8 @@ const Set<String> protectedCoreSymbols = {
   'who',
   'where',
   'thank_you',
+  'shy',
+  'embarrassed',
 };
 
 Future<void> main() async {
