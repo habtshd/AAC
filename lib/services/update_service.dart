@@ -198,6 +198,8 @@ class UpdateService {
 
   static const String keyLastUpdateCheckAt = 'update_last_check_at';
   static const String keyPendingCleanupApkPath = 'update_pending_apk_path';
+  static const String keyInstalledVersionCode = 'update_installed_version_code';
+  static const String keyInstalledVersionName = 'update_installed_version_name';
 
   /// Validates that [url] is a well-formed `https://` URL.
   static bool isSecureHttpsUrl(String url) {
@@ -215,6 +217,28 @@ class UpdateService {
     } catch (_) {
       return 1;
     }
+  }
+
+  Future<int> _resolveCurrentVersionCode() async {
+    final pkgCode = await _getCurrentVersionCode();
+    final storedStr = await _repo.getSetting(keyInstalledVersionCode);
+    final storedCode = int.tryParse(storedStr ?? '') ?? 0;
+    return storedCode > pkgCode ? storedCode : pkgCode;
+  }
+
+  /// Returns the human-readable installed version name (e.g. "1.0.0" or "1.0.1").
+  Future<String> getInstalledVersionName() async {
+    final storedName = await _repo.getSetting(keyInstalledVersionName);
+    if (storedName != null && storedName.trim().isNotEmpty) {
+      return storedName.trim();
+    }
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (info.version.trim().isNotEmpty) {
+        return info.version.trim();
+      }
+    } catch (_) {}
+    return '1.0.0';
   }
 
   static Future<bool> _defaultRequestInstallPermission() async {
@@ -317,7 +341,7 @@ class UpdateService {
         (isFlutterTestEnv ||
             Uri.tryParse(_updateJsonUrl)?.host.toUpperCase() == 'YOUR-HOST')) {
       if (isManual) {
-        final currentCode = await _getCurrentVersionCode();
+        final currentCode = await _resolveCurrentVersionCode();
         return UpdateCheckResult(
           status: UpdateCheckStatus.upToDate,
           currentVersionCode: currentCode,
@@ -354,7 +378,7 @@ class UpdateService {
         return const UpdateCheckResult.skipped();
       }
 
-      final currentCode = await _getCurrentVersionCode();
+      final currentCode = await _resolveCurrentVersionCode();
       final now = _clock().toUtc();
       await _repo.saveSetting(keyLastUpdateCheckAt, now.toIso8601String());
 
@@ -425,6 +449,11 @@ class UpdateService {
           messageAm: UpdateMessagesAm.installPermissionExplanation,
         );
       }
+      await _repo.saveSetting(
+        keyInstalledVersionCode,
+        updateInfo.latestVersionCode.toString(),
+      );
+      await _repo.saveSetting(keyInstalledVersionName, updateInfo.versionName);
       return const UpdateInstallResult(
         status: UpdateInstallStatus.installerLaunched,
       );
@@ -533,6 +562,12 @@ class UpdateService {
           messageAm: UpdateMessagesAm.downloadFailed,
         );
       }
+
+      await _repo.saveSetting(
+        keyInstalledVersionCode,
+        updateInfo.latestVersionCode.toString(),
+      );
+      await _repo.saveSetting(keyInstalledVersionName, updateInfo.versionName);
 
       if (deleteApkImmediatelyAfterLaunch && apkFile.existsSync()) {
         try {

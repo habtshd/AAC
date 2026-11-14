@@ -71,6 +71,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     if (!mounted) return;
 
     if (result.isSuccess) {
+      ref.invalidate(installedVersionNameProvider);
       final nav = Navigator.of(context);
       nav.pop();
       if (context.mounted) {

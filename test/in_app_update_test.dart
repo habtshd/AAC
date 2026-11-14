@@ -488,6 +488,7 @@ void main() {
         UpdateMessagesAm.downloadingProgress(45),
         'በማውረድ ላይ... 45%',
       );
+      expect(await updateService.getInstalledVersionName(), '1.0.1');
 
       // Simulate next app launch after update -> old downloaded APK is deleted
       await updateService.cleanupOldDownloadedApks();

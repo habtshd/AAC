@@ -273,3 +273,7 @@ final updateServiceProvider = Provider<UpdateService>((ref) {
   final repo = ref.watch(repositoryProvider);
   return UpdateService(repository: repo);
 });
+
+final installedVersionNameProvider = FutureProvider<String>((ref) {
+  return ref.watch(updateServiceProvider).getInstalledVersionName();
+});

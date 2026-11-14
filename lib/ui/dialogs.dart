@@ -627,92 +627,126 @@ class SettingsSheetContent extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Center(
-                child: OutlinedButton.icon(
-                  key: const Key('settings_check_update_button'),
-                  icon: const Icon(Icons.system_update_outlined),
-                  label: const Text(UpdateMessagesAm.checkInSettingsLabel),
-                  onPressed: () async {
-                    final result = await ref
-                        .read(updateServiceProvider)
-                        .checkForUpdate(isManual: true);
-                    if (!context.mounted) return;
-                    if (result.hasUpdate && result.updateInfo != null) {
-                      await showAppUpdateDialog(context, result.updateInfo!);
-                    } else if (result.status == UpdateCheckStatus.upToDate) {
-                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                        const SnackBar(
-                          content: Text(UpdateMessagesAm.upToDate),
-                        ),
-                      );
-                      await showDialog<void>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final versionAsync =
+                        ref.watch(installedVersionNameProvider);
+                    final versionText = versionAsync.valueOrNull ?? '1.0.0';
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'የአሁኑ ስሪት (Current version): $versionText',
+                          key: const Key('settings_current_version_text'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
                           ),
-                          title: const Row(
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline,
-                                color: Color(0xFF2E7D32),
-                              ),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  UpdateMessagesAm.upToDate,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
+                        ),
+                        const SizedBox(height: 6),
+                        OutlinedButton.icon(
+                          key: const Key('settings_check_update_button'),
+                          icon: const Icon(Icons.system_update_outlined),
+                          label:
+                              const Text(UpdateMessagesAm.checkInSettingsLabel),
+                          onPressed: () async {
+                            final updateService =
+                                ref.read(updateServiceProvider);
+                            final result = await updateService.checkForUpdate(
+                              isManual: true,
+                            );
+                            final currentVersion =
+                                await updateService.getInstalledVersionName();
+                            if (!context.mounted) return;
+                            if (result.hasUpdate && result.updateInfo != null) {
+                              await showAppUpdateDialog(
+                                context,
+                                result.updateInfo!,
+                              );
+                            } else if (result.status ==
+                                UpdateCheckStatus.upToDate) {
+                              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                                const SnackBar(
+                                  content: Text(UpdateMessagesAm.upToDate),
                                 ),
-                              ),
-                            ],
-                          ),
-                          content: const Text(
-                            'የመተግበሪያው የመጨረሻው ወቅታዊ ስሪት ላይ ነዎት።\n(Your app is up to date.)',
-                          ),
-                          actions: [
-                            FilledButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              child: const Text('እሺ (OK)'),
-                            ),
-                          ],
-                        ),
-                      );
-                    } else {
-                      await showDialog<void>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          title: const Row(
-                            children: [
-                              Icon(Icons.wifi_off, color: Color(0xFFE65100)),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'ማሻሻያ ማረጋገጥ አልተቻለም',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
+                              );
+                              await showDialog<void>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
                                   ),
+                                  title: const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_outline,
+                                        color: Color(0xFF2E7D32),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          UpdateMessagesAm.upToDate,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 18,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  content: Text(
+                                    'የመተግበሪያው የመጨረሻው ወቅታዊ ስሪት ($currentVersion) ላይ ነዎት።\n(Your app is up to date on version $currentVersion.)',
+                                  ),
+                                  actions: [
+                                    FilledButton(
+                                      onPressed: () => Navigator.of(ctx).pop(),
+                                      child: const Text('እሺ (OK)'),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
-                          ),
-                          content: const Text(
-                            'እባክዎ የኢንተርኔት ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።',
-                          ),
-                          actions: [
-                            FilledButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              child: const Text('እሺ (OK)'),
-                            ),
-                          ],
+                              );
+                            } else {
+                              await showDialog<void>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  title: const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.wifi_off,
+                                        color: Color(0xFFE65100),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'ማሻሻያ ማረጋገጥ አልተቻለም',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 18,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  content: const Text(
+                                    'እባክዎ የኢንተርኔት ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።',
+                                  ),
+                                  actions: [
+                                    FilledButton(
+                                      onPressed: () => Navigator.of(ctx).pop(),
+                                      child: const Text('እሺ (OK)'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                          },
                         ),
-                      );
-                    }
+                      ],
+                    );
                   },
                 ),
               ),

@@ -143,6 +143,8 @@ class TrialService {
     keySynced,
     'update_last_check_at',
     'update_pending_apk_path',
+    'update_installed_version_code',
+    'update_installed_version_name',
   };
 
   /// Ethiopian mobile number pattern: starts with 09 or 07 followed by 8 digits (10 digits total).
