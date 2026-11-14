@@ -8,6 +8,7 @@ import 'data/database.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'providers.dart';
+import 'services/trial_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,10 +50,13 @@ Future<void> main() async {
     }
   }
 
+  final trialState = await TrialService(repo).loadAndCheckTrial();
+
   runApp(ProviderScope(
     overrides: [
       repositoryProvider.overrideWithValue(repo),
       initialSettingsProvider.overrideWithValue(settings),
+      initialTrialStateProvider.overrideWithValue(trialState),
       editPinProvider.overrideWith((ref) => pin),
     ],
     child: const AacApp(),

@@ -11,6 +11,7 @@ import '../data/repository.dart';
 import '../providers.dart';
 import '../services/audio_service.dart';
 import '../services/device_control_service.dart';
+import '../services/trial_service.dart';
 import 'contrast.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
@@ -116,6 +117,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       if (settings.keepScreenAwake) {
         DeviceControlService.setKeepScreenAwake(true);
       }
+      ref.read(trialStateProvider.notifier).refreshTrialCheck();
+      ref.read(syncServiceProvider).syncIfNeeded();
     } else if (state == AppLifecycleState.detached) {
       // Exiting application: restore device orientation and release wake lock
       DeviceControlService.restoreDeviceOrientation();
@@ -155,6 +158,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     final categories = ref.watch(categoriesProvider);
     final editMode = ref.watch(editModeProvider);
     final settings = ref.watch(settingsProvider);
+    final trialState = ref.watch(trialStateProvider);
     final mediaQuery = MediaQuery.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -183,6 +187,53 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
               children: [
                 // 1. Top Bar & Wide Sentence Bar with Toolbar
                 const MessageBar(),
+
+                // Optional dismissible Amharic payment reminder when 3-month trial ends.
+                // Basic communication is NEVER locked.
+                if (trialState.isTrialExpired && !trialState.reminderDismissed)
+                  Container(
+                    key: const Key('trial_expired_reminder_banner'),
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(8, 4, 8, 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8E1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFFB300)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.notifications_active_outlined,
+                          color: Color(0xFFE65100),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'የ3 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል። ወርሃዊ ክፍያ ($kMonthlyFeeBirr ብር) በመፈጸም ይቀጥሉ። መሠረታዊ የመግባቢያ ባህሪያት ግን መስራታቸውን ይቀጥላሉ።',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF3E2723),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('dismiss_trial_reminder_button'),
+                          onPressed: () =>
+                              ref.read(trialStateProvider.notifier).dismissReminder(),
+                          child: const Text(
+                            'ዝጋ',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFE65100),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                 // 2. Main Workspace (Sidebar Rail, Tile Grid, Response Panel)
                 Expanded(
@@ -893,10 +944,11 @@ class _ResponsePanel extends ConsumerWidget {
     const item = Item(
       id: -98,
       categoryId: 1,
+      slug: 'sick',
       labelAm: 'አመመኝ',
       labelEn: "I'm in pain",
-      ttsText: 'አመመኝ! በከፍተኛ ሁኔታ አሞኛል!',
-      audioPath: 'audio/am/pain.mp3',
+      ttsText: 'አመመኝ',
+      audioPath: 'audio/am/sick.mp3',
       wordType: 'feeling',
     );
     ref.read(messageProvider.notifier).add(item);
@@ -950,6 +1002,7 @@ class _ResponsePanel extends ConsumerWidget {
                   final item = Item(
                     id: -(i + 1),
                     categoryId: 1,
+                    slug: resp['slug'] as String,
                     labelAm: resp['am'] as String,
                     labelEn: resp['en'] as String,
                     symbolPath: 'symbols/${resp['slug']}.png',
@@ -1002,6 +1055,7 @@ class _ResponsePanel extends ConsumerWidget {
                   final item = Item(
                     id: -(i + 1),
                     categoryId: 1,
+                    slug: resp['slug'] as String,
                     labelAm: resp['am'] as String,
                     labelEn: resp['en'] as String,
                     symbolPath: 'symbols/${resp['slug']}.png',

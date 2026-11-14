@@ -521,15 +521,39 @@ class AudioService {
     if (cleanSlug.isNotEmpty) {
       candidates.add('audio/am/$cleanSlug.mp3');
       candidates.add('audio/am/$cleanSlug.wav');
+      if (cleanSlug.startsWith('resp_')) {
+        final stripped = cleanSlug.substring(5);
+        candidates.add('audio/am/$stripped.mp3');
+        candidates.add('audio/am/$stripped.wav');
+      }
     }
     if (s.isNotEmpty) {
       candidates.add('audio/am/$s.mp3');
       candidates.add('audio/am/$s.wav');
     }
 
+    // Fallback by Amharic label for quick-response panel items
+    const responseLabelAudio = <String, List<String>>{
+      'አዎ': ['audio/am/resp_yes.mp3', 'audio/am/yes.mp3'],
+      'አይ': ['audio/am/resp_no.mp3', 'audio/am/no.mp3'],
+      'ነው': ['audio/am/resp_is.mp3'],
+      'አይደለም': ['audio/am/resp_is_not.mp3'],
+      'እሺ': ['audio/am/resp_ok.mp3'],
+      'ለምን': ['audio/am/resp_why.mp3', 'audio/am/why.mp3'],
+      'እርዳኝ!': ['audio/am/help_me.mp3', 'audio/am/emergency_help.wav'],
+      'አመመኝ': ['audio/am/sick.mp3', 'audio/am/pain_shortcut.mp3'],
+    };
+    final labelFallbacks = responseLabelAudio[item.labelAm.trim()];
+    if (labelFallbacks != null) {
+      candidates.addAll(labelFallbacks);
+    }
+
     for (final c in candidates) {
-      final exists = _assetExists[c] ??= await _checkAsset(c);
-      if (exists) return c;
+      if (_assetExists[c] == true) return c;
+      if (await _checkAsset(c)) {
+        _assetExists[c] = true;
+        return c;
+      }
     }
     return null;
   }

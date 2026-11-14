@@ -33,6 +33,7 @@ class SettingsSheetContent extends ConsumerWidget {
     final currentPin = ref.watch(editPinProvider);
     final repo = ref.read(repositoryProvider);
     final editMode = ref.watch(editModeProvider);
+    final trialState = ref.watch(trialStateProvider);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
@@ -566,6 +567,49 @@ class SettingsSheetContent extends ConsumerWidget {
               ),
               const Divider(height: 28),
 
+              // Free Trial Status (Requirement 6: show remaining free days in Settings)
+              Container(
+                key: const Key('settings_trial_days_remaining'),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: trialState.isTrialExpired
+                      ? const Color(0xFFFFF8E1)
+                      : const Color(0xFFE3F2FD),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: trialState.isTrialExpired
+                        ? const Color(0xFFFFB300)
+                        : const Color(0xFF90CAF9),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      trialState.isTrialExpired
+                          ? Icons.info_outline
+                          : Icons.timer_outlined,
+                      color: trialState.isTrialExpired
+                          ? const Color(0xFFE65100)
+                          : const Color(0xFF1565C0),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        trialState.isTrialExpired
+                            ? 'የ3 ወር ነፃ የሙከራ ጊዜ አብቅቷል (0 ቀናት ይቀራሉ)'
+                            : 'ነፃ የሙከራ ጊዜ፡ ${trialState.remainingDays} ቀናት ይቀራሉ (${trialState.remainingDays} free days left)',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
               // 5. Reset All Settings and Data: red button with confirmation dialog
               Center(
                 child: FilledButton.icon(
@@ -825,9 +869,15 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
           child: Wrap(
             spacing: 10,
             runSpacing: 10,
-            children: forms.map((form) {
+            children: forms.asMap().entries.map((entry) {
+              final index = entry.key;
+              final form = entry.value;
               final am = form['am'] ?? '';
               final en = form['en'] ?? '';
+              final baseSlug = item.slug ?? 'item_${item.id}';
+              final relSlug = index == 0 && am == item.labelAm
+                  ? baseSlug
+                  : '${baseSlug}_rel_$index';
               return Semantics(
                 button: true,
                 label: '$am, $en',
@@ -842,7 +892,13 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      final formItem = item.copyWith(labelAm: am, labelEn: en);
+                      final formItem = item.copyWith(
+                        slug: relSlug,
+                        labelAm: am,
+                        labelEn: en,
+                        ttsText: am,
+                        audioPath: 'audio/am/$relSlug.mp3',
+                      );
                       ref.read(messageProvider.notifier).add(formItem);
                       ref.read(audioServiceProvider).speak([formItem]);
                       Navigator.pop(ctx);

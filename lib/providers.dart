@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'services/audio_service.dart';
+import 'services/sync_service.dart';
+import 'services/trial_service.dart';
 import 'services/tts_service.dart';
 
 /// Overridden in main() once the database is open and seeded.
@@ -205,3 +207,63 @@ final isSpeakingProvider =
     NotifierProvider<SpeakingNotifier, bool>(SpeakingNotifier.new);
 
 final speakingProvider = isSpeakingProvider;
+
+/// Overridden in main() with the persisted registration and trial state.
+/// Defaults to a registered state so existing widget tests proceed directly to the board.
+final initialTrialStateProvider =
+    Provider<TrialState>((ref) => TrialState.registeredDefault());
+
+final trialServiceProvider = Provider<TrialService>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return TrialService(repo);
+});
+
+class TrialStateNotifier extends Notifier<TrialState> {
+  @override
+  TrialState build() => ref.read(initialTrialStateProvider);
+
+  Future<TrialState> register({
+    required String name,
+    required String phone,
+    DateTime? nowOverride,
+  }) async {
+    final service = ref.read(trialServiceProvider);
+    final nextState = await service.registerUser(
+      name: name,
+      phone: phone,
+      nowOverride: nowOverride,
+    );
+    state = nextState;
+    return nextState;
+  }
+
+  Future<TrialState> refreshTrialCheck({DateTime? nowOverride}) async {
+    final service = ref.read(trialServiceProvider);
+    final nextState = await service.loadAndCheckTrial(nowOverride: nowOverride);
+    state = nextState.copyWith(reminderDismissed: state.reminderDismissed);
+    return state;
+  }
+
+  void updateFromSync(TrialState syncedState) {
+    state = syncedState.copyWith(reminderDismissed: state.reminderDismissed);
+  }
+
+  void dismissReminder() {
+    state = state.copyWith(reminderDismissed: true);
+  }
+}
+
+final trialStateProvider =
+    NotifierProvider<TrialStateNotifier, TrialState>(TrialStateNotifier.new);
+
+final syncServiceProvider = Provider<SyncService>((ref) {
+  final trialService = ref.watch(trialServiceProvider);
+  final service = SyncService(
+    trialService: trialService,
+    onSynced: (updatedState) {
+      ref.read(trialStateProvider.notifier).updateFromSync(updatedState);
+    },
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});

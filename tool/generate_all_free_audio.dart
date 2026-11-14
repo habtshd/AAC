@@ -16,8 +16,25 @@ Future<void> main() async {
       final text = (it['tts_text'] ?? it['am']) as String;
       itemsToGenerate[rawSlug] = text;
       slugOccurrences[rawSlug] = (slugOccurrences[rawSlug] ?? 0) + 1;
+
+      final related = (it['related'] as List<dynamic>?) ?? const [];
+      for (var i = 0; i < related.length; i++) {
+        final rel = related[i] as Map<String, dynamic>;
+        final relSlug = '${rawSlug}_rel_$i';
+        final relText = rel['am'] as String;
+        itemsToGenerate[relSlug] = relText;
+      }
     }
   }
+
+  final responses = (data['response_items'] as List<dynamic>?) ?? const [];
+  for (final resp in responses) {
+    final rawSlug = resp['slug'] as String;
+    final text = (resp['tts_text'] ?? resp['am']) as String;
+    itemsToGenerate[rawSlug] = text;
+    slugOccurrences[rawSlug] = (slugOccurrences[rawSlug] ?? 0) + 1;
+  }
+  itemsToGenerate['pain_shortcut'] = 'አመመኝ';
 
   print('Found ${itemsToGenerate.length} distinct item slugs across ${categories.length} categories.');
 

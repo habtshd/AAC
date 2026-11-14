@@ -265,7 +265,11 @@ class SqliteRepository implements Repository {
       await txn.delete('user_layouts');
       await txn.delete('saved_sentences');
       await txn.delete('items', where: 'is_custom = 1');
-      await txn.delete('settings', where: 'name != ?', whereArgs: ['seed_version']);
+      await txn.delete(
+        'settings',
+        where:
+            "name NOT IN ('seed_version', 'reg_name', 'reg_phone', 'reg_agreed_at', 'trial_start_date', 'trial_end_date', 'trial_last_opened_date', 'reg_synced')",
+      );
     });
   }
 
@@ -611,10 +615,26 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<void> resetAllData() async {
+    const preservedKeys = {
+      'seed_version',
+      'reg_name',
+      'reg_phone',
+      'reg_agreed_at',
+      'trial_start_date',
+      'trial_end_date',
+      'trial_last_opened_date',
+      'reg_synced',
+    };
+    final preserved = <String, String>{
+      for (final k in preservedKeys)
+        if (_settings.containsKey(k)) k: _settings[k]!,
+    };
     _userLayouts.clear();
     _savedSentences.clear();
     _items.removeWhere((it) => it.isCustom);
-    _settings.clear();
+    _settings
+      ..clear()
+      ..addAll(preserved);
     await reloadFromSeed();
   }
 
