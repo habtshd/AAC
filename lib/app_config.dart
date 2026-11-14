@@ -2,8 +2,9 @@
 library;
 
 /// URL pointing to the remote `version.json` file used by the in-app update checker.
-/// Must be an HTTPS URL (`https://...`). Replace with your actual server URL.
-const String kUpdateJsonUrl = 'https://YOUR-HOST/version.json';
+/// Hosted on your public GitHub updates repository (`habtshd/aac-updates`).
+const String kUpdateJsonUrl =
+    'https://raw.githubusercontent.com/habtshd/aac-updates/main/version.json';
 
 /// Minimum interval between automatic background update checks (24 hours).
 const Duration kAutoUpdateCheckInterval = Duration(hours: 24);

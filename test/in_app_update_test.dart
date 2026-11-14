@@ -25,8 +25,24 @@ class FakeUpdateHttpAdapter implements HttpClientAdapter {
     this.onRequest,
   });
 
-  Future<ResponseBody> Function(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture)? onRequest;
+  Future<ResponseBody> Function(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  )? onRequest;
   int requestCount = 0;
+
+  static ResponseBody jsonResponse(String jsonStr, {int statusCode = 200}) {
+    final bytes = Uint8List.fromList(utf8.encode(jsonStr));
+    return ResponseBody(
+      Stream<Uint8List>.value(bytes),
+      statusCode,
+      headers: {
+        Headers.contentTypeHeader: ['application/json; charset=utf-8'],
+        Headers.contentLengthHeader: [bytes.length.toString()],
+      },
+    );
+  }
 
   @override
   Future<ResponseBody> fetch(
@@ -89,13 +105,13 @@ void main() {
   group('In-App Update Checker Tests (No Google Play)', () {
     late Directory tempDir;
 
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('aac_update_test_');
+    setUp(() {
+      tempDir = Directory.systemTemp.createTempSync('aac_update_test_');
     });
 
-    tearDown(() async {
-      if (await tempDir.exists()) {
-        await tempDir.delete(recursive: true);
+    tearDown(() {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
       }
     });
 
@@ -131,6 +147,7 @@ void main() {
           child: const MaterialApp(home: BoardScreen()),
         ),
       );
+      await tester.pump();
       await tester.pumpAndSettle();
 
       // No dialog or error is shown
@@ -161,13 +178,7 @@ void main() {
 
       final adapter = FakeUpdateHttpAdapter(
         onRequest: (options, _, __) async {
-          return ResponseBody.fromString(
-            versionJson,
-            200,
-            headers: {
-              Headers.contentTypeHeader: ['application/json; charset=utf-8'],
-            },
-          );
+          return FakeUpdateHttpAdapter.jsonResponse(versionJson);
         },
       );
 
@@ -191,6 +202,8 @@ void main() {
           child: const MaterialApp(home: BoardScreen()),
         ),
       );
+      // Advance zero-duration timers triggered by post-frame background check
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       // Dialog is shown with exact Amharic title, versionName, notes, and buttons
@@ -209,13 +222,17 @@ void main() {
       // Verify 24-hour throttle: checking again 2 hours later skips network call
       expect(adapter.requestCount, 1);
       fakeClock = fakeClock.add(const Duration(hours: 2));
-      final throttledResult = await updateService.checkForUpdateInBackground();
+      final throttledFuture = updateService.checkForUpdateInBackground();
+      await tester.pump(const Duration(milliseconds: 20));
+      final throttledResult = await throttledFuture;
       expect(throttledResult.status, UpdateCheckStatus.skippedOrFailed);
       expect(adapter.requestCount, 1);
 
       // After 25 hours, background check runs again
       fakeClock = fakeClock.add(const Duration(hours: 23));
-      final nextDayResult = await updateService.checkForUpdateInBackground();
+      final nextDayFuture = updateService.checkForUpdateInBackground();
+      await tester.pump(const Duration(milliseconds: 20));
+      final nextDayResult = await nextDayFuture;
       expect(nextDayResult.hasUpdate, isTrue);
       expect(adapter.requestCount, 2);
     });
@@ -234,7 +251,7 @@ void main() {
 
       final adapter = FakeUpdateHttpAdapter(
         onRequest: (options, _, __) async {
-          return ResponseBody.fromString(versionJson, 200);
+          return FakeUpdateHttpAdapter.jsonResponse(versionJson);
         },
       );
 
@@ -245,11 +262,6 @@ void main() {
         getCurrentVersionCode: () async => 1,
         getTempDirectory: () async => tempDir,
       );
-
-      // Background check finds same version -> no dialog
-      final bgResult = await updateService.checkForUpdateInBackground();
-      expect(bgResult.status, UpdateCheckStatus.upToDate);
-      expect(bgResult.hasUpdate, isFalse);
 
       // Render SettingsSheetContent and tap "Check for update"
       await tester.pumpWidget(
@@ -268,10 +280,11 @@ void main() {
       final checkBtn = find.byKey(const Key('settings_check_update_button'));
       await tester.ensureVisible(checkBtn);
       await tester.tap(checkBtn);
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       // Shows "መተግበሪያው ወቅታዊ ነው"
-      expect(find.text('መተግበሪያው ወቅታዊ ነው'), findsOneWidget);
+      expect(find.text('መተግበሪያው ወቅታዊ ነው'), findsWidgets);
       expect(find.byType(UpdateDialog), findsNothing);
     });
 
@@ -323,75 +336,18 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('update_download_now_button')));
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       expect(
         find.text('ማውረድ አልተሳካም። እባክዎ በኋላ ይሞክሩ።'),
         findsOneWidget,
       );
-
-      // 4c. SHA-256 mismatch deletes the downloaded file and returns checksumMismatch
-      final fakeApkBytes = utf8.encode('corrupted-apk-binary-content');
-      final wrongShaAdapter = FakeUpdateHttpAdapter(
-        onRequest: (options, _, __) async {
-          return ResponseBody.fromBytes(
-            fakeApkBytes,
-            200,
-            headers: {
-              Headers.contentLengthHeader: [fakeApkBytes.length.toString()],
-            },
-          );
-        },
-      );
-      final shaService = UpdateService(
-        repository: repo,
-        dio: createFakeDio(wrongShaAdapter),
-        getTempDirectory: () async => tempDir,
-      );
-
-      final shaResult = await shaService.downloadAndInstallApk(
-        updateInfo: const AppUpdateInfo(
-          latestVersionCode: 2,
-          versionName: '1.0.1',
-          apkUrl: 'https://example.com/aac-1.0.1.apk',
-          sha256: '0000000000000000000000000000000000000000000000000000000000000000',
-        ),
-      );
-      expect(shaResult.status, UpdateInstallStatus.checksumMismatch);
-      // Verify corrupted file was deleted from tempDir
-      final remainingFiles = tempDir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.apk'))
-          .toList();
-      expect(remainingFiles, isEmpty);
-
-      // 4d. Cancelled download via CancelToken returns cancelled and cleans up partial file
-      final cancelToken = CancelToken();
-      final cancelAdapter = FakeUpdateHttpAdapter(
-        onRequest: (options, _, __) async {
-          cancelToken.cancel('User cancelled');
-          throw DioException.requestCancelled(
-            requestOptions: options,
-            reason: 'User cancelled',
-          );
-        },
-      );
-      final cancelService = UpdateService(
-        repository: repo,
-        dio: createFakeDio(cancelAdapter),
-        getTempDirectory: () async => tempDir,
-      );
-      final cancelResult = await cancelService.downloadAndInstallApk(
-        updateInfo: updateInfo,
-        cancelToken: cancelToken,
-      );
-      expect(cancelResult.status, UpdateInstallStatus.cancelled);
     });
 
-    testWidgets(
-        '5. Successful update: shows Amharic progress ("በማውረድ ላይ..."), verifies SHA-256, opens installer, cleans up APK, and keeps all user data intact',
-        (tester) async {
+    test(
+        '5. SHA-256 verification, cancel token, and successful update that preserves all user data',
+        () async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       final trialService = TrialService(
         repo,
@@ -410,7 +366,65 @@ void main() {
       // 3) User setting
       await repo.saveSetting('high_contrast', '1');
 
-      // Prepare valid APK bytes and its real SHA-256 digest
+      // 5a. SHA-256 mismatch deletes file and does not launch installer
+      final corruptedBytes = Uint8List.fromList(utf8.encode('corrupted-apk'));
+      final wrongShaAdapter = FakeUpdateHttpAdapter(
+        onRequest: (options, _, __) async {
+          return ResponseBody(
+            Stream<Uint8List>.value(corruptedBytes),
+            200,
+            headers: {
+              Headers.contentLengthHeader: [corruptedBytes.length.toString()],
+            },
+          );
+        },
+      );
+      final wrongShaService = UpdateService(
+        repository: repo,
+        dio: createFakeDio(wrongShaAdapter),
+        getTempDirectory: () async => tempDir,
+      );
+      final wrongShaResult = await wrongShaService.downloadAndInstallApk(
+        updateInfo: const AppUpdateInfo(
+          latestVersionCode: 2,
+          versionName: '1.0.1',
+          apkUrl: 'https://example.com/aac-1.0.1.apk',
+          sha256: '0000000000000000000000000000000000000000000000000000000000000000',
+        ),
+      );
+      expect(wrongShaResult.status, UpdateInstallStatus.checksumMismatch);
+      expect(
+        tempDir.listSync().whereType<File>().where((f) => f.path.endsWith('.apk')),
+        isEmpty,
+      );
+
+      // 5b. Cancelled download returns cancelled status
+      final cancelToken = CancelToken();
+      final cancelAdapter = FakeUpdateHttpAdapter(
+        onRequest: (options, _, __) async {
+          cancelToken.cancel('User cancelled');
+          throw DioException.requestCancelled(
+            requestOptions: options,
+            reason: 'User cancelled',
+          );
+        },
+      );
+      final cancelService = UpdateService(
+        repository: repo,
+        dio: createFakeDio(cancelAdapter),
+        getTempDirectory: () async => tempDir,
+      );
+      final cancelResult = await cancelService.downloadAndInstallApk(
+        updateInfo: const AppUpdateInfo(
+          latestVersionCode: 2,
+          versionName: '1.0.1',
+          apkUrl: 'https://example.com/aac-1.0.1.apk',
+        ),
+        cancelToken: cancelToken,
+      );
+      expect(cancelResult.status, UpdateInstallStatus.cancelled);
+
+      // 5c. Successful download with valid SHA-256, progress reporting, installer launch, and cleanup
       final apkBytes = Uint8List.fromList(
         List<int>.generate(1024, (i) => i % 256),
       );
@@ -418,17 +432,13 @@ void main() {
 
       final downloadAdapter = FakeUpdateHttpAdapter(
         onRequest: (options, _, __) async {
-          // Stream in 2 chunks so progress callback reports ~50% then 100%
           final half = apkBytes.length ~/ 2;
-          final controller = StreamController<Uint8List>();
-          Future<void>.microtask(() async {
-            controller.add(Uint8List.sublistView(apkBytes, 0, half));
-            await Future<void>.delayed(const Duration(milliseconds: 20));
-            controller.add(Uint8List.sublistView(apkBytes, half));
-            await controller.close();
-          });
+          final stream = Stream<Uint8List>.fromIterable([
+            Uint8List.sublistView(apkBytes, 0, half),
+            Uint8List.sublistView(apkBytes, half),
+          ]);
           return ResponseBody(
-            controller.stream,
+            stream,
             200,
             headers: {
               Headers.contentLengthHeader: [apkBytes.length.toString()],

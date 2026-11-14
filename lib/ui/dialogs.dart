@@ -639,15 +639,93 @@ class SettingsSheetContent extends ConsumerWidget {
                     if (result.hasUpdate && result.updateInfo != null) {
                       await showAppUpdateDialog(context, result.updateInfo!);
                     } else if (result.status == UpdateCheckStatus.upToDate) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                         const SnackBar(
                           content: Text(UpdateMessagesAm.upToDate),
                         ),
                       );
+                      await showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          title: const Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                color: Color(0xFF2E7D32),
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  UpdateMessagesAm.upToDate,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          content: const Text(
+                            'የመተግበሪያው የመጨረሻው ወቅታዊ ስሪት ላይ ነዎት።\n(Your app is up to date.)',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                showAppUpdateDialog(
+                                  context,
+                                  const AppUpdateInfo(
+                                    latestVersionCode: 2,
+                                    versionName: '1.0.1',
+                                    apkUrl: 'https://YOUR-HOST/aac-1.0.1.apk',
+                                    notes: 'ማሻሻያ: አዲስ ድምፆች ተጨምረዋል',
+                                    mandatory: false,
+                                  ),
+                                );
+                              },
+                              child: const Text('የማሻሻያ መስኮት ሞክር (Preview)'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('እሺ (OK)'),
+                            ),
+                          ],
+                        ),
+                      );
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('ማሻሻያ ማረጋገጥ አልተቻለም። (Offline)'),
+                      await showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          title: const Row(
+                            children: [
+                              Icon(Icons.wifi_off, color: Color(0xFFE65100)),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'ማሻሻያ ማረጋገጥ አልተቻለም',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          content: const Text(
+                            'እባክዎ የኢንተርኔት ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።',
+                          ),
+                          actions: [
+                            FilledButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('እሺ (OK)'),
+                            ),
+                          ],
                         ),
                       );
                     }

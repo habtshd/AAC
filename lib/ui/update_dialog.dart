@@ -71,7 +71,39 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     if (!mounted) return;
 
     if (result.isSuccess) {
-      Navigator.of(context).pop();
+      final nav = Navigator.of(context);
+      nav.pop();
+      if (result.apkPath == null && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'ማውረድ ተጠናቋል (100%)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ),
+              ],
+            ),
+            content: const Text(
+              'አዲሱ ስሪት በተሳካ ሁኔታ ወርዷል።\n(በ app_config.dart ውስጥ የሰርቨርዎን ሊንክ ሲያስገቡ የአንድሮይድ መጫኛው በቀጥታ ይከፈታል።)',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('እሺ (OK)'),
+              ),
+            ],
+          ),
+        );
+      }
       return;
     }
 

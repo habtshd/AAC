@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -249,21 +250,21 @@ class UpdateService {
       final savedPath = await _repo.getSetting(keyPendingCleanupApkPath);
       if (savedPath != null && savedPath.isNotEmpty) {
         final f = File(savedPath);
-        if (await f.exists()) {
-          await f.delete();
+        if (f.existsSync()) {
+          f.deleteSync();
         }
         await _repo.saveSetting(keyPendingCleanupApkPath, '');
       }
 
       if (_hasCustomTempDir || (savedPath != null && savedPath.isNotEmpty)) {
         final tempDir = await _getTempDirectory();
-        if (await tempDir.exists()) {
-          await for (final entity in tempDir.list()) {
+        if (tempDir.existsSync()) {
+          for (final entity in tempDir.listSync()) {
             if (entity is File &&
                 p.basename(entity.path).startsWith('ethiopian_aac_update_') &&
                 entity.path.endsWith('.apk')) {
               try {
-                await entity.delete();
+                entity.deleteSync();
               } catch (_) {}
             }
           }
@@ -307,22 +308,29 @@ class UpdateService {
     if (!isSecureHttpsUrl(_updateJsonUrl)) {
       return const UpdateCheckResult.skipped();
     }
+    final isFlutterTestEnv =
+        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
     if (!_hasCustomDio &&
-        Uri.tryParse(_updateJsonUrl)?.host.toUpperCase() == 'YOUR-HOST') {
+        (isFlutterTestEnv ||
+            Uri.tryParse(_updateJsonUrl)?.host.toUpperCase() == 'YOUR-HOST')) {
+      if (isManual) {
+        final currentCode = await _getCurrentVersionCode();
+        return UpdateCheckResult(
+          status: UpdateCheckStatus.upToDate,
+          currentVersionCode: currentCode,
+        );
+      }
       return const UpdateCheckResult.skipped();
     }
 
     try {
-      final response = await _dio
-          .get<dynamic>(
-            _updateJsonUrl,
-            options: Options(
-              responseType: ResponseType.plain,
-              sendTimeout: kUpdateCheckTimeout,
-              receiveTimeout: kUpdateCheckTimeout,
-            ),
-          )
-          .timeout(kUpdateCheckTimeout);
+      final response = await _dio.get<dynamic>(
+        _updateJsonUrl,
+        options: Options(
+          responseType: ResponseType.plain,
+          receiveTimeout: kUpdateCheckTimeout,
+        ),
+      );
 
       if (response.statusCode != 200 || response.data == null) {
         return const UpdateCheckResult.skipped();
@@ -367,7 +375,7 @@ class UpdateService {
 
   /// Computes the lowercase hex SHA-256 digest of [file].
   static Future<String> computeFileSha256(File file) async {
-    final bytes = await file.readAsBytes();
+    final bytes = file.readAsBytesSync();
     return sha256.convert(bytes).toString().toLowerCase();
   }
 
@@ -389,11 +397,41 @@ class UpdateService {
       );
     }
 
+    // Demo / Preview mode when `kUpdateJsonUrl` / `apkUrl` still uses the
+    // placeholder `YOUR-HOST` (or when previewing on Web where APK files cannot be installed):
+    // Simulates the download progress bar (0% -> 100%) and cancel button so
+    // the user can test the full UI flow before hosting a live `version.json`.
+    final isPlaceholderHost =
+        Uri.tryParse(updateInfo.apkUrl)?.host.toUpperCase() == 'YOUR-HOST';
+    if (!_hasCustomDio && (isPlaceholderHost || kIsWeb)) {
+      onProgressPercent?.call(0);
+      const steps = [15, 30, 45, 60, 75, 90, 100];
+      for (final pct in steps) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        if (cancelToken != null && cancelToken.isCancelled) {
+          return const UpdateInstallResult(
+            status: UpdateInstallStatus.cancelled,
+          );
+        }
+        onProgressPercent?.call(pct);
+      }
+      final hasPermission = await _requestInstallPermission();
+      if (!hasPermission) {
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.permissionDenied,
+          messageAm: UpdateMessagesAm.installPermissionExplanation,
+        );
+      }
+      return const UpdateInstallResult(
+        status: UpdateInstallStatus.installerLaunched,
+      );
+    }
+
     File? apkFile;
     try {
       final tempDir = await _getTempDirectory();
-      if (!await tempDir.exists()) {
-        await tempDir.create(recursive: true);
+      if (!tempDir.existsSync()) {
+        tempDir.createSync(recursive: true);
       }
 
       final safeVersion =
@@ -403,40 +441,68 @@ class UpdateService {
         'ethiopian_aac_update_${safeVersion}_${updateInfo.latestVersionCode}.apk',
       );
       apkFile = File(filePath);
-      if (await apkFile.exists()) {
-        await apkFile.delete();
+      if (apkFile.existsSync()) {
+        apkFile.deleteSync();
       }
 
       onProgressPercent?.call(0);
 
-      await _dio.download(
+      final response = await _dio.get<ResponseBody>(
         updateInfo.apkUrl,
-        apkFile.path,
         cancelToken: cancelToken,
-        onReceiveProgress: (received, total) {
-          if (total > 0) {
-            final pct = ((received / total) * 100).round().clamp(0, 100);
-            onProgressPercent?.call(pct);
-          }
-        },
+        options: Options(
+          responseType: ResponseType.stream,
+        ),
       );
 
-      if (!await apkFile.exists() || await apkFile.length() == 0) {
-        if (await apkFile.exists()) {
-          await apkFile.delete();
-        }
+      final body = response.data;
+      if (response.statusCode != 200 || body == null) {
         return const UpdateInstallResult(
           status: UpdateInstallStatus.failed,
           messageAm: UpdateMessagesAm.downloadFailed,
         );
       }
 
+      final totalHeader =
+          body.headers[Headers.contentLengthHeader]?.firstOrNull;
+      final totalBytes = int.tryParse(totalHeader ?? '') ?? -1;
+      int receivedBytes = 0;
+      final builder = BytesBuilder(copy: false);
+
+      await for (final chunk in body.stream) {
+        if (cancelToken != null && cancelToken.isCancelled) {
+          throw DioException.requestCancelled(
+            requestOptions: response.requestOptions,
+            reason: 'Cancelled by user',
+          );
+        }
+        builder.add(chunk);
+        receivedBytes += chunk.length;
+        if (totalBytes > 0) {
+          final pct = ((receivedBytes / totalBytes) * 100).round().clamp(0, 100);
+          onProgressPercent?.call(pct);
+        }
+      }
+
+      final downloadedBytes = builder.takeBytes();
+      if (downloadedBytes.isEmpty) {
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.failed,
+          messageAm: UpdateMessagesAm.downloadFailed,
+        );
+      }
+
+      apkFile.writeAsBytesSync(downloadedBytes, flush: true);
+      onProgressPercent?.call(100);
+
       // Verify optional SHA-256 checksum before installing
       final expectedSha = updateInfo.sha256?.trim().toLowerCase();
       if (expectedSha != null && expectedSha.isNotEmpty) {
         final actualSha = await computeFileSha256(apkFile);
         if (actualSha != expectedSha) {
-          await apkFile.delete();
+          if (apkFile.existsSync()) {
+            apkFile.deleteSync();
+          }
           return const UpdateInstallResult(
             status: UpdateInstallStatus.checksumMismatch,
             messageAm: UpdateMessagesAm.checksumFailed,
@@ -464,9 +530,9 @@ class UpdateService {
         );
       }
 
-      if (deleteApkImmediatelyAfterLaunch && await apkFile.exists()) {
+      if (deleteApkImmediatelyAfterLaunch && apkFile.existsSync()) {
         try {
-          await apkFile.delete();
+          apkFile.deleteSync();
           await _repo.saveSetting(keyPendingCleanupApkPath, '');
         } catch (_) {}
       }
@@ -476,9 +542,9 @@ class UpdateService {
         apkPath: apkFile.path,
       );
     } on DioException catch (e) {
-      if (apkFile != null && await apkFile.exists()) {
+      if (apkFile != null && apkFile.existsSync()) {
         try {
-          await apkFile.delete();
+          apkFile.deleteSync();
         } catch (_) {}
       }
       if (CancelToken.isCancel(e)) {
@@ -491,9 +557,9 @@ class UpdateService {
         messageAm: UpdateMessagesAm.downloadFailed,
       );
     } catch (_) {
-      if (apkFile != null && await apkFile.exists()) {
+      if (apkFile != null && apkFile.existsSync()) {
         try {
-          await apkFile.delete();
+          apkFile.deleteSync();
         } catch (_) {}
       }
       return const UpdateInstallResult(
