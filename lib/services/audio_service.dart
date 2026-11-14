@@ -533,7 +533,7 @@ class AudioService {
     }
 
     // Fallback by Amharic label for quick-response panel items when slug/audioPath is set
-    if ((p != null && p.isNotEmpty) || s.isNotEmpty) {
+    if ((raw != null && raw.isNotEmpty) || s.isNotEmpty) {
       const responseLabelAudio = <String, List<String>>{
         'አዎ': ['audio/am/resp_yes.mp3', 'audio/am/yes.mp3'],
         'አይ': ['audio/am/resp_no.mp3', 'audio/am/no.mp3'],

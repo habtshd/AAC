@@ -1,0 +1,505 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import '../app_config.dart';
+import '../data/repository.dart';
+
+/// Parsed representation of the remote `version.json` file.
+class AppUpdateInfo {
+  const AppUpdateInfo({
+    required this.latestVersionCode,
+    required this.versionName,
+    required this.apkUrl,
+    this.sha256,
+    this.notes = '',
+    this.mandatory = false,
+  });
+
+  final int latestVersionCode;
+  final String versionName;
+  final String apkUrl;
+  final String? sha256;
+  final String notes;
+
+  /// Note: Even if `mandatory` is true in `version.json`, the AAC app never
+  /// blocks basic communication; the update dialog is always dismissible.
+  final bool mandatory;
+
+  factory AppUpdateInfo.fromJson(Map<String, dynamic> json) {
+    final rawCode = json['latestVersionCode'];
+    final code = rawCode is int
+        ? rawCode
+        : int.tryParse(rawCode?.toString() ?? '') ?? 0;
+    final rawSha = json['sha256']?.toString().trim();
+    return AppUpdateInfo(
+      latestVersionCode: code,
+      versionName: (json['versionName'] ?? '').toString().trim(),
+      apkUrl: (json['apkUrl'] ?? '').toString().trim(),
+      sha256: (rawSha == null ||
+              rawSha.isEmpty ||
+              rawSha == 'optional-checksum')
+          ? null
+          : rawSha,
+      notes: (json['notes'] ?? '').toString().trim(),
+      mandatory: json['mandatory'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'latestVersionCode': latestVersionCode,
+        'versionName': versionName,
+        'apkUrl': apkUrl,
+        if (sha256 != null) 'sha256': sha256,
+        'notes': notes,
+        'mandatory': mandatory,
+      };
+}
+
+/// Outcome of checking `version.json`.
+enum UpdateCheckStatus {
+  /// A newer version (`latestVersionCode > currentVersionCode`) is available.
+  updateAvailable,
+
+  /// The installed app is already up to date (`latestVersionCode <= currentVersionCode`).
+  upToDate,
+
+  /// Offline, timed out, throttled (checked within 24h), or invalid URL.
+  skippedOrFailed,
+}
+
+class UpdateCheckResult {
+  const UpdateCheckResult({
+    required this.status,
+    this.updateInfo,
+    this.currentVersionCode,
+  });
+
+  const UpdateCheckResult.skipped()
+      : status = UpdateCheckStatus.skippedOrFailed,
+        updateInfo = null,
+        currentVersionCode = null;
+
+  final UpdateCheckStatus status;
+  final AppUpdateInfo? updateInfo;
+  final int? currentVersionCode;
+
+  bool get hasUpdate =>
+      status == UpdateCheckStatus.updateAvailable && updateInfo != null;
+}
+
+/// Outcome of downloading, verifying, and launching the APK installer.
+enum UpdateInstallStatus {
+  /// APK downloaded, verified, and handed to the system package installer.
+  installerLaunched,
+
+  /// User cancelled the download.
+  cancelled,
+
+  /// Downloaded file's SHA-256 did not match `version.json`.
+  checksumMismatch,
+
+  /// Android "Install unknown apps" permission was denied.
+  permissionDenied,
+
+  /// Network error, non-HTTPS URL, or filesystem error during download.
+  failed,
+}
+
+class UpdateInstallResult {
+  const UpdateInstallResult({
+    required this.status,
+    this.messageAm,
+    this.apkPath,
+  });
+
+  final UpdateInstallStatus status;
+  final String? messageAm;
+  final String? apkPath;
+
+  bool get isSuccess => status == UpdateInstallStatus.installerLaunched;
+}
+
+/// Standard Amharic messages for the update flow.
+class UpdateMessagesAm {
+  static const String upToDate = 'መተግበሪያው ወቅታዊ ነው';
+  static const String dialogTitle = 'አዲስ ስሪት አለ';
+  static const String downloadNow = 'አሁን አውርድ';
+  static const String later = 'በኋላ';
+  static const String cancel = 'ሰርዝ';
+  static const String downloadFailed = 'ማውረድ አልተሳካም። እባክዎ በኋላ ይሞክሩ።';
+  static const String checksumFailed =
+      'የፋይሉ ትክክለኛነት ማረጋገጫ (SHA-256) አልተሳካም። ማውረድ አልተሳካም። እባክዎ በኋላ ይሞክሩ።';
+  static const String installPermissionExplanation =
+      'አዲሱን የመተግበሪያ ስሪት ለመጫን "ያልታወቁ መተግበሪያዎችን መጫን" (Install unknown apps) ፍቃድ ያስፈልጋል።';
+  static const String checkInSettingsLabel = 'ማሻሻያ ይፈልጉ (Check for update)';
+
+  static String downloadingProgress(int percent) =>
+      'በማውረድ ላይ... ${percent.clamp(0, 100)}%';
+}
+
+/// Handles checking for app updates, downloading the APK over HTTPS,
+/// verifying SHA-256 checksums, requesting Android install permissions,
+/// and cleaning up temporary APK files.
+class UpdateService {
+  UpdateService({
+    required Repository repository,
+    Dio? dio,
+    String updateJsonUrl = kUpdateJsonUrl,
+    DateTime Function()? clock,
+    Future<int> Function()? getCurrentVersionCode,
+    Future<Directory> Function()? getTempDirectory,
+    Future<bool> Function()? requestInstallPermission,
+    Future<bool> Function(String apkPath)? openApkInstaller,
+    this.deleteApkImmediatelyAfterLaunch = false,
+  })  : _repo = repository,
+        _hasCustomDio = dio != null,
+        _hasCustomTempDir = getTempDirectory != null,
+        _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: kUpdateCheckTimeout,
+                receiveTimeout: kUpdateCheckTimeout,
+                sendTimeout: kUpdateCheckTimeout,
+              ),
+            ),
+        _updateJsonUrl = updateJsonUrl,
+        _clock = clock ?? DateTime.now,
+        _getCurrentVersionCode =
+            getCurrentVersionCode ?? _defaultGetCurrentVersionCode,
+        _getTempDirectory = getTempDirectory ?? getTemporaryDirectory,
+        _requestInstallPermission =
+            requestInstallPermission ?? _defaultRequestInstallPermission,
+        _openApkInstaller = openApkInstaller ?? _defaultOpenApkInstaller;
+
+  final Repository _repo;
+  final bool _hasCustomDio;
+  final bool _hasCustomTempDir;
+  final Dio _dio;
+  final String _updateJsonUrl;
+  final DateTime Function() _clock;
+  final Future<int> Function() _getCurrentVersionCode;
+  final Future<Directory> Function() _getTempDirectory;
+  final Future<bool> Function() _requestInstallPermission;
+  final Future<bool> Function(String apkPath) _openApkInstaller;
+
+  /// When true (useful in tests), deletes the downloaded APK immediately after
+  /// `openApkInstaller` succeeds; on real devices it is also cleaned up on next launch.
+  final bool deleteApkImmediatelyAfterLaunch;
+
+  static const String keyLastUpdateCheckAt = 'update_last_check_at';
+  static const String keyPendingCleanupApkPath = 'update_pending_apk_path';
+
+  /// Validates that [url] is a well-formed `https://` URL.
+  static bool isSecureHttpsUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
+    return uri.scheme.toLowerCase() == 'https' && uri.host.isNotEmpty;
+  }
+
+  static Future<int> _defaultGetCurrentVersionCode() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      return int.tryParse(info.buildNumber.trim()) ?? 1;
+    } catch (_) {
+      return 1;
+    }
+  }
+
+  static Future<bool> _defaultRequestInstallPermission() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    try {
+      final status = await Permission.requestInstallPackages.status;
+      if (status.isGranted) return true;
+      final requested = await Permission.requestInstallPackages.request();
+      return requested.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _defaultOpenApkInstaller(String apkPath) async {
+    try {
+      final result = await OpenFilex.open(
+        apkPath,
+        type: 'application/vnd.android.package-archive',
+      );
+      return result.type == ResultType.done;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Deletes any previously downloaded APK files from the temporary directory.
+  /// Safe to call on every app launch; never throws.
+  Future<void> cleanupOldDownloadedApks() async {
+    try {
+      final savedPath = await _repo.getSetting(keyPendingCleanupApkPath);
+      if (savedPath != null && savedPath.isNotEmpty) {
+        final f = File(savedPath);
+        if (await f.exists()) {
+          await f.delete();
+        }
+        await _repo.saveSetting(keyPendingCleanupApkPath, '');
+      }
+
+      if (_hasCustomTempDir || (savedPath != null && savedPath.isNotEmpty)) {
+        final tempDir = await _getTempDirectory();
+        if (await tempDir.exists()) {
+          await for (final entity in tempDir.list()) {
+            if (entity is File &&
+                p.basename(entity.path).startsWith('ethiopian_aac_update_') &&
+                entity.path.endsWith('.apk')) {
+              try {
+                await entity.delete();
+              } catch (_) {}
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore cleanup errors silently.
+    }
+  }
+
+  /// Runs in the background after the home screen loads, at most once every 24 hours.
+  /// Never throws and never blocks the UI.
+  Future<UpdateCheckResult> checkForUpdateInBackground() async {
+    await cleanupOldDownloadedApks();
+
+    try {
+      final lastCheckStr = await _repo.getSetting(keyLastUpdateCheckAt);
+      final now = _clock().toUtc();
+      if (lastCheckStr != null && lastCheckStr.isNotEmpty) {
+        final lastCheck = DateTime.tryParse(lastCheckStr)?.toUtc();
+        if (lastCheck != null &&
+            now.difference(lastCheck) < kAutoUpdateCheckInterval) {
+          return const UpdateCheckResult.skipped();
+        }
+      }
+
+      final result = await checkForUpdate(isManual: false);
+      if (result.status != UpdateCheckStatus.skippedOrFailed) {
+        await _repo.saveSetting(keyLastUpdateCheckAt, now.toIso8601String());
+      }
+      return result;
+    } catch (_) {
+      return const UpdateCheckResult.skipped();
+    }
+  }
+
+  /// Checks `version.json` on demand or from the background checker.
+  /// Enforces HTTPS and a 10-second timeout. Returns [UpdateCheckResult.skipped]
+  /// if offline or if any error occurs.
+  Future<UpdateCheckResult> checkForUpdate({bool isManual = true}) async {
+    if (!isSecureHttpsUrl(_updateJsonUrl)) {
+      return const UpdateCheckResult.skipped();
+    }
+    if (!_hasCustomDio &&
+        Uri.tryParse(_updateJsonUrl)?.host.toUpperCase() == 'YOUR-HOST') {
+      return const UpdateCheckResult.skipped();
+    }
+
+    try {
+      final response = await _dio
+          .get<dynamic>(
+            _updateJsonUrl,
+            options: Options(
+              responseType: ResponseType.plain,
+              sendTimeout: kUpdateCheckTimeout,
+              receiveTimeout: kUpdateCheckTimeout,
+            ),
+          )
+          .timeout(kUpdateCheckTimeout);
+
+      if (response.statusCode != 200 || response.data == null) {
+        return const UpdateCheckResult.skipped();
+      }
+
+      final Map<String, dynamic> decoded;
+      if (response.data is Map<String, dynamic>) {
+        decoded = response.data as Map<String, dynamic>;
+      } else if (response.data is Map) {
+        decoded = Map<String, dynamic>.from(response.data as Map);
+      } else {
+        decoded = jsonDecode(response.data.toString()) as Map<String, dynamic>;
+      }
+
+      final updateInfo = AppUpdateInfo.fromJson(decoded);
+      if (updateInfo.latestVersionCode <= 0 ||
+          !isSecureHttpsUrl(updateInfo.apkUrl)) {
+        return const UpdateCheckResult.skipped();
+      }
+
+      final currentCode = await _getCurrentVersionCode();
+      final now = _clock().toUtc();
+      await _repo.saveSetting(keyLastUpdateCheckAt, now.toIso8601String());
+
+      if (updateInfo.latestVersionCode > currentCode) {
+        return UpdateCheckResult(
+          status: UpdateCheckStatus.updateAvailable,
+          updateInfo: updateInfo,
+          currentVersionCode: currentCode,
+        );
+      } else {
+        return UpdateCheckResult(
+          status: UpdateCheckStatus.upToDate,
+          updateInfo: updateInfo,
+          currentVersionCode: currentCode,
+        );
+      }
+    } catch (_) {
+      return const UpdateCheckResult.skipped();
+    }
+  }
+
+  /// Computes the lowercase hex SHA-256 digest of [file].
+  static Future<String> computeFileSha256(File file) async {
+    final bytes = await file.readAsBytes();
+    return sha256.convert(bytes).toString().toLowerCase();
+  }
+
+  /// Downloads the APK from [updateInfo.apkUrl] to the temporary directory,
+  /// verifies its SHA-256 checksum (if provided), requests install permission,
+  /// and opens the Android package installer.
+  ///
+  /// Does not touch any user data (SQLite database, registration, trial dates,
+  /// custom vocabulary, or settings).
+  Future<UpdateInstallResult> downloadAndInstallApk({
+    required AppUpdateInfo updateInfo,
+    void Function(int percent)? onProgressPercent,
+    CancelToken? cancelToken,
+  }) async {
+    if (!isSecureHttpsUrl(updateInfo.apkUrl)) {
+      return const UpdateInstallResult(
+        status: UpdateInstallStatus.failed,
+        messageAm: UpdateMessagesAm.downloadFailed,
+      );
+    }
+
+    File? apkFile;
+    try {
+      final tempDir = await _getTempDirectory();
+      if (!await tempDir.exists()) {
+        await tempDir.create(recursive: true);
+      }
+
+      final safeVersion =
+          updateInfo.versionName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final filePath = p.join(
+        tempDir.path,
+        'ethiopian_aac_update_${safeVersion}_${updateInfo.latestVersionCode}.apk',
+      );
+      apkFile = File(filePath);
+      if (await apkFile.exists()) {
+        await apkFile.delete();
+      }
+
+      onProgressPercent?.call(0);
+
+      await _dio.download(
+        updateInfo.apkUrl,
+        apkFile.path,
+        cancelToken: cancelToken,
+        onReceiveProgress: (received, total) {
+          if (total > 0) {
+            final pct = ((received / total) * 100).round().clamp(0, 100);
+            onProgressPercent?.call(pct);
+          }
+        },
+      );
+
+      if (!await apkFile.exists() || await apkFile.length() == 0) {
+        if (await apkFile.exists()) {
+          await apkFile.delete();
+        }
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.failed,
+          messageAm: UpdateMessagesAm.downloadFailed,
+        );
+      }
+
+      // Verify optional SHA-256 checksum before installing
+      final expectedSha = updateInfo.sha256?.trim().toLowerCase();
+      if (expectedSha != null && expectedSha.isNotEmpty) {
+        final actualSha = await computeFileSha256(apkFile);
+        if (actualSha != expectedSha) {
+          await apkFile.delete();
+          return const UpdateInstallResult(
+            status: UpdateInstallStatus.checksumMismatch,
+            messageAm: UpdateMessagesAm.checksumFailed,
+          );
+        }
+      }
+
+      // Check / request Android 8+ "Install unknown apps" permission
+      final hasPermission = await _requestInstallPermission();
+      if (!hasPermission) {
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.permissionDenied,
+          messageAm: UpdateMessagesAm.installPermissionExplanation,
+        );
+      }
+
+      // Record APK path so it is cleaned up on next launch (or immediately if configured)
+      await _repo.saveSetting(keyPendingCleanupApkPath, apkFile.path);
+
+      final opened = await _openApkInstaller(apkFile.path);
+      if (!opened) {
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.failed,
+          messageAm: UpdateMessagesAm.downloadFailed,
+        );
+      }
+
+      if (deleteApkImmediatelyAfterLaunch && await apkFile.exists()) {
+        try {
+          await apkFile.delete();
+          await _repo.saveSetting(keyPendingCleanupApkPath, '');
+        } catch (_) {}
+      }
+
+      return UpdateInstallResult(
+        status: UpdateInstallStatus.installerLaunched,
+        apkPath: apkFile.path,
+      );
+    } on DioException catch (e) {
+      if (apkFile != null && await apkFile.exists()) {
+        try {
+          await apkFile.delete();
+        } catch (_) {}
+      }
+      if (CancelToken.isCancel(e)) {
+        return const UpdateInstallResult(
+          status: UpdateInstallStatus.cancelled,
+        );
+      }
+      return const UpdateInstallResult(
+        status: UpdateInstallStatus.failed,
+        messageAm: UpdateMessagesAm.downloadFailed,
+      );
+    } catch (_) {
+      if (apkFile != null && await apkFile.exists()) {
+        try {
+          await apkFile.delete();
+        } catch (_) {}
+      }
+      return const UpdateInstallResult(
+        status: UpdateInstallStatus.failed,
+        messageAm: UpdateMessagesAm.downloadFailed,
+      );
+    }
+  }
+}

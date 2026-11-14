@@ -24,6 +24,10 @@
 # Android Text-To-Speech Engine & Listeners
 -keep class android.speech.tts.** { *; }
 
+# OpenFilex & AndroidX FileProvider for in-app APK installer in release builds
+-keep class androidx.core.content.FileProvider { *; }
+-keep class com.crazecoder.openfile.** { *; }
+
 # General JNI and Reflection Safety
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepclasseswithmembers class * {

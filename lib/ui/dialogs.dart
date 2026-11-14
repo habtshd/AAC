@@ -596,7 +596,7 @@ class SettingsSheetContent extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         trialState.isTrialExpired
-                            ? 'የ3 ወር ነፃ የሙከራ ጊዜ አብቅቷል (0 ቀናት ይቀራሉ)'
+                            ? 'የ2 ወር ነፃ የሙከራ ጊዜ አብቅቷል (0 ቀናት ይቀራሉ)'
                             : 'ነፃ የሙከራ ጊዜ፡ ${trialState.remainingDays} ቀናት ይቀራሉ (${trialState.remainingDays} free days left)',
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,

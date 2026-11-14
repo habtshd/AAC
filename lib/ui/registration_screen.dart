@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../services/trial_service.dart';
 
-/// First-launch registration screen for the 3-month (90-day) free trial.
+/// First-launch registration screen for the 2-month (60-day) free trial.
 /// Works 100% offline by saving to local storage first.
 class RegistrationScreen extends ConsumerStatefulWidget {
   const RegistrationScreen({super.key});
@@ -140,7 +140,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'የ3 ወር ነፃ የሙከራ ጊዜ ለመጀመር ይመዝገቡ',
+                                  'የ2 ወር ነፃ የሙከራ ጊዜ ለመጀመር ይመዝገቡ',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: isHighContrast

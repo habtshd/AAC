@@ -4,20 +4,20 @@ import '../data/repository.dart';
 /// Change this constant to set your actual monthly price (for example: '200').
 const String kMonthlyFeeBirr = '[X]';
 
-/// Length of the free trial in days (3 months = 90 days).
-const int kTrialDurationDays = 90;
+/// Length of the free trial in days (2 months = 60 days).
+const int kTrialDurationDays = 60;
 
 /// Returns the exact Amharic user agreement text with [feeBirr] inserted.
 String buildAgreementText({String feeBirr = kMonthlyFeeBirr}) =>
     'የአጠቃቀም ስምምነት\n'
-    '1. ይህ መተግበሪያ ለመጀመሪያዎቹ 3 ወራት በነጻ ይሰጣል።\n'
-    '2. ከ3 ወር በኋላ የወር ክፍያ $feeBirr ብር ይሆናል።\n'
+    '1. ይህ መተግበሪያ ለመጀመሪያዎቹ 2 ወራት በነጻ ይሰጣል።\n'
+    '2. ከ2 ወር በኋላ የወር ክፍያ $feeBirr ብር ይሆናል።\n'
     '3. ክፍያው ከመጀመሩ ከ1 ሳምንት በፊት እናሳውቆታለን።\n'
     '4. ክፍያውን ካልፈለጉ በማንኛውም ጊዜ ማቆም ይችላሉ።\n'
     '5. ስምዎና ስልክ ቁጥርዎ ለመተግበሪያው አገልግሎት ብቻ ይውላል፤ ለሌላ ሰው አይሰጥም።\n'
     '6. ክፍያ ባይፈጸምም መሠረታዊ የመግባቢያ ባህሪያት መስራታቸውን ይቀጥላሉ።';
 
-/// Holds the current registration and 3-month trial status.
+/// Holds the current registration and 2-month trial status.
 class TrialState {
   const TrialState({
     required this.isRegistered,
@@ -189,9 +189,10 @@ class TrialService {
     final startDate = startStr != null && DateTime.tryParse(startStr) != null
         ? dateOnly(DateTime.parse(startStr))
         : today;
-    final endDate = endStr != null && DateTime.tryParse(endStr) != null
-        ? dateOnly(DateTime.parse(endStr))
-        : startDate.add(const Duration(days: kTrialDurationDays));
+    final endDate = startDate.add(const Duration(days: kTrialDurationDays));
+    if (endStr != endDate.toIso8601String()) {
+      await _repo.saveSetting(keyEndDate, endDate.toIso8601String());
+    }
     final storedLastOpened =
         lastOpenedStr != null && DateTime.tryParse(lastOpenedStr) != null
             ? dateOnly(DateTime.parse(lastOpenedStr))

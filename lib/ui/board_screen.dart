@@ -211,7 +211,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'የ3 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል። ወርሃዊ ክፍያ ($kMonthlyFeeBirr ብር) በመፈጸም ይቀጥሉ። መሠረታዊ የመግባቢያ ባህሪያት ግን መስራታቸውን ይቀጥላሉ።',
+                            'የ2 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል። ወርሃዊ ክፍያ ($kMonthlyFeeBirr ብር) በመፈጸም ይቀጥሉ። መሠረታዊ የመግባቢያ ባህሪያት ግን መስራታቸውን ይቀጥላሉ።',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,

@@ -84,11 +84,11 @@ void main() {
       // 2. Verify exact Amharic agreement text is displayed
       expect(find.textContaining('የአጠቃቀም ስምምነት'), findsOneWidget);
       expect(
-        find.textContaining('1. ይህ መተግበሪያ ለመጀመሪያዎቹ 3 ወራት በነጻ ይሰጣል።'),
+        find.textContaining('1. ይህ መተግበሪያ ለመጀመሪያዎቹ 2 ወራት በነጻ ይሰጣል።'),
         findsOneWidget,
       );
       expect(
-        find.textContaining('2. ከ3 ወር በኋላ የወር ክፍያ $kMonthlyFeeBirr ብር ይሆናል።'),
+        find.textContaining('2. ከ2 ወር በኋላ የወር ክፍያ $kMonthlyFeeBirr ብር ይሆናል።'),
         findsOneWidget,
       );
       expect(
@@ -150,7 +150,7 @@ void main() {
 
       final state = container.read(trialStateProvider);
       expect(state.isRegistered, isTrue);
-      expect(state.remainingDays, 90);
+      expect(state.remainingDays, 60);
       expect(state.isTrialActive, isTrue);
       expect(state.synced, isFalse);
     });
@@ -169,7 +169,7 @@ void main() {
       currentClock = DateTime.utc(2026, 11, 29);
       final reopenTrialState = await trialService.loadAndCheckTrial();
       expect(reopenTrialState.isRegistered, isTrue);
-      expect(reopenTrialState.remainingDays, 75);
+      expect(reopenTrialState.remainingDays, 45);
 
       final container = ProviderContainer(
         overrides: [
@@ -194,7 +194,7 @@ void main() {
       expect(find.byType(RegistrationScreen), findsNothing);
       expect(find.byType(BoardScreen), findsOneWidget);
 
-      // Check SettingsSheetContent shows 75 remaining free days
+      // Check SettingsSheetContent shows 45 remaining free days
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -206,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('ነፃ የሙከራ ጊዜ፡ 75 ቀናት ይቀራሉ'),
+        find.textContaining('ነፃ የሙከራ ጊዜ፡ 45 ቀናት ይቀራሉ'),
         findsOneWidget,
       );
     });
@@ -218,17 +218,17 @@ void main() {
       DateTime fakeNow = DateTime.utc(2026, 11, 1);
       final service = TrialService(repo, clock: () => fakeNow);
 
-      // 1. Register on Nov 1 (90 days left)
+      // 1. Register on Nov 1 (60 days left)
       final regState = await service.registerUser(
         name: 'ዳዊት',
         phone: '0922334455',
       );
-      expect(regState.remainingDays, 90);
+      expect(regState.remainingDays, 60);
 
-      // 2. Open app 20 days later on Nov 21 -> 70 days left
+      // 2. Open app 20 days later on Nov 21 -> 40 days left
       fakeNow = DateTime.utc(2026, 11, 21);
       final day20State = await service.loadAndCheckTrial();
-      expect(day20State.remainingDays, 70);
+      expect(day20State.remainingDays, 40);
       expect(day20State.clockTampered, isFalse);
 
       // 3. User moves phone clock BACKWARD to Nov 5 (or 2025)
@@ -238,11 +238,11 @@ void main() {
       // Clock tampering is detected and remaining days NEVER goes backward
       expect(tamperedState.clockTampered, isTrue);
       expect(tamperedState.effectiveToday, DateTime.utc(2026, 11, 21));
-      expect(tamperedState.remainingDays, 70);
+      expect(tamperedState.remainingDays, 40);
     });
 
     testWidgets(
-        '4. After 90 days: shows dismissible Amharic payment reminder and NEVER locks basic communication',
+        '4. After 60 days: shows dismissible Amharic payment reminder and NEVER locks basic communication',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       DateTime fakeNow = DateTime.utc(2026, 11, 1);
@@ -250,8 +250,8 @@ void main() {
 
       await service.registerUser(name: 'ሜሮን', phone: '0933445566');
 
-      // Advance clock 95 days past registration (past endDate)
-      fakeNow = DateTime.utc(2027, 2, 4);
+      // Advance clock 65 days past registration (past endDate)
+      fakeNow = DateTime.utc(2027, 1, 5);
       final expiredState = await service.loadAndCheckTrial();
       expect(expiredState.isTrialExpired, isTrue);
       expect(expiredState.remainingDays, 0);
@@ -281,7 +281,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('የ3 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል'),
+        find.textContaining('የ2 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል'),
         findsOneWidget,
       );
 
