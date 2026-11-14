@@ -1,0 +1,77 @@
+param(
+    [Parameter(Mandatory = $false)]
+    [string]$VersionName = "1.0.1",
+
+    [Parameter(Mandatory = $false)]
+    [int]$VersionCode = 2,
+
+    [Parameter(Mandatory = $false)]
+    [string]$Notes = "ማሻሻያ: አዲስ ድምፆች ተጨምረዋል",
+
+    [Parameter(Mandatory = $false)]
+    [string]$Repo = "habtshd/aac-updates"
+)
+
+$ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+$Tag = "v$VersionName"
+$ApkFileName = "aac-$VersionName.apk"
+$BuildApkPath = "build\app\outputs\flutter-apk\app-release.apk"
+$TargetApkPath = "build\app\outputs\flutter-apk\$ApkFileName"
+
+Write-Host "1/4 Building signed release APK ($VersionName+$VersionCode)..." -ForegroundColor Cyan
+flutter build apk --release --build-name=$VersionName --build-number=$VersionCode
+
+if (-not (Test-Path $BuildApkPath)) {
+    throw "Release APK was not found at $BuildApkPath"
+}
+
+Copy-Item -Force $BuildApkPath $TargetApkPath
+
+Write-Host "2/4 Computing SHA-256 checksum..." -ForegroundColor Cyan
+$Sha256 = (Get-FileHash -Path $TargetApkPath -Algorithm SHA256).Hash.ToLower()
+Write-Host "    SHA-256: $Sha256" -ForegroundColor Green
+
+Write-Host "3/4 Uploading $ApkFileName to GitHub Releases ($Repo -> $Tag)..." -ForegroundColor Cyan
+gh release view $Tag --repo $Repo 2>$null | Out-Null
+if ($LASTEXITCODE -eq 0) {
+    gh release upload $Tag $TargetApkPath --clobber --repo $Repo
+} else {
+    gh release create $Tag $TargetApkPath --title "Ethiopian AAC $Tag" --notes $Notes --repo $Repo
+}
+
+$ApkUrl = "https://github.com/$Repo/releases/download/$Tag/$ApkFileName"
+
+Write-Host "4/4 Updating version.json on $Repo..." -ForegroundColor Cyan
+$VersionObj = [ordered]@{
+    latestVersionCode = $VersionCode
+    versionName       = $VersionName
+    apkUrl            = $ApkUrl
+    sha256            = $Sha256
+    notes             = $Notes
+    mandatory         = $false
+}
+$JsonContent = $VersionObj | ConvertTo-Json -Depth 4
+[System.IO.File]::WriteAllText("$PWD\version.json", $JsonContent, [System.Text.Encoding]::UTF8)
+
+$ExistingSha = gh api "repos/$Repo/contents/version.json" --jq ".sha" 2>$null
+$Bytes = [System.IO.File]::ReadAllBytes("$PWD\version.json")
+$B64 = [Convert]::ToBase64String($Bytes)
+
+if ($ExistingSha) {
+    gh api --method PUT "repos/$Repo/contents/version.json" `
+        -f message="chore: release $VersionName ($VersionCode)" `
+        -f content="$B64" `
+        -f sha="$ExistingSha" `
+        -f branch="main" | Out-Null
+} else {
+    gh api --method PUT "repos/$Repo/contents/version.json" `
+        -f message="chore: release $VersionName ($VersionCode)" `
+        -f content="$B64" `
+        -f branch="main" | Out-Null
+}
+
+Write-Host "=== Update $VersionName ($VersionCode) is now LIVE for all users! ===" -ForegroundColor Green
+Write-Host "Manifest URL : https://raw.githubusercontent.com/$Repo/main/version.json"
+Write-Host "APK URL      : $ApkUrl"
