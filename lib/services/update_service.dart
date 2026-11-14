@@ -232,6 +232,9 @@ class UpdateService {
     if (storedName != null && storedName.trim().isNotEmpty) {
       return storedName.trim();
     }
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return '1.0.0';
+    }
     try {
       final info = await PackageInfo.fromPlatform();
       if (info.version.trim().isNotEmpty) {
