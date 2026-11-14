@@ -16,6 +16,7 @@ import 'contrast.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
 import 'symbol_widget.dart';
+import 'update_dialog.dart';
 
 /// Offline asset manifest provider to determine which symbols actually exist on disk/assets.
 final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
@@ -49,6 +50,22 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     DeviceControlService.applyOrientationPreference(initialSettings.orientationPreference);
     if (initialSettings.keepScreenAwake) {
       DeviceControlService.setKeepScreenAwake(true);
+    }
+
+    // Check for app updates in the background AFTER the home screen loads,
+    // and at most once every 24 hours.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkUpdateAfterHomeLoaded();
+    });
+  }
+
+  Future<void> _checkUpdateAfterHomeLoaded() async {
+    if (!mounted) return;
+    final result =
+        await ref.read(updateServiceProvider).checkForUpdateInBackground();
+    if (!mounted) return;
+    if (result.hasUpdate && result.updateInfo != null) {
+      await showAppUpdateDialog(context, result.updateInfo!);
     }
   }
 

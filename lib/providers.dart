@@ -6,6 +6,7 @@ import 'services/audio_service.dart';
 import 'services/sync_service.dart';
 import 'services/trial_service.dart';
 import 'services/tts_service.dart';
+import 'services/update_service.dart';
 
 /// Overridden in main() once the database is open and seeded.
 final repositoryProvider =
@@ -266,4 +267,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
   );
   ref.onDispose(service.dispose);
   return service;
+});
+
+final updateServiceProvider = Provider<UpdateService>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return UpdateService(repository: repo);
 });

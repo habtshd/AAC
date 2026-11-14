@@ -13,6 +13,8 @@ import 'package:record/record.dart';
 import '../data/models.dart';
 import '../providers.dart';
 import '../services/media_store.dart';
+import '../services/update_service.dart';
+import 'update_dialog.dart';
 
 void showSettingsSheet(BuildContext context) {
   showModalBottomSheet<void>(
@@ -624,6 +626,35 @@ class SettingsSheetContent extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
+              Center(
+                child: OutlinedButton.icon(
+                  key: const Key('settings_check_update_button'),
+                  icon: const Icon(Icons.system_update_outlined),
+                  label: const Text(UpdateMessagesAm.checkInSettingsLabel),
+                  onPressed: () async {
+                    final result = await ref
+                        .read(updateServiceProvider)
+                        .checkForUpdate(isManual: true);
+                    if (!context.mounted) return;
+                    if (result.hasUpdate && result.updateInfo != null) {
+                      await showAppUpdateDialog(context, result.updateInfo!);
+                    } else if (result.status == UpdateCheckStatus.upToDate) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(UpdateMessagesAm.upToDate),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('ማሻሻያ ማረጋገጥ አልተቻለም። (Offline)'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
               Center(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.audio_file_outlined),
