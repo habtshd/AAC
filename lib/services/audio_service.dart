@@ -532,20 +532,21 @@ class AudioService {
       candidates.add('audio/am/$s.wav');
     }
 
-    // Fallback by Amharic label for quick-response panel items
-    const responseLabelAudio = <String, List<String>>{
-      'አዎ': ['audio/am/resp_yes.mp3', 'audio/am/yes.mp3'],
-      'አይ': ['audio/am/resp_no.mp3', 'audio/am/no.mp3'],
-      'ነው': ['audio/am/resp_is.mp3'],
-      'አይደለም': ['audio/am/resp_is_not.mp3'],
-      'እሺ': ['audio/am/resp_ok.mp3'],
-      'ለምን': ['audio/am/resp_why.mp3', 'audio/am/why.mp3'],
-      'እርዳኝ!': ['audio/am/help_me.mp3', 'audio/am/emergency_help.wav'],
-      'አመመኝ': ['audio/am/sick.mp3', 'audio/am/pain_shortcut.mp3'],
-    };
-    final labelFallbacks = responseLabelAudio[item.labelAm.trim()];
-    if (labelFallbacks != null) {
-      candidates.addAll(labelFallbacks);
+    // Fallback by Amharic label for quick-response panel items when slug/audioPath is set
+    if ((p != null && p.isNotEmpty) || s.isNotEmpty) {
+      const responseLabelAudio = <String, List<String>>{
+        'አዎ': ['audio/am/resp_yes.mp3', 'audio/am/yes.mp3'],
+        'አይ': ['audio/am/resp_no.mp3', 'audio/am/no.mp3'],
+        'ነው': ['audio/am/resp_is.mp3'],
+        'አይደለም': ['audio/am/resp_is_not.mp3'],
+        'እሺ': ['audio/am/resp_ok.mp3'],
+        'ለምን': ['audio/am/resp_why.mp3', 'audio/am/why.mp3'],
+        'አመመኝ': ['audio/am/sick.mp3', 'audio/am/pain_shortcut.mp3'],
+      };
+      final labelFallbacks = responseLabelAudio[item.labelAm.trim()];
+      if (labelFallbacks != null) {
+        candidates.addAll(labelFallbacks);
+      }
     }
 
     for (final c in candidates) {
