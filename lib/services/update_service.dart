@@ -232,6 +232,9 @@ class UpdateService {
   }
 
   static Future<bool> _defaultOpenApkInstaller(String apkPath) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
     try {
       final result = await OpenFilex.open(
         apkPath,
@@ -452,6 +455,7 @@ class UpdateService {
         cancelToken: cancelToken,
         options: Options(
           responseType: ResponseType.stream,
+          receiveTimeout: const Duration(minutes: 10),
         ),
       );
 

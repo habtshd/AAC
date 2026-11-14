@@ -672,22 +672,6 @@ class SettingsSheetContent extends ConsumerWidget {
                             'የመተግበሪያው የመጨረሻው ወቅታዊ ስሪት ላይ ነዎት።\n(Your app is up to date.)',
                           ),
                           actions: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.of(ctx).pop();
-                                showAppUpdateDialog(
-                                  context,
-                                  const AppUpdateInfo(
-                                    latestVersionCode: 2,
-                                    versionName: '1.0.1',
-                                    apkUrl: 'https://YOUR-HOST/aac-1.0.1.apk',
-                                    notes: 'ማሻሻያ: አዲስ ድምፆች ተጨምረዋል',
-                                    mandatory: false,
-                                  ),
-                                );
-                              },
-                              child: const Text('የማሻሻያ መስኮት ሞክር (Preview)'),
-                            ),
                             FilledButton(
                               onPressed: () => Navigator.of(ctx).pop(),
                               child: const Text('እሺ (OK)'),

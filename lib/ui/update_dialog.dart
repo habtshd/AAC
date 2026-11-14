@@ -73,7 +73,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     if (result.isSuccess) {
       final nav = Navigator.of(context);
       nav.pop();
-      if (result.apkPath == null && context.mounted) {
+      if (context.mounted) {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -92,8 +92,10 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 ),
               ],
             ),
-            content: const Text(
-              'አዲሱ ስሪት በተሳካ ሁኔታ ወርዷል።\n(በ app_config.dart ውስጥ የሰርቨርዎን ሊንክ ሲያስገቡ የአንድሮይድ መጫኛው በቀጥታ ይከፈታል።)',
+            content: Text(
+              result.apkPath != null
+                  ? 'አዲሱ ስሪት (${widget.updateInfo.versionName}) ወርዷል። የአንድሮይድ መጫኛው ተከፍቷል።'
+                  : 'አዲሱ ስሪት (${widget.updateInfo.versionName}) በተሳካ ሁኔታ ወርዷል!',
             ),
             actions: [
               FilledButton(
