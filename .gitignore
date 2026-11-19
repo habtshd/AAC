@@ -56,3 +56,6 @@ key.properties
 *.p12
 *.pfx
 *.jks.gpg
+
+*.apk
+android/build/

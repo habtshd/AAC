@@ -61,6 +61,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
 
   Future<void> _checkUpdateAfterHomeLoaded() async {
     if (!mounted) return;
+    // Sync any unsynced registration or daily trial count to Neon PostgreSQL when online.
+    unawaited(ref.read(syncServiceProvider).syncIfNeeded());
     final result =
         await ref.read(updateServiceProvider).checkForUpdateInBackground();
     if (!mounted) return;

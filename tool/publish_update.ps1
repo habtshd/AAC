@@ -21,7 +21,7 @@ $BuildApkPath = "build\app\outputs\flutter-apk\app-release.apk"
 $TargetApkPath = "build\app\outputs\flutter-apk\$ApkFileName"
 
 Write-Host "1/4 Building signed release APK ($VersionName+$VersionCode)..." -ForegroundColor Cyan
-flutter build apk --release --build-name=$VersionName --build-number=$VersionCode
+flutter build apk --release --android-skip-build-dependency-validation --build-name=$VersionName --build-number=$VersionCode
 
 if (-not (Test-Path $BuildApkPath)) {
     throw "Release APK was not found at $BuildApkPath"

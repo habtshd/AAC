@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/app.dart';
+import 'package:ethiopian_aac/app_config.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
@@ -347,6 +351,102 @@ void main() {
       ]);
       expect(remoteBackend.recordsByPhone.length, 1);
     });
+
+    test(
+        '6. NeonPostgresSyncBackend: creates aac_trial_users table and upserts user trial progress over HTTPS',
+        () async {
+      final executedQueries = <String>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeNeonHttpAdapter((options, bodyJson) async {
+        expect(
+          options.uri.toString(),
+          'https://ep-hidden-rice-bdfhqlol-pooler.c-8.us-east-2.aws.neon.tech/sql',
+        );
+        expect(
+          options.headers['Neon-Connection-String'],
+          'postgresql://neondb_owner:npg_yQDwr0eMnj3k@ep-hidden-rice-bdfhqlol-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require',
+        );
+        final query = bodyJson['query'] as String;
+        executedQueries.add(query);
+        if (query.contains('CREATE TABLE IF NOT EXISTS aac_trial_users')) {
+          return {'command': 'CREATE', 'rows': []};
+        }
+        final params = bodyJson['params'] as List<dynamic>;
+        return {
+          'command': 'INSERT',
+          'rows': [
+            {
+              'phone': params[0],
+              'name': params[1],
+              'agreed_at': params[2],
+              'start_date': '2026-11-19',
+              'end_date': '2027-01-18',
+              'server_now': '2026-11-19',
+              'days_used': 0,
+              'days_remaining': 60,
+              'trial_status': 'active',
+            }
+          ],
+        };
+      });
+
+      final neonBackend = NeonPostgresSyncBackend(
+        connectionString: kNeonDatabaseUrl,
+        dio: dio,
+      );
+
+      final record = await neonBackend.upsertByPhone(
+        name: 'ሀብታሙ',
+        phone: '0911223344',
+        agreedAt: DateTime.utc(2026, 11, 19, 10, 0),
+        startDate: DateTime.utc(2026, 11, 19),
+        endDate: DateTime.utc(2027, 1, 18),
+      );
+
+      expect(executedQueries.length, 2);
+      expect(record.phone, '0911223344');
+      expect(record.name, 'ሀብታሙ');
+      expect(record.daysUsed, 0);
+      expect(record.daysRemaining, 60);
+      expect(record.trialStatus, 'active');
+    });
   });
+}
+
+class _FakeNeonHttpAdapter implements HttpClientAdapter {
+  _FakeNeonHttpAdapter(this._handler);
+
+  final Future<Map<String, dynamic>> Function(
+    RequestOptions options,
+    Map<String, dynamic> bodyJson,
+  ) _handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final chunks = <int>[];
+    if (requestStream != null) {
+      await for (final chunk in requestStream) {
+        chunks.addAll(chunk);
+      }
+    }
+    final decoded =
+        jsonDecode(utf8.decode(chunks)) as Map<String, dynamic>;
+    final responseMap = await _handler(options, decoded);
+    final bytes = Uint8List.fromList(utf8.encode(jsonEncode(responseMap)));
+    return ResponseBody(
+      Stream<Uint8List>.value(bytes),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 

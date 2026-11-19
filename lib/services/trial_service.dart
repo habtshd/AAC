@@ -207,11 +207,17 @@ class TrialService {
     // We keep lastOpenedDate as effectiveToday and never move backward.
     bool clockTampered = false;
     DateTime effectiveToday = today;
+    String effectiveSyncedStr = syncedStr ?? 'false';
     if (today.isBefore(storedLastOpened)) {
       clockTampered = true;
       effectiveToday = storedLastOpened;
     } else {
       effectiveToday = today;
+      if (effectiveToday.isAfter(storedLastOpened)) {
+        // New calendar day: mark unsynced so the updated day count syncs to Neon when online.
+        effectiveSyncedStr = 'false';
+        await _repo.saveSetting(keySynced, 'false');
+      }
       await _repo.saveSetting(
         keyLastOpenedDate,
         effectiveToday.toIso8601String(),
@@ -227,7 +233,7 @@ class TrialService {
       endDate: endDate,
       lastOpenedDate: effectiveToday,
       effectiveToday: effectiveToday,
-      synced: syncedStr == 'true',
+      synced: effectiveSyncedStr == 'true',
       clockTampered: clockTampered,
     );
   }
