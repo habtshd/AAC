@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 15,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -777,7 +777,7 @@
         },
         {
           "slug": "sleepy",
-          "am": "እንቅልፍ መጣ",
+          "am": "እንቅልፌ መጣ",
           "en": "Sleepy",
           "subcategory": "feelings",
           "word_type": "feeling"
@@ -840,21 +840,21 @@
         },
         {
           "slug": "surprised",
-          "am": "የተገረመ",
+          "am": "ተገረምኩ",
           "en": "Surprised",
           "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
           "slug": "proud",
-          "am": "የኮራ",
+          "am": "ኮራሁ",
           "en": "Proud",
           "subcategory": "feelings",
           "word_type": "feeling"
         },
         {
           "slug": "nervous",
-          "am": "የተጨነቀ",
+          "am": "ተጨነኩ",
           "en": "Nervous",
           "subcategory": "feelings",
           "word_type": "feeling"
@@ -868,7 +868,7 @@
         },
         {
           "slug": "confused",
-          "am": "የተደናገረ",
+          "am": "ተደናገርኩ",
           "en": "Confused",
           "subcategory": "feelings",
           "word_type": "feeling"
