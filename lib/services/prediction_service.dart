@@ -562,6 +562,11 @@ class PredictionService {
     'ጀርባ': 'ጀርባዬን',
     'ደረት': 'ደረቴን',
     'አንገት': 'አንገቴን',
+    'ፊት': 'ፊቴን',
+    'ትከሻ': 'ትከሻዬን',
+    'የእግር ጣት': 'የእግር ጣቴን',
+    'ምላስ': 'ምላሴን',
+    'ክርን': 'ክርኔን',
   };
 
   /// Predicts full, grammatically natural Ethiopian (Amharic) SOV sentences
@@ -638,8 +643,12 @@ class PredictionService {
       final q = questionItem?.labelAm.trim();
       final time = timeItem?.labelAm.trim();
 
-      // 1. Question-word sentences (active if a question word was tapped)
-      if (q != null) {
+      // 1. Question-word sentences (only when the latest tap is a question
+      // or a 2-word [question + noun] / [noun + question] pair)
+      final questionActive = q != null &&
+          (lastRole == 'question' ||
+              (currentMessage.length <= 2 && lastRole == 'noun'));
+      if (questionActive) {
         if (q == 'የት') {
           if (obj != null) {
             final isFem = _femininePersonLabels.contains(obj);
@@ -699,7 +708,7 @@ class PredictionService {
       }
 
       // 3. Object + Verb or Object-only grammatical Amharic SOV templates
-      if (obj != null && verb != null && q == null) {
+      if (obj != null && verb != null && !questionActive) {
         final tags = _effectiveSemanticTags(objectItem!);
         if (tags.contains('place') &&
             (verb == 'ሄድኩኝ' || verb == 'መሄድ' || verb == 'እፈልጋለሁ')) {
@@ -732,7 +741,7 @@ class PredictionService {
           }
           candidates.add([obj, verb]);
         }
-      } else if (obj != null && q == null) {
+      } else if (obj != null && !questionActive) {
         final tags = _effectiveSemanticTags(objectItem!);
         final role = _effectiveRole(objectItem);
 
@@ -769,6 +778,11 @@ class PredictionService {
               [obj, 'እባክህ', 'እርዳኝ'],
               ['በጣም', obj],
             ]);
+          } else if (obj == 'ደፋር' || obj == 'ብቸኛ') {
+            candidates.addAll([
+              [obj, 'ነኝ'],
+              ['በጣም', obj, 'ነኝ'],
+            ]);
           } else {
             candidates.addAll([
               ['በጣም', obj],
@@ -781,6 +795,24 @@ class PredictionService {
             candidates.addAll([
               ['ፋሻ', 'እፈልጋለሁ'],
               ['እባክህ', 'ፋሻ', 'ስጠኝ'],
+            ]);
+          } else if (obj == 'ትኩሳት' || obj == 'ህመም') {
+            candidates.addAll([
+              [obj, 'አለኝ'],
+              [obj, 'አለኝ', 'እባክህ', 'እርዳኝ'],
+            ]);
+          } else if (obj == 'መርፌ') {
+            candidates.addAll([
+              ['መርፌ', 'እፈራለሁ'],
+              ['መርፌ', 'አልፈልግም'],
+            ]);
+          } else if (obj == 'አመመኝ' ||
+              obj == 'ሙቀት ተሰማኝ' ||
+              obj == 'ብርድ ተሰማኝ') {
+            candidates.addAll([
+              [obj, 'እባክህ', 'እርዳኝ'],
+              ['በጣም', obj],
+              ['አሁን', obj],
             ]);
           } else {
             final acc = _bodyAccusative1sg[obj] ?? obj;
@@ -796,12 +828,11 @@ class PredictionService {
             if (subj != null) [subj, 'ወደ', obj, 'መሄድ', 'እፈልጋለሁ'],
             ['ወደ', obj, 'መሄድ', 'እፈልጋለሁ'],
             ['ወደ', obj, 'ሄድኩኝ'],
-            [obj, 'የት', 'ነው?'],
+            ['ወደ', obj, 'እንሂድ'],
           ]);
         } else if (tags.contains('person')) {
           final isFem = _femininePersonLabels.contains(obj);
           candidates.addAll([
-            [obj, 'የት', isFem ? 'ነች?' : 'ነው?'],
             ['${obj}ን', 'እፈልጋለሁ'],
             ['${obj}ን', 'እወዳለሁ'],
             [obj, isFem ? 'መጣች' : 'መጣ'],
@@ -843,6 +874,12 @@ class PredictionService {
             [obj, 'በላሁ'],
             ['እባክህ', obj, 'ስጠኝ'],
           ]);
+        } else if (tags.contains('animal')) {
+          candidates.addAll([
+            [obj, 'አየሁ'],
+            [obj, 'እወዳለሁ'],
+            [obj, 'ቆንጆ', 'ነው'],
+          ]);
         } else {
           if (prevObj != null) {
             candidates.add([
@@ -861,7 +898,7 @@ class PredictionService {
             ['እባክህ', obj, 'ስጠኝ'],
           ]);
         }
-      } else if (verb != null && q == null) {
+      } else if (verb != null && !questionActive) {
         final accepts = verbItem!.acceptsTags;
         final matchingObjects = allAvailableItems.where((it) {
           final r = _effectiveRole(it);
@@ -887,14 +924,14 @@ class PredictionService {
             ['ወደ', 'ቤት', 'መሄድ', 'እፈልጋለሁ'],
           ]);
         }
-      } else if (time != null && q == null) {
+      } else if (time != null && !questionActive) {
         candidates.addAll([
           [time, if (subj != null) subj, 'ውሃ', 'እፈልጋለሁ'],
           [time, if (subj != null) subj, 'እንጀራ', 'መብላት', 'እፈልጋለሁ'],
           [time, if (subj != null) subj, 'ወደ', 'ቤት', 'መሄድ', 'እፈልጋለሁ'],
           [time, 'ደህና ነኝ'],
         ]);
-      } else if (subj != null && q == null) {
+      } else if (subj != null && !questionActive) {
         if (state.subjectPersonGender == '2f') {
           candidates.addAll([
             [subj, 'ውሃ', 'ጠጪ'],

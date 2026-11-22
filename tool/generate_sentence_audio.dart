@@ -26,6 +26,11 @@ const Map<String, String> _bodyAccusative1sg = {
   'ጀርባ': 'ጀርባዬን',
   'ደረት': 'ደረቴን',
   'አንገት': 'አንገቴን',
+  'ፊት': 'ፊቴን',
+  'ትከሻ': 'ትከሻዬን',
+  'የእግር ጣት': 'የእግር ጣቴን',
+  'ምላስ': 'ምላሴን',
+  'ክርን': 'ክርኔን',
 };
 
 String _fnv1aHex(String input) {
@@ -108,27 +113,56 @@ Future<void> main() async {
       } else if (wt == 'place') {
         sentences.add('ወደ $am መሄድ እፈልጋለሁ');
         sentences.add('ወደ $am ሄድኩኝ');
+        sentences.add('ወደ $am እንሂድ');
         sentences.add('$am የት ነው');
       } else if (wt == 'body') {
         if (slug == 'bandage') {
           sentences.add('ፋሻ እፈልጋለሁ');
           sentences.add('እባክህ ፋሻ ስጠኝ');
+        } else if (slug == 'fever' || slug == 'pain') {
+          sentences.add('$am አለኝ');
+          sentences.add('$am አለኝ እባክህ እርዳኝ');
+        } else if (slug == 'injection') {
+          sentences.add('መርፌ እፈራለሁ');
+          sentences.add('መርፌ አልፈልግም');
+        } else if (slug == 'sick' || slug == 'hot' || slug == 'cold') {
+          sentences.add('$am እባክህ እርዳኝ');
+          sentences.add('በጣም $am');
+          sentences.add('አሁን $am');
         } else {
           final acc = _bodyAccusative1sg[am] ?? am;
           sentences.add('$acc አመመኝ');
           sentences.add('$acc አመመኝ መድሃኒት እፈልጋለሁ');
+          sentences.add('$acc አመመኝ እባክህ እርዳኝ');
         }
       } else if (wt == 'feeling') {
-        sentences.add('በጣም $am');
-        sentences.add('አሁን $am');
+        if (slug == 'brave' || slug == 'lonely') {
+          sentences.add('$am ነኝ');
+          sentences.add('በጣም $am ነኝ');
+        } else {
+          sentences.add('በጣም $am');
+          sentences.add('አሁን $am');
+          sentences.add('ዛሬ $am');
+        }
       } else if (wt == 'person') {
         final isFem = _femPeople.contains(am);
         sentences.add('$am የት ${isFem ? 'ነች' : 'ነው'}');
         sentences.add('${am}ን እፈልጋለሁ');
+        sentences.add('${am}ን እወዳለሁ');
+        sentences.add('$am ${isFem ? 'መጣች' : 'መጣ'}');
+      } else if (wt == 'animal') {
+        sentences.add('$am አየሁ');
+        sentences.add('$am እወዳለሁ');
+        sentences.add('$am ቆንጆ ነው');
       } else if (catSlug == 'actions' && wt == 'verb') {
-        sentences.add('$am እፈልጋለሁ');
+        if (slug != 'sleep' && slug != 'fell') {
+          sentences.add('$am እፈልጋለሁ');
+          sentences.add('$am ወደድኩ');
+          sentences.add('አሁን $am እፈልጋለሁ');
+        }
       } else if (wt == 'object') {
         sentences.add('$am እፈልጋለሁ');
+        sentences.add('$am አየሁ');
         sentences.add('እባክህ $am ስጠኝ');
       }
     }

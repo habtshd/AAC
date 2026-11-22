@@ -337,6 +337,20 @@ void main() {
       );
       // Tapped sentence chip must remain visible in the prediction strip
       expect(chipFinder, findsOneWidget);
+
+      // Open SentencesPage via toolbar button, search, and verify list renders
+      final sentencesBtn = find.byKey(const Key('sentences_page_button'));
+      expect(sentencesBtn, findsOneWidget);
+      await tester.tap(sentencesBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('sentences_list')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('sentences_search_field')),
+        'ውሃ እፈልጋለሁ',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ውሃ እፈልጋለሁ'), findsAtLeastNWidgets(1));
     });
   });
 }

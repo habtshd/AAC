@@ -7,6 +7,7 @@ import '../providers.dart';
 import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'dialogs.dart';
+import 'sentences_page.dart';
 import 'symbol_widget.dart';
 import 'vocabulary_search_dialog.dart';
 
@@ -928,6 +929,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ),
                   onSelected: (val) {
                     switch (val) {
+                      case 'sentences':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const SentencesPage()),
+                        );
+                        break;
                       case 'add':
                         showAddItemDialog(context, ref);
                         break;
@@ -947,6 +954,17 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     }
                   },
                   itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'sentences',
+                      child: Row(
+                        children: [
+                          Icon(Icons.menu_book_rounded,
+                              color: Color(0xFF1D4ED8)),
+                          SizedBox(width: 12),
+                          Text('ዓረፍተ ነገሮች (Sentences)'),
+                        ],
+                      ),
+                    ),
                     const PopupMenuItem(
                       value: 'add',
                       child: Row(
@@ -980,6 +998,46 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ],
                 ),
               ),
+            ),
+          );
+        }
+
+        Widget buildSentencesButton({bool compact = false}) {
+          return Semantics(
+            button: true,
+            label: 'Sentences page',
+            child: IconButton(
+              key: const Key('sentences_page_button'),
+              tooltip: 'ዓረፍተ ነገሮች (Sentences)',
+              constraints: BoxConstraints(
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 40 : 44,
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: settings.highContrast
+                    ? const Color(0xFF2C2C2C)
+                    : const Color(0xFFEFF6FF),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  side: BorderSide(
+                    color: settings.highContrast
+                        ? Colors.white30
+                        : const Color(0xFF93C5FD),
+                  ),
+                ),
+              ),
+              icon: Icon(
+                Icons.menu_book_rounded,
+                size: compact ? 20 : 22,
+                color: settings.highContrast
+                    ? Colors.white
+                    : const Color(0xFF1D4ED8),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SentencesPage()),
+                );
+              },
             ),
           );
         }
@@ -1019,57 +1077,68 @@ class _MessageBarState extends ConsumerState<MessageBar> {
         }
 
         Widget buildPredictionStrip() {
-          if (predictedSentences.isEmpty) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(top: 6),
             child: SizedBox(
               height: 44,
-              child: ListView.separated(
-                key: const Key('prediction_strip'),
-                scrollDirection: Axis.horizontal,
-                itemCount: predictedSentences.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (context, index) {
-                  final sentence = predictedSentences[index];
-                  final currentText =
-                      message.map((e) => e.labelAm.trim()).join(' ');
-                  final isSelected = currentText == sentence.textAm;
-                  return Semantics(
-                    button: true,
-                    selected: isSelected,
-                    label: 'Suggested sentence: ${sentence.textAm}',
-                    child: ActionChip(
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      backgroundColor: settings.highContrast
-                          ? (isSelected
-                              ? const Color(0xFF2563EB)
-                              : const Color(0xFF1E1E1E))
-                          : (isSelected
-                              ? const Color(0xFFDBEAFE)
-                              : const Color(0xFFEFF6FF)),
-                      side: BorderSide(
-                        width: isSelected ? 1.8 : 1.0,
-                        color: settings.highContrast
-                            ? Colors.white54
-                            : (isSelected
-                                ? const Color(0xFF2563EB)
-                                : const Color(0xFF93C5FD)),
+              child: Row(
+                children: [
+                  buildSentencesButton(),
+                  if (predictedSentences.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ListView.separated(
+                        key: const Key('prediction_strip'),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: predictedSentences.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (context, index) {
+                          final sentence = predictedSentences[index];
+                          final currentText =
+                              message.map((e) => e.labelAm.trim()).join(' ');
+                          final isSelected = currentText == sentence.textAm;
+                          return Semantics(
+                            button: true,
+                            selected: isSelected,
+                            label: 'Suggested sentence: ${sentence.textAm}',
+                            child: ActionChip(
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.padded,
+                              backgroundColor: settings.highContrast
+                                  ? (isSelected
+                                      ? const Color(0xFF2563EB)
+                                      : const Color(0xFF1E1E1E))
+                                  : (isSelected
+                                      ? const Color(0xFFDBEAFE)
+                                      : const Color(0xFFEFF6FF)),
+                              side: BorderSide(
+                                width: isSelected ? 1.8 : 1.0,
+                                color: settings.highContrast
+                                    ? Colors.white54
+                                    : (isSelected
+                                        ? const Color(0xFF2563EB)
+                                        : const Color(0xFF93C5FD)),
+                              ),
+                              label: Text(
+                                sentence.textAm,
+                                style: TextStyle(
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w600,
+                                  fontSize: 14,
+                                  color: settings.highContrast
+                                      ? Colors.white
+                                      : const Color(0xFF1E3A8A),
+                                ),
+                              ),
+                              onPressed: () => applyPredictedSentence(sentence),
+                            ),
+                          );
+                        },
                       ),
-                      label: Text(
-                        sentence.textAm,
-                        style: TextStyle(
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.w600,
-                          fontSize: 14,
-                          color: settings.highContrast
-                              ? Colors.white
-                              : const Color(0xFF1E3A8A),
-                        ),
-                      ),
-                      onPressed: () => applyPredictedSentence(sentence),
                     ),
-                  );
-                },
+                  ],
+                ],
               ),
             ),
           );
