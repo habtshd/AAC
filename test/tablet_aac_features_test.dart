@@ -29,7 +29,7 @@ void main() {
     const Item(id: 2, categoryId: 1, labelAm: 'አይ', labelEn: 'No', isQuickAccess: true, wordType: 'core'),
     const Item(id: 3, categoryId: 1, labelAm: 'ጠጣሁ', labelEn: 'I drank', isQuickAccess: true, wordType: 'verb'),
     const Item(id: 4, categoryId: 1, labelAm: 'ውሃ', labelEn: 'Water', isQuickAccess: true, wordType: 'food'),
-    const Item(id: 5, categoryId: 1, labelAm: 'እመሰግናለሁ', labelEn: 'Thank you', isQuickAccess: true, wordType: 'greeting'),
+    const Item(id: 5, categoryId: 1, labelAm: 'አመሰግናለሁ', labelEn: 'Thank you', isQuickAccess: true, wordType: 'greeting'),
     const Item(id: 6, categoryId: 1, labelAm: 'ምን', labelEn: 'What', wordType: 'question'),
     const Item(
       id: 7,

@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -2394,7 +2394,7 @@
       "items": [
         {
           "slug": "thank_you",
-          "am": "እመሰግናለሁ",
+          "am": "አመሰግናለሁ",
           "en": "Thank you",
           "subcategory": "polite",
           "word_type": "greeting",

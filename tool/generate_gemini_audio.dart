@@ -57,7 +57,7 @@ const List<AudioItem> sampleItems = [
     fileNames: ['home.want.mp3', 'home.want.wav'],
   ),
   AudioItem(
-    labelAm: 'እመሰግናለሁ',
+    labelAm: 'አመሰግናለሁ',
     labelEn: 'Thank you',
     phonetic: 'Emeseginalehu',
     fileNames: ['home.thank_you.mp3', 'home.thank_you.wav'],
