@@ -1,5 +1,5 @@
 {
-  "version": 15,
+  "version": 16,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -47,7 +47,8 @@
           "en": "Yes",
           "subcategory": "quick",
           "quick_access": true,
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "no",
@@ -55,7 +56,8 @@
           "en": "No",
           "subcategory": "quick",
           "quick_access": true,
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "drank",
@@ -82,6 +84,11 @@
               "am": "ጠጪ",
               "en": "Drink (f)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "drinkable"
           ]
         },
         {
@@ -89,28 +96,32 @@
           "am": "ምን",
           "en": "What",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "who",
           "am": "ማን",
           "en": "Who",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "where",
           "am": "የት",
           "en": "Where",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "when",
           "am": "መቼ",
           "en": "When",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "want",
@@ -148,6 +159,16 @@
               "am": "አልፈልግም",
               "en": "I don't want"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "drinkable",
+            "edible",
+            "object",
+            "place",
+            "infinitive",
+            "person"
           ]
         },
         {
@@ -174,7 +195,9 @@
               "am": "አቁም",
               "en": "Stop"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "received",
@@ -200,6 +223,13 @@
               "am": "ተቀበሉ",
               "en": "Receive (pl)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "object",
+            "drinkable",
+            "edible"
           ]
         },
         {
@@ -226,6 +256,14 @@
               "am": "ስጡኝ",
               "en": "Give me (pl)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "object",
+            "drinkable",
+            "edible",
+            "person"
           ]
         },
         {
@@ -252,6 +290,11 @@
               "am": "እርዱኝ",
               "en": "Help me (pl)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "person"
           ]
         },
         {
@@ -278,6 +321,14 @@
               "am": "እይው",
               "en": "Look at it"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "person",
+            "animal",
+            "object",
+            "place"
           ]
         },
         {
@@ -300,7 +351,9 @@
               "am": "አስቀምጪ",
               "en": "Put it (f)"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "ate",
@@ -326,6 +379,11 @@
               "am": "ብዪ",
               "en": "Eat (f)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "edible"
           ]
         },
         {
@@ -352,6 +410,11 @@
               "am": "ሂጂ",
               "en": "Go (f)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "place"
           ]
         },
         {
@@ -378,7 +441,9 @@
               "am": "ተጫወቺ",
               "en": "Play (f)"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "came",
@@ -404,6 +469,11 @@
               "am": "ነይ",
               "en": "Come (f)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "place"
           ]
         },
         {
@@ -426,7 +496,9 @@
               "am": "ተቀመጪ",
               "en": "Sit down (f)"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "waited",
@@ -448,7 +520,9 @@
               "am": "ቆይ",
               "en": "Wait"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "finished",
@@ -470,7 +544,9 @@
               "am": "አልቋል",
               "en": "It is done"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "open",
@@ -500,6 +576,12 @@
               "am": "አትክፈት",
               "en": "Don't open"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "2m",
+          "accepts_tags": [
+            "object",
+            "place"
           ]
         },
         {
@@ -530,6 +612,12 @@
               "am": "አትዝጋ",
               "en": "Don't close"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "2m",
+          "accepts_tags": [
+            "object",
+            "place"
           ]
         },
         {
@@ -537,7 +625,8 @@
           "am": "ተጨማሪ",
           "en": "More",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "like",
@@ -563,6 +652,17 @@
               "am": "ትወጃለሽ",
               "en": "You like (f)"
             }
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "drinkable",
+            "edible",
+            "object",
+            "place",
+            "infinitive",
+            "person",
+            "animal"
           ]
         },
         {
@@ -570,21 +670,35 @@
           "am": "አልወደድኩም",
           "en": "I don't like",
           "subcategory": "verbs",
-          "word_type": "verb"
+          "word_type": "verb",
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "drinkable",
+            "edible",
+            "object",
+            "place",
+            "infinitive",
+            "person",
+            "animal"
+          ]
         },
         {
           "slug": "again",
           "am": "እንደገና",
           "en": "Again",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "stop",
           "am": "ቁም",
           "en": "Stop",
           "subcategory": "verbs",
-          "word_type": "verb"
+          "word_type": "verb",
+          "grammar_role": "verb",
+          "person_gender": "2m"
         },
         {
           "slug": "go",
@@ -610,6 +724,13 @@
               "am": "እንሂድ",
               "en": "Let's go"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "place"
           ]
         },
         {
@@ -632,6 +753,10 @@
               "am": "እዪ",
               "en": "Look (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -639,42 +764,48 @@
           "am": "እንዴት",
           "en": "How",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "why",
           "am": "ለምን",
           "en": "Why",
           "subcategory": "questions",
-          "word_type": "question"
+          "word_type": "question",
+          "grammar_role": "question"
         },
         {
           "slug": "all_core",
           "am": "ሁሉም",
           "en": "All",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "good",
           "am": "ጥሩ",
           "en": "Good",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "bad",
           "am": "መጥፎ",
           "en": "Bad",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "now_core",
           "am": "አሁን",
           "en": "Now",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "help_me",
@@ -682,56 +813,70 @@
           "en": "Help me",
           "subcategory": "verbs",
           "word_type": "verb",
-          "quick_access": true
+          "quick_access": true,
+          "grammar_role": "verb",
+          "person_gender": "1sg",
+          "accepts_tags": [
+            "body",
+            "feeling",
+            "place"
+          ]
         },
         {
           "slug": "dont_understand",
           "am": "አልገባኝም",
           "en": "I don't understand",
           "subcategory": "core",
-          "word_type": "core"
+          "word_type": "core",
+          "grammar_role": "core"
         },
         {
           "slug": "today",
           "am": "ዛሬ",
           "en": "Today",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "earlier",
           "am": "ቅድም",
           "en": "Earlier",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "yesterday",
           "am": "ትላንት",
           "en": "Yesterday",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "tomorrow",
           "am": "ነገ",
           "en": "Tomorrow",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "tonight",
           "am": "ዛሬ ማታ",
           "en": "Tonight",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         },
         {
           "slug": "soon",
           "am": "በቅርቡ",
           "en": "Soon",
           "subcategory": "time",
-          "word_type": "time"
+          "word_type": "time",
+          "grammar_role": "time"
         }
       ]
     },
@@ -759,126 +904,198 @@
           "am": "ደስ አለኝ",
           "en": "I am happy",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "shy",
           "am": "አፈርኩኝ",
           "en": "Shy / Embarrassed",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "bored",
           "am": "ደበረኝ",
           "en": "Bored",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "sleepy",
           "am": "እንቅልፌ መጣ",
           "en": "Sleepy",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "thinking",
           "am": "እያሰብኩኝ ነው",
           "en": "Thinking",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "scared",
           "am": "ፈራሁኝ",
           "en": "Scared",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "calm",
           "am": "ረጋ ብያለሁ",
           "en": "Calm",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "sad",
           "am": "አዘንኩኝ",
           "en": "Sad",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "angry",
           "am": "ተናደድኩኝ",
           "en": "Angry",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "tired",
           "am": "ደከመኝ",
           "en": "Tired",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "hungry",
           "am": "ራበኝ",
           "en": "Hungry",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "thirsty",
           "am": "ጠማኝ",
           "en": "Thirsty",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "surprised",
           "am": "ተገረምኩ",
           "en": "Surprised",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "proud",
           "am": "ኮራሁ",
           "en": "Proud",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "nervous",
           "am": "ተጨነኩ",
           "en": "Nervous",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "brave",
           "am": "ደፋር",
           "en": "Brave",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "confused",
           "am": "ተደናገርኩ",
           "en": "Confused",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         },
         {
           "slug": "lonely",
           "am": "ብቸኛ",
           "en": "Lonely",
           "subcategory": "feelings",
-          "word_type": "feeling"
+          "word_type": "feeling",
+          "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
         }
       ]
     },
@@ -926,259 +1143,407 @@
           "am": "ውሃ",
           "en": "Water",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         },
         {
           "slug": "injera",
           "am": "እንጀራ",
           "en": "Injera",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "gomen",
           "am": "ጎመን",
           "en": "Gomen",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "pasta",
           "am": "ፓስታ",
           "en": "Pasta",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "scrambled_eggs",
           "am": "እንቁላል ፍርፍር",
           "en": "Scrambled eggs",
           "subcategory": "breakfast",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "shiro",
           "am": "ሽሮ",
           "en": "Shiro",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "potato",
           "am": "ድንች",
           "en": "Potato",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "rice",
           "am": "ሩዝ",
           "en": "Rice",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "meat",
           "am": "ስጋ",
           "en": "Meat",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "dabo",
           "am": "ዳቦ",
           "en": "Bread",
           "subcategory": "breakfast",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "pizza",
           "am": "ፒዛ",
           "en": "Pizza",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "burger",
           "am": "በርገር",
           "en": "Burger",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "wat",
           "am": "ወጥ",
           "en": "Stew / Wat",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "doro_wat",
           "am": "ዶሮ ወጥ",
           "en": "Doro Wat",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "tibs",
           "am": "ጥብስ",
           "en": "Tibs",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "milk",
           "am": "ወተት",
           "en": "Milk",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         },
         {
           "slug": "juice",
           "am": "ጭማቂ",
           "en": "Juice",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         },
         {
           "slug": "tea",
           "am": "ሻይ",
           "en": "Tea",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         },
         {
           "slug": "coffee",
           "am": "ቡና",
           "en": "Coffee",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         },
         {
           "slug": "firfir",
           "am": "ፍርፍር",
           "en": "Firfir",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "kinche",
           "am": "ቂንጬ",
           "en": "Kinche",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "genfo",
           "am": "ገንፎ",
           "en": "Genfo",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "kolo",
           "am": "ቆሎ",
           "en": "Kolo",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "banana",
           "am": "ሙዝ",
           "en": "Banana",
           "subcategory": "fruits",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "apple",
           "am": "ፖም",
           "en": "Apple",
           "subcategory": "fruits",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "egg",
           "am": "እንቁላል",
           "en": "Boiled egg",
           "subcategory": "breakfast",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "kitfo",
           "am": "ክትፎ",
           "en": "Kitfo",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "ayib",
           "am": "አይብ",
           "en": "Ayib / Cheese",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "misir",
           "am": "የምስር ወጥ",
           "en": "Lentil Stew",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "kik",
           "am": "የክክ ወጥ",
           "en": "Split Pea Stew",
           "subcategory": "traditional",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "honey",
           "am": "ማር",
           "en": "Honey",
           "subcategory": "breakfast",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "biscuit",
           "am": "ብስኩት",
           "en": "Biscuit",
           "subcategory": "breakfast",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "soup",
           "am": "ሾርባ",
           "en": "Soup",
           "subcategory": "everyday",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "orange",
           "am": "ብርቱካን",
           "en": "Orange",
           "subcategory": "fruits",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "mango",
           "am": "ማንጎ",
           "en": "Mango",
           "subcategory": "fruits",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "papaya",
           "am": "ፓፓያ",
           "en": "Papaya",
           "subcategory": "fruits",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "edible"
+          ]
         },
         {
           "slug": "soda",
           "am": "ለስላሳ",
           "en": "Soft Drink",
           "subcategory": "drinks",
-          "word_type": "food"
+          "word_type": "food",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "drinkable"
+          ]
         }
       ]
     },
@@ -1221,266 +1586,418 @@
           "am": "ሹራብ",
           "en": "Sweater",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "shoes",
           "am": "ጫማ",
           "en": "Shoes",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "pen",
           "am": "እስኪብርቶ",
           "en": "Pen",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "pencil",
           "am": "እርሳስ",
           "en": "Pencil",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "balloon",
           "am": "ፊኛ",
           "en": "Balloon",
           "subcategory": "play",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "bag",
           "am": "ቦርሳ",
           "en": "Bag",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "toy",
           "am": "አሻንጉሊት",
           "en": "Doll / Toy",
           "subcategory": "play",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "dress",
           "am": "ቀሚስ",
           "en": "Dress",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "glasses",
           "am": "መነጽር",
           "en": "Glasses",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "pants",
           "am": "ሱሪ",
           "en": "Pants",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "chair",
           "am": "ወንበር",
           "en": "Chair",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "table",
           "am": "ጠረጴዛ",
           "en": "Table",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "window",
           "am": "መስኮት",
           "en": "Window",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "door",
           "am": "በር",
           "en": "Door",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "phone",
           "am": "ስልክ",
           "en": "Phone",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "socks",
           "am": "ካልሲ",
           "en": "Socks",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "scarf",
           "am": "ስካርፍ",
           "en": "Scarf",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "eraser",
           "am": "ላጲስ",
           "en": "Eraser",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "sharpener",
           "am": "መቅረጫ",
           "en": "Sharpener",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "book",
           "am": "መጽሐፍ",
           "en": "Book",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "bed",
           "am": "አልጋ",
           "en": "Bed",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "blanket",
           "am": "ብርድ ልብስ",
           "en": "Blanket",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "cup",
           "am": "ኩባያ",
           "en": "Cup",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "spoon",
           "am": "ማንኪያ",
           "en": "Spoon",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "soap",
           "am": "ሳሙና",
           "en": "Soap",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "toothbrush",
           "am": "የጥርስ ብሩሽ",
           "en": "Toothbrush",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "medicine",
           "am": "መድኃኒት",
           "en": "Medicine",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "jacket",
           "am": "ጃኬት",
           "en": "Jacket",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "hat",
           "am": "ቆብ",
           "en": "Hat",
           "subcategory": "clothes",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "scissors",
           "am": "መቀስ",
           "en": "Scissors",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "ruler",
           "am": "ማስመሪያ",
           "en": "Ruler",
           "subcategory": "school",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "clock",
           "am": "ሰዓት",
           "en": "Clock",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "plate",
           "am": "ሳህን",
           "en": "Plate",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "fork",
           "am": "ሹካ",
           "en": "Fork",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "towel",
           "am": "ፎጣ",
           "en": "Towel",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "comb",
           "am": "ማበጠሪያ",
           "en": "Comb",
           "subcategory": "home",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "ball",
           "am": "ኳስ",
           "en": "Ball",
           "subcategory": "play",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         },
         {
           "slug": "car",
           "am": "መኪና",
           "en": "Car",
           "subcategory": "play",
-          "word_type": "object"
+          "word_type": "object",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "object"
+          ]
         }
       ]
     },
@@ -1513,217 +2030,341 @@
           "am": "እናቴ",
           "en": "My Mom",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "dad",
           "am": "አባቴ",
           "en": "My Dad",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "brother",
           "am": "ወንድሜ",
           "en": "Brother",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "sister",
           "am": "እህቴ",
           "en": "Sister",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "uncle",
           "am": "አጎቴ",
           "en": "Uncle",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "aunt",
           "am": "አክስቴ",
           "en": "Aunt",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "grandma",
           "am": "ቤት አያቴ",
           "en": "Grandmother",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "grandpa",
           "am": "ወንድ አያቴ",
           "en": "Grandfather",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "baby",
           "am": "ህፃን ሆኜ",
           "en": "Baby",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "cousin_uncle",
           "am": "የአጎቴ ልጅ",
           "en": "Cousin (Uncle's)",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "cousin_aunt",
           "am": "የአክስቴ ልጅ",
           "en": "Cousin (Aunt's)",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "family",
           "am": "ቤተሰቤ",
           "en": "My Family",
           "subcategory": "family",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "police",
           "am": "ፖሊስ",
           "en": "Police Officer",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "doctor",
           "am": "ዶክተር",
           "en": "Doctor",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "neighbor",
           "am": "ጎረቤት",
           "en": "Neighbor",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "teacher",
           "am": "አስተማሪ",
           "en": "Teacher",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "student",
           "am": "ተማሪ",
           "en": "Student",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "friend",
           "am": "ጓደኛ",
           "en": "Friend",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "nurse",
           "am": "ነርስ",
           "en": "Nurse",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "driver",
           "am": "ሹፌር",
           "en": "Driver",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "boy",
           "am": "ወንድ ልጅ",
           "en": "Boy",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "girl",
           "am": "ሴት ልጅ",
           "en": "Girl",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "man",
           "am": "ወንድ",
           "en": "Man",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "woman",
           "am": "ሴት",
           "en": "Woman",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "child",
           "am": "ልጅ",
           "en": "Child",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "classmate",
           "am": "የክፍል ጓደኛ",
           "en": "Classmate",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "cook_person",
           "am": "አብሳይ",
           "en": "Cook",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "farmer",
           "am": "ገበሬ",
           "en": "Farmer",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "guard",
           "am": "ዘበኛ",
           "en": "Guard",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "priest",
           "am": "ቄስ",
           "en": "Priest",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         },
         {
           "slug": "sheikh",
           "am": "ሼህ",
           "en": "Sheikh",
           "subcategory": "community",
-          "word_type": "person"
+          "word_type": "person",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "person"
+          ]
         }
       ]
     },
@@ -1756,7 +2397,8 @@
           "am": "እመሰግናለሁ",
           "en": "Thank you",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "fine",
@@ -1786,7 +2428,8 @@
               "am": "ደህና ነን",
               "en": "We are fine"
             }
-          ]
+          ],
+          "grammar_role": "greeting"
         },
         {
           "slug": "welcome",
@@ -1808,7 +2451,8 @@
               "am": "ደህና መጣችሁ",
               "en": "Welcome (pl)"
             }
-          ]
+          ],
+          "grammar_role": "greeting"
         },
         {
           "slug": "good_morning",
@@ -1830,7 +2474,8 @@
               "am": "ደህና አደራችሁ",
               "en": "Good morning (pl)"
             }
-          ]
+          ],
+          "grammar_role": "greeting"
         },
         {
           "slug": "good_day",
@@ -1852,7 +2497,8 @@
               "am": "ደህና ዋላችሁ",
               "en": "Good day (pl)"
             }
-          ]
+          ],
+          "grammar_role": "greeting"
         },
         {
           "slug": "are_you_fine",
@@ -1874,140 +2520,160 @@
               "am": "እንደምን አላችሁ",
               "en": "How are you all?"
             }
-          ]
+          ],
+          "grammar_role": "greeting"
         },
         {
           "slug": "hello",
           "am": "ሰላም",
           "en": "Hello",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "sorry",
           "am": "ይቅርታ",
           "en": "Sorry / Excuse me",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "please",
           "am": "እባክህ",
           "en": "Please (m)",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "good_evening",
           "am": "እንደምን አመሸህ",
           "en": "Good evening",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "good_night",
           "am": "ደህና እደር",
           "en": "Good night",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "goodbye",
           "am": "ደህና ሁን",
           "en": "Goodbye",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "see_you",
           "am": "እንገናኝ",
           "en": "See you later",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "congratulations",
           "am": "እንኳን ደስ አለህ",
           "en": "Congratulations",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "how_are_you",
           "am": "እንደምን አለህ",
           "en": "How are you (m)",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "how_are_you_f",
           "am": "እንደምን አለሽ",
           "en": "How are you (f)",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "peace",
           "am": "ሰላም",
           "en": "Peace",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "take_care",
           "am": "ተጠንቀቅ",
           "en": "Take care",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "excuse_me",
           "am": "ይቅርታ አድርግልኝ",
           "en": "Excuse me",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "no_problem",
           "am": "ችግር የለም",
           "en": "No problem",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "have_a_nice_day",
           "am": "መልካም ቀን",
           "en": "Have a nice day",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "see_you_tomorrow",
           "am": "ነገ እንገናኝ",
           "en": "See you tomorrow",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "god_bless_you",
           "am": "እግዚአብሔር ይባርክህ",
           "en": "God bless you",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "praise_god",
           "am": "እግዚአብሔር ይመስገን",
           "en": "Praise God",
           "subcategory": "polite",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         },
         {
           "slug": "happy_holiday",
           "am": "መልካም በዓል",
           "en": "Happy Holiday",
           "subcategory": "greetings",
-          "word_type": "greeting"
+          "word_type": "greeting",
+          "grammar_role": "greeting"
         }
       ]
     },
@@ -2045,196 +2711,308 @@
           "am": "ሽንት ቤት",
           "en": "Toilet",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "school",
           "am": "ትምህርት ቤት",
           "en": "School",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "house",
           "am": "ቤት",
           "en": "Home / House",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "hospital",
           "am": "ሆስፒታል",
           "en": "Hospital / Clinic",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "church",
           "am": "ቤተክርስቲያን",
           "en": "Church",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "mosque",
           "am": "መስጊድ",
           "en": "Mosque",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "market",
           "am": "ገበያ",
           "en": "Market / Shop",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "playground",
           "am": "መጫወቻ ቦታ",
           "en": "Playground",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "restroom",
           "am": "መጸዳጃ ቤት",
           "en": "Restroom",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "pharmacy",
           "am": "መድኃኒት ቤት",
           "en": "Pharmacy",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "park",
           "am": "መናፈሻ",
           "en": "Park",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "shop",
           "am": "ሱቅ",
           "en": "Shop",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "restaurant",
           "am": "ምግብ ቤት",
           "en": "Restaurant",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "room",
           "am": "ክፍል",
           "en": "Room",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "kitchen",
           "am": "ማብሰያ ቤት",
           "en": "Kitchen",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "bus_stop",
           "am": "አውቶቡስ ማቆሚያ",
           "en": "Bus Stop",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "library",
           "am": "ቤተ መጻሕፍት",
           "en": "Library",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "garden",
           "am": "የአትክልት ቦታ",
           "en": "Garden",
           "subcategory": "daily",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "stadium",
           "am": "ስታዲየም",
           "en": "Stadium",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "airport",
           "am": "አውሮፕላን ማረፊያ",
           "en": "Airport",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "cinema",
           "am": "ሲኒማ",
           "en": "Cinema",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "bank",
           "am": "ባንክ",
           "en": "Bank",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "post_office",
           "am": "ፖስታ ቤት",
           "en": "Post Office",
           "subcategory": "services",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "swimming_pool",
           "am": "የመዋኛ ገንዳ",
           "en": "Swimming Pool",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "zoo",
           "am": "የእንስሳት መካነ-አራዊት",
           "en": "Zoo",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "village",
           "am": "መንደር",
           "en": "Village",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "city",
           "am": "ከተማ",
           "en": "City",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         },
         {
           "slug": "bridge",
           "am": "ድልድይ",
           "en": "Bridge",
           "subcategory": "travel",
-          "word_type": "place"
+          "word_type": "place",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "place"
+          ]
         }
       ]
     },
@@ -2291,7 +3069,9 @@
               "am": "ተኚ",
               "en": "Sleep (f)"
             }
-          ]
+          ],
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         },
         {
           "slug": "play",
@@ -2321,6 +3101,10 @@
               "am": "አልጫወትም",
               "en": "I don't play"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2347,6 +3131,10 @@
               "am": "እንሩጥ",
               "en": "Let's run"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2369,6 +3157,10 @@
               "am": "ተራመጂ",
               "en": "Walk (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2395,6 +3187,14 @@
               "am": "ተጣጠቡ",
               "en": "Wash (plural)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "body",
+            "object"
           ]
         },
         {
@@ -2421,6 +3221,13 @@
               "am": "አንብቡ",
               "en": "Read (plural)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "object"
           ]
         },
         {
@@ -2447,6 +3254,13 @@
               "am": "ጻፉ",
               "en": "Write (plural)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "object"
           ]
         },
         {
@@ -2473,6 +3287,10 @@
               "am": "አዳምጡ",
               "en": "Listen (plural)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2495,6 +3313,10 @@
               "am": "ሳዪ",
               "en": "Draw (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2521,6 +3343,10 @@
               "am": "እንዝለል",
               "en": "Let's jump"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2543,6 +3369,10 @@
               "am": "ተቀመጪ",
               "en": "Sit (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2565,6 +3395,10 @@
               "am": "ቁሚ",
               "en": "Stand (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2591,6 +3425,10 @@
               "am": "እንዘምር",
               "en": "Let's sing"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2617,6 +3455,10 @@
               "am": "እንደንስ",
               "en": "Let's dance"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2639,6 +3481,13 @@
               "am": "አብስዪ",
               "en": "Cook (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "edible"
           ]
         },
         {
@@ -2661,6 +3510,10 @@
               "am": "አጽጂ",
               "en": "Clean (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2683,6 +3536,10 @@
               "am": "ጠብቂ",
               "en": "Wait (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2709,6 +3566,13 @@
               "am": "እንብላ",
               "en": "Let's eat"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "edible"
           ]
         },
         {
@@ -2735,6 +3599,13 @@
               "am": "እንጠጣ",
               "en": "Let's drink"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "drinkable"
           ]
         },
         {
@@ -2753,6 +3624,13 @@
               "am": "እርዳኝ",
               "en": "Help me"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "person"
           ]
         },
         {
@@ -2775,6 +3653,10 @@
               "am": "እዪ",
               "en": "Look (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2793,6 +3675,10 @@
               "am": "ስጠኝ",
               "en": "Give me"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2811,6 +3697,10 @@
               "am": "ውሰድ",
               "en": "Take (m)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2833,6 +3723,14 @@
               "am": "ክፈቺ",
               "en": "Open (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "object",
+            "place"
           ]
         },
         {
@@ -2855,6 +3753,14 @@
               "am": "ዝጊ",
               "en": "Close (f)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
+          ],
+          "accepts_tags": [
+            "object",
+            "place"
           ]
         },
         {
@@ -2873,6 +3779,10 @@
               "am": "ዋኝ",
               "en": "Swim (m)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2891,6 +3801,10 @@
               "am": "ውጣ",
               "en": "Climb (m)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2909,6 +3823,10 @@
               "am": "ግፋ",
               "en": "Push (m)"
             }
+          ],
+          "grammar_role": "infinitive",
+          "semantic_tags": [
+            "infinitive"
           ]
         },
         {
@@ -2916,7 +3834,9 @@
           "am": "ወደቅኩኝ",
           "en": "I fell down",
           "subcategory": "movement",
-          "word_type": "verb"
+          "word_type": "verb",
+          "grammar_role": "verb",
+          "person_gender": "1sg"
         }
       ]
     },
@@ -2954,203 +3874,319 @@
           "am": "ራስ",
           "en": "Head",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "eye",
           "am": "ዐይን",
           "en": "Eye",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "ear",
           "am": "ጆሮ",
           "en": "Ear",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "mouth",
           "am": "አፍ",
           "en": "Mouth",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "teeth",
           "am": "ጥርስ",
           "en": "Teeth",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "hand",
           "am": "እጅ",
           "en": "Hand",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "foot",
           "am": "እግር",
           "en": "Foot",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "stomach",
           "am": "ሆድ",
           "en": "Stomach",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "nose",
           "am": "አፍንጫ",
           "en": "Nose",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "hair",
           "am": "ፀጉር",
           "en": "Hair",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "arm",
           "am": "ክንድ",
           "en": "Arm",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "leg",
           "am": "እግር",
           "en": "Leg",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "finger",
           "am": "ጣት",
           "en": "Finger",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "knee",
           "am": "ጉልበት",
           "en": "Knee",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "bandage",
           "am": "ፋሻ",
           "en": "Bandage",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "face",
           "am": "ፊት",
           "en": "Face",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "shoulder",
           "am": "ትከሻ",
           "en": "Shoulder",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "back_body",
           "am": "ጀርባ",
           "en": "Back",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "chest",
           "am": "ደረት",
           "en": "Chest",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "toe",
           "am": "የእግር ጣት",
           "en": "Toe",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "tongue",
           "am": "ምላስ",
           "en": "Tongue",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "neck",
           "am": "አንገት",
           "en": "Neck",
           "subcategory": "head_face",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "elbow",
           "am": "ክርን",
           "en": "Elbow",
           "subcategory": "body_limbs",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "fever",
           "am": "ትኩሳት",
           "en": "Fever",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "pain",
           "am": "ህመም",
           "en": "Pain",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "injection",
           "am": "መርፌ",
           "en": "Injection",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "sick",
           "am": "አመመኝ",
           "en": "Sick / Pain",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "hot",
           "am": "ሙቀት ተሰማኝ",
           "en": "Hot",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         },
         {
           "slug": "cold",
           "am": "ብርድ ተሰማኝ",
           "en": "Cold",
           "subcategory": "health",
-          "word_type": "body"
+          "word_type": "body",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "body"
+          ]
         }
       ]
     },
@@ -3183,189 +4219,297 @@
           "am": "ውሻ",
           "en": "Dog",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "cat",
           "am": "ድመት",
           "en": "Cat",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "cow",
           "am": "ላም",
           "en": "Cow",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "sheep",
           "am": "በግ",
           "en": "Sheep",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "chicken_animal",
           "am": "ዶሮ",
           "en": "Chicken",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "bird",
           "am": "ወፍ",
           "en": "Bird",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "horse",
           "am": "ፈረስ",
           "en": "Horse",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "donkey",
           "am": "አህያ",
           "en": "Donkey",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "lion",
           "am": "አንበሳ",
           "en": "Lion",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "goat",
           "am": "ፍየል",
           "en": "Goat",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "rabbit",
           "am": "ጥንቸል",
           "en": "Rabbit",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "fish",
           "am": "ዓሣ",
           "en": "Fish",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "duck",
           "am": "ዳክዬ",
           "en": "Duck",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "elephant",
           "am": "ዝሆን",
           "en": "Elephant",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "monkey",
           "am": "ጦጣ",
           "en": "Monkey",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "bee",
           "am": "ንብ",
           "en": "Bee",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "camel",
           "am": "ግመል",
           "en": "Camel",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "zebra",
           "am": "የሜዳ አህያ",
           "en": "Zebra",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "giraffe",
           "am": "ቀጭኔ",
           "en": "Giraffe",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "frog",
           "am": "እንቁራሪት",
           "en": "Frog",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "butterfly",
           "am": "ቢራቢሮ",
           "en": "Butterfly",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "snake",
           "am": "እባብ",
           "en": "Snake",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "turtle",
           "am": "ኤሊ",
           "en": "Turtle",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "ant",
           "am": "ጉንዳን",
           "en": "Ant",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "mouse",
           "am": "አይጥ",
           "en": "Mouse",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "pig",
           "am": "አሳማ",
           "en": "Pig",
           "subcategory": "domestic",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         },
         {
           "slug": "leopard",
           "am": "ነብር",
           "en": "Leopard",
           "subcategory": "wild",
-          "word_type": "animal"
+          "word_type": "animal",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "animal"
+          ]
         }
       ]
     }

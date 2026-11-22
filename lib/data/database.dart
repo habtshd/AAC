@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 7,
+    version: 8,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
@@ -45,6 +45,10 @@ Future<Database> openAppDatabase() async {
           audio_path TEXT,
           tts_text TEXT,
           word_type TEXT,
+          grammar_role TEXT,
+          person_gender TEXT,
+          semantic_tags TEXT,
+          accepts_tags TEXT,
           has_related INTEGER NOT NULL DEFAULT 0,
           related_json TEXT,
           is_custom INTEGER NOT NULL DEFAULT 0,
@@ -70,6 +74,14 @@ Future<Database> openAppDatabase() async {
         CREATE TABLE settings(
           name TEXT PRIMARY KEY,
           value TEXT NOT NULL
+        )''');
+      await db.execute('''
+        CREATE TABLE word_transitions(
+          prev2 TEXT NOT NULL,
+          prev1 TEXT NOT NULL,
+          next_label TEXT NOT NULL,
+          count INTEGER NOT NULL DEFAULT 1,
+          PRIMARY KEY (prev2, prev1, next_label)
         )''');
     },
     onUpgrade: (db, oldVersion, newVersion) async {
@@ -142,6 +154,26 @@ Future<Database> openAppDatabase() async {
       if (oldVersion < 7) {
         // Version 7: updated audio paths to use bare slug (audio/am/$rawSlug.mp3)
         // seed_version check in _seedIfNeeded handles data
+      }
+      if (oldVersion < 8) {
+        for (final col in [
+          'grammar_role TEXT',
+          'person_gender TEXT',
+          'semantic_tags TEXT',
+          'accepts_tags TEXT',
+        ]) {
+          try {
+            await db.execute('ALTER TABLE items ADD COLUMN $col');
+          } catch (_) {}
+        }
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS word_transitions(
+            prev2 TEXT NOT NULL,
+            prev1 TEXT NOT NULL,
+            next_label TEXT NOT NULL,
+            count INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (prev2, prev1, next_label)
+          )''');
       }
     },
   );
@@ -266,6 +298,14 @@ Future<void> _seedIfNeeded(Database db) async {
           'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
           'tts_text': item['tts_text'] ?? item['am'],
           'word_type': item['word_type'],
+          'grammar_role': item['grammar_role'],
+          'person_gender': item['person_gender'],
+          'semantic_tags': item['semantic_tags'] != null
+              ? jsonEncode(item['semantic_tags'])
+              : null,
+          'accepts_tags': item['accepts_tags'] != null
+              ? jsonEncode(item['accepts_tags'])
+              : null,
           'is_custom': 0,
           'has_related': (item['has_related'] == true) ? 1 : 0,
           'related_json': item['related'] != null ? jsonEncode(item['related']) : null,

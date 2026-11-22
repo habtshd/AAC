@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
+import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'dialogs.dart';
 import 'symbol_widget.dart';
@@ -683,8 +684,22 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ref.read(audioServiceProvider).stop();
                 } else {
                   if (message.isEmpty) return;
-                  ref.read(audioServiceProvider).speak(message,
-                      gapMs: settings.clipGapMs);
+                  final fullText = message.map((e) => e.labelAm).join(' ');
+                  final sentenceAudio =
+                      PredictionService.sentenceAudioPathFor(fullText);
+                  if (sentenceAudio != null && message.length > 1) {
+                    ref.read(audioServiceProvider).speakSentence(
+                          fullText,
+                          audioPath: sentenceAudio,
+                          fallbackItems: message,
+                          gapMs: settings.clipGapMs,
+                        );
+                  } else {
+                    ref.read(audioServiceProvider).speak(message,
+                        gapMs: settings.clipGapMs);
+                  }
+                  ref.read(repositoryProvider).recordSentenceTransitions(message);
+                  ref.invalidate(learnedTransitionsProvider);
                 }
               },
               child: Row(
@@ -988,6 +1003,78 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
+        final predictedSentences = ref.watch(predictedSentencesProvider);
+
+        void applyPredictedSentence(PredictedSentence sentence) {
+          HapticFeedback.lightImpact();
+          ref.read(messageProvider.notifier).setItems(sentence.items);
+          ref.read(audioServiceProvider).speakSentence(
+                sentence.textAm,
+                audioPath: sentence.audioPath,
+                fallbackItems: sentence.items,
+                gapMs: settings.clipGapMs,
+              );
+          ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
+          ref.invalidate(learnedTransitionsProvider);
+        }
+
+        Widget buildPredictionStrip() {
+          if (predictedSentences.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: SizedBox(
+              height: 44,
+              child: ListView.separated(
+                key: const Key('prediction_strip'),
+                scrollDirection: Axis.horizontal,
+                itemCount: predictedSentences.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, index) {
+                  final sentence = predictedSentences[index];
+                  final currentText =
+                      message.map((e) => e.labelAm.trim()).join(' ');
+                  final isSelected = currentText == sentence.textAm;
+                  return Semantics(
+                    button: true,
+                    selected: isSelected,
+                    label: 'Suggested sentence: ${sentence.textAm}',
+                    child: ActionChip(
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      backgroundColor: settings.highContrast
+                          ? (isSelected
+                              ? const Color(0xFF2563EB)
+                              : const Color(0xFF1E1E1E))
+                          : (isSelected
+                              ? const Color(0xFFDBEAFE)
+                              : const Color(0xFFEFF6FF)),
+                      side: BorderSide(
+                        width: isSelected ? 1.8 : 1.0,
+                        color: settings.highContrast
+                            ? Colors.white54
+                            : (isSelected
+                                ? const Color(0xFF2563EB)
+                                : const Color(0xFF93C5FD)),
+                      ),
+                      label: Text(
+                        sentence.textAm,
+                        style: TextStyle(
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w600,
+                          fontSize: 14,
+                          color: settings.highContrast
+                              ? Colors.white
+                              : const Color(0xFF1E3A8A),
+                        ),
+                      ),
+                      onPressed: () => applyPredictedSentence(sentence),
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        }
+
         return Container(
           decoration: BoxDecoration(
             color: settings.highContrast
@@ -1010,25 +1097,32 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              buildLogo(),
-              const SizedBox(width: 6),
-              Expanded(child: buildSentenceArea()),
-              const SizedBox(width: 6),
-              if (isWide)
-                buildToolbarButtons()
-              else
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    buildSpeakButton(compact: true),
-                    const SizedBox(width: 2),
-                    buildBackspaceButton(compact: true),
-                    const SizedBox(width: 2),
-                    buildMoreButton(compact: true),
-                  ],
-                ),
+              Row(
+                children: [
+                  buildLogo(),
+                  const SizedBox(width: 6),
+                  Expanded(child: buildSentenceArea()),
+                  const SizedBox(width: 6),
+                  if (isWide)
+                    buildToolbarButtons()
+                  else
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        buildSpeakButton(compact: true),
+                        const SizedBox(width: 2),
+                        buildBackspaceButton(compact: true),
+                        const SizedBox(width: 2),
+                        buildMoreButton(compact: true),
+                      ],
+                    ),
+                ],
+              ),
+              buildPredictionStrip(),
             ],
           ),
         );

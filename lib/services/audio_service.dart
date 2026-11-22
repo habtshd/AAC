@@ -208,6 +208,79 @@ class AudioService {
     }
   }
 
+  /// Speaks a full sentence as **one continuous sound**:
+  /// 1. Plays the bundled single-clip sentence `.mp3` if [audioPath] exists.
+  /// 2. Otherwise speaks [sentenceText] in a single offline Amharic TTS utterance.
+  /// 3. Falls back to [fallbackItems] only if neither is available.
+  Future<bool> speakSentence(
+    String sentenceText, {
+    String? audioPath,
+    List<Item> fallbackItems = const [],
+    int gapMs = 80,
+  }) async {
+    final cleanText =
+        sentenceText.replaceAll('?', '').replaceAll('!', '').trim();
+    if (_isDisposed || (cleanText.isEmpty && fallbackItems.isEmpty)) {
+      if (!_isDisposed) speaking.value = false;
+      return false;
+    }
+
+    final gen = ++_currentGen;
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
+    speaking.value = true;
+
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
+
+    if (gen != _currentGen || _isDisposed) return false;
+
+    try {
+      if (audioPath != null && audioPath.isNotEmpty) {
+        final synthetic = Item(
+          id: -1,
+          categoryId: -1,
+          labelAm: cleanText,
+          audioPath: audioPath,
+        );
+        final source = await _sourceFor(synthetic);
+        if (gen != _currentGen || _isDisposed) return false;
+        if (source != null) {
+          return await _playSequence([synthetic], gen, gapMs: 0);
+        }
+      }
+
+      if (cleanText.isNotEmpty) {
+        final ttsAvailable = await _ttsService.isAmharicAvailable();
+        if (gen != _currentGen || _isDisposed) return false;
+        if (ttsAvailable) {
+          final ok = await _ttsService.speak(cleanText);
+          if (ok) return true;
+        }
+      }
+
+      if (fallbackItems.isNotEmpty) {
+        return await _playSequence(fallbackItems, gen, gapMs: gapMs);
+      }
+
+      if (cleanText.isNotEmpty) {
+        _triggerVisualFeedback(cleanText);
+      }
+      return false;
+    } finally {
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
+  }
+
   Future<bool> _playSequence(List<Item> items, int gen, {int gapMs = 80}) async {
     bool playedAny = false;
       for (int i = 0; i < items.length; i++) {

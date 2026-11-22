@@ -41,6 +41,8 @@ abstract class Repository {
   Future<void> resetAllData();
   Future<Map<String, dynamic>> exportBackup();
   Future<void> importBackup(Map<String, dynamic> data);
+  Future<void> recordSentenceTransitions(List<Item> items);
+  Future<Map<String, int>> getNextWordCounts(String prev2, String prev1);
 }
 
 class SqliteRepository implements Repository {
@@ -362,6 +364,64 @@ class SqliteRepository implements Repository {
       }
     });
   }
+
+  @override
+  Future<void> recordSentenceTransitions(List<Item> items) async {
+    if (items.isEmpty) return;
+    await _db.transaction((txn) async {
+      for (int i = 0; i < items.length; i++) {
+        final next = items[i].labelAm.trim();
+        if (next.isEmpty) continue;
+        final prev1 = i >= 1 ? items[i - 1].labelAm.trim() : '';
+        final prev2 = i >= 2 ? items[i - 2].labelAm.trim() : '';
+        await txn.rawInsert('''
+          INSERT INTO word_transitions(prev2, prev1, next_label, count)
+          VALUES (?, ?, ?, 1)
+          ON CONFLICT(prev2, prev1, next_label)
+          DO UPDATE SET count = count + 1
+        ''', [prev2, prev1, next]);
+        if (prev2.isNotEmpty) {
+          // Also record the bigram fallback ('', prev1 -> next)
+          await txn.rawInsert('''
+            INSERT INTO word_transitions(prev2, prev1, next_label, count)
+            VALUES ('', ?, ?, 1)
+            ON CONFLICT(prev2, prev1, next_label)
+            DO UPDATE SET count = count + 1
+          ''', [prev1, next]);
+        }
+      }
+    });
+  }
+
+  @override
+  Future<Map<String, int>> getNextWordCounts(String prev2, String prev1) async {
+    final counts = <String, int>{};
+    if (prev2.isNotEmpty) {
+      final triRows = await _db.query(
+        'word_transitions',
+        columns: ['next_label', 'count'],
+        where: 'prev2 = ? AND prev1 = ?',
+        whereArgs: [prev2, prev1],
+      );
+      for (final row in triRows) {
+        final label = row['next_label'] as String;
+        final c = (row['count'] as int?) ?? 0;
+        counts[label] = (counts[label] ?? 0) + c * 2;
+      }
+    }
+    final biRows = await _db.query(
+      'word_transitions',
+      columns: ['next_label', 'count'],
+      where: 'prev2 = ? AND prev1 = ?',
+      whereArgs: ['', prev1],
+    );
+    for (final row in biRows) {
+      final label = row['next_label'] as String;
+      final c = (row['count'] as int?) ?? 0;
+      counts[label] = (counts[label] ?? 0) + c;
+    }
+    return counts;
+  }
 }
 
 /// Fallback offline repository when running on desktop or test environments where sqflite is unavailable.
@@ -374,6 +434,7 @@ class InMemoryRepository implements Repository {
   final Map<int, int> _userLayouts = {};
   final List<SavedSentence> _savedSentences = [];
   final Map<String, String> _settings = {};
+  final Map<String, Map<String, int>> _transitions = {};
 
   static Future<InMemoryRepository> loadFromSeed() async {
     final str = await rootBundle.loadString(
@@ -443,6 +504,16 @@ class InMemoryRepository implements Repository {
           audioPath: item['audio'] as String? ?? 'audio/am/$rawSlug.mp3',
           ttsText: (item['tts_text'] ?? item['am']) as String?,
           wordType: item['word_type'] as String?,
+          grammarRole: item['grammar_role'] as String?,
+          personGender: item['person_gender'] as String?,
+          semanticTags: (item['semantic_tags'] as List?)
+                  ?.map((e) => e.toString())
+                  .toList() ??
+              const [],
+          acceptsTags: (item['accepts_tags'] as List?)
+                  ?.map((e) => e.toString())
+                  .toList() ??
+              const [],
           hasRelated: item['has_related'] == true,
           relatedJson: item['related'] != null ? jsonEncode(item['related']) : null,
           isQuickAccess: item['quick_access'] == true,
@@ -737,5 +808,39 @@ class InMemoryRepository implements Repository {
         _settings[entry.key.toString()] = entry.value.toString();
       }
     }
+  }
+
+  @override
+  Future<void> recordSentenceTransitions(List<Item> items) async {
+    for (int i = 0; i < items.length; i++) {
+      final next = items[i].labelAm.trim();
+      if (next.isEmpty) continue;
+      final prev1 = i >= 1 ? items[i - 1].labelAm.trim() : '';
+      final prev2 = i >= 2 ? items[i - 2].labelAm.trim() : '';
+      final key = '$prev2\u0000$prev1';
+      final bucket = _transitions.putIfAbsent(key, () => {});
+      bucket[next] = (bucket[next] ?? 0) + 1;
+      if (prev2.isNotEmpty) {
+        final biKey = '\u0000$prev1';
+        final biBucket = _transitions.putIfAbsent(biKey, () => {});
+        biBucket[next] = (biBucket[next] ?? 0) + 1;
+      }
+    }
+  }
+
+  @override
+  Future<Map<String, int>> getNextWordCounts(String prev2, String prev1) async {
+    final counts = <String, int>{};
+    if (prev2.isNotEmpty) {
+      final tri = _transitions['$prev2\u0000$prev1'];
+      if (tri != null) {
+        tri.forEach((k, v) => counts[k] = (counts[k] ?? 0) + v * 2);
+      }
+    }
+    final bi = _transitions['\u0000$prev1'];
+    if (bi != null) {
+      bi.forEach((k, v) => counts[k] = (counts[k] ?? 0) + v);
+    }
+    return counts;
   }
 }

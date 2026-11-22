@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'services/audio_service.dart';
+import 'services/prediction_service.dart';
 import 'services/sync_service.dart';
 import 'services/trial_service.dart';
 import 'services/tts_service.dart';
@@ -276,4 +277,38 @@ final updateServiceProvider = Provider<UpdateService>((ref) {
 
 final installedVersionNameProvider = FutureProvider<String>((ref) {
   return ref.watch(updateServiceProvider).getInstalledVersionName();
+});
+
+final learnedTransitionsProvider =
+    FutureProvider<Map<String, int>>((ref) async {
+  final message = ref.watch(messageProvider);
+  final prev1 = message.isEmpty ? '' : message.last.labelAm.trim();
+  final prev2 =
+      message.length >= 2 ? message[message.length - 2].labelAm.trim() : '';
+  return ref.watch(repositoryProvider).getNextWordCounts(prev2, prev1);
+});
+
+final predictedItemsProvider = Provider<List<Item>>((ref) {
+  final message = ref.watch(messageProvider);
+  final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
+  if (allItems.isEmpty) return const [];
+  final learnedCounts =
+      ref.watch(learnedTransitionsProvider).valueOrNull ?? const <String, int>{};
+  return PredictionService.predictNext(
+    currentMessage: message,
+    allAvailableItems: allItems,
+    learnedCounts: learnedCounts,
+    limit: 5,
+  );
+});
+
+final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
+  final message = ref.watch(messageProvider);
+  final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
+  if (allItems.isEmpty) return const [];
+  return PredictionService.predictSentences(
+    currentMessage: message,
+    allAvailableItems: allItems,
+    limit: 4,
+  );
 });

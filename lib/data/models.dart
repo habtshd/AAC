@@ -96,6 +96,10 @@ class Item {
     this.audioPath,
     this.ttsText,
     this.wordType,
+    this.grammarRole,
+    this.personGender,
+    this.semanticTags = const [],
+    this.acceptsTags = const [],
     this.hasRelated = false,
     this.relatedJson,
     this.position = 0,
@@ -115,6 +119,10 @@ class Item {
   final String? audioPath;
   final String? ttsText;
   final String? wordType;
+  final String? grammarRole;
+  final String? personGender;
+  final List<String> semanticTags;
+  final List<String> acceptsTags;
   final bool hasRelated;
   final String? relatedJson;
   final int position;
@@ -140,6 +148,18 @@ class Item {
     }
   }
 
+  static List<String> _decodeStringList(Object? raw) {
+    if (raw == null) return const [];
+    if (raw is List) return raw.map((e) => e.toString()).toList();
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List;
+        return decoded.map((e) => e.toString()).toList();
+      } catch (_) {}
+    }
+    return const [];
+  }
+
   factory Item.fromMap(Map<String, Object?> m) => Item(
         id: m['id'] as int,
         categoryId: m['category_id'] as int,
@@ -151,6 +171,10 @@ class Item {
         audioPath: (m['audio_path'] ?? m['audio_file']) as String?,
         ttsText: m['tts_text'] as String?,
         wordType: m['word_type'] as String?,
+        grammarRole: m['grammar_role'] as String?,
+        personGender: m['person_gender'] as String?,
+        semanticTags: _decodeStringList(m['semantic_tags']),
+        acceptsTags: _decodeStringList(m['accepts_tags']),
         hasRelated: (m['has_related'] as int?) == 1,
         relatedJson: m['related_json'] as String?,
         position: (m['position'] as int?) ?? ((m['sort_order'] as int?) ?? 0),
@@ -169,6 +193,10 @@ class Item {
         'audio_path': audioPath,
         'tts_text': ttsText,
         'word_type': wordType,
+        'grammar_role': grammarRole,
+        'person_gender': personGender,
+        'semantic_tags': semanticTags.isEmpty ? null : jsonEncode(semanticTags),
+        'accepts_tags': acceptsTags.isEmpty ? null : jsonEncode(acceptsTags),
         'has_related': hasRelated ? 1 : 0,
         'related_json': relatedJson,
         'position': position,
@@ -187,6 +215,10 @@ class Item {
     String? audioPath,
     String? ttsText,
     String? wordType,
+    String? grammarRole,
+    String? personGender,
+    List<String>? semanticTags,
+    List<String>? acceptsTags,
     bool? hasRelated,
     String? relatedJson,
     int? position,
@@ -204,6 +236,10 @@ class Item {
         audioPath: audioPath ?? this.audioPath,
         ttsText: ttsText ?? this.ttsText,
         wordType: wordType ?? this.wordType,
+        grammarRole: grammarRole ?? this.grammarRole,
+        personGender: personGender ?? this.personGender,
+        semanticTags: semanticTags ?? this.semanticTags,
+        acceptsTags: acceptsTags ?? this.acceptsTags,
         hasRelated: hasRelated ?? this.hasRelated,
         relatedJson: relatedJson ?? this.relatedJson,
         position: position ?? this.position,
