@@ -28,6 +28,11 @@ class _MessageBarState extends ConsumerState<MessageBar> {
   OverlayEntry? _overlayEntry;
   bool _isFocused = false;
   int _lastMessageLength = 0;
+  int _sentenceRotationOffset = 0;
+  int _rotationTapGen = 0;
+  String _lastSentenceSetKey = '';
+  bool _isApplyingSentence = false;
+  String? _speakingSentenceText;
 
   @override
   void initState() {
@@ -508,7 +513,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     child: Padding(
                       padding: const EdgeInsets.only(left: 4, right: 4),
                       child: Icon(
-                        Icons.search,
+                        Icons.search_rounded,
                         size: 20,
                         color: _isFocused
                             ? const Color(0xFF1976D2)
@@ -568,7 +573,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                     HapticFeedback.lightImpact();
                                     ref.read(audioServiceProvider).speak([message[i]]);
                                   },
-                                  deleteIcon: const Icon(Icons.close, size: 16),
+                                  deleteIcon: const Icon(Icons.close_rounded, size: 16),
                                   onDeleted: () {
                                     HapticFeedback.lightImpact();
                                     ref.read(messageProvider.notifier).removeAt(i);
@@ -707,7 +712,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    isSpeaking ? Icons.stop : Icons.volume_up,
+                    isSpeaking ? Icons.stop_rounded : Icons.volume_up_rounded,
                     size: compact ? 20 : 22,
                   ),
                   if (!compact) ...[
@@ -723,41 +728,50 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
+        ButtonStyle modernTonalStyle({
+          required Color bgLight,
+          required Color fgLight,
+          Color? borderHc,
+        }) {
+          return IconButton.styleFrom(
+            elevation: 0,
+            backgroundColor:
+                settings.highContrast ? const Color(0xFF212121) : bgLight,
+            foregroundColor: settings.highContrast ? Colors.white : fgLight,
+            disabledBackgroundColor: settings.highContrast
+                ? const Color(0xFF1A1A1A)
+                : const Color(0xFFF8FAFC),
+            disabledForegroundColor:
+                settings.highContrast ? Colors.white30 : Colors.grey.shade400,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: settings.highContrast
+                  ? BorderSide(color: borderHc ?? Colors.white38, width: 1.0)
+                  : BorderSide.none,
+            ),
+          );
+        }
+
         Widget buildBackspaceButton({bool compact = false}) {
           return Semantics(
             button: true,
             label: 'Delete last word',
             child: IconButton(
               constraints: BoxConstraints(
-                minWidth: compact ? 40 : 48,
-                minHeight: compact ? 44 : 48,
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 44 : 46,
               ),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
-              iconSize: compact ? 20 : 22,
+              iconSize: compact ? 20 : 21,
               tooltip: 'Delete last',
-              style: IconButton.styleFrom(
-                elevation: settings.highContrast ? 0.0 : 1.5,
-                shadowColor: Colors.black.withValues(alpha: 0.12),
-                backgroundColor: settings.highContrast
-                    ? const Color(0xFF212121)
-                    : Colors.white,
-                foregroundColor: settings.highContrast
-                    ? Colors.white
-                    : const Color(0xFF37474F),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: settings.highContrast
-                        ? Colors.white38
-                        : Colors.grey.shade300,
-                    width: 1.0,
-                  ),
-                ),
+              style: modernTonalStyle(
+                bgLight: const Color(0xFFF1F5F9),
+                fgLight: const Color(0xFF334155),
               ),
-              icon: const Icon(Icons.backspace_outlined),
+              icon: const Icon(Icons.backspace_rounded),
               onPressed: message.isEmpty
                   ? null
                   : () {
@@ -774,33 +788,19 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             label: 'Clear entire sentence',
             child: IconButton(
               constraints: BoxConstraints(
-                minWidth: compact ? 40 : 48,
-                minHeight: compact ? 44 : 48,
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 44 : 46,
               ),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
               iconSize: compact ? 20 : 22,
-              style: IconButton.styleFrom(
-                elevation: settings.highContrast ? 0.0 : 1.5,
-                shadowColor: Colors.red.withValues(alpha: 0.18),
-                backgroundColor: settings.highContrast
-                    ? const Color(0xFF212121)
-                    : Colors.white,
-                foregroundColor: const Color(0xFFD32F2F),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: settings.highContrast
-                        ? Colors.red.shade300
-                        : const Color(0xFFD32F2F).withValues(alpha: 0.3),
-                    width: 1.0,
-                  ),
-                ),
+              style: modernTonalStyle(
+                bgLight: const Color(0xFFFEF2F2),
+                fgLight: const Color(0xFFDC2626),
+                borderHc: Colors.red.shade300,
               ),
               tooltip: 'Clear',
-              icon: const Icon(Icons.delete_sweep_outlined),
+              icon: const Icon(Icons.delete_sweep_rounded),
               onPressed: message.isEmpty
                   ? null
                   : () {
@@ -817,33 +817,18 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             label: 'Search vocabulary',
             child: IconButton(
               constraints: BoxConstraints(
-                minWidth: compact ? 40 : 48,
-                minHeight: compact ? 44 : 48,
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 44 : 46,
               ),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
               iconSize: compact ? 20 : 22,
-              style: IconButton.styleFrom(
-                elevation: settings.highContrast ? 0.0 : 1.5,
-                shadowColor: const Color(0xFF1976D2).withValues(alpha: 0.18),
-                backgroundColor: settings.highContrast
-                    ? const Color(0xFF212121)
-                    : Colors.white,
-                foregroundColor: const Color(0xFF1976D2),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: settings.highContrast
-                        ? Colors.white38
-                        : const Color(0xFF1976D2).withValues(alpha: 0.3),
-                    width: 1.0,
-                  ),
-                ),
+              style: modernTonalStyle(
+                bgLight: const Color(0xFFEFF6FF),
+                fgLight: const Color(0xFF2563EB),
               ),
               tooltip: 'ፈልግ (Search)',
-              icon: const Icon(Icons.search),
+              icon: const Icon(Icons.search_rounded),
               onPressed: () {
                 _focusNode.requestFocus();
                 showVocabularySearchDialog(context, ref);
@@ -858,33 +843,18 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             label: 'Open Amharic keyboard',
             child: IconButton(
               constraints: BoxConstraints(
-                minWidth: compact ? 40 : 48,
-                minHeight: compact ? 44 : 48,
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 44 : 46,
               ),
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
               iconSize: compact ? 20 : 22,
-              style: IconButton.styleFrom(
-                elevation: settings.highContrast ? 0.0 : 1.5,
-                shadowColor: const Color(0xFF6A1B9A).withValues(alpha: 0.18),
-                backgroundColor: settings.highContrast
-                    ? const Color(0xFF212121)
-                    : Colors.white,
-                foregroundColor: const Color(0xFF6A1B9A),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: settings.highContrast
-                        ? Colors.white38
-                        : const Color(0xFF6A1B9A).withValues(alpha: 0.3),
-                    width: 1.0,
-                  ),
-                ),
+              style: modernTonalStyle(
+                bgLight: const Color(0xFFF5F3FF),
+                fgLight: const Color(0xFF7C3AED),
               ),
               tooltip: 'ኪቦርድ (Keyboard)',
-              icon: const Icon(Icons.keyboard_alt_outlined),
+              icon: const Icon(Icons.keyboard_alt_rounded),
               onPressed: () => showAmharicKeyboardDialog(context, ref),
             ),
           );
@@ -896,23 +866,19 @@ class _MessageBarState extends ConsumerState<MessageBar> {
             label: 'More options and tools',
             child: Container(
               constraints: BoxConstraints(
-                minWidth: compact ? 40 : 48,
-                minHeight: compact ? 44 : 48,
+                minWidth: compact ? 40 : 44,
+                minHeight: compact ? 44 : 46,
               ),
               child: Material(
                 color: settings.highContrast
                     ? const Color(0xFF212121)
-                    : Colors.white,
-                elevation: settings.highContrast ? 0.0 : 1.5,
-                shadowColor: Colors.black.withValues(alpha: 0.12),
+                    : const Color(0xFFF1F5F9),
+                elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(
-                    color: settings.highContrast
-                        ? Colors.white38
-                        : Colors.grey.shade300,
-                    width: 1.0,
-                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  side: settings.highContrast
+                      ? const BorderSide(color: Colors.white38, width: 1.0)
+                      : BorderSide.none,
                 ),
                 child: PopupMenuButton<String>(
                   tooltip: 'ተጨማሪ (More)',
@@ -922,7 +888,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     size: compact ? 20 : 22,
                     color: settings.highContrast
                         ? Colors.white
-                        : const Color(0xFF37474F),
+                        : const Color(0xFF334155),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -969,7 +935,8 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                       value: 'add',
                       child: Row(
                         children: [
-                          Icon(Icons.add_circle_outline, color: Color(0xFFD32F2F)),
+                          Icon(Icons.add_circle_outline_rounded,
+                              color: Color(0xFFD32F2F)),
                           SizedBox(width: 12),
                           Text('አዲስ ቃል (Add Word)'),
                         ],
@@ -979,7 +946,8 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                       value: 'settings',
                       child: Row(
                         children: [
-                          Icon(Icons.settings_outlined, color: Color(0xFF455A64)),
+                          Icon(Icons.settings_rounded,
+                              color: Color(0xFF455A64)),
                           SizedBox(width: 12),
                           Text('ቅንብሮች (Settings)'),
                         ],
@@ -989,7 +957,8 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                       value: 'saved',
                       child: Row(
                         children: [
-                          Icon(Icons.bookmark_outline, color: Color(0xFF00897B)),
+                          Icon(Icons.bookmark_rounded,
+                              color: Color(0xFF00897B)),
                           SizedBox(width: 12),
                           Text('የተቀመጡ አረፍተ ነገሮች (Saved)'),
                         ],
@@ -1018,7 +987,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     ? const Color(0xFF2C2C2C)
                     : const Color(0xFFEFF6FF),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
                     color: settings.highContrast
                         ? Colors.white30
@@ -1062,79 +1031,199 @@ class _MessageBarState extends ConsumerState<MessageBar> {
         }
 
         final predictedSentences = ref.watch(predictedSentencesProvider);
+        final sentenceSetKey =
+            predictedSentences.map((s) => s.textAm).join('|');
+        if (sentenceSetKey != _lastSentenceSetKey) {
+          _lastSentenceSetKey = sentenceSetKey;
+          if (!_isApplyingSentence) {
+            _sentenceRotationOffset = 0;
+            _rotationTapGen++;
+          }
+          _isApplyingSentence = false;
+        }
+        final int effectiveOffset = predictedSentences.isEmpty
+            ? 0
+            : _sentenceRotationOffset % predictedSentences.length;
+        final rotatedSentences = predictedSentences.isEmpty
+            ? const <PredictedSentence>[]
+            : [
+                ...predictedSentences.sublist(effectiveOffset),
+                ...predictedSentences.sublist(0, effectiveOffset),
+              ];
 
-        void applyPredictedSentence(PredictedSentence sentence) {
+        Future<void> applyPredictedSentence(
+            PredictedSentence sentence, int visualIndex) async {
           HapticFeedback.lightImpact();
+          final tapGen = ++_rotationTapGen;
+          _isApplyingSentence = true;
+          setState(() => _speakingSentenceText = sentence.textAm);
           ref.read(messageProvider.notifier).setItems(sentence.items);
-          ref.read(audioServiceProvider).speakSentence(
+          ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
+          ref.invalidate(learnedTransitionsProvider);
+
+          // Wait for the single sentence sound to finish while chip stays in place
+          await ref.read(audioServiceProvider).speakSentence(
                 sentence.textAm,
                 audioPath: sentence.audioPath,
                 fallbackItems: sentence.items,
                 gapMs: settings.clipGapMs,
               );
-          ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
-          ref.invalidate(learnedTransitionsProvider);
+
+          if (!mounted || tapGen != _rotationTapGen) return;
+          _isApplyingSentence = false;
+          if (predictedSentences.isEmpty) {
+            setState(() => _speakingSentenceText = null);
+            return;
+          }
+          setState(() {
+            _speakingSentenceText = null;
+            _sentenceRotationOffset =
+                (_sentenceRotationOffset + visualIndex + 1) %
+                    predictedSentences.length;
+          });
+        }
+
+        double measureChipWidth(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          // 14px left + 14px right padding + 4px border/safety margin
+          return painter.width.ceilToDouble() + 34.0;
         }
 
         Widget buildPredictionStrip() {
+          const gap = 8.0;
+          final baseTextStyle = DefaultTextStyle.of(context).style;
+          final chipStyle = baseTextStyle.merge(
+            TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: settings.highContrast
+                  ? Colors.white
+                  : const Color(0xFF1E3A8A),
+            ),
+          );
+
+          final leftOffsets = <String, double>{};
+          final chipWidths = <String, double>{};
+          double totalWidth = 0;
+          for (int i = 0; i < rotatedSentences.length; i++) {
+            final s = rotatedSentences[i];
+            final w = measureChipWidth(s.textAm, chipStyle);
+            chipWidths[s.textAm] = w;
+            leftOffsets[s.textAm] = totalWidth;
+            totalWidth += w + (i < rotatedSentences.length - 1 ? gap : 0);
+          }
+
           return Padding(
             padding: const EdgeInsets.only(top: 6),
             child: SizedBox(
-              height: 44,
+              height: 46,
               child: Row(
                 children: [
                   buildSentencesButton(),
-                  if (predictedSentences.isNotEmpty) ...[
+                  if (rotatedSentences.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Expanded(
-                      child: ListView.separated(
+                      child: SingleChildScrollView(
                         key: const Key('prediction_strip'),
                         scrollDirection: Axis.horizontal,
-                        itemCount: predictedSentences.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 6),
-                        itemBuilder: (context, index) {
-                          final sentence = predictedSentences[index];
-                          final currentText =
-                              message.map((e) => e.labelAm.trim()).join(' ');
-                          final isSelected = currentText == sentence.textAm;
-                          return Semantics(
-                            button: true,
-                            selected: isSelected,
-                            label: 'Suggested sentence: ${sentence.textAm}',
-                            child: ActionChip(
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              backgroundColor: settings.highContrast
-                                  ? (isSelected
-                                      ? const Color(0xFF2563EB)
-                                      : const Color(0xFF1E1E1E))
-                                  : (isSelected
-                                      ? const Color(0xFFDBEAFE)
-                                      : const Color(0xFFEFF6FF)),
-                              side: BorderSide(
-                                width: isSelected ? 1.8 : 1.0,
-                                color: settings.highContrast
-                                    ? Colors.white54
-                                    : (isSelected
-                                        ? const Color(0xFF2563EB)
-                                        : const Color(0xFF93C5FD)),
-                              ),
-                              label: Text(
-                                sentence.textAm,
-                                style: TextStyle(
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w600,
-                                  fontSize: 14,
-                                  color: settings.highContrast
-                                      ? Colors.white
-                                      : const Color(0xFF1E3A8A),
-                                ),
-                              ),
-                              onPressed: () => applyPredictedSentence(sentence),
-                            ),
-                          );
-                        },
+                        child: SizedBox(
+                          width: totalWidth,
+                          height: 46,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              for (final sentence in predictedSentences)
+                                () {
+                                  final visualIndex = rotatedSentences
+                                      .indexWhere(
+                                          (s) => s.textAm == sentence.textAm);
+                                  final left =
+                                      leftOffsets[sentence.textAm] ?? 0.0;
+                                  final width =
+                                      chipWidths[sentence.textAm] ?? 120.0;
+                                  final currentText = message
+                                      .map((e) => e.labelAm.trim())
+                                      .join(' ');
+                                  final isSelected =
+                                      currentText == sentence.textAm;
+                                  final isSpeakingThis =
+                                      _speakingSentenceText == sentence.textAm;
+                                  return AnimatedPositioned(
+                                    key: ValueKey('chip_${sentence.textAm}'),
+                                    duration:
+                                        const Duration(milliseconds: 1200),
+                                    curve: Curves.easeInOutCubic,
+                                    left: left,
+                                    top: 2,
+                                    bottom: 2,
+                                    width: width,
+                                    child: AnimatedScale(
+                                      scale: isSpeakingThis ? 1.06 : 1.0,
+                                      duration:
+                                          const Duration(milliseconds: 280),
+                                      child: Semantics(
+                                        button: true,
+                                        selected: isSelected,
+                                        label:
+                                            'Suggested sentence: ${sentence.textAm}',
+                                        child: Material(
+                                          color: settings.highContrast
+                                              ? (isSelected
+                                                  ? const Color(0xFF2563EB)
+                                                  : const Color(0xFF1E1E1E))
+                                              : (isSelected
+                                                  ? const Color(0xFFDBEAFE)
+                                                  : const Color(0xFFEFF6FF)),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            side: BorderSide(
+                                              width: isSelected ? 1.8 : 1.0,
+                                              color: settings.highContrast
+                                                  ? Colors.white54
+                                                  : (isSelected
+                                                      ? const Color(0xFF2563EB)
+                                                      : const Color(0xFF93C5FD)),
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            onTap: () => applyPredictedSentence(
+                                                sentence,
+                                                visualIndex < 0
+                                                    ? 0
+                                                    : visualIndex),
+                                            child: Container(
+                                              alignment: Alignment.center,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 14),
+                                              child: Text(
+                                                sentence.textAm,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                style: chipStyle.copyWith(
+                                                  fontWeight: isSelected
+                                                      ? FontWeight.bold
+                                                      : FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }(),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],

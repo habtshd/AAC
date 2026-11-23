@@ -306,9 +306,22 @@ final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
   final message = ref.watch(messageProvider);
   final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
   if (allItems.isEmpty) return const [];
+  final selectedCatId = ref.watch(selectedCategoryProvider);
+  final categories =
+      ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
+  String? activeCategorySlug;
+  if (selectedCatId != null) {
+    for (final c in categories) {
+      if (c.id == selectedCatId) {
+        activeCategorySlug = c.slug;
+        break;
+      }
+    }
+  }
   return PredictionService.predictSentences(
     currentMessage: message,
     allAvailableItems: allItems,
+    activeCategorySlug: activeCategorySlug,
     limit: 4,
   );
 });

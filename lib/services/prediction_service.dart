@@ -569,410 +569,210 @@ class PredictionService {
     'ክርን': 'ክርኔን',
   };
 
-  /// Predicts full, grammatically natural Ethiopian (Amharic) SOV sentences
-  /// based on the current words in [currentMessage] and [allAvailableItems].
+  /// Returns curated, grammatically verified Amharic sentences from
+  /// [kBundledSentenceAudio] for the most recently tapped word in [currentMessage],
+  /// or for [activeCategorySlug] when [currentMessage] is empty.
+  /// No random word combining is performed.
   static List<PredictedSentence> predictSentences({
     required List<Item> currentMessage,
     required List<Item> allAvailableItems,
+    String? activeCategorySlug,
     int limit = 4,
   }) {
-    if (allAvailableItems.isEmpty || limit <= 0) return const [];
+    if (limit <= 0) return const [];
 
     final byLabel = <String, Item>{};
     for (final item in allAvailableItems) {
       byLabel.putIfAbsent(item.labelAm.trim(), () => item);
     }
 
-    final candidates = <List<String>>[];
+    final matchedTexts = <String>[];
 
     if (currentMessage.isEmpty) {
-      candidates.addAll([
-        ['ውሃ', 'እፈልጋለሁ'],
-        ['እንጀራ', 'መብላት', 'እፈልጋለሁ'],
-        ['ወደ', 'መጸዳጃ ቤት', 'መሄድ', 'እፈልጋለሁ'],
-        ['እባክህ', 'እርዳኝ'],
-        ['ደህና ነኝ', 'አመሰግናለሁ'],
-      ]);
+      const categoryStarters = <String, List<String>>{
+        'food': [
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ወተት መጠጣት እፈልጋለሁ',
+          'ዳቦ እፈልጋለሁ',
+        ],
+        'places': [
+          'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+          'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ',
+          'ወደ ሆስፒታል መሄድ እፈልጋለሁ',
+        ],
+        'feelings': [
+          'ራበኝ እንጀራ መብላት እፈልጋለሁ',
+          'ጠማኝ ውሃ እፈልጋለሁ',
+          'ደከመኝ መተኛት እፈልጋለሁ',
+          'በጣም ደስ አለኝ',
+        ],
+        'body': [
+          'ራሴን አመመኝ',
+          'ሆዴን አመመኝ',
+          'ትኩሳት አለኝ',
+          'ህመም አለኝ',
+        ],
+        'people': [
+          'እናቴን እፈልጋለሁ',
+          'አባቴን እፈልጋለሁ',
+          'ወንድሜን እፈልጋለሁ',
+          'እህቴን እፈልጋለሁ',
+        ],
+        'animals': [
+          'ውሻ አየሁ',
+          'ድመት እወዳለሁ',
+          'ላም አየሁ',
+          'ወፍ አየሁ',
+        ],
+        'actions': [
+          'መጫወት እፈልጋለሁ',
+          'መሮጥ እፈልጋለሁ',
+          'ማንበብ እፈልጋለሁ',
+          'መጻፍ እፈልጋለሁ',
+        ],
+        'objects': [
+          'ጫማ እፈልጋለሁ',
+          'ሹራብ እፈልጋለሁ',
+          'እስኪብርቶ እፈልጋለሁ',
+          'መጽሐፍ እፈልጋለሁ',
+        ],
+        'greetings': [
+          'ሰላም ደህና ነህ',
+          'ደህና ነኝ አመሰግናለሁ',
+          'በጣም አመሰግናለሁ',
+          'አመሰግናለሁ ደህና ሁን',
+        ],
+      };
+
+      final starterSentences = categoryStarters[activeCategorySlug] ??
+          const [
+            'ውሃ እፈልጋለሁ',
+            'እንጀራ መብላት እፈልጋለሁ',
+            'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+            'እባክህ እርዳኝ',
+            'ደህና ነኝ አመሰግናለሁ',
+          ];
+
+      for (final s in starterSentences) {
+        if (kBundledSentenceAudio.containsKey(s)) {
+          matchedTexts.add(s);
+        }
+      }
+
+      // If still under limit for a category, match sentences containing items from that category
+      if (matchedTexts.length < limit &&
+          activeCategorySlug != null &&
+          activeCategorySlug != 'home') {
+        const slugToWordType = <String, String>{
+          'places': 'place',
+          'feelings': 'feeling',
+          'people': 'person',
+          'animals': 'animal',
+          'objects': 'object',
+          'greetings': 'greeting',
+          'actions': 'verb',
+          'food': 'food',
+          'body': 'body',
+        };
+        final targetType = slugToWordType[activeCategorySlug];
+        if (targetType != null) {
+          final catLabels = allAvailableItems
+              .where((it) => it.wordType == targetType)
+              .map((it) => it.labelAm.trim())
+              .toSet();
+          for (final sentence in kBundledSentenceAudio.keys) {
+            if (matchedTexts.contains(sentence)) continue;
+            final words = sentence.split(' ');
+            if (catLabels.any((l) => words.contains(l))) {
+              matchedTexts.add(sentence);
+              if (matchedTexts.length >= limit) break;
+            }
+          }
+        }
+      }
     } else {
-      final state = _analyzeSentence(currentMessage);
-      final currentLabels = currentMessage
+      final currentText = currentMessage
           .map((e) => e.labelAm.trim())
           .where((e) => e.isNotEmpty)
-          .toList();
-      final currentText = currentLabels.join(' ');
+          .join(' ');
+      final last = currentMessage.last;
+      final word = last.labelAm.trim();
+      final role = _effectiveRole(last);
+      final tags = _effectiveSemanticTags(last);
 
-      // Track the LATEST tapped item of each grammatical role
-      Item? subjectItem;
-      Item? objectItem;
-      Item? prevObjectItem;
-      Item? verbItem;
-      Item? questionItem;
-      Item? timeItem;
-
-      for (final item in currentMessage) {
-        final role = _effectiveRole(item);
-        if (role == 'pronoun') {
-          subjectItem = item;
-          objectItem = null;
-          prevObjectItem = null;
-          verbItem = null;
-        } else if (role == 'question') {
-          questionItem = item;
-        } else if (role == 'time') {
-          timeItem = item;
-        } else if (role == 'noun' ||
-            role == 'adjective' ||
-            role == 'infinitive' ||
-            role == 'greeting') {
-          if (objectItem != null &&
-              objectItem.labelAm.trim() != item.labelAm.trim()) {
-            prevObjectItem = objectItem;
-          }
-          objectItem = item;
-        } else if (role == 'verb') {
-          verbItem = item;
+      // Build exact search tokens for this category word (no combining with prior words)
+      final tokens = <String>{};
+      if (kBundledSentenceAudio.containsKey(currentText)) {
+        final firstToken = currentMessage.first.labelAm.trim();
+        if (firstToken == 'ወደ' && currentMessage.length > 1) {
+          tokens.add(currentMessage[1].labelAm.trim());
+        } else if (firstToken == 'እባክህ' && currentMessage.length > 1) {
+          tokens.add(currentMessage[1].labelAm.trim());
+        } else if (firstToken.isNotEmpty) {
+          tokens.add(firstToken);
         }
+      } else {
+        tokens.add(word);
       }
 
-      final lastItem = currentMessage.last;
-      final lastRole = _effectiveRole(lastItem);
-      final subj = subjectItem?.labelAm.trim();
-      final obj = objectItem?.labelAm.trim();
-      final prevObj = prevObjectItem?.labelAm.trim();
-      final verb = verbItem?.labelAm.trim();
-      final q = questionItem?.labelAm.trim();
-      final time = timeItem?.labelAm.trim();
-
-      // 1. Question-word sentences (only when the latest tap is a question
-      // or a 2-word [question + noun] / [noun + question] pair)
-      final questionActive = q != null &&
-          (lastRole == 'question' ||
-              (currentMessage.length <= 2 && lastRole == 'noun'));
-      if (questionActive) {
-        if (q == 'የት') {
-          if (obj != null) {
-            final isFem = _femininePersonLabels.contains(obj);
-            candidates.add([obj, 'የት', isFem ? 'ነች?' : 'ነው?']);
-          }
-          candidates.addAll([
-            ['መጸዳጃ ቤት', 'የት', 'ነው?'],
-            ['ቤት', 'የት', 'ነው?'],
-            ['የት', 'ነው?'],
-            ['የት', 'እንሂድ?'],
-          ]);
-        } else if (q == 'ምን') {
-          candidates.addAll([
-            ['ምን', 'ነው?'],
-            ['ምን', 'አለ?'],
-            ['ምን', 'ተፈጠረ?'],
-          ]);
-        } else if (q == 'መቼ') {
-          candidates.addAll([
-            ['መቼ', 'ነው?'],
-            ['መቼ', 'እንሄዳለን?'],
-          ]);
-        } else if (q == 'ማን') {
-          candidates.addAll([
-            ['ማን', 'ነው?'],
-            ['ማን', 'መጣ?'],
-          ]);
-        } else if (q == 'ለምን') {
-          candidates.addAll([
-            ['ለምን', 'አይሆንም?'],
-            ['ለምን', 'ነው?'],
-          ]);
-        } else if (q == 'እንዴት') {
-          candidates.addAll([
-            ['እንዴት', 'ነህ?'],
-            ['እንዴት', 'ነሽ?'],
-            ['እንዴት', 'ነው?'],
-          ]);
-        }
+      if (tags.contains('body') && _bodyAccusative1sg.containsKey(word)) {
+        tokens.add(_bodyAccusative1sg[word]!);
+      }
+      if (tags.contains('person')) {
+        tokens.add('${word}ን');
       }
 
-      // 2. Greeting / social phrase
-      if (lastRole == 'greeting' && obj != null) {
-        if (obj == 'ሰላም') {
-          candidates.addAll([
-            ['ሰላም', 'ደህና ነህ?'],
-            ['ሰላም', 'እንደምን ነህ?'],
-          ]);
-        } else if (obj == 'አመሰግናለሁ') {
-          candidates.addAll([
-            ['በጣም', 'አመሰግናለሁ'],
-            ['አመሰግናለሁ', 'ደህና ሁን'],
-          ]);
-        } else {
-          candidates.add([obj, 'አመሰግናለሁ']);
-        }
-      }
+      // 1) Prioritize sentences starting with the tapped word (or ወደ <word>)
+      final primaryMatches = <String>[];
+      final secondaryMatches = <String>[];
 
-      // 3. Object + Verb or Object-only grammatical Amharic SOV templates
-      if (obj != null && verb != null && !questionActive) {
-        final tags = _effectiveSemanticTags(objectItem!);
-        if (tags.contains('place') &&
-            (verb == 'ሄድኩኝ' || verb == 'መሄድ' || verb == 'እፈልጋለሁ')) {
-          candidates.add([
-            if (time != null) time,
-            if (subj != null) subj,
-            'ወደ',
-            obj,
-            verb == 'እፈልጋለሁ' ? 'መሄድ' : verb,
-            if (verb == 'እፈልጋለሁ') 'እፈልጋለሁ',
-          ]);
-        } else if (tags.contains('feeling')) {
-          // Feelings in vocabulary.json are already complete 1sg expressions
-          candidates.add([if (time != null) time, obj]);
-        } else {
-          if (time != null) {
-            candidates.add([if (subj != null) subj, time, obj, verb]);
-          }
-          if (prevObj != null) {
-            candidates.add([
-              if (subj != null) subj,
-              prevObj,
-              'እና',
-              obj,
-              verb,
-            ]);
-          }
-          if (subj != null) {
-            candidates.add([subj, obj, verb]);
-          }
-          candidates.add([obj, verb]);
-        }
-      } else if (obj != null && !questionActive) {
-        final tags = _effectiveSemanticTags(objectItem!);
-        final role = _effectiveRole(objectItem);
-
-        if (role == 'infinitive') {
-          candidates.addAll([
-            if (time != null) [time, obj, 'እፈልጋለሁ'],
-            if (subj != null) [subj, obj, 'እፈልጋለሁ'],
-            [obj, 'እፈልጋለሁ'],
-            [obj, 'ወደድኩ'],
-            ['አሁን', obj, 'እፈልጋለሁ'],
-          ]);
-        } else if (tags.contains('feeling')) {
-          // Feelings are already complete 1sg clauses (e.g. ራበኝ, ጠማኝ, ደከመኝ, ደስ አለኝ)
-          if (obj == 'ራበኝ') {
-            candidates.addAll([
-              ['ራበኝ', 'እንጀራ', 'መብላት', 'እፈልጋለሁ'],
-              ['ራበኝ', 'ምሳ', 'እፈልጋለሁ'],
-              ['በጣም', 'ራበኝ'],
-            ]);
-          } else if (obj == 'ጠማኝ') {
-            candidates.addAll([
-              ['ጠማኝ', 'ውሃ', 'እፈልጋለሁ'],
-              ['ጠማኝ', 'ውሃ', 'መጠጣት', 'እፈልጋለሁ'],
-              ['በጣም', 'ጠማኝ'],
-            ]);
-          } else if (obj == 'ደከመኝ' || obj == 'እንቅልፌ መጣ') {
-            candidates.addAll([
-              [obj, 'መተኛት', 'እፈልጋለሁ'],
-              ['በጣም', obj],
-              ['አሁን', obj],
-            ]);
-          } else if (obj == 'ፈራሁኝ' || obj == 'ተጨነኩ') {
-            candidates.addAll([
-              [obj, 'እባክህ', 'እርዳኝ'],
-              ['በጣም', obj],
-            ]);
-          } else if (obj == 'ደፋር' || obj == 'ብቸኛ') {
-            candidates.addAll([
-              [obj, 'ነኝ'],
-              ['በጣም', obj, 'ነኝ'],
-            ]);
+      for (final sentence in kBundledSentenceAudio.keys) {
+        if (matchedTexts.contains(sentence)) continue;
+        final words = sentence.split(' ');
+        final startsPrimary = tokens.any((t) =>
+            sentence.startsWith('$t ') ||
+            sentence.startsWith('ወደ $t ') ||
+            sentence == t);
+        if (startsPrimary) {
+          // Skip multi-item "X እና Y" unless explicitly matched
+          if (!sentence.contains(' እና ')) {
+            primaryMatches.add(sentence);
           } else {
-            candidates.addAll([
-              ['በጣም', obj],
-              ['አሁን', obj],
-              ['ዛሬ', obj],
-            ]);
+            secondaryMatches.add(sentence);
           }
-        } else if (tags.contains('body')) {
-          if (obj == 'ፋሻ') {
-            candidates.addAll([
-              ['ፋሻ', 'እፈልጋለሁ'],
-              ['እባክህ', 'ፋሻ', 'ስጠኝ'],
-            ]);
-          } else if (obj == 'ትኩሳት' || obj == 'ህመም') {
-            candidates.addAll([
-              [obj, 'አለኝ'],
-              [obj, 'አለኝ', 'እባክህ', 'እርዳኝ'],
-            ]);
-          } else if (obj == 'መርፌ') {
-            candidates.addAll([
-              ['መርፌ', 'እፈራለሁ'],
-              ['መርፌ', 'አልፈልግም'],
-            ]);
-          } else if (obj == 'አመመኝ' ||
-              obj == 'ሙቀት ተሰማኝ' ||
-              obj == 'ብርድ ተሰማኝ') {
-            candidates.addAll([
-              [obj, 'እባክህ', 'እርዳኝ'],
-              ['በጣም', obj],
-              ['አሁን', obj],
-            ]);
-          } else {
-            final acc = _bodyAccusative1sg[obj] ?? obj;
-            candidates.addAll([
-              [acc, 'አመመኝ'],
-              [acc, 'አመመኝ', 'መድሃኒት', 'እፈልጋለሁ'],
-              [acc, 'አመመኝ', 'እባክህ', 'እርዳኝ'],
-            ]);
-          }
-        } else if (tags.contains('place')) {
-          candidates.addAll([
-            if (time != null) [time, 'ወደ', obj, 'መሄድ', 'እፈልጋለሁ'],
-            if (subj != null) [subj, 'ወደ', obj, 'መሄድ', 'እፈልጋለሁ'],
-            ['ወደ', obj, 'መሄድ', 'እፈልጋለሁ'],
-            ['ወደ', obj, 'ሄድኩኝ'],
-            ['ወደ', obj, 'እንሂድ'],
-          ]);
-        } else if (tags.contains('person')) {
-          final isFem = _femininePersonLabels.contains(obj);
-          candidates.addAll([
-            ['${obj}ን', 'እፈልጋለሁ'],
-            ['${obj}ን', 'እወዳለሁ'],
-            [obj, isFem ? 'መጣች' : 'መጣ'],
-          ]);
-        } else if (tags.contains('drinkable')) {
-          if (prevObj != null &&
-              _effectiveSemanticTags(prevObjectItem!).contains('drinkable')) {
-            candidates.add([
-              if (subj != null) subj,
-              prevObj,
-              'እና',
-              obj,
-              'እፈልጋለሁ',
-            ]);
-          }
-          candidates.addAll([
-            if (time != null) [time, obj, 'እፈልጋለሁ'],
-            if (subj != null) [subj, obj, 'እፈልጋለሁ'],
-            [obj, 'እፈልጋለሁ'],
-            [obj, 'መጠጣት', 'እፈልጋለሁ'],
-            [obj, 'ጠጣሁ'],
-            ['እባክህ', obj, 'ስጠኝ'],
-          ]);
-        } else if (tags.contains('edible')) {
-          if (prevObj != null) {
-            candidates.add([
-              if (subj != null) subj,
-              prevObj,
-              'እና',
-              obj,
-              'እፈልጋለሁ',
-            ]);
-          }
-          candidates.addAll([
-            if (time != null) [time, obj, 'እፈልጋለሁ'],
-            if (subj != null) [subj, obj, 'እፈልጋለሁ'],
-            [obj, 'እፈልጋለሁ'],
-            [obj, 'መብላት', 'እፈልጋለሁ'],
-            [obj, 'በላሁ'],
-            ['እባክህ', obj, 'ስጠኝ'],
-          ]);
-        } else if (tags.contains('animal')) {
-          candidates.addAll([
-            [obj, 'አየሁ'],
-            [obj, 'እወዳለሁ'],
-            [obj, 'ቆንጆ', 'ነው'],
-          ]);
-        } else {
-          if (prevObj != null) {
-            candidates.add([
-              if (subj != null) subj,
-              prevObj,
-              'እና',
-              obj,
-              'እፈልጋለሁ',
-            ]);
-          }
-          candidates.addAll([
-            if (time != null) [time, obj, 'እፈልጋለሁ'],
-            if (subj != null) [subj, obj, 'እፈልጋለሁ'],
-            [obj, 'እፈልጋለሁ'],
-            [obj, 'አየሁ'],
-            ['እባክህ', obj, 'ስጠኝ'],
-          ]);
+          continue;
         }
-      } else if (verb != null && !questionActive) {
-        final accepts = verbItem!.acceptsTags;
-        final matchingObjects = allAvailableItems.where((it) {
-          final r = _effectiveRole(it);
-          if (r != 'noun' && r != 'infinitive') return false;
-          if (accepts.isEmpty) return true;
-          return _effectiveSemanticTags(it).any(accepts.contains);
-        }).take(4);
 
-        for (final matchObj in matchingObjects) {
-          final isPlace = _effectiveSemanticTags(matchObj).contains('place');
-          candidates.add([
-            if (time != null) time,
-            if (subj != null) subj,
-            if (isPlace) 'ወደ',
-            matchObj.labelAm.trim(),
-            verb,
-          ]);
-        }
-        if (verb == 'እፈልጋለሁ') {
-          candidates.addAll([
-            ['ውሃ', 'እፈልጋለሁ'],
-            ['እንጀራ', 'መብላት', 'እፈልጋለሁ'],
-            ['ወደ', 'ቤት', 'መሄድ', 'እፈልጋለሁ'],
-          ]);
-        }
-      } else if (time != null && !questionActive) {
-        candidates.addAll([
-          [time, if (subj != null) subj, 'ውሃ', 'እፈልጋለሁ'],
-          [time, if (subj != null) subj, 'እንጀራ', 'መብላት', 'እፈልጋለሁ'],
-          [time, if (subj != null) subj, 'ወደ', 'ቤት', 'መሄድ', 'እፈልጋለሁ'],
-          [time, 'ደህና ነኝ'],
-        ]);
-      } else if (subj != null && !questionActive) {
-        if (state.subjectPersonGender == '2f') {
-          candidates.addAll([
-            [subj, 'ውሃ', 'ጠጪ'],
-            [subj, 'ደህና', 'ነሽ?'],
-            [subj, 'ምን', 'ትፈልጊያለሽ?'],
-          ]);
-        } else if (state.subjectPersonGender == '2m') {
-          candidates.addAll([
-            [subj, 'ውሃ', 'ጠጣ'],
-            [subj, 'ደህና', 'ነህ?'],
-            [subj, 'ምን', 'ትፈልጋለህ?'],
-          ]);
-        } else {
-          candidates.addAll([
-            [subj, 'ውሃ', 'እፈልጋለሁ'],
-            [subj, 'እንጀራ', 'መብላት', 'እፈልጋለሁ'],
-            [subj, 'ወደ', 'ቤት', 'መሄድ', 'እፈልጋለሁ'],
-            [subj, 'ራሴን', 'አመመኝ'],
-          ]);
+        final hasMatch = tokens.any((t) {
+          if (t.contains(' ')) {
+            return sentence == t ||
+                sentence.startsWith('$t ') ||
+                sentence.endsWith(' $t') ||
+                sentence.contains(' $t ');
+          }
+          return words.contains(t);
+        });
+        if (hasMatch) {
+          if (role == 'question' && !sentence.startsWith(word) && word != 'የት') {
+            continue;
+          }
+          secondaryMatches.add(sentence);
         }
       }
 
-      if (candidates.isEmpty) {
-        final nextWords = predictNext(
-          currentMessage: currentMessage,
-          allAvailableItems: allAvailableItems,
-          limit: limit,
-        );
-        for (final next in nextWords) {
-          candidates.add([...currentLabels, next.labelAm.trim()]);
-        }
+      for (final s in [...primaryMatches, ...secondaryMatches]) {
+        if (matchedTexts.length >= limit) break;
+        if (!matchedTexts.contains(s)) matchedTexts.add(s);
       }
     }
 
     final results = <PredictedSentence>[];
-    final seenTexts = <String>{};
-    for (final seq in candidates) {
-      final built = _buildSentence(seq, byLabel);
-      if (built != null && seenTexts.add(built.textAm)) {
+    for (final text in matchedTexts.take(limit)) {
+      final built = _buildSentence(text.split(' '), byLabel);
+      if (built != null) {
         results.add(built);
-        if (results.length >= limit) break;
       }
     }
     return results;

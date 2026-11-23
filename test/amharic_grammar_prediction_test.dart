@@ -199,22 +199,18 @@ void main() {
       );
       expect(waterSentences.any((s) => s.textAm == 'ውሃ ጠጣሁ'), isTrue);
 
-      // Tapping another word dynamically updates the sentence predictions
+      // Tapping another word shows curated sentences ONLY for that category word (no random combining)
       final injeraAfterWater = PredictionService.predictSentences(
         currentMessage: [sampleItems[2], sampleItems[3]], // ውሃ -> እንጀራ
         allAvailableItems: sampleItems,
         limit: 4,
       );
       expect(
-        injeraAfterWater.any((s) => s.textAm == 'ውሃ እና እንጀራ እፈልጋለሁ'),
-        isTrue,
-      );
-      expect(
         injeraAfterWater.any((s) => s.textAm == 'እንጀራ መብላት እፈልጋለሁ'),
         isTrue,
       );
 
-      // Feelings, body parts, places, and feminine person agreement
+      // Feelings, body parts, places
       const feelingItem = Item(
         id: 20,
         categoryId: 2,
@@ -247,7 +243,7 @@ void main() {
         allAvailableItems: sampleItems,
         limit: 4,
       );
-      expect(headSents.first.textAm, 'ራሴን አመመኝ');
+      expect(headSents.any((s) => s.textAm == 'ራሴን አመመኝ'), isTrue);
 
       const schoolItem = Item(
         id: 22,
@@ -268,19 +264,38 @@ void main() {
       );
 
       // Verify single-clip sentence MP3s exist on disk (plays as one sound)
-      final andSent = injeraAfterWater
-          .firstWhere((s) => s.textAm == 'ውሃ እና እንጀራ እፈልጋለሁ');
-      expect(andSent.audioPath, isNotNull);
-      expect(File('assets/${andSent.audioPath}').existsSync(), isTrue);
-
       final schoolSent = placeSents
           .firstWhere((s) => s.textAm == 'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ');
       expect(schoolSent.audioPath, isNotNull);
       expect(File('assets/${schoolSent.audioPath}').existsSync(), isTrue);
 
-      final headSent = headSents.first;
+      final headSent =
+          headSents.firstWhere((s) => s.textAm == 'ራሴን አመመኝ');
       expect(headSent.audioPath, isNotNull);
       expect(File('assets/${headSent.audioPath}').existsSync(), isTrue);
+
+      // Respect activeCategorySlug when message bar is empty
+      final placesCategorySents = PredictionService.predictSentences(
+        currentMessage: const [],
+        allAvailableItems: sampleItems,
+        activeCategorySlug: 'places',
+        limit: 4,
+      );
+      expect(
+        placesCategorySents.every((s) => s.textAm.contains('ወደ ')),
+        isTrue,
+      );
+
+      final feelingsCategorySents = PredictionService.predictSentences(
+        currentMessage: const [],
+        allAvailableItems: sampleItems,
+        activeCategorySlug: 'feelings',
+        limit: 4,
+      );
+      expect(
+        feelingsCategorySents.any((s) => s.textAm.contains('ራበኝ')),
+        isTrue,
+      );
     });
 
     testWidgets('Prediction strip renders full sentences and applies on tap',
@@ -335,8 +350,24 @@ void main() {
         container.read(messageProvider).map((e) => e.labelAm).toList(),
         ['ውሃ', 'እፈልጋለሁ'],
       );
-      // Tapped sentence chip must remain visible in the prediction strip
-      expect(chipFinder, findsOneWidget);
+      // Tapped sentence chip rotates in the loop and remains visible in the strip
+      expect(
+        find.descendant(of: strip, matching: find.text('ውሃ እፈልጋለሁ')),
+        findsOneWidget,
+      );
+      // Tapped sentence chip physically glides to the right while the next chip moves to first
+      final waterWantX = tester
+          .getTopLeft(
+            find.descendant(of: strip, matching: find.text('ውሃ እፈልጋለሁ')),
+          )
+          .dx;
+      final waterDrinkX = tester
+          .getTopLeft(
+            find.descendant(
+                of: strip, matching: find.text('ውሃ መጠጣት እፈልጋለሁ')),
+          )
+          .dx;
+      expect(waterDrinkX, lessThan(waterWantX));
 
       // Open SentencesPage via toolbar button, search, and verify list renders
       final sentencesBtn = find.byKey(const Key('sentences_page_button'));
