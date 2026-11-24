@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../providers.dart';
 import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
+import 'about_developer_page.dart';
 import 'dialogs.dart';
 import 'sentences_page.dart';
 import 'symbol_widget.dart';
@@ -415,7 +416,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
         Widget buildLogo() {
           return Semantics(
             button: true,
-            label: 'አማርኛ AAC',
+            label: 'AAC Brake',
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
               onTap: () => showSettingsSheet(context),
@@ -455,7 +456,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                     if (isWide) ...[
                       const SizedBox(width: 6),
                       Text(
-                        'አማርኛ AAC',
+                        'AAC Brake',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -917,6 +918,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                         _focusNode.requestFocus();
                         showVocabularySearchDialog(context, ref);
                         break;
+                      case 'about_developer':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const AboutDeveloperPage()),
+                        );
+                        break;
                     }
                   },
                   itemBuilder: (ctx) => [
@@ -961,6 +968,17 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                               color: Color(0xFF00897B)),
                           SizedBox(width: 12),
                           Text('የተቀመጡ አረፍተ ነገሮች (Saved)'),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'about_developer',
+                      child: Row(
+                        children: [
+                          Icon(Icons.person_outline_rounded,
+                              color: Color(0xFF0288D1)),
+                          SizedBox(width: 12),
+                          Text('ስለ አዘጋጁ (About Developer)'),
                         ],
                       ),
                     ),

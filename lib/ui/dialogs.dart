@@ -14,6 +14,7 @@ import '../data/models.dart';
 import '../providers.dart';
 import '../services/media_store.dart';
 import '../services/update_service.dart';
+import 'about_developer_page.dart';
 import 'update_dialog.dart';
 
 void showSettingsSheet(BuildContext context) {
@@ -566,6 +567,25 @@ class SettingsSheetContent extends ConsumerWidget {
                     ),
                   ),
                 ],
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.person_outline_rounded,
+                    color: Color(0xFF0288D1)),
+                title: const Text(
+                  'ስለ አዘጋጁ (About Developer)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text('Habtemariam Delelew • github.com/habtshd'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AboutDeveloperPage(),
+                    ),
+                  );
+                },
               ),
               const Divider(height: 28),
 

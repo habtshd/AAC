@@ -1,5 +1,5 @@
 {
-  "version": 17,
+  "version": 19,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -896,6 +896,11 @@
           "slug": "feelings",
           "name_am": "ስሜቶች",
           "name_en": "Feelings"
+        },
+        {
+          "slug": "health",
+          "name_am": "ጤና እና ህክምና",
+          "name_en": "Health & Medical"
         }
       ],
       "items": [
@@ -1093,6 +1098,83 @@
           "subcategory": "feelings",
           "word_type": "feeling",
           "grammar_role": "adjective",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "bandage",
+          "am": "ፋሻ",
+          "en": "Bandage",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "fever",
+          "am": "ትኩሳት",
+          "en": "Fever",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "pain",
+          "am": "ህመም",
+          "en": "Pain",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "injection",
+          "am": "መርፌ",
+          "en": "Injection",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "sick",
+          "am": "አመመኝ",
+          "en": "Sick / Pain",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "hot",
+          "am": "ሙቀት ተሰማኝ",
+          "en": "Hot",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
+          "semantic_tags": [
+            "feeling"
+          ]
+        },
+        {
+          "slug": "cold",
+          "am": "ብርድ ተሰማኝ",
+          "en": "Cold",
+          "subcategory": "health",
+          "word_type": "feeling",
+          "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
           ]
@@ -2314,7 +2396,7 @@
         {
           "slug": "cook_person",
           "am": "አብሳይ",
-          "en": "Cook",
+          "en": "Chef",
           "subcategory": "community",
           "word_type": "person",
           "grammar_role": "noun",
@@ -3843,7 +3925,7 @@
     {
       "slug": "body",
       "name_am": "የሰውነት ክፍሎች",
-      "name_en": "Body & Health",
+      "name_en": "Body Parts",
       "color": "#D84315",
       "icon": "accessibility_new",
       "subcategories": [
@@ -3861,11 +3943,6 @@
           "slug": "body_limbs",
           "name_am": "አካል እና እጅ/እግር",
           "name_en": "Body & Limbs"
-        },
-        {
-          "slug": "health",
-          "name_am": "ጤና እና ህክምና",
-          "name_en": "Health & Medical"
         }
       ],
       "items": [
@@ -4024,17 +4101,6 @@
           ]
         },
         {
-          "slug": "bandage",
-          "am": "ፋሻ",
-          "en": "Bandage",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
           "slug": "face",
           "am": "ፊት",
           "en": "Face",
@@ -4116,72 +4182,6 @@
           "am": "ክርን",
           "en": "Elbow",
           "subcategory": "body_limbs",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "fever",
-          "am": "ትኩሳት",
-          "en": "Fever",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "pain",
-          "am": "ህመም",
-          "en": "Pain",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "injection",
-          "am": "መርፌ",
-          "en": "Injection",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "sick",
-          "am": "አመመኝ",
-          "en": "Sick / Pain",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "hot",
-          "am": "ሙቀት ተሰማኝ",
-          "en": "Hot",
-          "subcategory": "health",
-          "word_type": "body",
-          "grammar_role": "noun",
-          "semantic_tags": [
-            "body"
-          ]
-        },
-        {
-          "slug": "cold",
-          "am": "ብርድ ተሰማኝ",
-          "en": "Cold",
-          "subcategory": "health",
           "word_type": "body",
           "grammar_role": "noun",
           "semantic_tags": [

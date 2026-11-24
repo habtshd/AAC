@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/tts_service.dart';
+import 'about_developer_page.dart';
 import 'dialogs.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -441,7 +442,7 @@ class SettingsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'አማርኛ AAC (Ethiopian AAC)',
+                    'AAC Brake',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
@@ -451,10 +452,31 @@ class SettingsScreen extends ConsumerWidget {
                     style: TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
                   ),
                   SizedBox(height: 8),
-                  Text('ስሪት (Version): 2.0.0 (Offline Build)',
+                  Text('ስሪት (Version): 1.0.0 (Offline-First)',
                       style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ],
               ),
+            ),
+          ),
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              leading: const Icon(Icons.person_outline_rounded,
+                  color: Color(0xFF0288D1)),
+              title: const Text(
+                'ስለ አዘጋጁ (About Developer)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text('Habtemariam Delelew • github.com/habtshd'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AboutDeveloperPage(),
+                  ),
+                );
+              },
             ),
           ),
 
