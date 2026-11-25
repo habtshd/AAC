@@ -243,6 +243,7 @@ class SqliteRepository implements Repository {
       orientationPreference: m['orientation_preference'] ?? 'auto',
       keepScreenAwake: (m['keep_screen_awake'] ?? 'false') == 'true',
       animateSymbols: (m['animate_symbols'] ?? 'true') == 'true',
+      language: m['app_language'] == 'en' ? 'en' : 'am',
     );
   }
 
@@ -673,6 +674,7 @@ class InMemoryRepository implements Repository {
       orientationPreference: _settings['orientation_preference'] ?? 'auto',
       keepScreenAwake: (_settings['keep_screen_awake'] ?? 'false') == 'true',
       animateSymbols: (_settings['animate_symbols'] ?? 'true') == 'true',
+      language: _settings['app_language'] == 'en' ? 'en' : 'am',
     );
   }
 

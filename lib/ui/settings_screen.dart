@@ -12,6 +12,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final lang = settings.resolvedLanguage;
     final notifier = ref.read(settingsProvider.notifier);
     final editMode = ref.watch(editModeProvider);
     final currentPin = ref.watch(editPinProvider);
@@ -24,6 +25,68 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
+          // 0. Language Switcher Section
+          const _SectionHeader(title: 'ቋንቋ (Language)'),
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.language,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'የመተግበሪያ ቋንቋ (App Language)',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'am',
+                        icon: Icon(Icons.translate),
+                        label: Text('አማርኛ (Amharic)'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'en',
+                        icon: Icon(Icons.language),
+                        label: Text('English (እንግሊዝኛ)'),
+                      ),
+                    ],
+                    selected: {lang},
+                    onSelectionChanged: (set) {
+                      if (set.isNotEmpty) notifier.setLanguage(set.first);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    lang == 'en'
+                        ? 'English first: vocabulary and speech output prioritize English.'
+                        : 'አማርኛ መጀመሪያ፡ ቃላት እና ድምፅ በአማርኛ ይቀርባሉ (Amharic first).',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
           // 1. Layout Mode Section
           const _SectionHeader(title: 'የገጽ አቀማመጥ (Layout Mode)'),
           Card(
@@ -274,58 +337,83 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) => notifier.setPlayEmergencyAlertTone(v),
                   ),
                   const Divider(height: 24),
-                  const Text('የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(
+                    lang == 'en'
+                        ? 'የንግግር ሞተር (English Speech Engine)'
+                        : 'የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
                   ValueListenableBuilder<TtsVoiceStatus>(
-                    valueListenable: ref.watch(ttsServiceProvider).statusNotifier,
+                    valueListenable: lang == 'en'
+                        ? ref.watch(ttsServiceProvider).englishStatusNotifier
+                        : ref.watch(ttsServiceProvider).statusNotifier,
                     builder: (context, status, _) {
+                      final isEn = lang == 'en';
                       Widget statusTile;
                       switch (status) {
                         case TtsVoiceStatus.available:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
-                            title: Text('የአማርኛ ድምፅ ዝግጁ ነው (Ready / Installed)'),
-                            subtitle: Text('ያልተቀዱና የተጻፉ ቃላት ከመስመር ውጭ ይሰማሉ (Offline Amharic TTS active)'),
+                            leading: const Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
+                            title: Text(isEn
+                                ? 'English voice ready (Installed)'
+                                : 'የአማርኛ ድምፅ ዝግጁ ነው (Ready / Installed)'),
+                            subtitle: Text(isEn
+                                ? 'Offline English TTS active for vocabulary and sentences'
+                                : 'ያልተቀዱና የተጻፉ ቃላት ከመስመር ውጭ ይሰማሉ (Offline Amharic TTS active)'),
                           );
                           break;
                         case TtsVoiceStatus.missingData:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                            title: Text('የአማርኛ ድምፅ አልተጫነም (Voice data missing)'),
-                            subtitle: Text('የተጻፉ ቃላትን ለመስማት የአንድሮይድ የአማርኛ ድምፅ ያውርዱ (Install via Android TTS Settings)'),
+                            leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                            title: Text(isEn
+                                ? 'English voice data missing'
+                                : 'የአማርኛ ድምፅ አልተጫነም (Voice data missing)'),
+                            subtitle: Text(isEn
+                                ? 'Download English voice data in Android TTS Settings'
+                                : 'የተጻፉ ቃላትን ለመስማት የአንድሮይድ የአማርኛ ድምፅ ያውርዱ (Install via Android TTS Settings)'),
                           );
                           break;
                         case TtsVoiceStatus.networkRequired:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.cloud_off, color: Colors.orange),
-                            title: Text('ከመስመር ውጭ ድምፅ አልተገኘም (Offline voice required)'),
-                            subtitle: Text('የደመና ድምፅ በአካባቢያዊ ኤኤሲ ተከልክሏል (Cloud TTS disabled for privacy)'),
+                            leading: const Icon(Icons.cloud_off, color: Colors.orange),
+                            title: Text(isEn
+                                ? 'Offline English voice required'
+                                : 'ከመስመር ውጭ ድምፅ አልተገኘም (Offline voice required)'),
+                            subtitle: Text(isEn
+                                ? 'Cloud TTS disabled for offline privacy'
+                                : 'የደመና ድምፅ በአካባቢያዊ ኤኤሲ ተከልክሏል (Cloud TTS disabled for privacy)'),
                           );
                           break;
                         case TtsVoiceStatus.notSupported:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.cancel_outlined, color: Colors.red),
-                            title: Text('በመሳሪያው አይደገፍም (Amharic not supported)'),
-                            subtitle: Text('የመሳሪያው ድምፅ ሞተር አማርኛን አይደግፍም (Device engine lacks Amharic)'),
+                            leading: const Icon(Icons.cancel_outlined, color: Colors.red),
+                            title: Text(isEn
+                                ? 'English TTS not supported on device'
+                                : 'በመሳሪያው አይደገፍም (Amharic not supported)'),
+                            subtitle: Text(isEn
+                                ? 'Device speech engine lacks English support'
+                                : 'የመሳሪያው ድምፅ ሞተር አማርኛን አይደግፍም (Device engine lacks Amharic)'),
                           );
                           break;
                         case TtsVoiceStatus.unsupportedPlatform:
                         case TtsVoiceStatus.notInitialized:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.info_outline, color: Colors.grey),
-                            title: Text('የአማርኛ ድምፅ ሁኔታ (Amharic TTS Status)'),
-                            subtitle: Text('በአንድሮይድ መሳሪያ ላይ ብቻ ይሰራል (Active on Android devices)'),
+                            leading: const Icon(Icons.info_outline, color: Colors.grey),
+                            title: Text(isEn
+                                ? 'English TTS Status'
+                                : 'የአማርኛ ድምፅ ሁኔታ (Amharic TTS Status)'),
+                            subtitle: const Text('በአንድሮይድ መሳሪያ ላይ ብቻ ይሰራል (Active on Android devices)'),
                           );
                           break;
                       }

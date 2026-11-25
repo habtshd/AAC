@@ -21,6 +21,16 @@ class Category {
 
   int get order => sortOrder;
 
+  String primaryName(String language) =>
+      (language == 'en' && nameEn.trim().isNotEmpty) ? nameEn : nameAm;
+
+  String? secondaryName(String language) {
+    if (language == 'en' && nameEn.trim().isNotEmpty) {
+      return nameAm.trim().isNotEmpty ? nameAm : null;
+    }
+    return nameEn.trim().isNotEmpty ? nameEn : null;
+  }
+
   factory Category.fromMap(Map<String, Object?> m) => Category(
         id: m['id'] as int,
         slug: (m['slug'] as String?) ?? '',
@@ -62,6 +72,19 @@ class Subcategory {
   final int sortOrder;
 
   int get order => sortOrder;
+
+  String primaryName(String language) =>
+      (language == 'en' && (nameEn?.trim().isNotEmpty ?? false))
+          ? nameEn!
+          : nameAm;
+
+  String? secondaryName(String language) {
+    final en = nameEn?.trim() ?? '';
+    if (language == 'en' && en.isNotEmpty) {
+      return nameAm.trim().isNotEmpty ? nameAm : null;
+    }
+    return en.isNotEmpty ? en : null;
+  }
 
   factory Subcategory.fromMap(Map<String, Object?> m) => Subcategory(
         id: m['id'] as int,
@@ -131,6 +154,19 @@ class Item {
 
   String? get image => symbolPath;
   String? get audioFile => audioPath;
+
+  String primaryLabel(String language) =>
+      (language == 'en' && (labelEn?.trim().isNotEmpty ?? false))
+          ? labelEn!
+          : labelAm;
+
+  String? secondaryLabel(String language) {
+    final en = labelEn?.trim() ?? '';
+    if (language == 'en' && en.isNotEmpty) {
+      return labelAm.trim().isNotEmpty ? labelAm : null;
+    }
+    return en.isNotEmpty ? en : null;
+  }
 
   List<Map<String, String>> get relatedForms {
     if (relatedJson == null || relatedJson!.isEmpty) return const [];
@@ -425,6 +461,7 @@ class AppSettings {
     this.orientationPreference = 'auto',
     this.keepScreenAwake = false,
     this.animateSymbols = true,
+    this.language = 'am',
   });
 
   final int gridColumns;
@@ -465,6 +502,12 @@ class AppSettings {
   /// Whether to animate verb/action symbols on tap and in the sentence bar.
   final bool? animateSymbols;
 
+  /// Active display and speech language: 'am' (Amharic) or 'en' (English).
+  /// Nullable for hot-reload compatibility with pre-existing AppSettings instances.
+  final String? language;
+
+  String get resolvedLanguage => language == 'en' ? 'en' : 'am';
+
   AppSettings copyWith({
     int? gridColumns,
     int? touchDelayMs,
@@ -479,6 +522,7 @@ class AppSettings {
     String? orientationPreference,
     bool? keepScreenAwake,
     bool? animateSymbols,
+    String? language,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -497,5 +541,6 @@ class AppSettings {
             orientationPreference ?? this.orientationPreference,
         keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
         animateSymbols: animateSymbols ?? this.animateSymbols,
+        language: language ?? this.language,
       );
 }

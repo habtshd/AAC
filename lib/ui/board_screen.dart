@@ -581,6 +581,9 @@ class _CategoryButton extends ConsumerWidget {
       position: rect,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: subcats.map((sub) {
+        final lang = ref.read(settingsProvider).resolvedLanguage;
+        final primarySub = sub.primaryName(lang);
+        final secondarySub = sub.secondaryName(lang);
         final isCurrent = sub.id == selectedSubId ||
             (selectedSubId == null && sub.slug == 'all');
         return PopupMenuItem<int>(
@@ -593,17 +596,17 @@ class _CategoryButton extends ConsumerWidget {
                 const SizedBox(width: 18),
               const SizedBox(width: 8),
               Text(
-                sub.nameAm,
+                primarySub,
                 style: TextStyle(
                   fontWeight:
                       isCurrent ? FontWeight.bold : FontWeight.normal,
                   color: isCurrent ? const Color(0xFF1E88E5) : null,
                 ),
               ),
-              if (sub.nameEn != null && sub.nameEn!.isNotEmpty) ...[
+              if (secondarySub != null) ...[
                 const SizedBox(width: 6),
                 Text(
-                  '(${sub.nameEn})',
+                  '($secondarySub)',
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey.shade600,
@@ -625,6 +628,7 @@ class _CategoryButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
     final color = AccessibleAacColors.ensureAccessible(Color(category.color));
     final subcatsAsync = ref.watch(subcategoriesProvider(category.id));
     final subcats = subcatsAsync.valueOrNull ?? [];
@@ -633,8 +637,10 @@ class _CategoryButton extends ConsumerWidget {
         subcats.where((s) => s.id == selectedSubId).firstOrNull;
     final subcatText =
         (selectedSubItem != null && selectedSubItem.slug != 'all')
-            ? selectedSubItem.nameAm
+            ? selectedSubItem.primaryName(lang)
             : null;
+    final primaryCat = category.primaryName(lang);
+    final secondaryCat = category.secondaryName(lang);
 
     final ShapeBorder shape;
     final Color bgColor;
@@ -685,7 +691,7 @@ class _CategoryButton extends ConsumerWidget {
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${category.nameAm}, ${category.nameEn}',
+      label: '$primaryCat${secondaryCat != null ? ', $secondaryCat' : ''}',
       child: Material(
         elevation: elevation,
         shadowColor: shadowColor,
@@ -719,8 +725,8 @@ class _CategoryButton extends ConsumerWidget {
                     children: [
                       Text(
                         subcatText != null
-                            ? '${category.nameAm}: $subcatText'
-                            : category.nameAm,
+                            ? '$primaryCat: $subcatText'
+                            : primaryCat,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 15,
@@ -750,10 +756,10 @@ class _CategoryButton extends ConsumerWidget {
                       ],
                     ],
                   ),
-                  if (category.nameEn.isNotEmpty) ...[
+                  if (secondaryCat != null && secondaryCat.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
-                      category.nameEn,
+                      secondaryCat,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
@@ -1006,6 +1012,7 @@ class _ResponsePanel extends ConsumerWidget {
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
+              language: settings.resolvedLanguage,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
               isHighContrast: settings.highContrast,
@@ -1059,6 +1066,7 @@ class _ResponsePanel extends ConsumerWidget {
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
+              language: settings.resolvedLanguage,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
               isHighContrast: settings.highContrast,
@@ -1102,12 +1110,14 @@ class _ResponseTile extends StatefulWidget {
     required this.icon,
     required this.isHighContrast,
     required this.onTap,
+    this.language = 'am',
     this.isEmergency = false,
     this.isPain = false,
   });
 
   final String labelAm;
   final String labelEn;
+  final String language;
   final String slug;
   final IconData icon;
   final bool isHighContrast;
@@ -1219,7 +1229,9 @@ class _ResponseTileState extends State<_ResponseTile> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    widget.labelAm,
+                    widget.language == 'en' && widget.labelEn.isNotEmpty
+                        ? widget.labelEn
+                        : widget.labelAm,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -1372,6 +1384,7 @@ class _ItemGrid extends ConsumerWidget {
                   textSize: settings.textSize,
                   isAdvanced: isAdvanced,
                   editMode: editMode,
+                  language: settings.resolvedLanguage,
                   onSelect: () {
                     if (editMode) {
                       showItemEditScreen(
@@ -1466,6 +1479,7 @@ class _ItemTile extends StatefulWidget {
     required this.isAdvanced,
     required this.editMode,
     required this.onSelect,
+    this.language = 'am',
   });
 
   final Item item;
@@ -1476,6 +1490,7 @@ class _ItemTile extends StatefulWidget {
   final int textSize;
   final bool isAdvanced;
   final bool editMode;
+  final String language;
   final VoidCallback onSelect;
 
   @override
@@ -1541,6 +1556,9 @@ class _ItemTileState extends State<_ItemTile> {
     final amharicColor = isDark ? Colors.white : const Color(0xFF1E293B);
     final englishColor = isDark ? Colors.white70 : const Color(0xFF64748B);
 
+    final primaryLabel = item.primaryLabel(widget.language);
+    final secondaryLabel = item.secondaryLabel(widget.language);
+
     final body = Stack(
       children: [
         Padding(
@@ -1575,7 +1593,7 @@ class _ItemTileState extends State<_ItemTile> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  item.labelAm,
+                  primaryLabel,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: amharicColor,
@@ -1585,12 +1603,12 @@ class _ItemTileState extends State<_ItemTile> {
                   ),
                 ),
               ),
-              if (item.labelEn != null && item.labelEn!.isNotEmpty) ...[
+              if (secondaryLabel != null && secondaryLabel.isNotEmpty) ...[
                 const SizedBox(height: 1),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    item.labelEn!,
+                    secondaryLabel,
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -1613,7 +1631,7 @@ class _ItemTileState extends State<_ItemTile> {
             child: Consumer(
               builder: (context, ref, _) => Semantics(
                 button: true,
-                label: 'View related forms for ${item.labelAm}',
+                label: 'View related forms for $primaryLabel',
                 child: InkWell(
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -1669,7 +1687,7 @@ class _ItemTileState extends State<_ItemTile> {
 
     return Semantics(
       button: true,
-      label: '${item.labelAm}${item.labelEn != null ? ', ${item.labelEn}' : ''}',
+      label: '$primaryLabel${secondaryLabel != null ? ', $secondaryLabel' : ''}',
       child: widget.delayMs <= 0
           ? Material(
               elevation: elevation,

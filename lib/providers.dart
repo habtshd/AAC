@@ -164,6 +164,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await ref.read(repositoryProvider).saveSetting('animate_symbols', '$value');
   }
 
+  Future<void> setLanguage(String language) async {
+    final valid = language == 'en' ? 'en' : 'am';
+    state = state.copyWith(language: valid);
+    await ref.read(repositoryProvider).saveSetting('app_language', valid);
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();
@@ -190,6 +196,11 @@ final ttsServiceProvider = Provider<TtsService>((ref) {
 final audioServiceProvider = Provider<AudioService>((ref) {
   final tts = ref.watch(ttsServiceProvider);
   final service = AudioService(ttsService: tts);
+  service.language = ref.read(settingsProvider).resolvedLanguage;
+  ref.listen<String>(
+    settingsProvider.select((s) => s.resolvedLanguage),
+    (_, next) => service.language = next,
+  );
   ref.onDispose(service.dispose);
   return service;
 });

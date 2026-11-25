@@ -17,6 +17,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var isTtsInitialized = false
     private var methodChannel: MethodChannel? = null
     private val amharicLocale = Locale("am", "ET")
+    private val englishLocale = Locale.US
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -25,12 +26,17 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         methodChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "checkAmharicStatus" -> {
-                    result.success(getAmharicStatus())
+                    result.success(getLanguageStatus("am"))
+                }
+                "checkLanguageStatus" -> {
+                    val lang = call.argument<String>("language") ?: "am"
+                    result.success(getLanguageStatus(lang))
                 }
                 "speak" -> {
                     val text = call.argument<String>("text") ?: ""
                     val utteranceId = call.argument<String>("utteranceId") ?: "utt_${System.currentTimeMillis()}"
-                    result.success(speakAmharic(text, utteranceId))
+                    val lang = call.argument<String>("language") ?: "am"
+                    result.success(speakText(text, utteranceId, lang))
                 }
                 "stop" -> {
                     tts?.stop()
@@ -87,11 +93,13 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun getAmharicStatus(): String {
+    private fun getLanguageStatus(lang: String): String {
         if (!isTtsInitialized || tts == null) {
             return "not_initialized"
         }
-        val langResult = tts!!.isLanguageAvailable(amharicLocale)
+        val locale = if (lang == "en") englishLocale else amharicLocale
+        val langCode = if (lang == "en") "en" else "am"
+        val langResult = tts!!.isLanguageAvailable(locale)
         if (langResult < TextToSpeech.LANG_AVAILABLE) {
             return if (langResult == TextToSpeech.LANG_MISSING_DATA) "missing_data" else "not_supported"
         }
@@ -101,14 +109,14 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             try {
                 val voices = tts!!.voices
                 if (voices != null) {
-                    val amharicOfflineVoice = voices.find { voice ->
-                        voice.locale.language == "am" && !voice.isNetworkConnectionRequired
+                    val offlineVoice = voices.find { voice ->
+                        voice.locale.language == langCode && !voice.isNetworkConnectionRequired
                     }
-                    if (amharicOfflineVoice != null) {
+                    if (offlineVoice != null) {
                         return "available"
                     }
-                    val amharicAnyVoice = voices.find { it.locale.language == "am" }
-                    if (amharicAnyVoice != null) {
+                    val anyVoice = voices.find { it.locale.language == langCode }
+                    if (anyVoice != null) {
                         return "network_required"
                     }
                 }
@@ -118,14 +126,15 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         return if (langResult >= TextToSpeech.LANG_AVAILABLE) "available" else "not_supported"
     }
 
-    private fun speakAmharic(text: String, utteranceId: String): Boolean {
+    private fun speakText(text: String, utteranceId: String, lang: String): Boolean {
         if (!isTtsInitialized || tts == null) return false
-        val status = getAmharicStatus()
+        val status = getLanguageStatus(lang)
         if (status != "available") {
-            // Strict enforcement: Never speak Amharic text with a non-Amharic voice
+            // Strict enforcement: Never speak text with a mismatched language voice
             return false
         }
-        tts!!.language = amharicLocale
+        val locale = if (lang == "en") englishLocale else amharicLocale
+        tts!!.language = locale
         val res = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             tts!!.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         } else {

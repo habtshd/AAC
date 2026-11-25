@@ -22,8 +22,63 @@ void showSettingsSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (_) => const SettingsSheetContent(),
   );
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({
+    required this.highContrast,
+    required this.children,
+    this.title,
+  });
+
+  final bool highContrast;
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = highContrast ? const Color(0xFF1A1A1A) : Colors.white;
+    final border = highContrast ? Colors.white24 : const Color(0xFFE2E8F0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (title != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title!,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: highContrast ? Colors.white70 : const Color(0xFF475569),
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ],
+        Material(
+          color: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class SettingsSheetContent extends ConsumerWidget {
@@ -41,611 +96,718 @@ class SettingsSheetContent extends ConsumerWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
     final maxCols = ((gridWidth - 12) ~/ 100).clamp(2, 6);
+    final hc = s.highContrast;
+    final dividerColor = hc ? Colors.white24 : const Color(0xFFE2E8F0);
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ቅንብሮች (Settings)',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 16),
-
-              // 0. የተጠቃሚ መገለጫ (Communication Profile Switcher)
-              const Text(
-                'የተጠቃሚ መገለጫ (User Profile)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              Builder(
-                builder: (context) {
-                  final activePreset = ProfilePreset.fromId(s.activeProfile);
-                  return Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: s.highContrast
-                          ? const Color(0xFF222222)
-                          : const Color(0xFFE3F2FD).withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: s.highContrast
-                            ? Colors.white38
-                            : const Color(0xFF1E88E5),
+      child: Container(
+        color: hc ? Colors.black : const Color(0xFFF8FAFC),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'ቅንብሮች • Settings',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              height: 1.3,
+                            ),
                       ),
                     ),
-                    child: Row(
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // 0. Language Switcher
+                _SettingsCard(
+                  highContrast: hc,
+                  title: 'ቋንቋ • Language',
+                  children: [
+                    Row(
                       children: [
-                        CircleAvatar(
-                          backgroundColor: const Color(0xFF1E88E5),
+                        const CircleAvatar(
+                          backgroundColor: Color(0xFF0288D1),
                           foregroundColor: Colors.white,
-                          radius: 20,
-                          child: Icon(
-                            activePreset.type == ProfileType.child
-                                ? Icons.child_care
-                                : activePreset.type == ProfileType.adult
-                                    ? Icons.person
-                                    : activePreset.type == ProfileType.olderAdult
-                                        ? Icons.elderly
-                                        : Icons.grid_view_rounded,
-                          ),
+                          radius: 18,
+                          child: Icon(Icons.language, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                activePreset.nameAm,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
+                          child: SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment<String>(
+                                value: 'am',
+                                label: Text('አማርኛ (Amharic)'),
                               ),
-                              Text(
-                                activePreset.descriptionAm,
-                                style: const TextStyle(fontSize: 12),
+                              ButtonSegment<String>(
+                                value: 'en',
+                                label: Text('English'),
                               ),
                             ],
-                          ),
-                        ),
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(64, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          onPressed: () async {
-                            // If Caregiver PIN set, verify PIN before switching profiles
-                            if (currentPin != null && currentPin.isNotEmpty) {
-                              final entered = await showPinDialog(
-                                context,
-                                title: 'Enter Caregiver PIN to change profile',
-                              );
-                              if (entered != currentPin) {
-                                if (context.mounted && entered != null) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                        content: Text(
-                                            'Wrong PIN. Profile unchanged.')),
-                                  );
-                                }
-                                return;
+                            selected: {s.resolvedLanguage},
+                            onSelectionChanged: (set) {
+                              if (set.isNotEmpty) {
+                                notifier.setLanguage(set.first);
                               }
-                            }
-                            if (!context.mounted) return;
-                            // Show profile picker dialog
-                            showDialog<void>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('መገለጫ ይምረጡ (Select Profile)'),
-                                content: SingleChildScrollView(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children:
-                                        ProfilePreset.allPresets.map((preset) {
-                                      final isSel =
-                                          preset.id == s.activeProfile;
-                                      return ListTile(
-                                        leading: Icon(
-                                          preset.type == ProfileType.child
-                                              ? Icons.child_care
-                                              : preset.type == ProfileType.adult
-                                                  ? Icons.person
-                                                  : preset.type ==
-                                                          ProfileType.olderAdult
-                                                      ? Icons.elderly
-                                                      : Icons.grid_view_rounded,
-                                          color: isSel
-                                              ? const Color(0xFF1E88E5)
-                                              : null,
-                                        ),
-                                        title: Text(
-                                          preset.nameAm,
-                                          style: TextStyle(
-                                            fontWeight: isSel
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                        ),
-                                        subtitle: Text(preset.descriptionAm),
-                                        trailing: isSel
-                                            ? const Icon(Icons.check,
-                                                color: Color(0xFF1E88E5))
-                                            : null,
-                                        onTap: () {
-                                          notifier.setActiveProfile(preset.id);
-                                          Navigator.pop(ctx);
-                                        },
-                                      );
-                                    }).toList(),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Text('ቀይር (Switch)'),
+                            },
+                          ),
                         ),
                       ],
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // 1. የማስተካከያ ሁኔታ (Edit Mode): toggle
-              Material(
-                color: editMode
-                    ? Colors.orange.withValues(alpha: 0.15)
-                    : Colors.grey.withValues(alpha: 0.08),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(
-                    color: editMode ? Colors.orange : Colors.grey.shade300,
-                  ),
-                ),
-                child: SwitchListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  title: const Text(
-                    'የማስተካከያ ሁኔታ (Edit Mode)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  subtitle: const Text(
-                    'ንጣፎችን ጎትተው እንደገና ያደራጁ (Drag, reposition & organize tiles)',
-                  ),
-                  value: editMode,
-                  onChanged: (v) async {
-                    if (v && currentPin != null && currentPin.isNotEmpty) {
-                      final entered = await showPinDialog(
-                        context,
-                        title: 'Enter Caregiver PIN',
-                      );
-                      if (entered == currentPin) {
-                        ref.read(editModeProvider.notifier).state = true;
-                        notifier.setEditMode(true);
-                      } else if (entered != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('Wrong PIN. Board remains locked.')),
-                        );
-                      }
-                    } else {
-                      ref.read(editModeProvider.notifier).state = v;
-                      notifier.setEditMode(v);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 2. የማሳያ ሁኔታ (Layout Mode): radio buttons, መሠረታዊ (Basic) or ከፍተኛ (Advanced)
-              const Text(
-                'የማሳያ ሁኔታ (Layout Mode)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment<String>(
-                      value: 'basic',
-                      icon: Icon(Icons.grid_view),
-                      label: Text('መሠረታዊ (Basic)'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'advanced',
-                      icon: Icon(Icons.view_module),
-                      label: Text('ከፍተኛ (Advanced)'),
-                    ),
                   ],
-                  selected: {s.layoutMode},
-                  onSelectionChanged: (set) {
-                    if (set.isNotEmpty) {
-                      final v = set.first;
-                      notifier.setLayoutMode(v);
-                      notifier.setGridColumns(v == 'basic' ? 3 : 5);
-                    }
-                  },
                 ),
-              ),
-              const Divider(height: 24),
+                const SizedBox(height: 14),
 
-              // High contrast mode
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('High contrast mode',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Black background with colored borders'),
-                value: s.highContrast,
-                onChanged: (v) => notifier.setHighContrast(v),
-              ),
-              const SizedBox(height: 8),
-
-              // Text size
-              const Text('የጽሑፍ መጠን (Text size)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment<int>(value: 0, label: Text('Normal')),
-                  ButtonSegment<int>(value: 1, label: Text('Large')),
-                  ButtonSegment<int>(value: 2, label: Text('Extra Large')),
-                ],
-                selected: {s.textSize},
-                onSelectionChanged: (set) {
-                  if (set.isNotEmpty) notifier.setTextSize(set.first);
-                },
-              ),
-              const SizedBox(height: 16),
-
-              // Orientation Preference
-              const Text('የማያ አቅጣጫ (Screen Orientation)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment<String>(
-                      value: 'auto',
-                      icon: Icon(Icons.screen_rotation, size: 16),
-                      label: Text('Auto'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'portrait',
-                      icon: Icon(Icons.stay_current_portrait, size: 16),
-                      label: Text('Portrait'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'landscape',
-                      icon: Icon(Icons.stay_current_landscape, size: 16),
-                      label: Text('Landscape'),
-                    ),
-                  ],
-                  selected: {s.orientationPreference},
-                  onSelectionChanged: (set) {
-                    if (set.isNotEmpty) notifier.setOrientationPreference(set.first);
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Keep Screen Awake
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Keep screen awake',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Prevents screen from sleeping while AAC is active'),
-                value: s.keepScreenAwake,
-                onChanged: (v) => notifier.setKeepScreenAwake(v),
-              ),
-              const SizedBox(height: 16),
-
-              // Grid columns
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Grid columns: ${s.gridColumns}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  if (s.gridColumns > maxCols)
-                    Text('Reduced to $maxCols for 88 dp targets',
-                        style: const TextStyle(color: Colors.orange, fontSize: 12)),
-                ],
-              ),
-              Slider(
-                min: 2,
-                max: 7,
-                divisions: 5,
-                value: s.gridColumns.toDouble().clamp(2, 7),
-                label: '${s.gridColumns}',
-                onChanged: (v) => notifier.setGridColumns(v.round()),
-              ),
-              const SizedBox(height: 8),
-
-              // Touch delay
-              Text(
-                s.touchDelayMs == 0
-                    ? 'Touch delay: off (tap to select)'
-                    : 'Touch delay: hold ${s.touchDelayMs} ms',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              Slider(
-                min: 0,
-                max: 1500,
-                divisions: 15,
-                value: s.touchDelayMs.toDouble(),
-                label: '${s.touchDelayMs} ms',
-                onChanged: (v) => notifier.setTouchDelay(v.round()),
-              ),
-              const SizedBox(height: 8),
-
-              // Clip gap
-              Text('Clip gap: ${s.clipGapMs} ms',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              Slider(
-                min: 0,
-                max: 500,
-                divisions: 10,
-                value: s.clipGapMs.toDouble().clamp(0, 500),
-                label: '${s.clipGapMs} ms',
-                onChanged: (v) => notifier.setClipGap(v.round()),
-              ),
-              const Divider(height: 24),
-
-              // Caregiver PIN
-              const Text('Caregiver PIN',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              if (currentPin == null || currentPin.isEmpty)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.pin),
-                  label: const Text('Set Caregiver PIN'),
-                  onPressed: () async {
-                    final pin = await showPinDialog(
-                      context,
-                      title: 'Set 4-digit PIN',
-                      hint: 'Enter 4 digits',
-                    );
-                    if (pin != null && pin.length == 4) {
-                      await repo.saveSetting('edit_pin', pin);
-                      ref.read(editPinProvider.notifier).state = pin;
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('PIN set successfully')),
-                        );
-                      }
-                    }
-                  },
-                )
-              else
-                Row(
+                // 1. Profile & Mode
+                _SettingsCard(
+                  highContrast: hc,
                   children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.password),
-                      label: const Text('Change PIN'),
-                      onPressed: () async {
-                        final oldPin = await showPinDialog(
-                          context,
-                          title: 'Enter current PIN',
+                    Builder(
+                      builder: (context) {
+                        final activePreset =
+                            ProfilePreset.fromId(s.activeProfile);
+                        return Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: const Color(0xFF0288D1),
+                              foregroundColor: Colors.white,
+                              radius: 18,
+                              child: Icon(
+                                activePreset.type == ProfileType.child
+                                    ? Icons.child_care
+                                    : activePreset.type == ProfileType.adult
+                                        ? Icons.person
+                                        : activePreset.type ==
+                                                ProfileType.olderAdult
+                                            ? Icons.elderly
+                                            : Icons.grid_view_rounded,
+                                size: 19,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                activePreset.nameAm,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            FilledButton.tonal(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(64, 34),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
+                              ),
+                              onPressed: () async {
+                                if (currentPin != null &&
+                                    currentPin.isNotEmpty) {
+                                  final entered = await showPinDialog(
+                                    context,
+                                    title:
+                                        'Enter Caregiver PIN to change profile',
+                                  );
+                                  if (entered != currentPin) {
+                                    if (context.mounted && entered != null) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content: Text(
+                                                'Wrong PIN. Profile unchanged.')),
+                                      );
+                                    }
+                                    return;
+                                  }
+                                }
+                                if (!context.mounted) return;
+                                showDialog<void>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('Select Profile'),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: ProfilePreset.allPresets
+                                            .map((preset) {
+                                          final isSel =
+                                              preset.id == s.activeProfile;
+                                          return ListTile(
+                                            leading: Icon(
+                                              preset.type == ProfileType.child
+                                                  ? Icons.child_care
+                                                  : preset.type ==
+                                                          ProfileType.adult
+                                                      ? Icons.person
+                                                      : preset.type ==
+                                                              ProfileType
+                                                                  .olderAdult
+                                                          ? Icons.elderly
+                                                          : Icons
+                                                              .grid_view_rounded,
+                                              color: isSel
+                                                  ? const Color(0xFF1E88E5)
+                                                  : null,
+                                            ),
+                                            title: Text(
+                                              preset.nameAm,
+                                              style: TextStyle(
+                                                fontWeight: isSel
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                              ),
+                                            ),
+                                            subtitle:
+                                                Text(preset.descriptionAm),
+                                            trailing: isSel
+                                                ? const Icon(Icons.check,
+                                                    color: Color(0xFF1E88E5))
+                                                : null,
+                                            onTap: () {
+                                              notifier
+                                                  .setActiveProfile(preset.id);
+                                              Navigator.pop(ctx);
+                                            },
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text('Switch'),
+                            ),
+                          ],
                         );
-                        if (oldPin != currentPin) {
-                          if (context.mounted && oldPin != null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Incorrect current PIN')),
-                            );
-                          }
-                          return;
-                        }
-                        if (!context.mounted) return;
-                        final newPin = await showPinDialog(
-                          context,
-                          title: 'Enter new 4-digit PIN',
-                        );
-                        if (newPin != null && newPin.length == 4) {
-                          await repo.saveSetting('edit_pin', newPin);
-                          ref.read(editPinProvider.notifier).state = newPin;
-                          if (context.mounted) {
+                      },
+                    ),
+                    Divider(height: 18, color: dividerColor),
+                    SwitchListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Edit Mode (ማስተካከያ)',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
+                      ),
+                      value: editMode,
+                      onChanged: (v) async {
+                        if (v && currentPin != null && currentPin.isNotEmpty) {
+                          final entered = await showPinDialog(
+                            context,
+                            title: 'Enter Caregiver PIN',
+                          );
+                          if (entered == currentPin) {
+                            ref.read(editModeProvider.notifier).state = true;
+                            notifier.setEditMode(true);
+                          } else if (entered != null && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                  content: Text('PIN changed successfully')),
+                                  content:
+                                      Text('Wrong PIN. Board remains locked.')),
                             );
                           }
+                        } else {
+                          ref.read(editModeProvider.notifier).state = v;
+                          notifier.setEditMode(v);
                         }
                       },
                     ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      label: const Text('Remove PIN',
-                          style: TextStyle(color: Colors.red)),
-                      onPressed: () async {
-                        final oldPin = await showPinDialog(
-                          context,
-                          title: 'Enter current PIN to remove',
-                        );
-                        if (oldPin == currentPin) {
-                          await repo.saveSetting('edit_pin', '');
-                          ref.read(editPinProvider.notifier).state = null;
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('PIN removed')),
-                            );
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment<String>(
+                            value: 'basic',
+                            icon: Icon(Icons.grid_view, size: 16),
+                            label: Text('Basic'),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'advanced',
+                            icon: Icon(Icons.view_module, size: 16),
+                            label: Text('Advanced'),
+                          ),
+                        ],
+                        selected: {s.layoutMode},
+                        onSelectionChanged: (set) {
+                          if (set.isNotEmpty) {
+                            final v = set.first;
+                            notifier.setLayoutMode(v);
+                            notifier.setGridColumns(v == 'basic' ? 3 : 5);
                           }
-                        } else if (oldPin != null && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Incorrect current PIN')),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              const Divider(height: 28),
-
-              // 2.5 Backup & Kiosk Mode Section
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                leading: const Icon(Icons.security, color: Color(0xFFEF6C00)),
-                title: const Text(
-                  'የውሂብ ጥበቃና መቆለፊያ (Backup & Kiosk)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.backup_outlined, color: Color(0xFF1E88E5)),
-                    title: const Text('ውሂብ አስቀምጥ/ላክ (Backup / Export)'),
-                    subtitle: const Text('ብጁ ቃላትንና አቀማመጦችን ያስቀምጡ'),
-                    onTap: () => showBackupExportDialog(context, ref),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_backup_restore, color: Color(0xFF43A047)),
-                    title: const Text('ውሂብ አስመጣ (Restore / Import)'),
-                    subtitle: const Text('የተቀመጠ የመጠባበቂያ ፋይል መልሰው ይጫኑ'),
-                    onTap: () => showBackupImportDialog(context, ref),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.screen_lock_portrait, color: Color(0xFFEF6C00)),
-                    title: const Text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)'),
-                    subtitle: const Text('ልጆች ከመተግበሪያው እንዳይወጡ ስክሪኑን ይቆልፉ'),
-                    onTap: () => showKioskModeGuideDialog(context),
-                  ),
-                ],
-              ),
-              const Divider(height: 28),
-
-              // 3. How to use (እንዴት እንደሚጠቀሙ): help section
-              const ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                leading: Icon(Icons.help_outline, color: Color(0xFF1E88E5)),
-                title: Text(
-                  'እንዴት እንደሚጠቀሙ (How to use)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      '• ንጣፎችን በመንካት ዓረፍተ ነገር ይገንቡ። (Tap picture tiles to build a message.)\n'
-                      '• "ተናገር" (Speak) ቁልፍን በመጫን ሙሉውን ዓረፍተ ነገር ያሰሙ። (Tap Speak to hear the sentence in Amharic.)\n'
-                      '• በስተቀኝ የሚገኘውን የምላሽ ሰሌዳ (አዎ፣ አይ፣ ነው፣ አይደለም፣ እሺ፣ ለምን) ለፈጣን ምላሾች ይጠቀሙ። (Use the quick response panel for immediate responses.)\n'
-                      '• "+" ምልክት ያላቸው ንጣፎች ተዛማጅ ቅርጾችን ወይም ቃላትን ያሳያሉ። (Tiles with a "+" badge show related forms.)\n'
-                      '• "የማስተካከያ ሁኔታ" (Edit Mode) ንጣፎችን በመጎተት ቦታቸውን እንደፈለጉ እንዲያደራጁ ያስችልዎታል። (In Edit Mode, drag and reposition tiles for the child.)\n'
-                      '• "አስታዉስ/አስቀምጥ" ቁልፍ የተለመዱ ዓረፍተ ነገሮችን ለማስቀመጥ እና እንደገና ለመጫን ያገለግላል። (Save/Recall lets you store and reload favorite sentences.)',
-                      style: TextStyle(fontSize: 13, height: 1.5),
-                    ),
-                  ),
-                ],
-              ),
-              const Divider(height: 24),
-
-              // 4. About (ስለ መተግበሪያው)
-              const ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                leading: Icon(Icons.info_outline, color: Color(0xFF43A047)),
-                title: Text(
-                  'ስለ መተግበሪያው (About)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'ይህ መተግበሪያ የመናገር ችግር ያለባቸውን የአማርኛ ተናጋሪ ልጆች ሀሳባቸውን እንዲገልጹ እና ድምፃቸውን እንዲያገኙ ለመርዳት የተሰራ ነው።\n\n'
-                      'This AAC app was created to help Amharic-speaking children who have difficulty speaking to express themselves and find their voice.\n\n'
-                      'Version: 1.0.0 (Offline-First)',
-                      style: TextStyle(fontSize: 13, height: 1.5),
-                    ),
-                  ),
-                ],
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.person_outline_rounded,
-                    color: Color(0xFF0288D1)),
-                title: const Text(
-                  'ስለ አዘጋጁ (About Developer)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: const Text('Habtemariam Delelew • github.com/habtshd'),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AboutDeveloperPage(),
-                    ),
-                  );
-                },
-              ),
-              const Divider(height: 28),
-
-              // Free Trial Status (Requirement 6: show remaining free days in Settings)
-              Container(
-                key: const Key('settings_trial_days_remaining'),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: trialState.isTrialExpired
-                      ? const Color(0xFFFFF8E1)
-                      : const Color(0xFFE3F2FD),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: trialState.isTrialExpired
-                        ? const Color(0xFFFFB300)
-                        : const Color(0xFF90CAF9),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      trialState.isTrialExpired
-                          ? Icons.info_outline
-                          : Icons.timer_outlined,
-                      color: trialState.isTrialExpired
-                          ? const Color(0xFFE65100)
-                          : const Color(0xFF1565C0),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        trialState.isTrialExpired
-                            ? 'የ2 ወር ነፃ የሙከራ ጊዜ አብቅቷል (0 ቀናት ይቀራሉ)'
-                            : 'ነፃ የሙከራ ጊዜ፡ ${trialState.remainingDays} ቀናት ይቀራሉ (${trialState.remainingDays} free days left)',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: Color(0xFF1E293B),
-                        ),
+                        },
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 12),
 
-              // 5. Reset All Settings and Data: red button with confirmation dialog
-              Center(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red.shade700,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
+                // 2. Display
+                _SettingsCard(
+                  highContrast: hc,
+                  children: [
+                    SwitchListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('High Contrast',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      value: s.highContrast,
+                      onChanged: (v) => notifier.setHighContrast(v),
+                    ),
+                    SwitchListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Keep Screen Awake',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      value: s.keepScreenAwake,
+                      onChanged: (v) => notifier.setKeepScreenAwake(v),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<int>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment<int>(value: 0, label: Text('Normal')),
+                          ButtonSegment<int>(value: 1, label: Text('Large')),
+                          ButtonSegment<int>(value: 2, label: Text('XL')),
+                        ],
+                        selected: {s.textSize},
+                        onSelectionChanged: (set) {
+                          if (set.isNotEmpty) notifier.setTextSize(set.first);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment<String>(
+                            value: 'auto',
+                            icon: Icon(Icons.screen_rotation, size: 15),
+                            label: Text('Auto'),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'portrait',
+                            icon: Icon(Icons.stay_current_portrait, size: 15),
+                            label: Text('Portrait'),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'landscape',
+                            icon: Icon(Icons.stay_current_landscape, size: 15),
+                            label: Text('Landscape'),
+                          ),
+                        ],
+                        selected: {s.orientationPreference},
+                        onSelectionChanged: (set) {
+                          if (set.isNotEmpty) {
+                            notifier.setOrientationPreference(set.first);
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // 3. Grid & Timing
+                _SettingsCard(
+                  highContrast: hc,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Columns: ${s.gridColumns}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 14)),
+                        if (s.gridColumns > maxCols)
+                          Text('Max $maxCols',
+                              style: const TextStyle(
+                                  color: Colors.orange, fontSize: 12)),
+                      ],
+                    ),
+                    Slider(
+                      min: 2,
+                      max: 7,
+                      divisions: 5,
+                      value: s.gridColumns.toDouble().clamp(2, 7),
+                      label: '${s.gridColumns}',
+                      onChanged: (v) => notifier.setGridColumns(v.round()),
+                    ),
+                    Text(
+                      s.touchDelayMs == 0
+                          ? 'Touch Delay: Off'
+                          : 'Touch Delay: ${s.touchDelayMs} ms',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                    Slider(
+                      min: 0,
+                      max: 1500,
+                      divisions: 15,
+                      value: s.touchDelayMs.toDouble(),
+                      label: '${s.touchDelayMs} ms',
+                      onChanged: (v) => notifier.setTouchDelay(v.round()),
+                    ),
+                    Text('Clip Gap: ${s.clipGapMs} ms',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14)),
+                    Slider(
+                      min: 0,
+                      max: 500,
+                      divisions: 10,
+                      value: s.clipGapMs.toDouble().clamp(0, 500),
+                      label: '${s.clipGapMs} ms',
+                      onChanged: (v) => notifier.setClipGap(v.round()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // 4. Security, Backup & Tools
+                _SettingsCard(
+                  highContrast: hc,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.pin_outlined, size: 20),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text('Caregiver PIN',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 14.5)),
+                        ),
+                        if (currentPin == null || currentPin.isEmpty)
+                          FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(64, 34),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                            ),
+                            onPressed: () async {
+                              final pin = await showPinDialog(
+                                context,
+                                title: 'Set 4-digit PIN',
+                                hint: 'Enter 4 digits',
+                              );
+                              if (pin != null && pin.length == 4) {
+                                await repo.saveSetting('edit_pin', pin);
+                                ref.read(editPinProvider.notifier).state = pin;
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text('PIN set successfully')),
+                                  );
+                                }
+                              }
+                            },
+                            child: const Text('Set'),
+                          )
+                        else
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton(
+                                onPressed: () async {
+                                  final oldPin = await showPinDialog(
+                                    context,
+                                    title: 'Enter current PIN',
+                                  );
+                                  if (oldPin != currentPin) {
+                                    if (context.mounted && oldPin != null) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content:
+                                                Text('Incorrect current PIN')),
+                                      );
+                                    }
+                                    return;
+                                  }
+                                  if (!context.mounted) return;
+                                  final newPin = await showPinDialog(
+                                    context,
+                                    title: 'Enter new 4-digit PIN',
+                                  );
+                                  if (newPin != null && newPin.length == 4) {
+                                    await repo.saveSetting('edit_pin', newPin);
+                                    ref.read(editPinProvider.notifier).state =
+                                        newPin;
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content: Text(
+                                                'PIN changed successfully')),
+                                      );
+                                    }
+                                  }
+                                },
+                                child: const Text('Change'),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  final oldPin = await showPinDialog(
+                                    context,
+                                    title: 'Enter current PIN to remove',
+                                  );
+                                  if (oldPin == currentPin) {
+                                    await repo.saveSetting('edit_pin', '');
+                                    ref.read(editPinProvider.notifier).state =
+                                        null;
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                            content: Text('PIN removed')),
+                                      );
+                                    }
+                                  } else if (oldPin != null &&
+                                      context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content:
+                                              Text('Incorrect current PIN')),
+                                    );
+                                  }
+                                },
+                                child: const Text('Remove',
+                                    style: TextStyle(color: Colors.red)),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                    Divider(height: 12, color: dividerColor),
+                    ExpansionTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      tilePadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.security,
+                          color: Color(0xFFEF6C00), size: 20),
+                      title: const Text(
+                        'Backup & Kiosk',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
+                      ),
+                      children: [
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.backup_outlined,
+                              color: Color(0xFF1E88E5), size: 20),
+                          title: const Text('Export Backup'),
+                          onTap: () => showBackupExportDialog(context, ref),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.settings_backup_restore,
+                              color: Color(0xFF43A047), size: 20),
+                          title: const Text('Import Backup'),
+                          onTap: () => showBackupImportDialog(context, ref),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.screen_lock_portrait,
+                              color: Color(0xFFEF6C00), size: 20),
+                          title: const Text('Kiosk / App Pinning'),
+                          onTap: () => showKioskModeGuideDialog(context),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // 5. Info & Developer
+                _SettingsCard(
+                  highContrast: hc,
+                  children: [
+                    const ExpansionTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      tilePadding: EdgeInsets.zero,
+                      leading: Icon(Icons.help_outline,
+                          color: Color(0xFF1E88E5), size: 20),
+                      title: Text(
+                        'How to use',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
+                      ),
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            '• Tap tiles to build a sentence.\n'
+                            '• Tap Speak to hear it in Amharic.\n'
+                            '• Long-press or tap "+" tiles for related forms.\n'
+                            '• Enable Edit Mode to drag and organize tiles.',
+                            style: TextStyle(fontSize: 13, height: 1.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Divider(height: 1, color: dividerColor),
+                    const ExpansionTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      tilePadding: EdgeInsets.zero,
+                      leading: Icon(Icons.info_outline,
+                          color: Color(0xFF43A047), size: 20),
+                      title: Text(
+                        'About App',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
+                      ),
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            'AAC Brake — Offline-first Amharic AAC app (v1.0.0).',
+                            style: TextStyle(fontSize: 13, height: 1.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Divider(height: 1, color: dividerColor),
+                    ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.person_outline_rounded,
+                          color: Color(0xFF0288D1), size: 20),
+                      title: const Text(
+                        'About Developer',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 14.5),
+                      ),
+                      subtitle: const Text('Habtemariam Delelew',
+                          style: TextStyle(fontSize: 12)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AboutDeveloperPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    Divider(height: 1, color: dividerColor),
+                    ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.audio_file_outlined, size: 20),
+                      title: const Text('Audio Check',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () => showAudioCheckDialog(context, ref),
+                    ),
+                    Divider(height: 1, color: dividerColor),
+                    ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.auto_fix_high, size: 20),
+                      title: const Text('Setup Wizard',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14.5)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () {
+                        Navigator.pop(context);
+                        notifier.setOnboardingCompleted(false);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Free Trial Status
+                Container(
+                  key: const Key('settings_trial_days_remaining'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: trialState.isTrialExpired
+                        ? const Color(0xFFFFF8E1)
+                        : const Color(0xFFE3F2FD),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: trialState.isTrialExpired
+                          ? const Color(0xFFFFB300)
+                          : const Color(0xFF90CAF9),
+                    ),
                   ),
-                  icon: const Icon(Icons.restore),
-                  label: const Text('Reset All Settings and Data'),
+                  child: Row(
+                    children: [
+                      Icon(
+                        trialState.isTrialExpired
+                            ? Icons.info_outline
+                            : Icons.timer_outlined,
+                        size: 18,
+                        color: trialState.isTrialExpired
+                            ? const Color(0xFFE65100)
+                            : const Color(0xFF1565C0),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          trialState.isTrialExpired
+                              ? 'Trial expired (0 days left)'
+                              : 'Free trial: ${trialState.remainingDays} days left',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Reset All Settings and Data
+                FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFEE2E2),
+                    foregroundColor: const Color(0xFFDC2626),
+                    minimumSize: const Size(double.infinity, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.restore, size: 19),
+                  label: const Text('Reset All Data',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
                   onPressed: () => _confirmResetAll(context, ref),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
               Center(
                 child: Consumer(
                   builder: (context, ref, _) {
@@ -770,29 +932,11 @@ class SettingsSheetContent extends ConsumerWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.audio_file_outlined),
-                  label: const Text('Audio check'),
-                  onPressed: () => showAudioCheckDialog(context, ref),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.auto_fix_high),
-                  label: const Text('የማስተዋወቂያ መመሪያውን እንደገና ክፈት (Re-run setup wizard)'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    notifier.setOnboardingCompleted(false);
-                  },
-                ),
-              ),
             ],
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -994,6 +1138,7 @@ Future<void> showSavedSentencesDialog(BuildContext context, WidgetRef ref) async
 void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
   final forms = item.relatedForms;
   if (forms.isEmpty) return;
+  final lang = ref.read(settingsProvider).resolvedLanguage;
 
   showDialog<void>(
     context: context,
@@ -1004,7 +1149,9 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'ተዛማጅ ቅርጾች (${item.labelAm})',
+              lang == 'en'
+                  ? 'Related Forms (${item.primaryLabel(lang)})'
+                  : 'ተዛማጅ ቅርጾች (${item.labelAm})',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
           ),
@@ -1060,14 +1207,22 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            am,
+                            lang == 'en' && en.isNotEmpty ? en : am,
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                               color: Color(0xFF311B92),
                             ),
                           ),
-                          if (en.isNotEmpty)
+                          if (lang == 'en' && en.isNotEmpty)
+                            Text(
+                              am,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                              ),
+                            )
+                          else if (en.isNotEmpty)
                             Text(
                               en,
                               style: TextStyle(

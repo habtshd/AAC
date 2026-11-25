@@ -142,9 +142,10 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           builder: (context, ref, _) {
             final settings = ref.watch(settingsProvider);
             final isHighContrast = settings.highContrast;
+            final lang = settings.resolvedLanguage;
             final allItems = ref.watch(allItemsProvider).valueOrNull ?? const [];
             final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
-            final catMap = {for (final c in categories) c.id: c.nameAm};
+            final catMap = {for (final c in categories) c.id: c.primaryName(lang)};
 
             final cardBg = isHighContrast ? const Color(0xFF1E1E1E) : Colors.white;
             final textColor = isHighContrast ? Colors.white : Colors.black87;
@@ -307,18 +308,17 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                           title: Row(
                                             children: [
                                               Text(
-                                                item.labelAm,
+                                                item.primaryLabel(lang),
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 16,
                                                   color: textColor,
                                                 ),
                                               ),
-                                              if (item.labelEn != null &&
-                                                  item.labelEn!.isNotEmpty) ...[
+                                              if (item.secondaryLabel(lang) != null) ...[
                                                 const SizedBox(width: 8),
                                                 Text(
-                                                  '(${item.labelEn})',
+                                                  '(${item.secondaryLabel(lang)})',
                                                   style: TextStyle(
                                                     fontSize: 13,
                                                     color: isHighContrast
@@ -541,7 +541,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                             for (var i = 0; i < message.length; i++) ...[
                               Semantics(
                                 button: true,
-                                label: '${message[i].labelAm}, tap to speak, remove on x',
+                                label: '${message[i].primaryLabel(settings.resolvedLanguage)}, tap to speak, remove on x',
                                 child: InputChip(
                                   elevation: settings.highContrast ? 0.0 : 1.5,
                                   shadowColor: Colors.black.withValues(alpha: 0.12),
@@ -560,7 +560,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                   labelPadding: const EdgeInsets.symmetric(
                                       horizontal: 4, vertical: 1),
                                   label: Text(
-                                    message[i].labelAm,
+                                    message[i].primaryLabel(settings.resolvedLanguage),
                                     style: TextStyle(
                                       fontSize: chipFontSize,
                                       fontWeight: FontWeight.w600,
@@ -691,19 +691,39 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ref.read(audioServiceProvider).stop();
                 } else {
                   if (message.isEmpty) return;
-                  final fullText = message.map((e) => e.labelAm).join(' ');
-                  final sentenceAudio =
-                      PredictionService.sentenceAudioPathFor(fullText);
-                  if (sentenceAudio != null && message.length > 1) {
-                    ref.read(audioServiceProvider).speakSentence(
-                          fullText,
-                          audioPath: sentenceAudio,
-                          fallbackItems: message,
-                          gapMs: settings.clipGapMs,
-                        );
+                  if (settings.resolvedLanguage == 'en') {
+                    final amText = message.map((e) => e.labelAm).join(' ');
+                    final enText = message
+                        .map((e) => e.primaryLabel('en'))
+                        .join(' ');
+                    final sentenceAudio =
+                        PredictionService.sentenceAudioPathFor(amText);
+                    if (message.length > 1) {
+                      ref.read(audioServiceProvider).speakSentence(
+                            enText,
+                            audioPath: sentenceAudio,
+                            fallbackItems: message,
+                            gapMs: settings.clipGapMs,
+                          );
+                    } else {
+                      ref.read(audioServiceProvider).speak(message,
+                          gapMs: settings.clipGapMs);
+                    }
                   } else {
-                    ref.read(audioServiceProvider).speak(message,
-                        gapMs: settings.clipGapMs);
+                    final fullText = message.map((e) => e.labelAm).join(' ');
+                    final sentenceAudio =
+                        PredictionService.sentenceAudioPathFor(fullText);
+                    if (sentenceAudio != null && message.length > 1) {
+                      ref.read(audioServiceProvider).speakSentence(
+                            fullText,
+                            audioPath: sentenceAudio,
+                            fallbackItems: message,
+                            gapMs: settings.clipGapMs,
+                          );
+                    } else {
+                      ref.read(audioServiceProvider).speak(message,
+                          gapMs: settings.clipGapMs);
+                    }
                   }
                   ref.read(repositoryProvider).recordSentenceTransitions(message);
                   ref.invalidate(learnedTransitionsProvider);
@@ -1069,11 +1089,19 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                 ...predictedSentences.sublist(0, effectiveOffset),
               ];
 
+        String displaySentence(PredictedSentence sentence) {
+          if (settings.resolvedLanguage == 'en' && sentence.items.isNotEmpty) {
+            return sentence.items.map((e) => e.primaryLabel('en')).join(' ');
+          }
+          return sentence.textAm;
+        }
+
         Future<void> applyPredictedSentence(
             PredictedSentence sentence, int visualIndex) async {
           HapticFeedback.lightImpact();
           final tapGen = ++_rotationTapGen;
           _isApplyingSentence = true;
+          final spokenText = displaySentence(sentence);
           setState(() => _speakingSentenceText = sentence.textAm);
           ref.read(messageProvider.notifier).setItems(sentence.items);
           ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
@@ -1081,7 +1109,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
 
           // Wait for the single sentence sound to finish while chip stays in place
           await ref.read(audioServiceProvider).speakSentence(
-                sentence.textAm,
+                spokenText,
                 audioPath: sentence.audioPath,
                 fallbackItems: sentence.items,
                 gapMs: settings.clipGapMs,
@@ -1130,7 +1158,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           double totalWidth = 0;
           for (int i = 0; i < rotatedSentences.length; i++) {
             final s = rotatedSentences[i];
-            final w = measureChipWidth(s.textAm, chipStyle);
+            final w = measureChipWidth(displaySentence(s), chipStyle);
             chipWidths[s.textAm] = w;
             leftOffsets[s.textAm] = totalWidth;
             totalWidth += w + (i < rotatedSentences.length - 1 ? gap : 0);
@@ -1223,7 +1251,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                                   const EdgeInsets.symmetric(
                                                       horizontal: 14),
                                               child: Text(
-                                                sentence.textAm,
+                                                displaySentence(sentence),
                                                 maxLines: 1,
                                                 softWrap: false,
                                                 style: chipStyle.copyWith(

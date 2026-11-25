@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models.dart';
 import '../providers.dart';
 import '../services/bundled_sentences.dart';
+import '../services/bundled_sentences_en.dart';
 
 class SentencesPage extends ConsumerStatefulWidget {
   const SentencesPage({super.key});
@@ -82,29 +83,39 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
     }
   }
 
-  void _useInMessageBar(String text, String audioPath) {
+  void _useInMessageBar(String textAm, String? textEn, String audioPath) {
     HapticFeedback.lightImpact();
+    final lang = ref.read(settingsProvider).resolvedLanguage;
     final item = Item(
-      id: -80000 - text.hashCode.abs() % 70000,
+      id: -80000 - textAm.hashCode.abs() % 70000,
       categoryId: -1,
-      labelAm: text,
-      ttsText: text,
+      labelAm: textAm,
+      labelEn: textEn,
+      ttsText: textAm,
       audioPath: audioPath,
       wordType: 'core',
     );
     ref.read(messageProvider.notifier).setItems([item]);
-    ref.read(audioServiceProvider).speakSentence(text, audioPath: audioPath);
+    ref.read(audioServiceProvider).speakSentence(
+          lang == 'en' && textEn != null && textEn.isNotEmpty ? textEn : textAm,
+          audioPath: audioPath,
+        );
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    final lang = settings.resolvedLanguage;
     final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
-    final q = _query.trim();
+    final q = _query.trim().toLowerCase();
 
     final entries = kBundledSentenceAudio.entries.where((entry) {
-      if (q.isNotEmpty && !entry.key.contains(q)) return false;
+      if (q.isNotEmpty) {
+        final amMatch = entry.key.toLowerCase().contains(q);
+        final enMatch = (kBundledSentenceEn[entry.key] ?? '').toLowerCase().contains(q);
+        if (!amMatch && !enMatch) return false;
+      }
       return _matchesTopic(entry.key, allItems);
     }).toList();
 
@@ -165,7 +176,9 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                 final selected = _selectedTopic == topic.id;
                 return ChoiceChip(
                   selected: selected,
-                  label: Text('${topic.labelAm} (${topic.labelEn})'),
+                  label: Text(settings.resolvedLanguage == 'en'
+                      ? '${topic.labelEn} (${topic.labelAm})'
+                      : '${topic.labelAm} (${topic.labelEn})'),
                   onSelected: (_) => setState(() => _selectedTopic = topic.id),
                 );
               },
@@ -203,13 +216,22 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final entry = entries[index];
-                      final isPlaying = _playingSentence == entry.key;
+                      final enText = kBundledSentenceEn[entry.key];
+                      final primaryText =
+                          (lang == 'en' && enText != null && enText.isNotEmpty)
+                              ? enText
+                              : entry.key;
+                      final secondaryText =
+                          (lang == 'en' && enText != null && enText.isNotEmpty)
+                              ? entry.key
+                              : enText;
+                      final isPlaying = _playingSentence == primaryText;
                       return Material(
                         color: cardColor,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => _speakSentence(entry.key, entry.value),
+                          onTap: () => _speakSentence(primaryText, entry.value),
                           child: Container(
                             constraints: const BoxConstraints(minHeight: 58),
                             padding: const EdgeInsets.symmetric(
@@ -238,13 +260,31 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text(
-                                    entry.key,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w600,
-                                      color: textColor,
-                                    ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        primaryText,
+                                        style: TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w600,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      if (secondaryText != null &&
+                                          secondaryText.isNotEmpty)
+                                        Text(
+                                          secondaryText,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: settings.highContrast
+                                                ? Colors.white70
+                                                : Colors.grey.shade600,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                                 IconButton(
@@ -252,8 +292,8 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                                   icon: const Icon(
                                       Icons.add_circle_outline_rounded),
                                   color: const Color(0xFF0288D1),
-                                  onPressed: () =>
-                                      _useInMessageBar(entry.key, entry.value),
+                                  onPressed: () => _useInMessageBar(
+                                      entry.key, enText, entry.value),
                                 ),
                               ],
                             ),

@@ -28,12 +28,14 @@ enum TtsVoiceStatus {
 /// Abstract contract for text-to-speech fallback in the AAC app.
 abstract class TtsService {
   ValueNotifier<TtsVoiceStatus> get statusNotifier;
+  ValueNotifier<TtsVoiceStatus> get englishStatusNotifier;
   ValueNotifier<bool> get isSpeaking;
   ValueNotifier<String?> get lastVisualFeedback;
 
-  Future<TtsVoiceStatus> checkStatus();
+  Future<TtsVoiceStatus> checkStatus({String language = 'am'});
   Future<bool> isAmharicAvailable();
-  Future<bool> speak(String text);
+  Future<bool> isLanguageAvailable(String language);
+  Future<bool> speak(String text, {String language = 'am'});
   Future<void> stop();
   Future<void> openTtsSettings();
   void dispose();
@@ -45,9 +47,11 @@ class MethodChannelTtsService implements TtsService {
       : _channel = channel ?? const MethodChannel('et.aac/tts') {
     _channel.setMethodCallHandler(_handleMethodCall);
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      checkStatus();
+      checkStatus(language: 'am');
+      checkStatus(language: 'en');
     } else {
       statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+      englishStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
     }
   }
 
@@ -57,6 +61,10 @@ class MethodChannelTtsService implements TtsService {
 
   @override
   final ValueNotifier<TtsVoiceStatus> statusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
+  @override
+  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
 
   @override
@@ -81,23 +89,33 @@ class MethodChannelTtsService implements TtsService {
   }
 
   @override
-  Future<TtsVoiceStatus> checkStatus() async {
+  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async {
     if (_isDisposed) return TtsVoiceStatus.notInitialized;
+    final targetNotifier =
+        language == 'en' ? englishStatusNotifier : statusNotifier;
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android)) {
-      statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+      targetNotifier.value = TtsVoiceStatus.unsupportedPlatform;
       return TtsVoiceStatus.unsupportedPlatform;
     }
 
     try {
-      final statusStr = await _channel.invokeMethod<String>('checkAmharicStatus');
+      final String? statusStr;
+      if (language == 'en') {
+        statusStr = await _channel.invokeMethod<String>(
+          'checkLanguageStatus',
+          {'language': 'en'},
+        );
+      } else {
+        statusStr = await _channel.invokeMethod<String>('checkAmharicStatus');
+      }
       final status = _parseStatus(statusStr);
       if (!_isDisposed) {
-        statusNotifier.value = status;
+        targetNotifier.value = status;
       }
       return status;
     } catch (_) {
       if (!_isDisposed) {
-        statusNotifier.value = TtsVoiceStatus.notSupported;
+        targetNotifier.value = TtsVoiceStatus.notSupported;
       }
       return TtsVoiceStatus.notSupported;
     }
@@ -120,19 +138,25 @@ class MethodChannelTtsService implements TtsService {
 
   @override
   Future<bool> isAmharicAvailable() async {
-    final status = await checkStatus();
+    final status = await checkStatus(language: 'am');
     return status == TtsVoiceStatus.available;
   }
 
   @override
-  Future<bool> speak(String text) async {
+  Future<bool> isLanguageAvailable(String language) async {
+    final status = await checkStatus(language: language);
+    return status == TtsVoiceStatus.available;
+  }
+
+  @override
+  Future<bool> speak(String text, {String language = 'am'}) async {
     if (_isDisposed) return false;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
 
-    final status = await checkStatus();
+    final status = await checkStatus(language: language);
     if (status != TtsVoiceStatus.available) {
-      _reportVisualFeedback(trimmed, status);
+      _reportVisualFeedback(trimmed, status, language: language);
       return false;
     }
 
@@ -150,6 +174,7 @@ class MethodChannelTtsService implements TtsService {
       final started = await _channel.invokeMethod<bool>('speak', {
         'text': trimmed,
         'utteranceId': uttId,
+        'language': language,
       });
 
       if (started != true) {
@@ -175,20 +200,31 @@ class MethodChannelTtsService implements TtsService {
     }
   }
 
-  void _reportVisualFeedback(String text, TtsVoiceStatus status) {
+  void _reportVisualFeedback(
+    String text,
+    TtsVoiceStatus status, {
+    String language = 'am',
+  }) {
     if (_isDisposed) return;
+    final langName = language == 'en' ? 'English' : 'Amharic';
     String message;
     switch (status) {
       case TtsVoiceStatus.missingData:
-        message = 'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)';
+        message = language == 'en'
+            ? 'English voice pack missing on device: "$text"'
+            : 'የአማርኛ ድምፅ አልተጫነም: "$text" ($langName voice pack missing on device)';
         break;
       case TtsVoiceStatus.networkRequired:
-        message = 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline Amharic voice required)';
+        message = language == 'en'
+            ? 'Offline English voice required: "$text"'
+            : 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline $langName voice required)';
         break;
       case TtsVoiceStatus.notSupported:
       case TtsVoiceStatus.unsupportedPlatform:
       case TtsVoiceStatus.notInitialized:
-        message = 'ድምፅ አይደገፍም: "$text" (Amharic speech not supported on device)';
+        message = language == 'en'
+            ? 'English speech not supported on device: "$text"'
+            : 'ድምፅ አይደገፍም: "$text" ($langName speech not supported on device)';
         break;
       case TtsVoiceStatus.available:
         return;
@@ -227,6 +263,9 @@ class MethodChannelTtsService implements TtsService {
     _utteranceCompleter = null;
     try {
       statusNotifier.dispose();
+    } catch (_) {}
+    try {
+      englishStatusNotifier.dispose();
     } catch (_) {}
     try {
       isSpeaking.dispose();

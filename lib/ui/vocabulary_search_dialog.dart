@@ -244,17 +244,16 @@ class _VocabularySearchSheetState extends ConsumerState<_VocabularySearchSheet> 
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            item.labelAm,
+                                            item.primaryLabel(settings.resolvedLanguage),
                                             style: TextStyle(
                                               fontSize: 17,
                                               fontWeight: FontWeight.bold,
                                               color: textColor,
                                             ),
                                           ),
-                                          if (item.labelEn != null &&
-                                              item.labelEn!.isNotEmpty)
+                                          if (item.secondaryLabel(settings.resolvedLanguage) != null)
                                             Text(
-                                              item.labelEn!,
+                                              item.secondaryLabel(settings.resolvedLanguage)!,
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: isHighContrast
