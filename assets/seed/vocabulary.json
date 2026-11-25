@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -12,32 +12,44 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "quick",
           "name_am": "ፈጣን ቃላት",
-          "name_en": "Quick Words"
+          "name_en": "Quick Words",
+          "name_om": "Jechoota Ariifachiisaa",
+          "name_ti": "ቅልጡፋት ቃላት"
         },
         {
           "slug": "questions",
           "name_am": "ጥያቄዎች",
-          "name_en": "Questions"
+          "name_en": "Questions",
+          "name_om": "Gaaffilee",
+          "name_ti": "ሕቶታት"
         },
         {
           "slug": "verbs",
           "name_am": "ተግባራት",
-          "name_en": "Verbs"
+          "name_en": "Verbs",
+          "name_om": "Gochaawwan",
+          "name_ti": "ግስታት"
         },
         {
           "slug": "core",
           "name_am": "ዋና ቃላት",
-          "name_en": "Core Words"
+          "name_en": "Core Words",
+          "name_om": "Jechoota Ijoo",
+          "name_ti": "ቀንዲ ቃላት"
         },
         {
           "slug": "time",
           "name_am": "ጊዜ",
-          "name_en": "Time"
+          "name_en": "Time",
+          "name_om": "Yeroo",
+          "name_ti": "ግዜ"
         }
       ],
       "items": [
@@ -48,7 +60,9 @@
           "subcategory": "quick",
           "quick_access": true,
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Eeyyee",
+          "ti": "እወ"
         },
         {
           "slug": "no",
@@ -57,7 +71,9 @@
           "subcategory": "quick",
           "quick_access": true,
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Lakki",
+          "ti": "ኣይፋል"
         },
         {
           "slug": "drank",
@@ -70,26 +86,36 @@
           "related": [
             {
               "am": "ጠጣሁ",
-              "en": "I drank"
+              "en": "I drank",
+              "om": "Dhugeera",
+              "ti": "ሰትየ"
             },
             {
               "am": "እጠጣለሁ",
-              "en": "I drink"
+              "en": "I drink",
+              "om": "Nan dhuga",
+              "ti": "ይሰቲ"
             },
             {
               "am": "ጠጣ",
-              "en": "Drink (m)"
+              "en": "Drink (m)",
+              "om": "Dhugi",
+              "ti": "ስተይ"
             },
             {
               "am": "ጠጪ",
-              "en": "Drink (f)"
+              "en": "Drink (f)",
+              "om": "Dhugi (dub)",
+              "ti": "ስተዪ"
             }
           ],
           "grammar_role": "verb",
           "person_gender": "1sg",
           "accepts_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Dhugeera",
+          "ti": "ሰትየ"
         },
         {
           "slug": "what",
@@ -97,7 +123,9 @@
           "en": "What",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Maal",
+          "ti": "ምንታይ"
         },
         {
           "slug": "who",
@@ -105,7 +133,9 @@
           "en": "Who",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Eenyu",
+          "ti": "መን"
         },
         {
           "slug": "where",
@@ -113,7 +143,9 @@
           "en": "Where",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Eessa",
+          "ti": "ኣበይ"
         },
         {
           "slug": "when",
@@ -121,7 +153,9 @@
           "en": "When",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Yoom",
+          "ti": "መዓስ"
         },
         {
           "slug": "want",
@@ -133,31 +167,45 @@
           "related": [
             {
               "am": "እፈልጋለሁ",
-              "en": "I want"
+              "en": "I want",
+              "om": "Nan barbaada",
+              "ti": "ይደሊ"
             },
             {
               "am": "ትፈልጋለህ",
-              "en": "You want (m)"
+              "en": "You want (m)",
+              "om": "Ni barbaadda",
+              "ti": "ትደሊ"
             },
             {
               "am": "ትፈልጊያለሽ",
-              "en": "You want (f)"
+              "en": "You want (f)",
+              "om": "Ni barbaadda (dub)",
+              "ti": "ትደልዪ"
             },
             {
               "am": "ይፈልጋል",
-              "en": "He wants"
+              "en": "He wants",
+              "om": "Ni barbaada",
+              "ti": "ይደሊ እዩ"
             },
             {
               "am": "ትፈልጋለች",
-              "en": "She wants"
+              "en": "She wants",
+              "om": "Ni barbaaddi",
+              "ti": "ትደሊ እያ"
             },
             {
               "am": "እንፈልጋለን",
-              "en": "We want"
+              "en": "We want",
+              "om": "Ni barbaanna",
+              "ti": "ንደሊ"
             },
             {
               "am": "አልፈልግም",
-              "en": "I don't want"
+              "en": "I don't want",
+              "om": "Hin barbaadu",
+              "ti": "ኣይደልን"
             }
           ],
           "grammar_role": "verb",
@@ -169,7 +217,9 @@
             "place",
             "infinitive",
             "person"
-          ]
+          ],
+          "om": "Nan barbaada",
+          "ti": "ይደሊ"
         },
         {
           "slug": "stopped",
@@ -181,23 +231,33 @@
           "related": [
             {
               "am": "ተውኩኝ",
-              "en": "I stopped"
+              "en": "I stopped",
+              "om": "Dhiiseera",
+              "ti": "ገዲፈዮ"
             },
             {
               "am": "ተወው",
-              "en": "Leave it (m)"
+              "en": "Leave it (m)",
+              "om": "Dhiisi",
+              "ti": "ግደፎ"
             },
             {
               "am": "ተይው",
-              "en": "Leave it (f)"
+              "en": "Leave it (f)",
+              "om": "Dhiisi (dub)",
+              "ti": "ግደፍዮ"
             },
             {
               "am": "አቁም",
-              "en": "Stop"
+              "en": "Stop",
+              "om": "Dhaabi",
+              "ti": "ኣቋርጽ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Dhaabeera",
+          "ti": "ኣቋሪጸ"
         },
         {
           "slug": "received",
@@ -209,19 +269,27 @@
           "related": [
             {
               "am": "ተቀበልኩ",
-              "en": "I received"
+              "en": "I received",
+              "om": "Fudhadheera",
+              "ti": "ተቐቢለ"
             },
             {
               "am": "ተቀበል",
-              "en": "Receive (m)"
+              "en": "Receive (m)",
+              "om": "Fudhadhu",
+              "ti": "ተቐበል"
             },
             {
               "am": "ተቀበይ",
-              "en": "Receive (f)"
+              "en": "Receive (f)",
+              "om": "Fudhadhu (dub)",
+              "ti": "ተቐበሊ"
             },
             {
               "am": "ተቀበሉ",
-              "en": "Receive (pl)"
+              "en": "Receive (pl)",
+              "om": "Fudhadhaa",
+              "ti": "ተቐበሉ"
             }
           ],
           "grammar_role": "verb",
@@ -230,7 +298,9 @@
             "object",
             "drinkable",
             "edible"
-          ]
+          ],
+          "om": "Fudhadheera",
+          "ti": "ተቐቢለ"
         },
         {
           "slug": "gave",
@@ -242,19 +312,27 @@
           "related": [
             {
               "am": "ሰጠሁ",
-              "en": "I gave"
+              "en": "I gave",
+              "om": "Kenneera",
+              "ti": "ሂበ"
             },
             {
               "am": "ስጠኝ",
-              "en": "Give me (m)"
+              "en": "Give me (m)",
+              "om": "Naaf kenni",
+              "ti": "ሃበኒ"
             },
             {
               "am": "ስጪኝ",
-              "en": "Give me (f)"
+              "en": "Give me (f)",
+              "om": "Naaf kenni (dub)",
+              "ti": "ሃብኒ"
             },
             {
               "am": "ስጡኝ",
-              "en": "Give me (pl)"
+              "en": "Give me (pl)",
+              "om": "Naaf kennaa",
+              "ti": "ሃቡኒ"
             }
           ],
           "grammar_role": "verb",
@@ -264,7 +342,9 @@
             "drinkable",
             "edible",
             "person"
-          ]
+          ],
+          "om": "Kenneera",
+          "ti": "ሂበ"
         },
         {
           "slug": "helped",
@@ -276,26 +356,36 @@
           "related": [
             {
               "am": "ረዳሁ",
-              "en": "I helped"
+              "en": "I helped",
+              "om": "Gargaareera",
+              "ti": "ሓጊዘ"
             },
             {
               "am": "እርዳኝ",
-              "en": "Help me (m)"
+              "en": "Help me (m)",
+              "om": "Na gargaari",
+              "ti": "ሓግዘኒ"
             },
             {
               "am": "እርጂኝ",
-              "en": "Help me (f)"
+              "en": "Help me (f)",
+              "om": "Na gargaari (dub)",
+              "ti": "ሓግዝኒ"
             },
             {
               "am": "እርዱኝ",
-              "en": "Help me (pl)"
+              "en": "Help me (pl)",
+              "om": "Na gargaaraa",
+              "ti": "ሓግዙኒ"
             }
           ],
           "grammar_role": "verb",
           "person_gender": "1sg",
           "accepts_tags": [
             "person"
-          ]
+          ],
+          "om": "Gargaareera",
+          "ti": "ሓጊዘ"
         },
         {
           "slug": "saw",
@@ -307,19 +397,27 @@
           "related": [
             {
               "am": "አየሁ",
-              "en": "I saw"
+              "en": "I saw",
+              "om": "Argeera",
+              "ti": "ርእየ"
             },
             {
               "am": "አያለሁ",
-              "en": "I see"
+              "en": "I see",
+              "om": "Nan arga",
+              "ti": "ይርኢ"
             },
             {
               "am": "እይ",
-              "en": "Look (f)"
+              "en": "Look (f)",
+              "om": "Ilaali",
+              "ti": "ርኣይ"
             },
             {
               "am": "እይው",
-              "en": "Look at it"
+              "en": "Look at it",
+              "om": "Ilaali",
+              "ti": "ርኣዮ"
             }
           ],
           "grammar_role": "verb",
@@ -329,7 +427,9 @@
             "animal",
             "object",
             "place"
-          ]
+          ],
+          "om": "Argeera",
+          "ti": "ርእየ"
         },
         {
           "slug": "placed",
@@ -341,19 +441,27 @@
           "related": [
             {
               "am": "አስቀመጥኩ",
-              "en": "I placed"
+              "en": "I placed",
+              "om": "Kaa'eera",
+              "ti": "ኣቐሚጠ"
             },
             {
               "am": "አስቀምጥ",
-              "en": "Put it (m)"
+              "en": "Put it (m)",
+              "om": "Kaa'i",
+              "ti": "ኣቐምጥ"
             },
             {
               "am": "አስቀምጪ",
-              "en": "Put it (f)"
+              "en": "Put it (f)",
+              "om": "Kaa'i (dub)",
+              "ti": "ኣቐምጢ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Kaa'eera",
+          "ti": "ኣቐሚጠ"
         },
         {
           "slug": "ate",
@@ -365,26 +473,36 @@
           "related": [
             {
               "am": "በላሁ",
-              "en": "I ate"
+              "en": "I ate",
+              "om": "Nyaadheera",
+              "ti": "በሊዐ"
             },
             {
               "am": "እበላለሁ",
-              "en": "I eat"
+              "en": "I eat",
+              "om": "Nan nyaadha",
+              "ti": "ይበልዕ"
             },
             {
               "am": "ብላ",
-              "en": "Eat (m)"
+              "en": "Eat (m)",
+              "om": "Nyaadhu",
+              "ti": "ብላዕ"
             },
             {
               "am": "ብዪ",
-              "en": "Eat (f)"
+              "en": "Eat (f)",
+              "om": "Nyaadhu (dub)",
+              "ti": "ብልዒ"
             }
           ],
           "grammar_role": "verb",
           "person_gender": "1sg",
           "accepts_tags": [
             "edible"
-          ]
+          ],
+          "om": "Nyaadheera",
+          "ti": "በሊዐ"
         },
         {
           "slug": "went",
@@ -396,26 +514,36 @@
           "related": [
             {
               "am": "ሄድኩኝ",
-              "en": "I went"
+              "en": "I went",
+              "om": "Deemeera",
+              "ti": "ከይደ"
             },
             {
               "am": "እሄዳለሁ",
-              "en": "I go"
+              "en": "I go",
+              "om": "Nan deema",
+              "ti": "ይኸይድ"
             },
             {
               "am": "ሂድ",
-              "en": "Go (m)"
+              "en": "Go (m)",
+              "om": "Deemi",
+              "ti": "ኪድ"
             },
             {
               "am": "ሂጂ",
-              "en": "Go (f)"
+              "en": "Go (f)",
+              "om": "Deemi (dub)",
+              "ti": "ኪዲ"
             }
           ],
           "grammar_role": "verb",
           "person_gender": "1sg",
           "accepts_tags": [
             "place"
-          ]
+          ],
+          "om": "Deemeera",
+          "ti": "ከይደ"
         },
         {
           "slug": "played",
@@ -427,23 +555,33 @@
           "related": [
             {
               "am": "ተጫወትኩ",
-              "en": "I played"
+              "en": "I played",
+              "om": "Taphadheera",
+              "ti": "ተጻዊተ"
             },
             {
               "am": "እጫወታለሁ",
-              "en": "I play"
+              "en": "I play",
+              "om": "Nan taphadha",
+              "ti": "ይጻወት"
             },
             {
               "am": "ተጫወት",
-              "en": "Play (m)"
+              "en": "Play (m)",
+              "om": "Taphadhu",
+              "ti": "ተጻወት"
             },
             {
               "am": "ተጫወቺ",
-              "en": "Play (f)"
+              "en": "Play (f)",
+              "om": "Taphadhu (dub)",
+              "ti": "ተጻወቲ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Taphadheera",
+          "ti": "ተጻዊተ"
         },
         {
           "slug": "came",
@@ -455,26 +593,36 @@
           "related": [
             {
               "am": "መጣሁ",
-              "en": "I came"
+              "en": "I came",
+              "om": "Dhufeera",
+              "ti": "መጺአ"
             },
             {
               "am": "እመጣለሁ",
-              "en": "I come"
+              "en": "I come",
+              "om": "Nan dhufa",
+              "ti": "ይመጽእ"
             },
             {
               "am": "ና",
-              "en": "Come (m)"
+              "en": "Come (m)",
+              "om": "Koottu",
+              "ti": "ንዓ"
             },
             {
               "am": "ነይ",
-              "en": "Come (f)"
+              "en": "Come (f)",
+              "om": "Koottu (dub)",
+              "ti": "ንዒ"
             }
           ],
           "grammar_role": "verb",
           "person_gender": "1sg",
           "accepts_tags": [
             "place"
-          ]
+          ],
+          "om": "Dhufeera",
+          "ti": "መጺአ"
         },
         {
           "slug": "sitting",
@@ -486,19 +634,27 @@
           "related": [
             {
               "am": "ቁጭ ብያለሁ",
-              "en": "I am sitting"
+              "en": "I am sitting",
+              "om": "Taa'aan jira",
+              "ti": "ኮፍ ኢለ ኣለኹ"
             },
             {
               "am": "ተቀመጥ",
-              "en": "Sit down (m)"
+              "en": "Sit down (m)",
+              "om": "Taa'i",
+              "ti": "ኮፍ በል"
             },
             {
               "am": "ተቀመጪ",
-              "en": "Sit down (f)"
+              "en": "Sit down (f)",
+              "om": "Taa'i (dub)",
+              "ti": "ኮፍ በሊ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Taa'aan jira",
+          "ti": "ኮፍ ኢለ ኣለኹ"
         },
         {
           "slug": "waited",
@@ -510,19 +666,27 @@
           "related": [
             {
               "am": "ጠበቅሁ",
-              "en": "I waited"
+              "en": "I waited",
+              "om": "Eegeera",
+              "ti": "ተጸብየ"
             },
             {
               "am": "እጠብቃለሁ",
-              "en": "I wait"
+              "en": "I wait",
+              "om": "Nan eega",
+              "ti": "ይጽበ"
             },
             {
               "am": "ቆይ",
-              "en": "Wait"
+              "en": "Wait",
+              "om": "Turi",
+              "ti": "ጽናሕ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Eegeera",
+          "ti": "ተጸብየ"
         },
         {
           "slug": "finished",
@@ -534,19 +698,27 @@
           "related": [
             {
               "am": "ጨረስኩ",
-              "en": "I finished"
+              "en": "I finished",
+              "om": "Xumureera",
+              "ti": "ወዲአ"
             },
             {
               "am": "ጨርሻለሁ",
-              "en": "I am finished"
+              "en": "I am finished",
+              "om": "Xumureera",
+              "ti": "ወዲአ ኣለኹ"
             },
             {
               "am": "አልቋል",
-              "en": "It is done"
+              "en": "It is done",
+              "om": "Xumurameera",
+              "ti": "ተወዲኡ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Xumureera",
+          "ti": "ወዲአ"
         },
         {
           "slug": "open",
@@ -558,23 +730,33 @@
           "related": [
             {
               "am": "ክፈት",
-              "en": "Open (m)"
+              "en": "Open (m)",
+              "om": "Bani",
+              "ti": "ክፈት"
             },
             {
               "am": "ክፈቺ",
-              "en": "Open (f)"
+              "en": "Open (f)",
+              "om": "Bani (dub)",
+              "ti": "ክፈቲ"
             },
             {
               "am": "ክፈቱ",
-              "en": "Open (plural)"
+              "en": "Open (plural)",
+              "om": "Banaa",
+              "ti": "ክፈቱ"
             },
             {
               "am": "ከፈትኩ",
-              "en": "I opened"
+              "en": "I opened",
+              "om": "Baneera",
+              "ti": "ከፊተ"
             },
             {
               "am": "አትክፈት",
-              "en": "Don't open"
+              "en": "Don't open",
+              "om": "Hin banin",
+              "ti": "ኣይትኽፈት"
             }
           ],
           "grammar_role": "verb",
@@ -582,7 +764,9 @@
           "accepts_tags": [
             "object",
             "place"
-          ]
+          ],
+          "om": "Bani",
+          "ti": "ክፈት"
         },
         {
           "slug": "close",
@@ -594,23 +778,33 @@
           "related": [
             {
               "am": "ዝጋ",
-              "en": "Close (m)"
+              "en": "Close (m)",
+              "om": "Cufi",
+              "ti": "ዕጾ"
             },
             {
               "am": "ዝጊ",
-              "en": "Close (f)"
+              "en": "Close (f)",
+              "om": "Cufi (dub)",
+              "ti": "ዕጸዊ"
             },
             {
               "am": "ዝጉ",
-              "en": "Close (plural)"
+              "en": "Close (plural)",
+              "om": "Cufaa",
+              "ti": "ዕጸዉ"
             },
             {
               "am": "ዘጋሁ",
-              "en": "I closed"
+              "en": "I closed",
+              "om": "Cufeera",
+              "ti": "ዓጽየ"
             },
             {
               "am": "አትዝጋ",
-              "en": "Don't close"
+              "en": "Don't close",
+              "om": "Hin cufin",
+              "ti": "ኣይትዕጾ"
             }
           ],
           "grammar_role": "verb",
@@ -618,7 +812,9 @@
           "accepts_tags": [
             "object",
             "place"
-          ]
+          ],
+          "om": "Cufi",
+          "ti": "ዕጾ"
         },
         {
           "slug": "more",
@@ -626,7 +822,9 @@
           "en": "More",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Dabalata",
+          "ti": "ተወሳኺ"
         },
         {
           "slug": "like",
@@ -638,19 +836,27 @@
           "related": [
             {
               "am": "ወደድኩ",
-              "en": "I liked / I like"
+              "en": "I liked / I like",
+              "om": "Jaalladheera",
+              "ti": "ፈትየ"
             },
             {
               "am": "እወዳለሁ",
-              "en": "I love / I like"
+              "en": "I love / I like",
+              "om": "Nan jaalladha",
+              "ti": "ይፈቱ"
             },
             {
               "am": "ትወዳለህ",
-              "en": "You like (m)"
+              "en": "You like (m)",
+              "om": "Ni jaallatta",
+              "ti": "ትፈቱ"
             },
             {
               "am": "ትወጃለሽ",
-              "en": "You like (f)"
+              "en": "You like (f)",
+              "om": "Ni jaallatta (dub)",
+              "ti": "ትፈትዊ"
             }
           ],
           "grammar_role": "verb",
@@ -663,7 +869,9 @@
             "infinitive",
             "person",
             "animal"
-          ]
+          ],
+          "om": "Jaalladheera",
+          "ti": "ፈትየ"
         },
         {
           "slug": "dont_like",
@@ -681,7 +889,9 @@
             "infinitive",
             "person",
             "animal"
-          ]
+          ],
+          "om": "Hin jaallanne",
+          "ti": "ኣይፈተኹን"
         },
         {
           "slug": "again",
@@ -689,7 +899,9 @@
           "en": "Again",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Ammas",
+          "ti": "ከም ብሓድሽ"
         },
         {
           "slug": "stop",
@@ -698,7 +910,9 @@
           "subcategory": "verbs",
           "word_type": "verb",
           "grammar_role": "verb",
-          "person_gender": "2m"
+          "person_gender": "2m",
+          "om": "Dhaabbadhu",
+          "ti": "ጠጠው በል"
         },
         {
           "slug": "go",
@@ -710,19 +924,27 @@
           "related": [
             {
               "am": "እሄዳለሁ",
-              "en": "I go"
+              "en": "I go",
+              "om": "Nan deema",
+              "ti": "ይኸይድ"
             },
             {
               "am": "ሂድ",
-              "en": "Go (m)"
+              "en": "Go (m)",
+              "om": "Deemi",
+              "ti": "ኪድ"
             },
             {
               "am": "ሂጂ",
-              "en": "Go (f)"
+              "en": "Go (f)",
+              "om": "Deemi (dub)",
+              "ti": "ኪዲ"
             },
             {
               "am": "እንሂድ",
-              "en": "Let's go"
+              "en": "Let's go",
+              "om": "Haa deemnu",
+              "ti": "ንኺድ"
             }
           ],
           "grammar_role": "infinitive",
@@ -731,7 +953,9 @@
           ],
           "accepts_tags": [
             "place"
-          ]
+          ],
+          "om": "Deemuu",
+          "ti": "ምኻድ"
         },
         {
           "slug": "look_core",
@@ -743,21 +967,29 @@
           "related": [
             {
               "am": "አያለሁ",
-              "en": "I see"
+              "en": "I see",
+              "om": "Nan arga",
+              "ti": "ይርኢ"
             },
             {
               "am": "እይ",
-              "en": "Look (m)"
+              "en": "Look (m)",
+              "om": "Ilaali",
+              "ti": "ርኣይ"
             },
             {
               "am": "እዪ",
-              "en": "Look (f)"
+              "en": "Look (f)",
+              "om": "Ilaali (dub)",
+              "ti": "ርኣዪ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Ilaaluu",
+          "ti": "ምርኣይ"
         },
         {
           "slug": "how",
@@ -765,7 +997,9 @@
           "en": "How",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Akkam",
+          "ti": "ከመይ"
         },
         {
           "slug": "why",
@@ -773,7 +1007,9 @@
           "en": "Why",
           "subcategory": "questions",
           "word_type": "question",
-          "grammar_role": "question"
+          "grammar_role": "question",
+          "om": "Maaliif",
+          "ti": "ስለምንታይ"
         },
         {
           "slug": "all_core",
@@ -781,7 +1017,9 @@
           "en": "All",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Hunda",
+          "ti": "ኩሉ"
         },
         {
           "slug": "good",
@@ -789,7 +1027,9 @@
           "en": "Good",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Gaarii",
+          "ti": "ጽቡቕ"
         },
         {
           "slug": "bad",
@@ -797,7 +1037,9 @@
           "en": "Bad",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Badaa",
+          "ti": "ሕማቕ"
         },
         {
           "slug": "now_core",
@@ -805,7 +1047,9 @@
           "en": "Now",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Amma",
+          "ti": "ሕጂ"
         },
         {
           "slug": "help_me",
@@ -820,7 +1064,9 @@
             "body",
             "feeling",
             "place"
-          ]
+          ],
+          "om": "Na gargaari",
+          "ti": "ሓግዘኒ"
         },
         {
           "slug": "dont_understand",
@@ -828,7 +1074,9 @@
           "en": "I don't understand",
           "subcategory": "core",
           "word_type": "core",
-          "grammar_role": "core"
+          "grammar_role": "core",
+          "om": "Naaf hin galle",
+          "ti": "ኣይተረድኣንን"
         },
         {
           "slug": "today",
@@ -836,7 +1084,9 @@
           "en": "Today",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Har'a",
+          "ti": "ሎሚ"
         },
         {
           "slug": "earlier",
@@ -844,7 +1094,9 @@
           "en": "Earlier",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Duraan",
+          "ti": "ቅድም"
         },
         {
           "slug": "yesterday",
@@ -852,7 +1104,9 @@
           "en": "Yesterday",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Kaleessa",
+          "ti": "ትማሊ"
         },
         {
           "slug": "tomorrow",
@@ -860,7 +1114,9 @@
           "en": "Tomorrow",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Boru",
+          "ti": "ጽባሕ"
         },
         {
           "slug": "tonight",
@@ -868,7 +1124,9 @@
           "en": "Tonight",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Har'a galgala",
+          "ti": "ሎሚ ምሸት"
         },
         {
           "slug": "soon",
@@ -876,9 +1134,13 @@
           "en": "Soon",
           "subcategory": "time",
           "word_type": "time",
-          "grammar_role": "time"
+          "grammar_role": "time",
+          "om": "Dhiyootti",
+          "ti": "ኣብ ቀረባ"
         }
-      ]
+      ],
+      "name_om": "Mana",
+      "name_ti": "መበገሲ ገጽ"
     },
     {
       "slug": "feelings",
@@ -890,17 +1152,23 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "feelings",
           "name_am": "ስሜቶች",
-          "name_en": "Feelings"
+          "name_en": "Feelings",
+          "name_om": "Miirawwan",
+          "name_ti": "ስምዒታት"
         },
         {
           "slug": "health",
           "name_am": "ጤና እና ህክምና",
-          "name_en": "Health & Medical"
+          "name_en": "Health & Medical",
+          "name_om": "Fayyaa fi Yaala",
+          "name_ti": "ጥዕናን ሕክምናን"
         }
       ],
       "items": [
@@ -913,7 +1181,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Gammadeera",
+          "ti": "ተሓጒሰ"
         },
         {
           "slug": "shy",
@@ -924,7 +1194,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Qaana'eera",
+          "ti": "ሓፊረ"
         },
         {
           "slug": "bored",
@@ -935,7 +1207,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Nuffeera",
+          "ti": "ሰልችዩኒ"
         },
         {
           "slug": "sleepy",
@@ -946,7 +1220,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Hirribni na qabe",
+          "ti": "ድቃስ መጺኡኒ"
         },
         {
           "slug": "thinking",
@@ -957,7 +1233,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Yaadaan jira",
+          "ti": "ይሓስብ ኣለኹ"
         },
         {
           "slug": "scared",
@@ -968,7 +1246,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Sodaadheera",
+          "ti": "ፈሪሐ"
         },
         {
           "slug": "calm",
@@ -979,7 +1259,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Tasgabbaa'eera",
+          "ti": "ረጊአ"
         },
         {
           "slug": "sad",
@@ -990,7 +1272,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Gaddeera",
+          "ti": "ሓዚነ"
         },
         {
           "slug": "angry",
@@ -1001,7 +1285,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Aareera",
+          "ti": "ተቖጢዐ"
         },
         {
           "slug": "tired",
@@ -1012,7 +1298,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Dadhabbeera",
+          "ti": "ደኺመ"
         },
         {
           "slug": "hungry",
@@ -1023,7 +1311,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Beela'eera",
+          "ti": "ጠምዩኒ"
         },
         {
           "slug": "thirsty",
@@ -1034,7 +1324,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Dheebodheera",
+          "ti": "ጸሚኡኒ"
         },
         {
           "slug": "surprised",
@@ -1045,7 +1337,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Ajaa'ibsiifadheera",
+          "ti": "ተገሪመ"
         },
         {
           "slug": "proud",
@@ -1056,7 +1350,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Booneera",
+          "ti": "ተኾሪዐ"
         },
         {
           "slug": "nervous",
@@ -1067,7 +1363,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Yaadda'eera",
+          "ti": "ተጨኒቐ"
         },
         {
           "slug": "brave",
@@ -1078,7 +1376,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Goota",
+          "ti": "ተባዕ"
         },
         {
           "slug": "confused",
@@ -1089,7 +1389,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Burjaaja'eera",
+          "ti": "ተደናጊረ"
         },
         {
           "slug": "lonely",
@@ -1100,7 +1402,9 @@
           "grammar_role": "adjective",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Kophaa",
+          "ti": "በይነይ"
         },
         {
           "slug": "bandage",
@@ -1111,7 +1415,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Faashaa",
+          "ti": "ፋሻ"
         },
         {
           "slug": "fever",
@@ -1122,7 +1428,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Ho'a qaamaa",
+          "ti": "ረስኒ"
         },
         {
           "slug": "pain",
@@ -1133,7 +1441,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Dhukkubbii",
+          "ti": "ቃንዛ"
         },
         {
           "slug": "injection",
@@ -1144,7 +1454,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Lilmoo",
+          "ti": "መርፍእ"
         },
         {
           "slug": "sick",
@@ -1155,7 +1467,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Na dhukkube",
+          "ti": "ኣሕሚሙኒ"
         },
         {
           "slug": "hot",
@@ -1166,7 +1480,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Na ho'e",
+          "ti": "ረሲኑኒ"
         },
         {
           "slug": "cold",
@@ -1177,9 +1493,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "feeling"
-          ]
+          ],
+          "om": "Na qorre",
+          "ti": "ቆሪሩኒ"
         }
-      ]
+      ],
+      "name_om": "Miirawwan",
+      "name_ti": "ስምዒታት"
     },
     {
       "slug": "food",
@@ -1191,32 +1511,44 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "traditional",
           "name_am": "ባህላዊ ምግቦች",
-          "name_en": "Traditional"
+          "name_en": "Traditional",
+          "name_om": "Nyaata Aadaa",
+          "name_ti": "ባህላዊ መግቢ"
         },
         {
           "slug": "breakfast",
           "name_am": "ቁርስ",
-          "name_en": "Breakfast"
+          "name_en": "Breakfast",
+          "name_om": "Ciree",
+          "name_ti": "ቁርሲ"
         },
         {
           "slug": "everyday",
           "name_am": "የዘወትር ምግቦች",
-          "name_en": "Everyday Food"
+          "name_en": "Everyday Food",
+          "name_om": "Nyaata Guyyaa Guyyaa",
+          "name_ti": "ዕለታዊ መግቢ"
         },
         {
           "slug": "fruits",
           "name_am": "ፍራፍሬዎች",
-          "name_en": "Fruits"
+          "name_en": "Fruits",
+          "name_om": "Fuduraalee",
+          "name_ti": "ፍራምረታት"
         },
         {
           "slug": "drinks",
           "name_am": "መጠጦች",
-          "name_en": "Drinks"
+          "name_en": "Drinks",
+          "name_om": "Dhugaatiiwwan",
+          "name_ti": "መስተታት"
         }
       ],
       "items": [
@@ -1229,7 +1561,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Bishaan",
+          "ti": "ማይ"
         },
         {
           "slug": "injera",
@@ -1240,7 +1574,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Buddeena",
+          "ti": "እንጀራ"
         },
         {
           "slug": "gomen",
@@ -1251,7 +1587,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Raafuu",
+          "ti": "ሓምሊ"
         },
         {
           "slug": "pasta",
@@ -1262,7 +1600,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Paastaa",
+          "ti": "ፓስታ"
         },
         {
           "slug": "scrambled_eggs",
@@ -1273,7 +1613,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Killee affeelamaa",
+          "ti": "ፍርፍር እንቋቑሖ"
         },
         {
           "slug": "shiro",
@@ -1284,7 +1626,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Shiroo",
+          "ti": "ሽሮ"
         },
         {
           "slug": "potato",
@@ -1295,7 +1639,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Dinnicha",
+          "ti": "ድንሽ"
         },
         {
           "slug": "rice",
@@ -1306,7 +1652,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ruuzii",
+          "ti": "ሩዝ"
         },
         {
           "slug": "meat",
@@ -1317,7 +1665,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Foon",
+          "ti": "ስጋ"
         },
         {
           "slug": "dabo",
@@ -1328,7 +1678,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Daabboo",
+          "ti": "ባኒ"
         },
         {
           "slug": "pizza",
@@ -1339,7 +1691,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Piizaa",
+          "ti": "ፒዛ"
         },
         {
           "slug": "burger",
@@ -1350,7 +1704,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Bargaarii",
+          "ti": "በርገር"
         },
         {
           "slug": "wat",
@@ -1361,7 +1717,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ittoo",
+          "ti": "ጸብሒ"
         },
         {
           "slug": "doro_wat",
@@ -1372,7 +1730,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ittoo indaaqqoo",
+          "ti": "ጸብሒ ደርሆ"
         },
         {
           "slug": "tibs",
@@ -1383,7 +1743,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Waaddii",
+          "ti": "ጥብሲ"
         },
         {
           "slug": "milk",
@@ -1394,7 +1756,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Aannan",
+          "ti": "ጸባ"
         },
         {
           "slug": "juice",
@@ -1405,7 +1769,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Cuunfaa",
+          "ti": "ጽማቕ"
         },
         {
           "slug": "tea",
@@ -1416,7 +1782,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Shaayii",
+          "ti": "ሻሂ"
         },
         {
           "slug": "coffee",
@@ -1427,7 +1795,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Buna",
+          "ti": "ቡን"
         },
         {
           "slug": "firfir",
@@ -1438,7 +1808,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Firfirii",
+          "ti": "ፍርፍር"
         },
         {
           "slug": "kinche",
@@ -1449,7 +1821,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Qincee",
+          "ti": "ቅንጨ"
         },
         {
           "slug": "genfo",
@@ -1460,7 +1834,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Marqaa",
+          "ti": "ጋዓት"
         },
         {
           "slug": "kolo",
@@ -1471,7 +1847,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Akaayii",
+          "ti": "ቆሎ"
         },
         {
           "slug": "banana",
@@ -1482,7 +1860,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Muuzii",
+          "ti": "ባናና"
         },
         {
           "slug": "apple",
@@ -1493,7 +1873,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Appilii",
+          "ti": "ቱፋሕ"
         },
         {
           "slug": "egg",
@@ -1504,7 +1886,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Killee",
+          "ti": "እንቋቑሖ"
         },
         {
           "slug": "kitfo",
@@ -1515,7 +1899,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Kittifoo",
+          "ti": "ክትፎ"
         },
         {
           "slug": "ayib",
@@ -1526,7 +1912,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ayibii",
+          "ti": "ኣይቢ"
         },
         {
           "slug": "misir",
@@ -1537,7 +1925,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ittoo misiraa",
+          "ti": "ጸብሒ ብርስን"
         },
         {
           "slug": "kik",
@@ -1548,7 +1938,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Ittoo kikii",
+          "ti": "ጸብሒ ክኪ"
         },
         {
           "slug": "honey",
@@ -1559,7 +1951,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Damma",
+          "ti": "መዓር"
         },
         {
           "slug": "biscuit",
@@ -1570,7 +1964,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Biskutii",
+          "ti": "ቢስኩት"
         },
         {
           "slug": "soup",
@@ -1581,7 +1977,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Shoorbaa",
+          "ti": "ሾርባ"
         },
         {
           "slug": "orange",
@@ -1592,7 +1990,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Burtukaana",
+          "ti": "ኣራንሺ"
         },
         {
           "slug": "mango",
@@ -1603,7 +2003,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Maangoo",
+          "ti": "ማንጎ"
         },
         {
           "slug": "papaya",
@@ -1614,7 +2016,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "edible"
-          ]
+          ],
+          "om": "Paappayaa",
+          "ti": "ፓፓያ"
         },
         {
           "slug": "soda",
@@ -1625,9 +2029,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Lallaafaa",
+          "ti": "ልስሉስ መስተ"
         }
-      ]
+      ],
+      "name_om": "Nyaata fi Dhugaatii",
+      "name_ti": "መግቢን መስተን"
     },
     {
       "slug": "objects",
@@ -1639,27 +2047,37 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "clothes",
           "name_am": "ልብሶች",
-          "name_en": "Clothes"
+          "name_en": "Clothes",
+          "name_om": "Uffata",
+          "name_ti": "ክዳውንቲ"
         },
         {
           "slug": "school",
           "name_am": "የትምህርት እቃዎች",
-          "name_en": "School Items"
+          "name_en": "School Items",
+          "name_om": "Meeshaalee Barnootaa",
+          "name_ti": "ናይ ትምህርቲ ኣቕሑ"
         },
         {
           "slug": "home",
           "name_am": "የቤት እቃዎች",
-          "name_en": "Home Objects"
+          "name_en": "Home Objects",
+          "name_om": "Meeshaalee Manaa",
+          "name_ti": "ናይ ገዛ ኣቕሑ"
         },
         {
           "slug": "play",
           "name_am": "መጫወቻዎች",
-          "name_en": "Toys & Play"
+          "name_en": "Toys & Play",
+          "name_om": "Meeshaalee Taphaa",
+          "name_ti": "መጻወቲታት"
         }
       ],
       "items": [
@@ -1672,7 +2090,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Shuraabii",
+          "ti": "ሹራብ"
         },
         {
           "slug": "shoes",
@@ -1683,7 +2103,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Kophee",
+          "ti": "ሳእኒ"
         },
         {
           "slug": "pen",
@@ -1694,7 +2116,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Qalama",
+          "ti": "ቢሮ"
         },
         {
           "slug": "pencil",
@@ -1705,7 +2129,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Irsaasii",
+          "ti": "ርሳስ"
         },
         {
           "slug": "balloon",
@@ -1716,7 +2142,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Fiinyaa",
+          "ti": "ፊኛ"
         },
         {
           "slug": "bag",
@@ -1727,7 +2155,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Boorsaa",
+          "ti": "ቦርሳ"
         },
         {
           "slug": "toy",
@@ -1738,7 +2168,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Meeshaa taphaa",
+          "ti": "መጻወቲ"
         },
         {
           "slug": "dress",
@@ -1749,7 +2181,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Qamisii",
+          "ti": "ቀሚሽ"
         },
         {
           "slug": "glasses",
@@ -1760,7 +2194,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Fullei ijaa",
+          "ti": "መነጽር"
         },
         {
           "slug": "pants",
@@ -1771,7 +2207,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Surrii",
+          "ti": "ስረ"
         },
         {
           "slug": "chair",
@@ -1782,7 +2220,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Teessoo",
+          "ti": "መንበር"
         },
         {
           "slug": "table",
@@ -1793,7 +2233,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Minjaala",
+          "ti": "ጠረጴዛ"
         },
         {
           "slug": "window",
@@ -1804,7 +2246,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Foddaa",
+          "ti": "መስኮት"
         },
         {
           "slug": "door",
@@ -1815,7 +2259,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Balbala",
+          "ti": "ማዕጾ"
         },
         {
           "slug": "phone",
@@ -1826,7 +2272,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Bilbila",
+          "ti": "ስልኪ"
         },
         {
           "slug": "socks",
@@ -1837,7 +2285,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Kaalsii",
+          "ti": "ካልሲ"
         },
         {
           "slug": "scarf",
@@ -1848,7 +2298,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Iskaarfii",
+          "ti": "ሻርፕ"
         },
         {
           "slug": "eraser",
@@ -1859,7 +2311,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Laappisii",
+          "ti": "መደምሰስ"
         },
         {
           "slug": "sharpener",
@@ -1870,7 +2324,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Qartuu",
+          "ti": "መቅረጺ"
         },
         {
           "slug": "book",
@@ -1881,7 +2337,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Kitaaba",
+          "ti": "መጽሓፍ"
         },
         {
           "slug": "bed",
@@ -1892,7 +2350,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Siree",
+          "ti": "ዓራት"
         },
         {
           "slug": "blanket",
@@ -1903,7 +2363,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Uffata qorraa",
+          "ti": "ኮበርታ"
         },
         {
           "slug": "cup",
@@ -1914,7 +2376,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Kubbaayyaa",
+          "ti": "ኩባያ"
         },
         {
           "slug": "spoon",
@@ -1925,7 +2389,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Fal'aana",
+          "ti": "ማንካ"
         },
         {
           "slug": "soap",
@@ -1936,7 +2402,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Saamunaa",
+          "ti": "ሳሙና"
         },
         {
           "slug": "toothbrush",
@@ -1947,7 +2415,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Burushii ilkaanii",
+          "ti": "ብሩሽ ስኒ"
         },
         {
           "slug": "medicine",
@@ -1958,7 +2428,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Qoricha",
+          "ti": "መድሃኒት"
         },
         {
           "slug": "jacket",
@@ -1969,7 +2441,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Jaakkeettii",
+          "ti": "ጃኬት"
         },
         {
           "slug": "hat",
@@ -1980,7 +2454,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Koophii",
+          "ti": "ቆብዕ"
         },
         {
           "slug": "scissors",
@@ -1991,7 +2467,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Maqasii",
+          "ti": "መቀስ"
         },
         {
           "slug": "ruler",
@@ -2002,7 +2480,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Sarartuu",
+          "ti": "መስመር"
         },
         {
           "slug": "clock",
@@ -2013,7 +2493,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Sa'aatii",
+          "ti": "ሰዓት"
         },
         {
           "slug": "plate",
@@ -2024,7 +2506,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Saahinii",
+          "ti": "ጻሕሊ"
         },
         {
           "slug": "fork",
@@ -2035,7 +2519,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Shukkaa",
+          "ti": "ሹካ"
         },
         {
           "slug": "towel",
@@ -2046,7 +2532,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Fooxaa",
+          "ti": "ፎጣ"
         },
         {
           "slug": "comb",
@@ -2057,7 +2545,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Filaa",
+          "ti": "መመሸጥ"
         },
         {
           "slug": "ball",
@@ -2068,7 +2558,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Kubbaa",
+          "ti": "ኩዕሶ"
         },
         {
           "slug": "car",
@@ -2079,9 +2571,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "object"
-          ]
+          ],
+          "om": "Konkolaataa",
+          "ti": "መኪና"
         }
-      ]
+      ],
+      "name_om": "Meeshaalee",
+      "name_ti": "ኣቕሑት"
     },
     {
       "slug": "people",
@@ -2093,17 +2589,23 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "family",
           "name_am": "ቤተሰብ",
-          "name_en": "Family"
+          "name_en": "Family",
+          "name_om": "Maatii",
+          "name_ti": "ስድራቤት"
         },
         {
           "slug": "community",
           "name_am": "ማህበረሰብ",
-          "name_en": "Community"
+          "name_en": "Community",
+          "name_om": "Hawaasa",
+          "name_ti": "ሕብረተሰብ"
         }
       ],
       "items": [
@@ -2116,7 +2618,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Haadha koo",
+          "ti": "ኣደይ"
         },
         {
           "slug": "dad",
@@ -2127,7 +2631,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Abbaa koo",
+          "ti": "ኣቦይ"
         },
         {
           "slug": "brother",
@@ -2138,7 +2644,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Obboleessa koo",
+          "ti": "ሓወይ"
         },
         {
           "slug": "sister",
@@ -2149,7 +2657,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Obboleettii koo",
+          "ti": "ሓብተይ"
         },
         {
           "slug": "uncle",
@@ -2160,7 +2670,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Eessuma koo",
+          "ti": "ኣኮይ"
         },
         {
           "slug": "aunt",
@@ -2171,7 +2683,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Adaadaa koo",
+          "ti": "ሓትነይ"
         },
         {
           "slug": "grandma",
@@ -2182,7 +2696,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Akkoo koo",
+          "ti": "ዓባየይ"
         },
         {
           "slug": "grandpa",
@@ -2193,7 +2709,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Akaakayyuu koo",
+          "ti": "ኣቦሓጎይ"
         },
         {
           "slug": "baby",
@@ -2204,7 +2722,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Daa'ima",
+          "ti": "ዕሸል"
         },
         {
           "slug": "cousin_uncle",
@@ -2215,7 +2735,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Ilma eessumaa",
+          "ti": "ወዲ ኣኮ"
         },
         {
           "slug": "cousin_aunt",
@@ -2226,7 +2748,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Ilma adaadaa",
+          "ti": "ወዲ ሓትኖ"
         },
         {
           "slug": "family",
@@ -2237,7 +2761,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Maatii koo",
+          "ti": "ስድራቤተይ"
         },
         {
           "slug": "police",
@@ -2248,7 +2774,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Poolisii",
+          "ti": "ፖሊስ"
         },
         {
           "slug": "doctor",
@@ -2259,7 +2787,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Doktara",
+          "ti": "ሓኪም"
         },
         {
           "slug": "neighbor",
@@ -2270,7 +2800,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Ollaa",
+          "ti": "ጎረቤት"
         },
         {
           "slug": "teacher",
@@ -2281,7 +2813,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Barsiisaa",
+          "ti": "መምህር"
         },
         {
           "slug": "student",
@@ -2292,7 +2826,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Barataa",
+          "ti": "ተምሃራይ"
         },
         {
           "slug": "friend",
@@ -2303,7 +2839,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Hiriyaa",
+          "ti": "መሓዛ"
         },
         {
           "slug": "nurse",
@@ -2314,7 +2852,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Narsii",
+          "ti": "ነርስ"
         },
         {
           "slug": "driver",
@@ -2325,7 +2865,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Konkolaachisaa",
+          "ti": "መራሕ መኪና"
         },
         {
           "slug": "boy",
@@ -2336,7 +2878,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Muca dhiiraa",
+          "ti": "ወዲ"
         },
         {
           "slug": "girl",
@@ -2347,7 +2891,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Intala",
+          "ti": "ጓል"
         },
         {
           "slug": "man",
@@ -2358,7 +2904,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Nama dhiiraa",
+          "ti": "ሰብኣይ"
         },
         {
           "slug": "woman",
@@ -2369,7 +2917,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Dubartii",
+          "ti": "ሰበይቲ"
         },
         {
           "slug": "child",
@@ -2380,7 +2930,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Mucaa",
+          "ti": "ቆልዓ"
         },
         {
           "slug": "classmate",
@@ -2391,7 +2943,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Hiriyaa daree",
+          "ti": "መሓዛ ክፍሊ"
         },
         {
           "slug": "cook_person",
@@ -2402,7 +2956,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Bilcheessaa",
+          "ti": "ሰራሕ መግቢ"
         },
         {
           "slug": "farmer",
@@ -2413,7 +2969,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Qotee bulaa",
+          "ti": "ሓረስታይ"
         },
         {
           "slug": "guard",
@@ -2424,7 +2982,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Eegduu",
+          "ti": "ዘበኛ"
         },
         {
           "slug": "priest",
@@ -2435,7 +2995,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Qeesii",
+          "ti": "ቀሺ"
         },
         {
           "slug": "sheikh",
@@ -2446,9 +3008,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "person"
-          ]
+          ],
+          "om": "Sheekii",
+          "ti": "ሼኽ"
         }
-      ]
+      ],
+      "name_om": "Namoota",
+      "name_ti": "ሰባት"
     },
     {
       "slug": "greetings",
@@ -2460,17 +3026,23 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "greetings",
           "name_am": "ሰላምታ",
-          "name_en": "Greetings"
+          "name_en": "Greetings",
+          "name_om": "Nagaa",
+          "name_ti": "ሰላምታ"
         },
         {
           "slug": "polite",
           "name_am": "ትህትና",
-          "name_en": "Polite"
+          "name_en": "Polite",
+          "name_om": "Kabaja",
+          "name_ti": "ትሕትና"
         }
       ],
       "items": [
@@ -2480,7 +3052,9 @@
           "en": "Thank you",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Galatoomi",
+          "ti": "የቐንየለይ"
         },
         {
           "slug": "fine",
@@ -2492,26 +3066,38 @@
           "related": [
             {
               "am": "ደህና ነኝ",
-              "en": "I am fine"
+              "en": "I am fine",
+              "om": "Nagaa koo dha",
+              "ti": "ደሓን እየ"
             },
             {
               "am": "ደህና ነህ",
-              "en": "You are fine (m)"
+              "en": "You are fine (m)",
+              "om": "Nagaa jirta",
+              "ti": "ደሓን ዲኻ"
             },
             {
               "am": "ደህና ነሽ",
-              "en": "You are fine (f)"
+              "en": "You are fine (f)",
+              "om": "Nagaa jirta (dub)",
+              "ti": "ደሓን ዲኺ"
             },
             {
               "am": "ደህና ናቸው",
-              "en": "They are fine"
+              "en": "They are fine",
+              "om": "Nagaa jiru",
+              "ti": "ደሓን እዮም"
             },
             {
               "am": "ደህና ነን",
-              "en": "We are fine"
+              "en": "We are fine",
+              "om": "Nagaa jirra",
+              "ti": "ደሓን ኢና"
             }
           ],
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Nagaa koo dha",
+          "ti": "ደሓን እየ"
         },
         {
           "slug": "welcome",
@@ -2523,18 +3109,26 @@
           "related": [
             {
               "am": "ደህና መጣህ",
-              "en": "Welcome (m)"
+              "en": "Welcome (m)",
+              "om": "Baga nagaan dhufte",
+              "ti": "ብደሓን መጻእካ"
             },
             {
               "am": "ደህና መጣሽ",
-              "en": "Welcome (f)"
+              "en": "Welcome (f)",
+              "om": "Baga nagaan dhufte (dub)",
+              "ti": "ብደሓን መጻእኪ"
             },
             {
               "am": "ደህና መጣችሁ",
-              "en": "Welcome (pl)"
+              "en": "Welcome (pl)",
+              "om": "Baga nagaan dhuftan",
+              "ti": "ብደሓን መጻእኩም"
             }
           ],
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Baga nagaan dhufte",
+          "ti": "ብደሓን መጻእካ"
         },
         {
           "slug": "good_morning",
@@ -2546,18 +3140,26 @@
           "related": [
             {
               "am": "ደህና አደርክ",
-              "en": "Good morning (m)"
+              "en": "Good morning (m)",
+              "om": "Akkam bulte",
+              "ti": "ከመይ ሓዲርካ"
             },
             {
               "am": "ደህና አደርሽ",
-              "en": "Good morning (f)"
+              "en": "Good morning (f)",
+              "om": "Akkam bulte (dub)",
+              "ti": "ከመይ ሓዲርኪ"
             },
             {
               "am": "ደህና አደራችሁ",
-              "en": "Good morning (pl)"
+              "en": "Good morning (pl)",
+              "om": "Akkam bultan",
+              "ti": "ከመይ ሓዲርኩም"
             }
           ],
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Akkam bulte",
+          "ti": "ከመይ ሓዲርካ"
         },
         {
           "slug": "good_day",
@@ -2569,18 +3171,26 @@
           "related": [
             {
               "am": "ደህና ዋልክ",
-              "en": "Good day (m)"
+              "en": "Good day (m)",
+              "om": "Akkam oolte",
+              "ti": "ከመይ ውዒልካ"
             },
             {
               "am": "ደህና ዋልሽ",
-              "en": "Good day (f)"
+              "en": "Good day (f)",
+              "om": "Akkam oolte (dub)",
+              "ti": "ከመይ ውዒልኪ"
             },
             {
               "am": "ደህና ዋላችሁ",
-              "en": "Good day (pl)"
+              "en": "Good day (pl)",
+              "om": "Akkam ooltan",
+              "ti": "ከመይ ውዒልኩም"
             }
           ],
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Akkam oolte",
+          "ti": "ከመይ ውዒልካ"
         },
         {
           "slug": "are_you_fine",
@@ -2592,18 +3202,26 @@
           "related": [
             {
               "am": "ደህና ናቸው",
-              "en": "They are fine"
+              "en": "They are fine",
+              "om": "Nagaa jiru",
+              "ti": "ደሓን እዮም"
             },
             {
               "am": "ደህና ናችሁ",
-              "en": "Are you fine? (pl)"
+              "en": "Are you fine? (pl)",
+              "om": "Nagaa jirtuu",
+              "ti": "ደሓን ዲኹም"
             },
             {
               "am": "እንደምን አላችሁ",
-              "en": "How are you all?"
+              "en": "How are you all?",
+              "om": "Akkam jirtu",
+              "ti": "ከመይ ኣለኹም"
             }
           ],
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Nagaa jirtuu",
+          "ti": "ደሓን ዲኹም"
         },
         {
           "slug": "hello",
@@ -2611,7 +3229,9 @@
           "en": "Hello",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Nagaa",
+          "ti": "ሰላም"
         },
         {
           "slug": "sorry",
@@ -2619,7 +3239,9 @@
           "en": "Sorry / Excuse me",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Dhiifama",
+          "ti": "ይቕረታ"
         },
         {
           "slug": "please",
@@ -2627,7 +3249,9 @@
           "en": "Please (m)",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Maaloo",
+          "ti": "በጃኻ"
         },
         {
           "slug": "good_evening",
@@ -2635,7 +3259,9 @@
           "en": "Good evening",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Akkam galgaloofte",
+          "ti": "ከመይ ኣምሲኻ"
         },
         {
           "slug": "good_night",
@@ -2643,7 +3269,9 @@
           "en": "Good night",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Halkan gaarii",
+          "ti": "ደሓን ሕደር"
         },
         {
           "slug": "goodbye",
@@ -2651,7 +3279,9 @@
           "en": "Goodbye",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Nagaan turi",
+          "ti": "ደሓን ኩን"
         },
         {
           "slug": "see_you",
@@ -2659,7 +3289,9 @@
           "en": "See you later",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Wal haa arginu",
+          "ti": "ንራኸብ"
         },
         {
           "slug": "congratulations",
@@ -2667,7 +3299,9 @@
           "en": "Congratulations",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Baga gammadde",
+          "ti": "እንቋዕ ሓጎሰካ"
         },
         {
           "slug": "how_are_you",
@@ -2675,7 +3309,9 @@
           "en": "How are you (m)",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Akkam jirta",
+          "ti": "ከመይ ኣለኻ"
         },
         {
           "slug": "how_are_you_f",
@@ -2683,7 +3319,9 @@
           "en": "How are you (f)",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Akkam jirta (dub)",
+          "ti": "ከመይ ኣለኺ"
         },
         {
           "slug": "peace",
@@ -2691,7 +3329,9 @@
           "en": "Peace",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Nagaa",
+          "ti": "ሰላም"
         },
         {
           "slug": "take_care",
@@ -2699,7 +3339,9 @@
           "en": "Take care",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Of eeggadhu",
+          "ti": "ተጠንቀቕ"
         },
         {
           "slug": "excuse_me",
@@ -2707,7 +3349,9 @@
           "en": "Excuse me",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Dhiifama naaf godhi",
+          "ti": "ይቕረታ ግበረለይ"
         },
         {
           "slug": "no_problem",
@@ -2715,7 +3359,9 @@
           "en": "No problem",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Rakkoo hin qabu",
+          "ti": "ጸገም የብሉን"
         },
         {
           "slug": "have_a_nice_day",
@@ -2723,7 +3369,9 @@
           "en": "Have a nice day",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Guyyaa gaarii",
+          "ti": "ጽቡቕ መዓልቲ"
         },
         {
           "slug": "see_you_tomorrow",
@@ -2731,7 +3379,9 @@
           "en": "See you tomorrow",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Boru wal argina",
+          "ti": "ጽባሕ ንራኸብ"
         },
         {
           "slug": "god_bless_you",
@@ -2739,7 +3389,9 @@
           "en": "God bless you",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Waaqayyo si haa eebbisu",
+          "ti": "ኣምላኽ ይባርኽካ"
         },
         {
           "slug": "praise_god",
@@ -2747,7 +3399,9 @@
           "en": "Praise God",
           "subcategory": "polite",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Waaqayyoof galanni haa ta'u",
+          "ti": "እግዚኣብሄር ይመስገን"
         },
         {
           "slug": "happy_holiday",
@@ -2755,9 +3409,13 @@
           "en": "Happy Holiday",
           "subcategory": "greetings",
           "word_type": "greeting",
-          "grammar_role": "greeting"
+          "grammar_role": "greeting",
+          "om": "Ayyaana gaarii",
+          "ti": "ርሑስ በዓል"
         }
-      ]
+      ],
+      "name_om": "Nagaa",
+      "name_ti": "ሰላምታ"
     },
     {
       "slug": "places",
@@ -2769,22 +3427,30 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "daily",
           "name_am": "የዘወትር ቦታዎች",
-          "name_en": "Everyday Places"
+          "name_en": "Everyday Places",
+          "name_om": "Iddoowwan Guyyaa Guyyaa",
+          "name_ti": "ዕለታዊ ቦታታት"
         },
         {
           "slug": "services",
           "name_am": "አገልግሎት መስጫዎች",
-          "name_en": "Services & Worship"
+          "name_en": "Services & Worship",
+          "name_om": "Tajaajilaa fi Waaqeffannaa",
+          "name_ti": "ኣገልግሎትን ጸሎትን"
         },
         {
           "slug": "travel",
           "name_am": "መዝናኛ እና ጉዞ",
-          "name_en": "Travel & Leisure"
+          "name_en": "Travel & Leisure",
+          "name_om": "Bohaartii fi Imala",
+          "name_ti": "መዘናግዕን ጉዕዞን"
         }
       ],
       "items": [
@@ -2797,7 +3463,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana fincaanii",
+          "ti": "ሽቓቕ"
         },
         {
           "slug": "school",
@@ -2808,7 +3476,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana barumsaa",
+          "ti": "ቤት ትምህርቲ"
         },
         {
           "slug": "house",
@@ -2819,7 +3489,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana",
+          "ti": "ገዛ"
         },
         {
           "slug": "hospital",
@@ -2830,7 +3502,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Hospitaala",
+          "ti": "ሆስፒታል"
         },
         {
           "slug": "church",
@@ -2841,7 +3515,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana kiristaanaa",
+          "ti": "ቤተ ክርስትያን"
         },
         {
           "slug": "mosque",
@@ -2852,7 +3528,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Masjiida",
+          "ti": "መስጊድ"
         },
         {
           "slug": "market",
@@ -2863,7 +3541,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Gabaa",
+          "ti": "ዕዳጋ"
         },
         {
           "slug": "playground",
@@ -2874,7 +3554,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Bakka taphaa",
+          "ti": "መጻወቲ ቦታ"
         },
         {
           "slug": "restroom",
@@ -2885,7 +3567,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana qulqullinaa",
+          "ti": "መጸዳጃ ቤት"
         },
         {
           "slug": "pharmacy",
@@ -2896,7 +3580,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana qorichaa",
+          "ti": "ቤት መድሃኒት"
         },
         {
           "slug": "park",
@@ -2907,7 +3593,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Paarkii",
+          "ti": "መናፈሻ"
         },
         {
           "slug": "shop",
@@ -2918,7 +3606,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Suuqii",
+          "ti": "ድኳን"
         },
         {
           "slug": "restaurant",
@@ -2929,7 +3619,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana nyaataa",
+          "ti": "ቤት መግቢ"
         },
         {
           "slug": "room",
@@ -2940,7 +3632,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Kutaa",
+          "ti": "ክፍሊ"
         },
         {
           "slug": "kitchen",
@@ -2951,7 +3645,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Kushinaa",
+          "ti": "ክሽነ"
         },
         {
           "slug": "bus_stop",
@@ -2962,7 +3658,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Buufata otobusii",
+          "ti": "መዕረፊ ኣውቶቡስ"
         },
         {
           "slug": "library",
@@ -2973,7 +3671,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana kitaabaa",
+          "ti": "ቤት መጻሕፍቲ"
         },
         {
           "slug": "garden",
@@ -2984,7 +3684,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Iddoo biqiltuu",
+          "ti": "ስፍራ ኣታኽልቲ"
         },
         {
           "slug": "stadium",
@@ -2995,7 +3697,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Istaadiyeemii",
+          "ti": "ስታድየም"
         },
         {
           "slug": "airport",
@@ -3006,7 +3710,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Buufata xiyyaaraa",
+          "ti": "መዓርፎ ነፈርቲ"
         },
         {
           "slug": "cinema",
@@ -3017,7 +3723,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Siinimaa",
+          "ti": "ሲኒማ"
         },
         {
           "slug": "bank",
@@ -3028,7 +3736,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Baankii",
+          "ti": "ባንክ"
         },
         {
           "slug": "post_office",
@@ -3039,7 +3749,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Mana poostaa",
+          "ti": "ቤት ፖስታ"
         },
         {
           "slug": "swimming_pool",
@@ -3050,7 +3762,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Iddoo daakaa",
+          "ti": "መሐምበሲ ገንዳ"
         },
         {
           "slug": "zoo",
@@ -3061,7 +3775,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Paarkii bineensotaa",
+          "ti": "መካነ እንስሳት"
         },
         {
           "slug": "village",
@@ -3072,7 +3788,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Ganda",
+          "ti": "ዓዲ"
         },
         {
           "slug": "city",
@@ -3083,7 +3801,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Magaalaa",
+          "ti": "ከተማ"
         },
         {
           "slug": "bridge",
@@ -3094,9 +3814,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "place"
-          ]
+          ],
+          "om": "Riqicha",
+          "ti": "ድልድል"
         }
-      ]
+      ],
+      "name_om": "Iddoowwan",
+      "name_ti": "ቦታታት"
     },
     {
       "slug": "actions",
@@ -3108,22 +3832,30 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "movement",
           "name_am": "እንቅስቃሴ",
-          "name_en": "Movement & Play"
+          "name_en": "Movement & Play",
+          "name_om": "Sochii fi Tapha",
+          "name_ti": "ምንቅስቓስን ጸወታን"
         },
         {
           "slug": "daily_actions",
           "name_am": "የዕለት ተዕለት",
-          "name_en": "Daily Care & Tasks"
+          "name_en": "Daily Care & Tasks",
+          "name_om": "Kunuunsa Guyyaa Guyyaa",
+          "name_ti": "ዕለታዊ ተግባራት"
         },
         {
           "slug": "learning",
           "name_am": "ትምህርት እና ፈጠራ",
-          "name_en": "Learning & Senses"
+          "name_en": "Learning & Senses",
+          "name_om": "Barnootaa fi Kalaqa",
+          "name_ti": "ትምህርትን ምህዞን"
         }
       ],
       "items": [
@@ -3137,23 +3869,33 @@
           "related": [
             {
               "am": "ተኛሁ",
-              "en": "I slept"
+              "en": "I slept",
+              "om": "Rafeera",
+              "ti": "ደቂሰ"
             },
             {
               "am": "እተኛለሁ",
-              "en": "I will sleep"
+              "en": "I will sleep",
+              "om": "Nan rafa",
+              "ti": "ክድቅስ እየ"
             },
             {
               "am": "ተኛ",
-              "en": "Sleep (m)"
+              "en": "Sleep (m)",
+              "om": "Rafi",
+              "ti": "ደቅስ"
             },
             {
               "am": "ተኚ",
-              "en": "Sleep (f)"
+              "en": "Sleep (f)",
+              "om": "Rafi (dub)",
+              "ti": "ደቅሲ"
             }
           ],
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Rafuu",
+          "ti": "ድቃስ"
         },
         {
           "slug": "play",
@@ -3165,29 +3907,41 @@
           "related": [
             {
               "am": "እጫወታለሁ",
-              "en": "I play"
+              "en": "I play",
+              "om": "Nan taphadha",
+              "ti": "ይጻወት"
             },
             {
               "am": "ተጫወት",
-              "en": "Play (m)"
+              "en": "Play (m)",
+              "om": "Taphadhu",
+              "ti": "ተጻወት"
             },
             {
               "am": "ተጫወቺ",
-              "en": "Play (f)"
+              "en": "Play (f)",
+              "om": "Taphadhu (dub)",
+              "ti": "ተጻወቲ"
             },
             {
               "am": "እንጫወት",
-              "en": "Let's play"
+              "en": "Let's play",
+              "om": "Haa taphannu",
+              "ti": "ንጻወት"
             },
             {
               "am": "አልጫወትም",
-              "en": "I don't play"
+              "en": "I don't play",
+              "om": "Hin taphadhu",
+              "ti": "ኣይጻወትን"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Taphachuu",
+          "ti": "ምጽዋት"
         },
         {
           "slug": "run",
@@ -3199,25 +3953,35 @@
           "related": [
             {
               "am": "እሮጣለሁ",
-              "en": "I run"
+              "en": "I run",
+              "om": "Nan fiiga",
+              "ti": "ይጎዪ"
             },
             {
               "am": "ሩጥ",
-              "en": "Run (m)"
+              "en": "Run (m)",
+              "om": "Fiigi",
+              "ti": "ጉየ"
             },
             {
               "am": "ሩጪ",
-              "en": "Run (f)"
+              "en": "Run (f)",
+              "om": "Fiigi (dub)",
+              "ti": "ጉየዪ"
             },
             {
               "am": "እንሩጥ",
-              "en": "Let's run"
+              "en": "Let's run",
+              "om": "Haa fiignu",
+              "ti": "ንጉየ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Fiiguu",
+          "ti": "ምጉያይ"
         },
         {
           "slug": "walk",
@@ -3229,21 +3993,29 @@
           "related": [
             {
               "am": "እራመዳለሁ",
-              "en": "I walk"
+              "en": "I walk",
+              "om": "Nan deema",
+              "ti": "ይኸይድ"
             },
             {
               "am": "ተራመድ",
-              "en": "Walk (m)"
+              "en": "Walk (m)",
+              "om": "Deemi",
+              "ti": "ኪድ"
             },
             {
               "am": "ተራመጂ",
-              "en": "Walk (f)"
+              "en": "Walk (f)",
+              "om": "Deemi (dub)",
+              "ti": "ኪዲ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Deemuu",
+          "ti": "ምኻድ"
         },
         {
           "slug": "wash",
@@ -3255,19 +4027,27 @@
           "related": [
             {
               "am": "እታጠባለሁ",
-              "en": "I wash"
+              "en": "I wash",
+              "om": "Nan dhiqadha",
+              "ti": "ይሕጸብ"
             },
             {
               "am": "ታጠብ",
-              "en": "Wash (m)"
+              "en": "Wash (m)",
+              "om": "Dhiqadhu",
+              "ti": "ተሓጸብ"
             },
             {
               "am": "ታጠቢ",
-              "en": "Wash (f)"
+              "en": "Wash (f)",
+              "om": "Dhiqadhu (dub)",
+              "ti": "ተሓጸቢ"
             },
             {
               "am": "ተጣጠቡ",
-              "en": "Wash (plural)"
+              "en": "Wash (plural)",
+              "om": "Dhiqadhaa",
+              "ti": "ተሓጸቡ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3277,7 +4057,9 @@
           "accepts_tags": [
             "body",
             "object"
-          ]
+          ],
+          "om": "Dhiqachuu",
+          "ti": "ምሕጻብ"
         },
         {
           "slug": "read",
@@ -3289,19 +4071,27 @@
           "related": [
             {
               "am": "አነባለሁ",
-              "en": "I read"
+              "en": "I read",
+              "om": "Nan dubbisa",
+              "ti": "የንብብ"
             },
             {
               "am": "አንብብ",
-              "en": "Read (m)"
+              "en": "Read (m)",
+              "om": "Dubbisi",
+              "ti": "ኣንብብ"
             },
             {
               "am": "አንብቢ",
-              "en": "Read (f)"
+              "en": "Read (f)",
+              "om": "Dubbisi (dub)",
+              "ti": "ኣንብቢ"
             },
             {
               "am": "አንብቡ",
-              "en": "Read (plural)"
+              "en": "Read (plural)",
+              "om": "Dubbisaa",
+              "ti": "ኣንብቡ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3310,7 +4100,9 @@
           ],
           "accepts_tags": [
             "object"
-          ]
+          ],
+          "om": "Dubbisuu",
+          "ti": "ምንባብ"
         },
         {
           "slug": "write",
@@ -3322,19 +4114,27 @@
           "related": [
             {
               "am": "እጽፋለሁ",
-              "en": "I write"
+              "en": "I write",
+              "om": "Nan barreessa",
+              "ti": "ይጽሕፍ"
             },
             {
               "am": "ጻፍ",
-              "en": "Write (m)"
+              "en": "Write (m)",
+              "om": "Barreessi",
+              "ti": "ጽሓፍ"
             },
             {
               "am": "ጻፊ",
-              "en": "Write (f)"
+              "en": "Write (f)",
+              "om": "Barreessi (dub)",
+              "ti": "ጽሓፊ"
             },
             {
               "am": "ጻፉ",
-              "en": "Write (plural)"
+              "en": "Write (plural)",
+              "om": "Barreessaa",
+              "ti": "ጽሓፉ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3343,7 +4143,9 @@
           ],
           "accepts_tags": [
             "object"
-          ]
+          ],
+          "om": "Barreessuu",
+          "ti": "ምጽሓፍ"
         },
         {
           "slug": "listen",
@@ -3355,25 +4157,35 @@
           "related": [
             {
               "am": "አዳምጣለሁ",
-              "en": "I listen"
+              "en": "I listen",
+              "om": "Nan dhaggeeffadha",
+              "ti": "ይሰምዕ"
             },
             {
               "am": "አዳምጥ",
-              "en": "Listen (m)"
+              "en": "Listen (m)",
+              "om": "Dhaggeeffadhu",
+              "ti": "ስማዕ"
             },
             {
               "am": "አዳምጪ",
-              "en": "Listen (f)"
+              "en": "Listen (f)",
+              "om": "Dhaggeeffadhu (dub)",
+              "ti": "ስምዒ"
             },
             {
               "am": "አዳምጡ",
-              "en": "Listen (plural)"
+              "en": "Listen (plural)",
+              "om": "Dhaggeeffadhaa",
+              "ti": "ስምዑ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Dhaggeeffachuu",
+          "ti": "ምስማዕ"
         },
         {
           "slug": "draw",
@@ -3385,21 +4197,29 @@
           "related": [
             {
               "am": "እስላለሁ",
-              "en": "I draw"
+              "en": "I draw",
+              "om": "Fakkii nan kaasa",
+              "ti": "ይስእል"
             },
             {
               "am": "ሳል",
-              "en": "Draw (m)"
+              "en": "Draw (m)",
+              "om": "Fakkii kaasi",
+              "ti": "ስኣል"
             },
             {
               "am": "ሳዪ",
-              "en": "Draw (f)"
+              "en": "Draw (f)",
+              "om": "Fakkii kaasi (dub)",
+              "ti": "ስኣሊ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Fakkii kaasuu",
+          "ti": "ምስኣል"
         },
         {
           "slug": "jump",
@@ -3411,25 +4231,35 @@
           "related": [
             {
               "am": "እዘላለሁ",
-              "en": "I jump"
+              "en": "I jump",
+              "om": "Nan utaala",
+              "ti": "ይዘልል"
             },
             {
               "am": "ዝለል",
-              "en": "Jump (m)"
+              "en": "Jump (m)",
+              "om": "Utaali",
+              "ti": "ዝለል"
             },
             {
               "am": "ዝለዪ",
-              "en": "Jump (f)"
+              "en": "Jump (f)",
+              "om": "Utaali (dub)",
+              "ti": "ዝለሊ"
             },
             {
               "am": "እንዝለል",
-              "en": "Let's jump"
+              "en": "Let's jump",
+              "om": "Haa utaallu",
+              "ti": "ንዝለል"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Utaaluu",
+          "ti": "ምዝላል"
         },
         {
           "slug": "sit",
@@ -3441,21 +4271,29 @@
           "related": [
             {
               "am": "እቀመጣለሁ",
-              "en": "I sit"
+              "en": "I sit",
+              "om": "Nan taa'a",
+              "ti": "ኮፍ ይብል"
             },
             {
               "am": "ተቀመጥ",
-              "en": "Sit (m)"
+              "en": "Sit (m)",
+              "om": "Taa'i",
+              "ti": "ኮፍ በል"
             },
             {
               "am": "ተቀመጪ",
-              "en": "Sit (f)"
+              "en": "Sit (f)",
+              "om": "Taa'i (dub)",
+              "ti": "ኮፍ በሊ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Taa'uu",
+          "ti": "ኮፍ ምባል"
         },
         {
           "slug": "stand",
@@ -3467,21 +4305,29 @@
           "related": [
             {
               "am": "እቆማለሁ",
-              "en": "I stand"
+              "en": "I stand",
+              "om": "Nan dhaabbadha",
+              "ti": "ጠጠው ይብል"
             },
             {
               "am": "ቁም",
-              "en": "Stand (m)"
+              "en": "Stand (m)",
+              "om": "Dhaabbadhu",
+              "ti": "ጠጠው በል"
             },
             {
               "am": "ቁሚ",
-              "en": "Stand (f)"
+              "en": "Stand (f)",
+              "om": "Dhaabbadhu (dub)",
+              "ti": "ጠጠው በሊ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Dhaabbachuu",
+          "ti": "ጠጠው ምባል"
         },
         {
           "slug": "sing",
@@ -3493,25 +4339,35 @@
           "related": [
             {
               "am": "እዘምራለሁ",
-              "en": "I sing"
+              "en": "I sing",
+              "om": "Nan faarfadha",
+              "ti": "ይዝምር"
             },
             {
               "am": "ዘምር",
-              "en": "Sing (m)"
+              "en": "Sing (m)",
+              "om": "Faarfadhu",
+              "ti": "ዘምር"
             },
             {
               "am": "ዘምሪ",
-              "en": "Sing (f)"
+              "en": "Sing (f)",
+              "om": "Faarfadhu (dub)",
+              "ti": "ዘምሪ"
             },
             {
               "am": "እንዘምር",
-              "en": "Let's sing"
+              "en": "Let's sing",
+              "om": "Haa faarfannu",
+              "ti": "ንዘምር"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Faarfachuu",
+          "ti": "ምዝማር"
         },
         {
           "slug": "dance",
@@ -3523,25 +4379,35 @@
           "related": [
             {
               "am": "እደነሳለሁ",
-              "en": "I dance"
+              "en": "I dance",
+              "om": "Nan shubbisa",
+              "ti": "ይስዕስዕ"
             },
             {
               "am": "ደንስ",
-              "en": "Dance (m)"
+              "en": "Dance (m)",
+              "om": "Shubbisi",
+              "ti": "ሳዕስዕ"
             },
             {
               "am": "ደንሺ",
-              "en": "Dance (f)"
+              "en": "Dance (f)",
+              "om": "Shubbisi (dub)",
+              "ti": "ሳዕስዒ"
             },
             {
               "am": "እንደንስ",
-              "en": "Let's dance"
+              "en": "Let's dance",
+              "om": "Haa shubbisnu",
+              "ti": "ንሳዕስዕ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Shubbisuu",
+          "ti": "ምስዕሳዕ"
         },
         {
           "slug": "cook",
@@ -3553,15 +4419,21 @@
           "related": [
             {
               "am": "አበስላለሁ",
-              "en": "I cook"
+              "en": "I cook",
+              "om": "Nan bilcheessa",
+              "ti": "የብስል"
             },
             {
               "am": "አብስል",
-              "en": "Cook (m)"
+              "en": "Cook (m)",
+              "om": "Bilcheessi",
+              "ti": "ኣብስል"
             },
             {
               "am": "አብስዪ",
-              "en": "Cook (f)"
+              "en": "Cook (f)",
+              "om": "Bilcheessi (dub)",
+              "ti": "ኣብስሊ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3570,7 +4442,9 @@
           ],
           "accepts_tags": [
             "edible"
-          ]
+          ],
+          "om": "Bilcheessuu",
+          "ti": "ምብሳል"
         },
         {
           "slug": "clean",
@@ -3582,21 +4456,29 @@
           "related": [
             {
               "am": "አጸዳለሁ",
-              "en": "I clean"
+              "en": "I clean",
+              "om": "Nan qulqulleessa",
+              "ti": "የጽሪ"
             },
             {
               "am": "አጽዳ",
-              "en": "Clean (m)"
+              "en": "Clean (m)",
+              "om": "Qulqulleessi",
+              "ti": "ኣጽሪ"
             },
             {
               "am": "አጽጂ",
-              "en": "Clean (f)"
+              "en": "Clean (f)",
+              "om": "Qulqulleessi (dub)",
+              "ti": "ኣጽርዪ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Qulqulleessuu",
+          "ti": "ምጽራይ"
         },
         {
           "slug": "wait_action",
@@ -3608,21 +4490,29 @@
           "related": [
             {
               "am": "እጠብቃለሁ",
-              "en": "I wait"
+              "en": "I wait",
+              "om": "Nan eega",
+              "ti": "ይጽበ"
             },
             {
               "am": "ጠብቅ",
-              "en": "Wait (m)"
+              "en": "Wait (m)",
+              "om": "Eegi",
+              "ti": "ተጸበ"
             },
             {
               "am": "ጠብቂ",
-              "en": "Wait (f)"
+              "en": "Wait (f)",
+              "om": "Eegi (dub)",
+              "ti": "ተጸበዪ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Eeguu",
+          "ti": "ምጽባይ"
         },
         {
           "slug": "eat_action",
@@ -3634,19 +4524,27 @@
           "related": [
             {
               "am": "እበላለሁ",
-              "en": "I eat"
+              "en": "I eat",
+              "om": "Nan nyaadha",
+              "ti": "ይበልዕ"
             },
             {
               "am": "ብላ",
-              "en": "Eat (m)"
+              "en": "Eat (m)",
+              "om": "Nyaadhu",
+              "ti": "ብላዕ"
             },
             {
               "am": "ብዪ",
-              "en": "Eat (f)"
+              "en": "Eat (f)",
+              "om": "Nyaadhu (dub)",
+              "ti": "ብልዒ"
             },
             {
               "am": "እንብላ",
-              "en": "Let's eat"
+              "en": "Let's eat",
+              "om": "Haa nyaannu",
+              "ti": "ንብላዕ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3655,7 +4553,9 @@
           ],
           "accepts_tags": [
             "edible"
-          ]
+          ],
+          "om": "Nyaachuu",
+          "ti": "ምብላዕ"
         },
         {
           "slug": "drink_action",
@@ -3667,19 +4567,27 @@
           "related": [
             {
               "am": "እጠጣለሁ",
-              "en": "I drink"
+              "en": "I drink",
+              "om": "Nan dhuga",
+              "ti": "ይሰቲ"
             },
             {
               "am": "ጠጣ",
-              "en": "Drink (m)"
+              "en": "Drink (m)",
+              "om": "Dhugi",
+              "ti": "ስተይ"
             },
             {
               "am": "ጠጪ",
-              "en": "Drink (f)"
+              "en": "Drink (f)",
+              "om": "Dhugi (dub)",
+              "ti": "ስተዪ"
             },
             {
               "am": "እንጠጣ",
-              "en": "Let's drink"
+              "en": "Let's drink",
+              "om": "Haa dhugnu",
+              "ti": "ንስተይ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3688,7 +4596,9 @@
           ],
           "accepts_tags": [
             "drinkable"
-          ]
+          ],
+          "om": "Dhuguu",
+          "ti": "ምስታይ"
         },
         {
           "slug": "help_action",
@@ -3700,11 +4610,15 @@
           "related": [
             {
               "am": "እረዳለሁ",
-              "en": "I help"
+              "en": "I help",
+              "om": "Nan gargaara",
+              "ti": "ይሕግዝ"
             },
             {
               "am": "እርዳኝ",
-              "en": "Help me"
+              "en": "Help me",
+              "om": "Na gargaari",
+              "ti": "ሓግዘኒ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3713,7 +4627,9 @@
           ],
           "accepts_tags": [
             "person"
-          ]
+          ],
+          "om": "Gargaaruu",
+          "ti": "ምሕጋዝ"
         },
         {
           "slug": "look_action",
@@ -3725,21 +4641,29 @@
           "related": [
             {
               "am": "አያለሁ",
-              "en": "I see"
+              "en": "I see",
+              "om": "Nan arga",
+              "ti": "ይርኢ"
             },
             {
               "am": "እይ",
-              "en": "Look (m)"
+              "en": "Look (m)",
+              "om": "Ilaali",
+              "ti": "ርኣይ"
             },
             {
               "am": "እዪ",
-              "en": "Look (f)"
+              "en": "Look (f)",
+              "om": "Ilaali (dub)",
+              "ti": "ርኣዪ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Ilaaluu",
+          "ti": "ምርኣይ"
         },
         {
           "slug": "give_action",
@@ -3751,17 +4675,23 @@
           "related": [
             {
               "am": "እሰጣለሁ",
-              "en": "I give"
+              "en": "I give",
+              "om": "Nan kenna",
+              "ti": "ይህብ"
             },
             {
               "am": "ስጠኝ",
-              "en": "Give me"
+              "en": "Give me",
+              "om": "Naaf kenni",
+              "ti": "ሃበኒ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Kennuu",
+          "ti": "ምሃብ"
         },
         {
           "slug": "take_action",
@@ -3773,17 +4703,23 @@
           "related": [
             {
               "am": "እወስዳለሁ",
-              "en": "I take"
+              "en": "I take",
+              "om": "Nan fudhadha",
+              "ti": "ይወስድ"
             },
             {
               "am": "ውሰድ",
-              "en": "Take (m)"
+              "en": "Take (m)",
+              "om": "Fudhadhu",
+              "ti": "ውሰድ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Fudhachuu",
+          "ti": "ምውሳድ"
         },
         {
           "slug": "open_action",
@@ -3795,15 +4731,21 @@
           "related": [
             {
               "am": "እከፍታለሁ",
-              "en": "I open"
+              "en": "I open",
+              "om": "Nan bana",
+              "ti": "ይኸፍት"
             },
             {
               "am": "ክፈት",
-              "en": "Open (m)"
+              "en": "Open (m)",
+              "om": "Bani",
+              "ti": "ክፈት"
             },
             {
               "am": "ክፈቺ",
-              "en": "Open (f)"
+              "en": "Open (f)",
+              "om": "Bani (dub)",
+              "ti": "ክፈቲ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3813,7 +4755,9 @@
           "accepts_tags": [
             "object",
             "place"
-          ]
+          ],
+          "om": "Banuu",
+          "ti": "ምኽፋት"
         },
         {
           "slug": "close_action",
@@ -3825,15 +4769,21 @@
           "related": [
             {
               "am": "እዘጋለሁ",
-              "en": "I close"
+              "en": "I close",
+              "om": "Nan cufa",
+              "ti": "ይዓጹ"
             },
             {
               "am": "ዝጋ",
-              "en": "Close (m)"
+              "en": "Close (m)",
+              "om": "Cufi",
+              "ti": "ዕጾ"
             },
             {
               "am": "ዝጊ",
-              "en": "Close (f)"
+              "en": "Close (f)",
+              "om": "Cufi (dub)",
+              "ti": "ዕጸዊ"
             }
           ],
           "grammar_role": "infinitive",
@@ -3843,7 +4793,9 @@
           "accepts_tags": [
             "object",
             "place"
-          ]
+          ],
+          "om": "Cufuu",
+          "ti": "ምዕጻው"
         },
         {
           "slug": "swim",
@@ -3855,17 +4807,23 @@
           "related": [
             {
               "am": "እዋኛለሁ",
-              "en": "I swim"
+              "en": "I swim",
+              "om": "Nan daaka",
+              "ti": "ይሕምብስ"
             },
             {
               "am": "ዋኝ",
-              "en": "Swim (m)"
+              "en": "Swim (m)",
+              "om": "Daaki",
+              "ti": "ሓምብስ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Daakuu",
+          "ti": "ምሕምባስ"
         },
         {
           "slug": "climb",
@@ -3877,17 +4835,23 @@
           "related": [
             {
               "am": "እወጣለሁ",
-              "en": "I climb"
+              "en": "I climb",
+              "om": "Nan koora",
+              "ti": "ይድይብ"
             },
             {
               "am": "ውጣ",
-              "en": "Climb (m)"
+              "en": "Climb (m)",
+              "om": "Koori",
+              "ti": "ደይብ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Kooruu",
+          "ti": "ምድያብ"
         },
         {
           "slug": "push",
@@ -3899,17 +4863,23 @@
           "related": [
             {
               "am": "እገፋለሁ",
-              "en": "I push"
+              "en": "I push",
+              "om": "Nan dhiiba",
+              "ti": "ይደፍእ"
             },
             {
               "am": "ግፋ",
-              "en": "Push (m)"
+              "en": "Push (m)",
+              "om": "Dhiibi",
+              "ti": "ድፋእ"
             }
           ],
           "grammar_role": "infinitive",
           "semantic_tags": [
             "infinitive"
-          ]
+          ],
+          "om": "Dhiibuu",
+          "ti": "ምድፋእ"
         },
         {
           "slug": "fell",
@@ -3918,9 +4888,13 @@
           "subcategory": "movement",
           "word_type": "verb",
           "grammar_role": "verb",
-          "person_gender": "1sg"
+          "person_gender": "1sg",
+          "om": "Kufeera",
+          "ti": "ወዲቐ"
         }
-      ]
+      ],
+      "name_om": "Gochaawwan",
+      "name_ti": "ተግባራት"
     },
     {
       "slug": "body",
@@ -3932,17 +4906,23 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "head_face",
           "name_am": "ራስ እና ፊት",
-          "name_en": "Head & Face"
+          "name_en": "Head & Face",
+          "name_om": "Mataa fi Fuula",
+          "name_ti": "ርእስን ገጽን"
         },
         {
           "slug": "body_limbs",
           "name_am": "አካል እና እጅ/እግር",
-          "name_en": "Body & Limbs"
+          "name_en": "Body & Limbs",
+          "name_om": "Qaamaa fi Harka/Miila",
+          "name_ti": "ኣካላትን ኢድ/እግርን"
         }
       ],
       "items": [
@@ -3955,7 +4935,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Mataa",
+          "ti": "ርእሲ"
         },
         {
           "slug": "eye",
@@ -3966,7 +4948,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Ija",
+          "ti": "ዓይኒ"
         },
         {
           "slug": "ear",
@@ -3977,7 +4961,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Gurra",
+          "ti": "እዝኒ"
         },
         {
           "slug": "mouth",
@@ -3988,7 +4974,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Afaan",
+          "ti": "ኣፍ"
         },
         {
           "slug": "teeth",
@@ -3999,7 +4987,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Ilkaan",
+          "ti": "ስኒ"
         },
         {
           "slug": "hand",
@@ -4010,7 +5000,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Harka",
+          "ti": "ኢድ"
         },
         {
           "slug": "foot",
@@ -4021,7 +5013,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Miila",
+          "ti": "እግሪ"
         },
         {
           "slug": "stomach",
@@ -4032,7 +5026,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Garaa",
+          "ti": "ከብዲ"
         },
         {
           "slug": "nose",
@@ -4043,7 +5039,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Funyaan",
+          "ti": "ኣፍንጫ"
         },
         {
           "slug": "hair",
@@ -4054,7 +5052,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Rifeensa",
+          "ti": "ጸጉሪ"
         },
         {
           "slug": "arm",
@@ -4065,7 +5065,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Irree",
+          "ti": "ቅልጽም"
         },
         {
           "slug": "leg",
@@ -4076,7 +5078,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Miila",
+          "ti": "እግሪ"
         },
         {
           "slug": "finger",
@@ -4087,7 +5091,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Quba",
+          "ti": "ኣጻብዕቲ"
         },
         {
           "slug": "knee",
@@ -4098,7 +5104,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Jilba",
+          "ti": "ብርኪ"
         },
         {
           "slug": "face",
@@ -4109,7 +5117,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Fuula",
+          "ti": "ገጽ"
         },
         {
           "slug": "shoulder",
@@ -4120,7 +5130,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Gateettii",
+          "ti": "መንኩብ"
         },
         {
           "slug": "back_body",
@@ -4131,7 +5143,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Dugda",
+          "ti": "ሕቖ"
         },
         {
           "slug": "chest",
@@ -4142,7 +5156,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Qoma",
+          "ti": "ኣፍልቢ"
         },
         {
           "slug": "toe",
@@ -4153,7 +5169,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Quba miilaa",
+          "ti": "ኣጻብዕቲ እግሪ"
         },
         {
           "slug": "tongue",
@@ -4164,7 +5182,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Arraba",
+          "ti": "መልሓስ"
         },
         {
           "slug": "neck",
@@ -4175,7 +5195,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Morma",
+          "ti": "ክሳድ"
         },
         {
           "slug": "elbow",
@@ -4186,9 +5208,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "body"
-          ]
+          ],
+          "om": "Ciqilee",
+          "ti": "ኩርናዕ"
         }
-      ]
+      ],
+      "name_om": "Qaama",
+      "name_ti": "ኣካላት"
     },
     {
       "slug": "animals",
@@ -4200,17 +5226,23 @@
         {
           "slug": "all",
           "name_am": "ሁሉንም",
-          "name_en": "All"
+          "name_en": "All",
+          "name_om": "Hunda",
+          "name_ti": "ኩሉ"
         },
         {
           "slug": "domestic",
           "name_am": "የቤት እንስሳት",
-          "name_en": "Domestic & Farm"
+          "name_en": "Domestic & Farm",
+          "name_om": "Bineensota Manaa",
+          "name_ti": "ናይ ገዛ እንስሳት"
         },
         {
           "slug": "wild",
           "name_am": "የዱር እንስሳት",
-          "name_en": "Wild Animals"
+          "name_en": "Wild Animals",
+          "name_om": "Bineensota Bosonaa",
+          "name_ti": "ናይ በረኻ እንስሳት"
         }
       ],
       "items": [
@@ -4223,7 +5255,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Saree",
+          "ti": "ከልቢ"
         },
         {
           "slug": "cat",
@@ -4234,7 +5268,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Adurree",
+          "ti": "ድሙ"
         },
         {
           "slug": "cow",
@@ -4245,7 +5281,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Sa'a",
+          "ti": "ላሕሚ"
         },
         {
           "slug": "sheep",
@@ -4256,7 +5294,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Hoolaa",
+          "ti": "በጊዕ"
         },
         {
           "slug": "chicken_animal",
@@ -4267,7 +5307,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Indaaqqoo",
+          "ti": "ደርሆ"
         },
         {
           "slug": "bird",
@@ -4278,7 +5320,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Simbirroo",
+          "ti": "ዑፍ"
         },
         {
           "slug": "horse",
@@ -4289,7 +5333,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Farda",
+          "ti": "ፈረስ"
         },
         {
           "slug": "donkey",
@@ -4300,7 +5346,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Harree",
+          "ti": "ኣድጊ"
         },
         {
           "slug": "lion",
@@ -4311,7 +5359,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Leenca",
+          "ti": "ኣንበሳ"
         },
         {
           "slug": "goat",
@@ -4322,7 +5372,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Re'ee",
+          "ti": "ጤል"
         },
         {
           "slug": "rabbit",
@@ -4333,7 +5385,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Illeettii",
+          "ti": "ማንቲለ"
         },
         {
           "slug": "fish",
@@ -4344,7 +5398,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Qurxummii",
+          "ti": "ዓሳ"
         },
         {
           "slug": "duck",
@@ -4355,7 +5411,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Daakiyyee",
+          "ti": "ደርሆ ማይ"
         },
         {
           "slug": "elephant",
@@ -4366,7 +5424,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Arba",
+          "ti": "ሓርማዝ"
         },
         {
           "slug": "monkey",
@@ -4377,7 +5437,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Qamalee",
+          "ti": "ህበይ"
         },
         {
           "slug": "bee",
@@ -4388,7 +5450,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Kanniisa",
+          "ti": "ንህቢ"
         },
         {
           "slug": "camel",
@@ -4399,7 +5463,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Gaala",
+          "ti": "ገመል"
         },
         {
           "slug": "zebra",
@@ -4410,7 +5476,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Harree diidaa",
+          "ti": "ኣድጊ በረኻ"
         },
         {
           "slug": "giraffe",
@@ -4421,7 +5489,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Sattawwaa",
+          "ti": "ዘራፍ"
         },
         {
           "slug": "frog",
@@ -4432,7 +5502,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Raacha",
+          "ti": "እንቁርዖብ"
         },
         {
           "slug": "butterfly",
@@ -4443,7 +5515,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Billaacha",
+          "ti": "ጽምብላሊዕ"
         },
         {
           "slug": "snake",
@@ -4454,7 +5528,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Bofa",
+          "ti": "ተመን"
         },
         {
           "slug": "turtle",
@@ -4465,7 +5541,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Qocaa",
+          "ti": "ጎባጕቢ"
         },
         {
           "slug": "ant",
@@ -4476,7 +5554,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Mixii",
+          "ti": "ጻጸ"
         },
         {
           "slug": "mouse",
@@ -4487,7 +5567,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Hantuuta",
+          "ti": "ኣንጭዋ"
         },
         {
           "slug": "pig",
@@ -4498,7 +5580,9 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Booyyee",
+          "ti": "ሓሰማ"
         },
         {
           "slug": "leopard",
@@ -4509,9 +5593,13 @@
           "grammar_role": "noun",
           "semantic_tags": [
             "animal"
-          ]
+          ],
+          "om": "Qeerransa",
+          "ti": "ነብሪ"
         }
-      ]
+      ],
+      "name_om": "Bineensota",
+      "name_ti": "እንስሳት"
     }
   ],
   "response_items": [

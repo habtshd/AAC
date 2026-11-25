@@ -10,7 +10,7 @@ Future<Database> openAppDatabase() async {
   final path = p.join(await getDatabasesPath(), 'aac.db');
   final db = await openDatabase(
     path,
-    version: 8,
+    version: 9,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) async {
       await db.execute('''
@@ -19,6 +19,8 @@ Future<Database> openAppDatabase() async {
           slug TEXT UNIQUE,
           name_am TEXT NOT NULL,
           name_en TEXT NOT NULL,
+          name_om TEXT,
+          name_ti TEXT,
           color INTEGER NOT NULL,
           icon TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0
@@ -30,6 +32,8 @@ Future<Database> openAppDatabase() async {
           slug TEXT NOT NULL,
           name_am TEXT NOT NULL,
           name_en TEXT,
+          name_om TEXT,
+          name_ti TEXT,
           icon TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0
         )''');
@@ -41,6 +45,8 @@ Future<Database> openAppDatabase() async {
           subcategory_id INTEGER REFERENCES subcategories(id) ON DELETE SET NULL,
           label_am TEXT NOT NULL,
           label_en TEXT,
+          label_om TEXT,
+          label_ti TEXT,
           symbol_path TEXT,
           audio_path TEXT,
           tts_text TEXT,
@@ -202,6 +208,8 @@ Future<void> _seedIfNeeded(Database db) async {
         'slug': catSlug,
         'name_am': cat['name_am'],
         'name_en': cat['name_en'] ?? '',
+        'name_om': cat['name_om'],
+        'name_ti': cat['name_ti'],
         'color': _parseColor(cat['color'] as String),
         'icon': cat['icon'],
         'sort_order': catOrder++,
@@ -239,6 +247,8 @@ Future<void> _seedIfNeeded(Database db) async {
             'slug': subSlug,
             'name_am': subMap['name_am'],
             'name_en': subMap['name_en'],
+            'name_om': subMap['name_om'],
+            'name_ti': subMap['name_ti'],
             'icon': subMap['icon'],
             'sort_order': subOrder++,
           };
@@ -294,6 +304,8 @@ Future<void> _seedIfNeeded(Database db) async {
           'subcategory_id': subcatId,
           'label_am': item['am'],
           'label_en': item['en'],
+          'label_om': item['om'],
+          'label_ti': item['ti'],
           'symbol_path': item['symbol'] ?? 'symbols/$rawSlug.png',
           'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
           'tts_text': item['tts_text'] ?? item['am'],

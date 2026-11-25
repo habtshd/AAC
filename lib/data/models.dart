@@ -6,6 +6,8 @@ class Category {
     required this.slug,
     required this.nameAm,
     required this.nameEn,
+    this.nameOm,
+    this.nameTi,
     required this.color,
     required this.sortOrder,
     this.icon,
@@ -15,20 +17,39 @@ class Category {
   final String slug;
   final String nameAm;
   final String nameEn;
+  final String? nameOm;
+  final String? nameTi;
   final int color;
   final int sortOrder;
   final String? icon;
 
   int get order => sortOrder;
 
-  String primaryName(String language) =>
-      (language == 'en' && nameEn.trim().isNotEmpty) ? nameEn : nameAm;
+  String primaryName(String language) {
+    switch (language) {
+      case 'en':
+        if (nameEn.trim().isNotEmpty) return nameEn;
+        break;
+      case 'om':
+        if (nameOm != null && nameOm!.trim().isNotEmpty) return nameOm!;
+        break;
+      case 'ti':
+        if (nameTi != null && nameTi!.trim().isNotEmpty) return nameTi!;
+        break;
+    }
+    return nameAm;
+  }
 
   String? secondaryName(String language) {
-    if (language == 'en' && nameEn.trim().isNotEmpty) {
-      return nameAm.trim().isNotEmpty ? nameAm : null;
+    final primary = primaryName(language);
+    if (language == 'en') {
+      return nameAm.trim().isNotEmpty && nameAm != primary ? nameAm : null;
     }
-    return nameEn.trim().isNotEmpty ? nameEn : null;
+    if (nameEn.trim().isNotEmpty && nameEn != primary) return nameEn;
+    if (language != 'am' && nameAm.trim().isNotEmpty && nameAm != primary) {
+      return nameAm;
+    }
+    return null;
   }
 
   factory Category.fromMap(Map<String, Object?> m) => Category(
@@ -36,6 +57,8 @@ class Category {
         slug: (m['slug'] as String?) ?? '',
         nameAm: m['name_am'] as String,
         nameEn: (m['name_en'] as String?) ?? '',
+        nameOm: m['name_om'] as String?,
+        nameTi: m['name_ti'] as String?,
         color: m['color'] as int,
         sortOrder: (m['sort_order'] as int?) ?? 0,
         icon: m['icon'] as String?,
@@ -46,6 +69,8 @@ class Category {
         'slug': slug,
         'name_am': nameAm,
         'name_en': nameEn,
+        'name_om': nameOm,
+        'name_ti': nameTi,
         'color': color,
         'sort_order': sortOrder,
         'icon': icon,
@@ -59,6 +84,8 @@ class Subcategory {
     required this.slug,
     required this.nameAm,
     this.nameEn,
+    this.nameOm,
+    this.nameTi,
     this.icon,
     this.sortOrder = 0,
   });
@@ -68,22 +95,39 @@ class Subcategory {
   final String slug;
   final String nameAm;
   final String? nameEn;
+  final String? nameOm;
+  final String? nameTi;
   final String? icon;
   final int sortOrder;
 
   int get order => sortOrder;
 
-  String primaryName(String language) =>
-      (language == 'en' && (nameEn?.trim().isNotEmpty ?? false))
-          ? nameEn!
-          : nameAm;
+  String primaryName(String language) {
+    switch (language) {
+      case 'en':
+        if (nameEn != null && nameEn!.trim().isNotEmpty) return nameEn!;
+        break;
+      case 'om':
+        if (nameOm != null && nameOm!.trim().isNotEmpty) return nameOm!;
+        break;
+      case 'ti':
+        if (nameTi != null && nameTi!.trim().isNotEmpty) return nameTi!;
+        break;
+    }
+    return nameAm;
+  }
 
   String? secondaryName(String language) {
-    final en = nameEn?.trim() ?? '';
-    if (language == 'en' && en.isNotEmpty) {
-      return nameAm.trim().isNotEmpty ? nameAm : null;
+    final primary = primaryName(language);
+    if (language == 'en') {
+      return nameAm.trim().isNotEmpty && nameAm != primary ? nameAm : null;
     }
-    return en.isNotEmpty ? en : null;
+    final en = nameEn?.trim() ?? '';
+    if (en.isNotEmpty && en != primary) return en;
+    if (language != 'am' && nameAm.trim().isNotEmpty && nameAm != primary) {
+      return nameAm;
+    }
+    return null;
   }
 
   factory Subcategory.fromMap(Map<String, Object?> m) => Subcategory(
@@ -92,6 +136,8 @@ class Subcategory {
         slug: (m['slug'] as String?) ?? '',
         nameAm: m['name_am'] as String,
         nameEn: m['name_en'] as String?,
+        nameOm: m['name_om'] as String?,
+        nameTi: m['name_ti'] as String?,
         icon: m['icon'] as String?,
         sortOrder: (m['sort_order'] as int?) ?? 0,
       );
@@ -102,6 +148,8 @@ class Subcategory {
         'slug': slug,
         'name_am': nameAm,
         'name_en': nameEn,
+        'name_om': nameOm,
+        'name_ti': nameTi,
         'icon': icon,
         'sort_order': sortOrder,
       };
