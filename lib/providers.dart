@@ -303,12 +303,14 @@ final predictedItemsProvider = Provider<List<Item>>((ref) {
   final message = ref.watch(messageProvider);
   final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
   if (allItems.isEmpty) return const [];
+  final lang = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
   final learnedCounts =
       ref.watch(learnedTransitionsProvider).valueOrNull ?? const <String, int>{};
   return PredictionService.predictNext(
     currentMessage: message,
     allAvailableItems: allItems,
     learnedCounts: learnedCounts,
+    language: lang,
     limit: 5,
   );
 });
@@ -317,6 +319,7 @@ final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
   final message = ref.watch(messageProvider);
   final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
   if (allItems.isEmpty) return const [];
+  final lang = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
   final selectedCatId = ref.watch(selectedCategoryProvider);
   final categories =
       ref.watch(categoriesProvider).valueOrNull ?? const <Category>[];
@@ -333,6 +336,7 @@ final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
     currentMessage: message,
     allAvailableItems: allItems,
     activeCategorySlug: activeCategorySlug,
+    language: lang,
     limit: 4,
   );
 });

@@ -692,16 +692,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                 } else {
                   if (message.isEmpty) return;
                   if (settings.resolvedLanguage == 'en') {
-                    final amText = message.map((e) => e.labelAm).join(' ');
-                    final enText = message
-                        .map((e) => e.primaryLabel('en'))
-                        .join(' ');
-                    final sentenceAudio =
-                        PredictionService.sentenceAudioPathFor(amText);
                     if (message.length > 1) {
+                      final composed =
+                          PredictionService.composeNaturalEnglish(message);
                       ref.read(audioServiceProvider).speakSentence(
-                            enText,
-                            audioPath: sentenceAudio,
+                            composed.text,
+                            audioPath: composed.audioPath,
                             fallbackItems: message,
                             gapMs: settings.clipGapMs,
                           );
@@ -1090,8 +1086,8 @@ class _MessageBarState extends ConsumerState<MessageBar> {
               ];
 
         String displaySentence(PredictedSentence sentence) {
-          if (settings.resolvedLanguage == 'en' && sentence.items.isNotEmpty) {
-            return sentence.items.map((e) => e.primaryLabel('en')).join(' ');
+          if (settings.resolvedLanguage == 'en') {
+            return sentence.textEn;
           }
           return sentence.textAm;
         }
@@ -1101,9 +1097,11 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           HapticFeedback.lightImpact();
           final tapGen = ++_rotationTapGen;
           _isApplyingSentence = true;
+          final isEn = settings.resolvedLanguage == 'en';
           final spokenText = displaySentence(sentence);
+          final targetItems = isEn ? sentence.itemsEn : sentence.items;
           setState(() => _speakingSentenceText = sentence.textAm);
-          ref.read(messageProvider.notifier).setItems(sentence.items);
+          ref.read(messageProvider.notifier).setItems(targetItems);
           ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
           ref.invalidate(learnedTransitionsProvider);
 
@@ -1111,7 +1109,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           await ref.read(audioServiceProvider).speakSentence(
                 spokenText,
                 audioPath: sentence.audioPath,
-                fallbackItems: sentence.items,
+                fallbackItems: targetItems,
                 gapMs: settings.clipGapMs,
               );
 
@@ -1192,11 +1190,17 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                       leftOffsets[sentence.textAm] ?? 0.0;
                                   final width =
                                       chipWidths[sentence.textAm] ?? 120.0;
-                                  final currentText = message
-                                      .map((e) => e.labelAm.trim())
-                                      .join(' ');
-                                  final isSelected =
-                                      currentText == sentence.textAm;
+                                  final isEn = settings.resolvedLanguage == 'en';
+                                  final currentText = isEn
+                                      ? message
+                                          .map((e) => e.primaryLabel('en').trim())
+                                          .join(' ')
+                                      : message
+                                          .map((e) => e.labelAm.trim())
+                                          .join(' ');
+                                  final isSelected = isEn
+                                      ? currentText == sentence.textEn
+                                      : currentText == sentence.textAm;
                                   final isSpeakingThis =
                                       _speakingSentenceText == sentence.textAm;
                                   return AnimatedPositioned(
@@ -1216,7 +1220,7 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                         button: true,
                                         selected: isSelected,
                                         label:
-                                            'Suggested sentence: ${sentence.textAm}',
+                                            'Suggested sentence: ${displaySentence(sentence)}',
                                         child: Material(
                                           color: settings.highContrast
                                               ? (isSelected

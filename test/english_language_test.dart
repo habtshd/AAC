@@ -11,6 +11,7 @@ import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/bundled_sentences.dart';
 import 'package:ethiopian_aac/services/bundled_sentences_en.dart';
+import 'package:ethiopian_aac/services/prediction_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/board_screen.dart';
 import 'package:ethiopian_aac/ui/dialogs.dart';
@@ -313,6 +314,65 @@ void main() {
       final waterPos = tester.getTopLeft(find.text('Water').first);
       final amPos = tester.getTopLeft(find.text('ውሃ').first);
       expect(waterPos.dy, lessThan(amPos.dy));
+
+      // Prediction strip should display natural SVO English ("I want water"), NOT SOV ("Water I want")
+      expect(find.text('I want water'), findsOneWidget);
+      expect(find.text('Water I want'), findsNothing);
+    });
+
+    test('English sentence prediction and composeNaturalEnglish produce proper SVO grammar', () {
+      // Audit all 821 bundled English sentences for common grammar errors
+      for (final entry in kBundledSentenceEn.entries) {
+        final en = entry.value;
+        expect(en.isNotEmpty, isTrue);
+        expect(en.contains('/'), isFalse, reason: 'No slash labels in: $en');
+        expect(en.trim(), isNot('Where is'), reason: 'Complete question for ${entry.key}');
+        expect(en.contains('teeth hurts'), isFalse, reason: 'Plural agreement in: $en');
+        expect(en.contains('Very i '), isFalse, reason: 'Proper copula in: $en');
+      }
+
+      const items = [
+        Item(id: 1, categoryId: 1, labelAm: 'እኔ', labelEn: 'I', grammarRole: 'pronoun'),
+        Item(id: 2, categoryId: 1, labelAm: 'እፈልጋለሁ', labelEn: 'I want', wordType: 'verb', grammarRole: 'verb'),
+        Item(id: 3, categoryId: 1, labelAm: 'ውሃ', labelEn: 'Water', wordType: 'food', grammarRole: 'noun'),
+        Item(id: 4, categoryId: 1, labelAm: 'መጸዳጃ ቤት', labelEn: 'Restroom', wordType: 'place', grammarRole: 'noun'),
+        Item(id: 5, categoryId: 1, labelAm: 'ራበኝ', labelEn: 'Hungry', wordType: 'feeling', grammarRole: 'adjective'),
+      ];
+
+      // Starter predictions in English SVO
+      final starters = PredictionService.predictSentences(
+        currentMessage: const [],
+        allAvailableItems: items,
+        language: 'en',
+      );
+      expect(starters.first.textEn, 'I want water');
+      expect(
+        starters.first.itemsEn.map((e) => e.primaryLabel('en')).join(' '),
+        'I want water',
+      );
+
+      // Tapping 'I' ('እኔ') in English mode predicts natural SVO sentences
+      final afterI = PredictionService.predictSentences(
+        currentMessage: [items[0]],
+        allAvailableItems: items,
+        language: 'en',
+      );
+      expect(afterI.isNotEmpty, isTrue);
+      expect(afterI.first.textEn, 'I want water');
+
+      // Free-form English grammar composition handles SOV, SVO, duplicate "I", and bare adjectives
+      expect(
+        PredictionService.composeNaturalEnglish([items[2], items[1]]).text,
+        'I want water',
+      );
+      expect(
+        PredictionService.composeNaturalEnglish([items[0], items[1], items[2]]).text,
+        'I want water',
+      );
+      expect(
+        PredictionService.composeNaturalEnglish([items[0], items[4]]).text,
+        'I am hungry',
+      );
     });
   });
 }

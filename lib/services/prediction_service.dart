@@ -2,16 +2,22 @@ import 'dart:math' as math;
 
 import '../data/models.dart';
 import 'bundled_sentences.dart';
+import 'bundled_sentences_en.dart';
 
 class PredictedSentence {
   const PredictedSentence({
     required this.textAm,
     required this.items,
+    String? textEn,
+    List<Item>? itemsEn,
     this.audioPath,
-  });
+  })  : textEn = textEn ?? textAm,
+        itemsEn = itemsEn ?? items;
 
   final String textAm;
+  final String textEn;
   final List<Item> items;
+  final List<Item> itemsEn;
   final String? audioPath;
 }
 
@@ -273,6 +279,7 @@ class PredictionService {
     required List<Item> currentMessage,
     required List<Item> allAvailableItems,
     Map<String, int> learnedCounts = const {},
+    String language = 'am',
     int limit = 4,
   }) {
     if (allAvailableItems.isEmpty || limit <= 0) return const [];
@@ -310,12 +317,46 @@ class PredictionService {
 
       final role = _effectiveRole(candidate);
 
-      // 3. Amharic SOV clause-position grammar
+      // 3. Clause-position grammar: English SVO vs Amharic SOV
       if (currentMessage.isEmpty) {
         if (role == 'pronoun' || role == 'core' || role == 'question') {
           score += 20;
         }
+        if (language == 'en' && role == 'verb') {
+          score += 16;
+        }
         if (candidate.isQuickAccess) score += 10;
+      } else if (language == 'en') {
+        // English SVO: Subject -> Verb -> Object -> Time/Modifier
+        if (state.lastRole == 'pronoun' ||
+            (state.hasSubject && !state.hasVerb && !state.hasObject)) {
+          if (role == 'verb') {
+            score += 38;
+          } else if (role == 'adjective') {
+            score += 24;
+          }
+        } else if (state.lastRole == 'verb' ||
+            (state.hasVerb && !state.hasObject)) {
+          if (role == 'noun' || role == 'infinitive') {
+            score += 38;
+          } else if (role == 'adjective' || role == 'time') {
+            score += 16;
+          }
+        } else if (state.lastRole == 'question') {
+          if (role == 'verb' || role == 'noun') {
+            score += 30;
+          }
+        } else if (state.hasObject && !state.hasVerb) {
+          if (role == 'verb') {
+            score += 28;
+          }
+        } else {
+          if (role == 'time' || role == 'core' || role == 'polite') {
+            score += 20;
+          } else if (role == 'noun') {
+            score += 12;
+          }
+        }
       } else if (state.lastRole == 'infinitive') {
         // Infinitive + conjugated auxiliary verb (e.g., መጫወት -> እፈልጋለሁ)
         if (_auxiliaryVerbs.contains(label)) {
@@ -494,6 +535,23 @@ class PredictionService {
     'ዶክተርን': 'gram_doctorn',
   };
 
+  static Map<String, String>? _cachedEnToAm;
+
+  static String _normalizeEnKey(String s) => s
+      .toLowerCase()
+      .replaceAll('?', '')
+      .replaceAll('!', '')
+      .replaceAll(',', '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  static Map<String, String> get _enToAmMap {
+    return _cachedEnToAm ??= {
+      for (final e in kBundledSentenceEn.entries)
+        _normalizeEnKey(e.value): e.key,
+    };
+  }
+
   /// Looks up a pre-recorded single-clip Amharic sentence audio asset if bundled.
   static String? sentenceAudioPathFor(String textAm) {
     final normalized = textAm
@@ -504,11 +562,248 @@ class PredictionService {
     return kBundledSentenceAudio[normalized];
   }
 
+  /// Looks up a bundled sentence audio path from an English sentence.
+  static String? englishSentenceAudioPathFor(String textEn) {
+    final amKey = _enToAmMap[_normalizeEnKey(textEn)];
+    if (amKey == null) return null;
+    return kBundledSentenceAudio[amKey];
+  }
+
+  static String _cleanItemEn(Item item) {
+    final raw = (item.labelEn?.trim().isNotEmpty == true)
+        ? item.labelEn!.trim()
+        : item.labelAm.trim();
+    final noParens = raw.replaceAll(RegExp(r'\s*\([^)]*\)'), '');
+    return noParens.split('/').first.trim();
+  }
+
+  /// Converts a manually composed list of [Item]s into grammatically natural
+  /// English (handling SVO/SOV order, duplicate "I" pronouns, copulas, and
+  /// bundled sentence matching) along with its bundled audio path if available.
+  static ({String text, String? audioPath}) composeNaturalEnglish(
+    List<Item> message,
+  ) {
+    if (message.isEmpty) return (text: '', audioPath: null);
+
+    // 1. Direct match on current English chip text
+    final rawEnJoined =
+        message.map((e) => e.primaryLabel('en').trim()).join(' ');
+    final directAm = _enToAmMap[_normalizeEnKey(rawEnJoined)];
+    if (directAm != null) {
+      return (
+        text: kBundledSentenceEn[directAm] ?? rawEnJoined,
+        audioPath: kBundledSentenceAudio[directAm],
+      );
+    }
+
+    // 2. Match against bundled Amharic keys (supporting SOV, SVO, and leading 'እኔ')
+    final filtered = message
+        .where((e) => e.labelAm.trim() != 'እኔ')
+        .toList(growable: false);
+    final candidates = <List<Item>>[
+      message,
+      if (filtered.isNotEmpty && filtered.length != message.length) filtered,
+      if (message.length > 1) message.reversed.toList(),
+      if (filtered.length > 1) filtered.reversed.toList(),
+    ];
+
+    for (final seq in candidates) {
+      final amJoined = seq
+          .map((e) => e.labelAm.trim())
+          .where((s) => s.isNotEmpty)
+          .join(' ')
+          .replaceAll('?', '')
+          .replaceAll('!', '')
+          .trim();
+      final enBundled = kBundledSentenceEn[amJoined];
+      if (enBundled != null) {
+        return (
+          text: enBundled,
+          audioPath: kBundledSentenceAudio[amJoined],
+        );
+      }
+      // Also check common implied Amharic particles (e.g. [Where, Restroom] -> 'መጸዳጃ ቤት የት ነው',
+      // [Head, Sick] -> 'ራሴን አመመኝ', [Go, School, I want] -> 'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ')
+      if (seq.length == 2) {
+        final a = seq[0].labelAm.trim();
+        final b = seq[1].labelAm.trim();
+        if (b == 'የት') {
+          for (final q in ['$a የት ነው', '$a የት ነች']) {
+            if (kBundledSentenceEn.containsKey(q)) {
+              return (
+                text: kBundledSentenceEn[q]!,
+                audioPath: kBundledSentenceAudio[q],
+              );
+            }
+          }
+        }
+        if (b == 'አመመኝ') {
+          final acc = _bodyAccusative1sg[a] ?? a;
+          final bodySent = '$acc አመመኝ';
+          if (kBundledSentenceEn.containsKey(bodySent)) {
+            return (
+              text: kBundledSentenceEn[bodySent]!,
+              audioPath: kBundledSentenceAudio[bodySent],
+            );
+          }
+        }
+        if (seq[0].wordType == 'person' &&
+            (b == 'እፈልጋለሁ' || b == 'እወዳለሁ')) {
+          final personSent = '${a}ን $b';
+          if (kBundledSentenceEn.containsKey(personSent)) {
+            return (
+              text: kBundledSentenceEn[personSent]!,
+              audioPath: kBundledSentenceAudio[personSent],
+            );
+          }
+        }
+        if (seq[0].wordType == 'place' &&
+            (b == 'ሄድኩኝ' || b == 'መሄድ')) {
+          final placeSent =
+              b == 'ሄድኩኝ' ? 'ወደ $a ሄድኩኝ' : 'ወደ $a መሄድ እፈልጋለሁ';
+          if (kBundledSentenceEn.containsKey(placeSent)) {
+            return (
+              text: kBundledSentenceEn[placeSent]!,
+              audioPath: kBundledSentenceAudio[placeSent],
+            );
+          }
+        }
+      }
+    }
+
+    // 3. General English SVO grammar normalization for free-form sequences
+    var items = List<Item>.from(message);
+    // Flip 2-item SOV [Noun, SubjectVerb] -> [SubjectVerb, Noun]
+    if (items.length == 2 &&
+        _effectiveRole(items[0]) == 'noun' &&
+        _effectiveRole(items[1]) == 'verb') {
+      items = [items[1], items[0]];
+    }
+
+    final words = <String>[];
+    for (int i = 0; i < items.length; i++) {
+      final item = items[i];
+      var phrase = _cleanItemEn(item);
+      if (phrase.isEmpty) continue;
+
+      final lower = phrase.toLowerCase();
+      final prevLower = words.isNotEmpty ? words.last.toLowerCase() : '';
+
+      // Avoid "I I want" / "I I am happy" / "I I don't understand"
+      if (prevLower == 'i' &&
+          (lower == 'i' || lower.startsWith('i ') || lower.startsWith("i'"))) {
+        words.removeLast();
+      }
+
+      // Insert "am" between "I" and a bare feeling adjective (e.g. [I, Hungry] -> "I am hungry")
+      if (words.isNotEmpty &&
+          words.last.toLowerCase() == 'i' &&
+          item.wordType == 'feeling' &&
+          !lower.startsWith('i ') &&
+          !lower.startsWith('am ')) {
+        words.add('am');
+      }
+
+      // Insert "to" between "I want" / "I like" and a bare action verb (e.g. [I want, Play] -> "I want to play")
+      if (words.isNotEmpty &&
+          (words.last.toLowerCase() == 'i want' ||
+              words.last.toLowerCase() == 'i like') &&
+          item.wordType == 'verb' &&
+          !lower.startsWith('to ') &&
+          !lower.startsWith('i ')) {
+        words.add('to');
+      }
+
+      words.add(phrase);
+    }
+
+    if (words.isEmpty) return (text: '', audioPath: null);
+
+    // Format casing: capitalize sentence start, keep "I" capitalized, lowercase other mid-sentence words
+    final formatted = <String>[];
+    for (int i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (i == 0) {
+        w = w[0].toUpperCase() + w.substring(1);
+      } else if (w != 'I' && !w.startsWith('I ') && !w.startsWith("I'")) {
+        w = w.toLowerCase();
+      }
+      formatted.add(w);
+    }
+
+    final result = formatted.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return (
+      text: result,
+      audioPath: englishSentenceAudioPathFor(result),
+    );
+  }
+
+  static List<Item> _buildEnglishItems(
+    String textEn,
+    List<Item> amItems,
+    Map<String, Item> byEnLower,
+  ) {
+    final tokens = textEn
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) return amItems;
+
+    // Index items present in the Amharic sentence first so exact symbols/audio carry over
+    final localByEn = <String, Item>{...byEnLower};
+    for (final it in amItems) {
+      final clean = _cleanItemEn(it).toLowerCase();
+      if (clean.isNotEmpty) {
+        localByEn[clean] = it;
+      }
+    }
+
+    String stripPunct(String s) =>
+        s.replaceAll(RegExp(r"[?.,!]"), '').toLowerCase().trim();
+
+    final out = <Item>[];
+    int i = 0;
+    while (i < tokens.length) {
+      Item? matchedItem;
+      String? matchedDisplay;
+      int consumed = 1;
+
+      for (int span = math.min(3, tokens.length - i); span >= 1; span--) {
+        final rawSpan = tokens.sublist(i, i + span).join(' ');
+        final key = stripPunct(rawSpan);
+        // Do not Collapse "I" + "am" into "I am fine" unless all words match
+        if (key.isNotEmpty && localByEn.containsKey(key)) {
+          matchedItem = localByEn[key];
+          matchedDisplay = rawSpan;
+          consumed = span;
+          break;
+        }
+      }
+
+      if (matchedItem != null && matchedDisplay != null) {
+        out.add(matchedItem.copyWith(labelEn: matchedDisplay));
+      } else {
+        final word = tokens[i];
+        out.add(Item(
+          id: -95000 - (word.hashCode.abs() % 70000) - i,
+          categoryId: -1,
+          labelAm: word,
+          labelEn: word,
+          ttsText: word.replaceAll(RegExp(r'[?.,!]'), ''),
+          wordType: 'core',
+        ));
+      }
+      i += consumed;
+    }
+    return out;
+  }
+
   /// Resolves a list of Amharic word labels into [Item]s from [byLabel],
-  /// attaching bundled grammar audio paths for connectors/conjugations.
+  /// attaching bundled grammar audio paths and natural English SVO translations.
   static PredictedSentence? _buildSentence(
     List<String> labels,
     Map<String, Item> byLabel,
+    Map<String, Item> byEnLower,
   ) {
     final resolved = <Item>[];
     for (int i = 0; i < labels.length; i++) {
@@ -531,9 +826,19 @@ class PredictionService {
     }
     if (resolved.isEmpty) return null;
     final textAm = resolved.map((e) => e.labelAm).join(' ');
+    final normAm = textAm
+        .replaceAll('?', '')
+        .replaceAll('!', '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final textEn =
+        kBundledSentenceEn[normAm] ?? composeNaturalEnglish(resolved).text;
+    final itemsEn = _buildEnglishItems(textEn, resolved, byEnLower);
     return PredictedSentence(
       textAm: textAm,
+      textEn: textEn,
       items: resolved,
+      itemsEn: itemsEn,
       audioPath: sentenceAudioPathFor(textAm),
     );
   }
@@ -577,13 +882,19 @@ class PredictionService {
     required List<Item> currentMessage,
     required List<Item> allAvailableItems,
     String? activeCategorySlug,
+    String language = 'am',
     int limit = 4,
   }) {
     if (limit <= 0) return const [];
 
     final byLabel = <String, Item>{};
+    final byEnLower = <String, Item>{};
     for (final item in allAvailableItems) {
       byLabel.putIfAbsent(item.labelAm.trim(), () => item);
+      final cleanEn = _cleanItemEn(item).toLowerCase();
+      if (cleanEn.isNotEmpty) {
+        byEnLower.putIfAbsent(cleanEn, () => item);
+      }
     }
 
     final matchedTexts = <String>[];
@@ -693,23 +1004,98 @@ class PredictionService {
         }
       }
     } else {
-      final currentText = currentMessage
+      final currentAmText = currentMessage
           .map((e) => e.labelAm.trim())
           .where((e) => e.isNotEmpty)
           .join(' ');
+      final currentEnText = currentMessage
+          .map((e) => e.primaryLabel('en').trim())
+          .where((e) => e.isNotEmpty)
+          .join(' ');
+      final matchedBundledAm = kBundledSentenceAudio.containsKey(currentAmText)
+          ? currentAmText
+          : _enToAmMap[_normalizeEnKey(currentEnText)];
+
       final last = currentMessage.last;
       final word = last.labelAm.trim();
       final role = _effectiveRole(last);
       final tags = _effectiveSemanticTags(last);
 
+      // Curated natural starters when user taps subject pronouns or core SVO verbs
+      const coreVerbStarters = <String, List<String>>{
+        'እኔ': [
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+          'ደህና ነኝ አመሰግናለሁ',
+        ],
+        'እፈልጋለሁ': [
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+          'ዳቦ እፈልጋለሁ',
+        ],
+        'ጠጣሁ': [
+          'ውሃ ጠጣሁ',
+          'ወተት ጠጣሁ',
+          'ጭማቂ ጠጣሁ',
+          'ሻይ ጠጣሁ',
+        ],
+        'በላሁ': [
+          'እንጀራ በላሁ',
+          'ዳቦ በላሁ',
+          'ሙዝ በላሁ',
+          'ሩዝ በላሁ',
+        ],
+        'ሄድኩኝ': [
+          'ወደ መጸዳጃ ቤት ሄድኩኝ',
+          'ወደ ቤት ሄድኩኝ',
+          'ወደ ትምህርት ቤት ሄድኩኝ',
+          'ወደ መጫወቻ ቦታ ሄድኩኝ',
+        ],
+        'መሄድ': [
+          'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+          'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ',
+          'ወደ ሆስፒታል መሄድ እፈልጋለሁ',
+        ],
+        'እባክህ': [
+          'እባክህ እርዳኝ',
+          'እባክህ ውሃ ስጠኝ',
+          'እባክህ እንጀራ ስጠኝ',
+          'እባክህ ዳቦ ስጠኝ',
+        ],
+        'እርዳኝ': [
+          'እባክህ እርዳኝ',
+          'አመመኝ እባክህ እርዳኝ',
+          'ህመም አለኝ እባክህ እርዳኝ',
+          'ፈራሁኝ እባክህ እርዳኝ',
+        ],
+        'እርዳኝ!': [
+          'እባክህ እርዳኝ',
+          'አመመኝ እባክህ እርዳኝ',
+          'ህመም አለኝ እባክህ እርዳኝ',
+          'ፈራሁኝ እባክህ እርዳኝ',
+        ],
+      };
+
+      if (matchedBundledAm == null && coreVerbStarters.containsKey(word)) {
+        for (final s in coreVerbStarters[word]!) {
+          if (kBundledSentenceAudio.containsKey(s) && !matchedTexts.contains(s)) {
+            matchedTexts.add(s);
+          }
+        }
+      }
+
       // Build exact search tokens for this category word (no combining with prior words)
       final tokens = <String>{};
-      if (kBundledSentenceAudio.containsKey(currentText)) {
-        final firstToken = currentMessage.first.labelAm.trim();
-        if (firstToken == 'ወደ' && currentMessage.length > 1) {
-          tokens.add(currentMessage[1].labelAm.trim());
-        } else if (firstToken == 'እባክህ' && currentMessage.length > 1) {
-          tokens.add(currentMessage[1].labelAm.trim());
+      if (matchedBundledAm != null) {
+        final amParts = matchedBundledAm.split(' ');
+        final firstToken = amParts.first.trim();
+        if (firstToken == 'ወደ' && amParts.length > 1) {
+          tokens.add(amParts[1].trim());
+        } else if (firstToken == 'እባክህ' && amParts.length > 1) {
+          tokens.add(amParts[1].trim());
         } else if (firstToken.isNotEmpty) {
           tokens.add(firstToken);
         }
@@ -770,7 +1156,7 @@ class PredictionService {
 
     final results = <PredictedSentence>[];
     for (final text in matchedTexts.take(limit)) {
-      final built = _buildSentence(text.split(' '), byLabel);
+      final built = _buildSentence(text.split(' '), byLabel, byEnLower);
       if (built != null) {
         results.add(built);
       }
