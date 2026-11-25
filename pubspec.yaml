@@ -33,8 +33,6 @@ flutter:
     - assets/seed/
     - assets/audio/am/
     - assets/audio/en/
-    - assets/audio/om/
-    - assets/audio/ti/
     - assets/symbols/
 
   fonts:

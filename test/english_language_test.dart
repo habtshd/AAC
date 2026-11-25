@@ -427,28 +427,18 @@ void main() {
       );
       expect(tiSents.any((s) => s.textFor('ti') == 'ማይ ይደሊ'), isTrue);
 
-      // AudioService plays bundled om/ti WAVs directly (no TTS error/snackbar)
+      // AudioService speaks with language='om' and 'ti' via TTS
       final tts = _FakeTtsService();
-      final player = _NoopAudioPlayer();
-      final audio = AudioService(player: player, ttsService: tts);
+      final audio = AudioService(player: _NoopAudioPlayer(), ttsService: tts);
       addTearDown(audio.dispose);
 
       audio.language = 'om';
       await audio.speak([water]);
-      expect((player.playedSources.last as AssetSource).path, 'audio/om/water.wav');
+      expect(tts.spoken.last, (text: 'Bishaan', language: 'om'));
 
       audio.language = 'ti';
       await audio.speak([water]);
-      expect((player.playedSources.last as AssetSource).path, 'audio/ti/water.wav');
-
-      final sentPath = kBundledSentenceAudio['ውሃ እፈልጋለሁ']!;
-      audio.language = 'om';
-      await audio.speakSentence('Bishaan nan barbaada', audioPath: sentPath);
-      expect((player.playedSources.last as AssetSource).path, startsWith('audio/om/sent_'));
-
-      audio.language = 'ti';
-      await audio.speakSentence('ማይ ይደሊ', audioPath: sentPath);
-      expect((player.playedSources.last as AssetSource).path, startsWith('audio/ti/sent_'));
+      expect(tts.spoken.last, (text: 'ማይ', language: 'ti'));
     });
 
     testWidgets('SettingsSheetContent switches to Afaan Oromoo and Tigrigna',

@@ -112,12 +112,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
           ),
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
-            label: switch (ref.read(settingsProvider).resolvedLanguage) {
-              'en' => 'Settings',
-              'om' => "Qindaa'ina",
-              'ti' => 'ቅጥዕታት',
-              _ => 'ቅንብሮች',
-            },
+            label: 'ቅንብሮች',
             textColor: Colors.amber,
             onPressed: () => showSettingsSheet(context),
           ),
