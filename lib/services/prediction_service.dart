@@ -4,6 +4,7 @@ import '../data/models.dart';
 import 'bundled_sentences.dart';
 import 'bundled_sentences_en.dart';
 import 'bundled_sentences_i18n.dart';
+import 'localized_grammar_audio.dart';
 
 class PredictedSentence {
   const PredictedSentence({
@@ -865,8 +866,8 @@ class PredictionService {
     final textTi = kBundledSentenceTi[normAm] ??
         resolved.map((e) => e.primaryLabel('ti')).join(' ');
     final itemsEn = _buildEnglishItems(textEn, resolved, byEnLower);
-    final itemsOm = _buildLocalizedSentenceItems(textOm, resolved, 'om');
-    final itemsTi = _buildLocalizedSentenceItems(textTi, resolved, 'ti');
+    final itemsOm = _buildLocalizedSentenceItems(textOm, resolved, 'om', byLabel);
+    final itemsTi = _buildLocalizedSentenceItems(textTi, resolved, 'ti', byLabel);
     return PredictedSentence(
       textAm: textAm,
       textEn: textEn,
@@ -884,38 +885,79 @@ class PredictionService {
     String text,
     List<Item> amItems,
     String language,
+    Map<String, Item> byLabel,
   ) {
     final tokens = text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
     if (tokens.isEmpty) return amItems;
+
+    String stripPunct(String s) =>
+        s.replaceAll(RegExp(r'[?.,!()፣]'), '').trim();
+
+    final localByLang = <String, Item>{};
+    for (final it in byLabel.values) {
+      final clean = stripPunct(
+              it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''))
+          .toLowerCase();
+      if (clean.isNotEmpty) {
+        localByLang.putIfAbsent(clean, () => it);
+      }
+    }
+    for (final it in amItems) {
+      final clean = stripPunct(
+              it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''))
+          .toLowerCase();
+      if (clean.isNotEmpty) {
+        localByLang[clean] = it;
+      }
+    }
+
+    final gramMap = language == 'om'
+        ? kOromoGrammarAudioSlug
+        : kTigrignaGrammarAudioSlug;
+
     final out = <Item>[];
-    for (int i = 0; i < tokens.length; i++) {
-      final w = tokens[i];
-      final cleanW = w.replaceAll(RegExp(r'[?.,!]'), '').toLowerCase();
+    int i = 0;
+    while (i < tokens.length) {
       Item? matched;
-      for (final it in amItems) {
-        final lbl = it.primaryLabel(language).toLowerCase();
-        if (lbl == cleanW || lbl.split(' ').contains(cleanW)) {
-          matched = it;
+      String? matchedDisplay;
+      int consumed = 1;
+
+      for (int span = math.min(4, tokens.length - i); span >= 1; span--) {
+        final rawSpan = tokens.sublist(i, i + span).join(' ');
+        final key = stripPunct(rawSpan).toLowerCase();
+        if (key.isNotEmpty && localByLang.containsKey(key)) {
+          matched = localByLang[key];
+          matchedDisplay = rawSpan;
+          consumed = span;
           break;
         }
       }
-      if (matched != null) {
+
+      if (matched != null && matchedDisplay != null) {
         out.add(matched.copyWith(
-          labelOm: language == 'om' ? w : matched.labelOm,
-          labelTi: language == 'ti' ? w : matched.labelTi,
+          labelOm: language == 'om' ? matchedDisplay : matched.labelOm,
+          labelTi: language == 'ti' ? matchedDisplay : matched.labelTi,
         ));
       } else {
+        final w = tokens[i];
+        final cleanW = stripPunct(w);
+        final gramSlug = language == 'om'
+            ? gramMap[cleanW.toLowerCase()]
+            : gramMap[cleanW];
         out.add(Item(
           id: -96000 - (w.hashCode.abs() % 60000) - i,
           categoryId: -1,
+          slug: gramSlug,
           labelAm: w,
           labelEn: w,
           labelOm: w,
           labelTi: w,
-          ttsText: w.replaceAll(RegExp(r'[?.,!]'), ''),
+          ttsText: cleanW,
+          audioPath: gramSlug != null ? 'audio/$language/$gramSlug.mp3' : null,
           wordType: 'core',
         ));
       }
+      i += consumed;
     }
     return out;
   }
