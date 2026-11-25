@@ -82,13 +82,18 @@ class _MessageBarState extends ConsumerState<MessageBar> {
     for (final item in allItems) {
       final am = item.labelAm.toLowerCase();
       final en = (item.labelEn ?? '').toLowerCase();
+      final om = (item.labelOm ?? '').toLowerCase();
+      final ti = (item.labelTi ?? '').toLowerCase();
       final slug = (item.slug ?? '').toLowerCase();
 
-      if (am == q || en == q) {
+      if (am == q || en == q || om == q || ti == q) {
         exact.add(item);
-      } else if (am.startsWith(q) || en.startsWith(q)) {
+      } else if (am.startsWith(q) ||
+          en.startsWith(q) ||
+          om.startsWith(q) ||
+          ti.startsWith(q)) {
         startsWith.add(item);
-      } else if (am.contains(q)) {
+      } else if (am.contains(q) || om.contains(q) || ti.contains(q)) {
         containsAm.add(item);
       } else if (en.contains(q) || slug.contains(q)) {
         containsEn.add(item);
@@ -691,13 +696,32 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                   ref.read(audioServiceProvider).stop();
                 } else {
                   if (message.isEmpty) return;
-                  if (settings.resolvedLanguage == 'en') {
+                  final lang = settings.resolvedLanguage;
+                  if (lang == 'en') {
                     if (message.length > 1) {
                       final composed =
                           PredictionService.composeNaturalEnglish(message);
                       ref.read(audioServiceProvider).speakSentence(
                             composed.text,
                             audioPath: composed.audioPath,
+                            fallbackItems: message,
+                            gapMs: settings.clipGapMs,
+                          );
+                    } else {
+                      ref.read(audioServiceProvider).speak(message,
+                          gapMs: settings.clipGapMs);
+                    }
+                  } else if (lang == 'om' || lang == 'ti') {
+                    final amText = message.map((e) => e.labelAm).join(' ');
+                    final localText = message
+                        .map((e) => e.primaryLabel(lang))
+                        .join(' ');
+                    final sentenceAudio =
+                        PredictionService.sentenceAudioPathFor(amText);
+                    if (sentenceAudio != null && message.length > 1) {
+                      ref.read(audioServiceProvider).speakSentence(
+                            localText,
+                            audioPath: sentenceAudio,
                             fallbackItems: message,
                             gapMs: settings.clipGapMs,
                           );
@@ -1085,21 +1109,17 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                 ...predictedSentences.sublist(0, effectiveOffset),
               ];
 
-        String displaySentence(PredictedSentence sentence) {
-          if (settings.resolvedLanguage == 'en') {
-            return sentence.textEn;
-          }
-          return sentence.textAm;
-        }
+        String displaySentence(PredictedSentence sentence) =>
+            sentence.textFor(settings.resolvedLanguage);
 
         Future<void> applyPredictedSentence(
             PredictedSentence sentence, int visualIndex) async {
           HapticFeedback.lightImpact();
           final tapGen = ++_rotationTapGen;
           _isApplyingSentence = true;
-          final isEn = settings.resolvedLanguage == 'en';
+          final lang = settings.resolvedLanguage;
           final spokenText = displaySentence(sentence);
-          final targetItems = isEn ? sentence.itemsEn : sentence.items;
+          final targetItems = sentence.itemsFor(lang);
           setState(() => _speakingSentenceText = sentence.textAm);
           ref.read(messageProvider.notifier).setItems(targetItems);
           ref.read(repositoryProvider).recordSentenceTransitions(sentence.items);
@@ -1190,17 +1210,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                       leftOffsets[sentence.textAm] ?? 0.0;
                                   final width =
                                       chipWidths[sentence.textAm] ?? 120.0;
-                                  final isEn = settings.resolvedLanguage == 'en';
-                                  final currentText = isEn
-                                      ? message
-                                          .map((e) => e.primaryLabel('en').trim())
-                                          .join(' ')
-                                      : message
-                                          .map((e) => e.labelAm.trim())
-                                          .join(' ');
-                                  final isSelected = isEn
-                                      ? currentText == sentence.textEn
-                                      : currentText == sentence.textAm;
+                                  final lang = settings.resolvedLanguage;
+                                  final currentText = message
+                                      .map((e) => e.primaryLabel(lang).trim())
+                                      .join(' ');
+                                  final isSelected =
+                                      currentText == sentence.textFor(lang);
                                   final isSpeakingThis =
                                       _speakingSentenceText == sentence.textAm;
                                   return AnimatedPositioned(

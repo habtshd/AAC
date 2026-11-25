@@ -18,6 +18,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private var methodChannel: MethodChannel? = null
     private val amharicLocale = Locale("am", "ET")
     private val englishLocale = Locale.US
+    private val oromoLocale = Locale("om", "ET")
+    private val tigrignaLocale = Locale("ti", "ET")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -93,12 +95,18 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun localeFor(lang: String): Pair<Locale, String> = when (lang) {
+        "en" -> Pair(englishLocale, "en")
+        "om" -> Pair(oromoLocale, "om")
+        "ti" -> Pair(tigrignaLocale, "ti")
+        else -> Pair(amharicLocale, "am")
+    }
+
     private fun getLanguageStatus(lang: String): String {
         if (!isTtsInitialized || tts == null) {
             return "not_initialized"
         }
-        val locale = if (lang == "en") englishLocale else amharicLocale
-        val langCode = if (lang == "en") "en" else "am"
+        val (locale, langCode) = localeFor(lang)
         val langResult = tts!!.isLanguageAvailable(locale)
         if (langResult < TextToSpeech.LANG_AVAILABLE) {
             return if (langResult == TextToSpeech.LANG_MISSING_DATA) "missing_data" else "not_supported"
@@ -133,7 +141,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             // Strict enforcement: Never speak text with a mismatched language voice
             return false
         }
-        val locale = if (lang == "en") englishLocale else amharicLocale
+        val (locale, _) = localeFor(lang)
         tts!!.language = locale
         val res = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             tts!!.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)

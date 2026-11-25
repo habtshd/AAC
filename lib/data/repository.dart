@@ -243,7 +243,9 @@ class SqliteRepository implements Repository {
       orientationPreference: m['orientation_preference'] ?? 'auto',
       keepScreenAwake: (m['keep_screen_awake'] ?? 'false') == 'true',
       animateSymbols: (m['animate_symbols'] ?? 'true') == 'true',
-      language: m['app_language'] == 'en' ? 'en' : 'am',
+      language: AppSettings.supportedLanguages.contains(m['app_language'])
+          ? m['app_language']!
+          : 'am',
     );
   }
 
@@ -460,6 +462,8 @@ class InMemoryRepository implements Repository {
         slug: slug,
         nameAm: cat['name_am'] as String,
         nameEn: (cat['name_en'] as String?) ?? '',
+        nameOm: cat['name_om'] as String?,
+        nameTi: cat['name_ti'] as String?,
         color: int.parse((cat['color'] as String).replaceFirst('#', ''),
                 radix: 16) |
             0xFF000000,
@@ -479,6 +483,8 @@ class InMemoryRepository implements Repository {
             slug: subSlug,
             nameAm: sub['name_am'] as String,
             nameEn: sub['name_en'] as String?,
+            nameOm: sub['name_om'] as String?,
+            nameTi: sub['name_ti'] as String?,
             icon: sub['icon'] as String?,
             sortOrder: subcategories.length,
           ));
@@ -501,6 +507,8 @@ class InMemoryRepository implements Repository {
           slug: itemSlug,
           labelAm: item['am'] as String,
           labelEn: item['en'] as String?,
+          labelOm: item['om'] as String?,
+          labelTi: item['ti'] as String?,
           symbolPath: item['symbol'] as String? ?? 'symbols/$rawSlug.png',
           audioPath: item['audio'] as String? ?? 'audio/am/$rawSlug.mp3',
           ttsText: (item['tts_text'] ?? item['am']) as String?,
@@ -674,7 +682,9 @@ class InMemoryRepository implements Repository {
       orientationPreference: _settings['orientation_preference'] ?? 'auto',
       keepScreenAwake: (_settings['keep_screen_awake'] ?? 'false') == 'true',
       animateSymbols: (_settings['animate_symbols'] ?? 'true') == 'true',
-      language: _settings['app_language'] == 'en' ? 'en' : 'am',
+      language: AppSettings.supportedLanguages.contains(_settings['app_language'])
+          ? _settings['app_language']!
+          : 'am',
     );
   }
 

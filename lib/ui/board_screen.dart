@@ -112,7 +112,12 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
           ),
           duration: const Duration(seconds: 4),
           action: SnackBarAction(
-            label: 'ቅንብሮች',
+            label: switch (ref.read(settingsProvider).resolvedLanguage) {
+              'en' => 'Settings',
+              'om' => "Qindaa'ina",
+              'ti' => 'ቅጥዕታት',
+              _ => 'ቅንብሮች',
+            },
             textColor: Colors.amber,
             onPressed: () => showSettingsSheet(context),
           ),
@@ -786,15 +791,17 @@ class _ResponsePanel extends ConsumerWidget {
   final bool isVertical;
 
   static const _responses = [
-    {'am': 'አዎ', 'en': 'Yes', 'slug': 'resp_yes', 'icon': Icons.thumb_up},
-    {'am': 'አይ', 'en': 'No', 'slug': 'resp_no', 'icon': Icons.thumb_down},
-    {'am': 'ነው', 'en': 'It is', 'slug': 'resp_is', 'icon': Icons.check},
-    {'am': 'አይደለም', 'en': "It isn't", 'slug': 'resp_is_not', 'icon': Icons.close},
-    {'am': 'እሺ', 'en': 'OK', 'slug': 'resp_ok', 'icon': Icons.done},
-    {'am': 'ለምን', 'en': 'Why', 'slug': 'resp_why', 'icon': Icons.help_outline},
+    {'am': 'አዎ', 'en': 'Yes', 'om': 'Eeyyee', 'ti': 'እወ', 'slug': 'resp_yes', 'icon': Icons.thumb_up},
+    {'am': 'አይ', 'en': 'No', 'om': 'Lakki', 'ti': 'ኣይፋል', 'slug': 'resp_no', 'icon': Icons.thumb_down},
+    {'am': 'ነው', 'en': 'It is', 'om': 'Dha', 'ti': 'እዩ', 'slug': 'resp_is', 'icon': Icons.check},
+    {'am': 'አይደለም', 'en': "It isn't", 'om': 'Miti', 'ti': 'ኣይኮነን', 'slug': 'resp_is_not', 'icon': Icons.close},
+    {'am': 'እሺ', 'en': 'OK', 'om': 'Tole', 'ti': 'ሕራይ', 'slug': 'resp_ok', 'icon': Icons.done},
+    {'am': 'ለምን', 'en': 'Why', 'om': 'Maaliif', 'ti': 'ስለምንታይ', 'slug': 'resp_why', 'icon': Icons.help_outline},
     {
       'am': 'እርዳኝ!',
       'en': 'Help!',
+      'om': 'Na gargaaraa!',
+      'ti': 'ሓግዙኒ!',
       'slug': 'emergency_help',
       'icon': Icons.warning_rounded,
       'isEmergency': true,
@@ -802,6 +809,8 @@ class _ResponsePanel extends ConsumerWidget {
     {
       'am': 'አመመኝ',
       'en': 'Pain',
+      'om': 'Na dhukkube',
+      'ti': 'ኣሕሚሙኒ',
       'slug': 'pain_shortcut',
       'icon': Icons.medical_services_outlined,
       'isPain': true,
@@ -816,6 +825,8 @@ class _ResponsePanel extends ConsumerWidget {
       slug: 'help_me',
       labelAm: 'እርዳኝ!',
       labelEn: 'Help!',
+      labelOm: 'Na gargaaraa!',
+      labelTi: 'ሓግዙኒ!',
       ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
       audioPath: 'audio/am/help_me.mp3',
       wordType: 'emergency',
@@ -972,6 +983,8 @@ class _ResponsePanel extends ConsumerWidget {
       slug: 'sick',
       labelAm: 'አመመኝ',
       labelEn: "I'm in pain",
+      labelOm: 'Na dhukkube',
+      labelTi: 'ኣሕሚሙኒ',
       ttsText: 'አመመኝ',
       audioPath: 'audio/am/sick.mp3',
       wordType: 'feeling',
@@ -1012,6 +1025,8 @@ class _ResponsePanel extends ConsumerWidget {
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
+              labelOm: resp['om'] as String?,
+              labelTi: resp['ti'] as String?,
               language: settings.resolvedLanguage,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
@@ -1031,6 +1046,8 @@ class _ResponsePanel extends ConsumerWidget {
                     slug: resp['slug'] as String,
                     labelAm: resp['am'] as String,
                     labelEn: resp['en'] as String,
+                    labelOm: resp['om'] as String?,
+                    labelTi: resp['ti'] as String?,
                     symbolPath: 'symbols/${resp['slug']}.png',
                     audioPath: 'audio/am/${resp['slug']}.mp3',
                     wordType: 'response',
@@ -1066,6 +1083,8 @@ class _ResponsePanel extends ConsumerWidget {
             return _ResponseTile(
               labelAm: resp['am'] as String,
               labelEn: resp['en'] as String,
+              labelOm: resp['om'] as String?,
+              labelTi: resp['ti'] as String?,
               language: settings.resolvedLanguage,
               slug: resp['slug'] as String,
               icon: resp['icon'] as IconData,
@@ -1085,6 +1104,8 @@ class _ResponsePanel extends ConsumerWidget {
                     slug: resp['slug'] as String,
                     labelAm: resp['am'] as String,
                     labelEn: resp['en'] as String,
+                    labelOm: resp['om'] as String?,
+                    labelTi: resp['ti'] as String?,
                     symbolPath: 'symbols/${resp['slug']}.png',
                     audioPath: 'audio/am/${resp['slug']}.mp3',
                     wordType: 'response',
@@ -1106,6 +1127,8 @@ class _ResponseTile extends StatefulWidget {
   const _ResponseTile({
     required this.labelAm,
     required this.labelEn,
+    this.labelOm,
+    this.labelTi,
     required this.slug,
     required this.icon,
     required this.isHighContrast,
@@ -1117,6 +1140,8 @@ class _ResponseTile extends StatefulWidget {
 
   final String labelAm;
   final String labelEn;
+  final String? labelOm;
+  final String? labelTi;
   final String language;
   final String slug;
   final IconData icon;
@@ -1229,9 +1254,12 @@ class _ResponseTileState extends State<_ResponseTile> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    widget.language == 'en' && widget.labelEn.isNotEmpty
-                        ? widget.labelEn
-                        : widget.labelAm,
+                    switch (widget.language) {
+                      'en' when widget.labelEn.isNotEmpty => widget.labelEn,
+                      'om' when (widget.labelOm?.isNotEmpty ?? false) => widget.labelOm!,
+                      'ti' when (widget.labelTi?.isNotEmpty ?? false) => widget.labelTi!,
+                      _ => widget.labelAm,
+                    },
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,

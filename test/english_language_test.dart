@@ -11,6 +11,7 @@ import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/bundled_sentences.dart';
 import 'package:ethiopian_aac/services/bundled_sentences_en.dart';
+import 'package:ethiopian_aac/services/bundled_sentences_i18n.dart';
 import 'package:ethiopian_aac/services/prediction_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/board_screen.dart';
@@ -25,6 +26,10 @@ class _FakeTtsService implements TtsService {
   @override
   final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
       ValueNotifier(TtsVoiceStatus.available);
+
+  @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
+      language == 'en' ? englishStatusNotifier : statusNotifier;
 
   @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier(false);
@@ -373,6 +378,108 @@ void main() {
         PredictionService.composeNaturalEnglish([items[0], items[4]]).text,
         'I am hungry',
       );
+    });
+
+    test('Afan Oromo and Tigrigna vocabulary, sentences, audio, and persistence work', () async {
+      final repo = await InMemoryRepository.loadFromSeed();
+      final cats = await repo.categories();
+      expect(cats.length, 10);
+      expect(cats.first.primaryName('om'), 'Mana');
+      expect(cats.first.primaryName('ti'), 'መበገሲ ገጽ');
+
+      final items = await repo.allItems();
+      expect(items.length, 306);
+      final water = items.firstWhere((it) => it.slug == 'food.water');
+      expect(water.primaryLabel('om'), 'Bishaan');
+      expect(water.primaryLabel('ti'), 'ማይ');
+
+      // Settings persistence for om and ti
+      final container = ProviderContainer(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(settingsProvider.notifier).setLanguage('om');
+      expect(container.read(settingsProvider).resolvedLanguage, 'om');
+      expect((await repo.loadSettings()).resolvedLanguage, 'om');
+
+      await container.read(settingsProvider.notifier).setLanguage('ti');
+      expect(container.read(settingsProvider).resolvedLanguage, 'ti');
+      expect((await repo.loadSettings()).resolvedLanguage, 'ti');
+
+      // Sentence coverage for om and ti
+      expect(kBundledSentenceOm.length, kBundledSentenceAudio.length);
+      expect(kBundledSentenceTi.length, kBundledSentenceAudio.length);
+      expect(kBundledSentenceOm['ውሃ እፈልጋለሁ'], 'Bishaan nan barbaada');
+      expect(kBundledSentenceTi['ውሃ እፈልጋለሁ'], 'ማይ ይደሊ');
+
+      final omSents = PredictionService.predictSentences(
+        currentMessage: [water],
+        allAvailableItems: items,
+        language: 'om',
+      );
+      expect(omSents.any((s) => s.textFor('om') == 'Bishaan nan barbaada'), isTrue);
+
+      final tiSents = PredictionService.predictSentences(
+        currentMessage: [water],
+        allAvailableItems: items,
+        language: 'ti',
+      );
+      expect(tiSents.any((s) => s.textFor('ti') == 'ማይ ይደሊ'), isTrue);
+
+      // AudioService plays bundled om/ti WAVs directly (no TTS error/snackbar)
+      final tts = _FakeTtsService();
+      final player = _NoopAudioPlayer();
+      final audio = AudioService(player: player, ttsService: tts);
+      addTearDown(audio.dispose);
+
+      audio.language = 'om';
+      await audio.speak([water]);
+      expect((player.playedSources.last as AssetSource).path, 'audio/om/water.wav');
+
+      audio.language = 'ti';
+      await audio.speak([water]);
+      expect((player.playedSources.last as AssetSource).path, 'audio/ti/water.wav');
+
+      final sentPath = kBundledSentenceAudio['ውሃ እፈልጋለሁ']!;
+      audio.language = 'om';
+      await audio.speakSentence('Bishaan nan barbaada', audioPath: sentPath);
+      expect((player.playedSources.last as AssetSource).path, startsWith('audio/om/sent_'));
+
+      audio.language = 'ti';
+      await audio.speakSentence('ማይ ይደሊ', audioPath: sentPath);
+      expect((player.playedSources.last as AssetSource).path, startsWith('audio/ti/sent_'));
+    });
+
+    testWidgets('SettingsSheetContent switches to Afaan Oromoo and Tigrigna',
+        (tester) async {
+      final repo = InMemoryRepository(const [], const [], const []);
+      final tts = _FakeTtsService();
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          ttsServiceProvider.overrideWithValue(tts),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: SettingsSheetContent()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Afaan Oromoo'));
+      await tester.pumpAndSettle();
+      expect(container.read(settingsProvider).resolvedLanguage, 'om');
+
+      await tester.tap(find.text('ትግርኛ (Tigrigna)'));
+      await tester.pumpAndSettle();
+      expect(container.read(settingsProvider).resolvedLanguage, 'ti');
     });
   });
 }

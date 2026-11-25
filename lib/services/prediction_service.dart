@@ -3,22 +3,49 @@ import 'dart:math' as math;
 import '../data/models.dart';
 import 'bundled_sentences.dart';
 import 'bundled_sentences_en.dart';
+import 'bundled_sentences_i18n.dart';
 
 class PredictedSentence {
   const PredictedSentence({
     required this.textAm,
     required this.items,
     String? textEn,
+    String? textOm,
+    String? textTi,
     List<Item>? itemsEn,
+    List<Item>? itemsOm,
+    List<Item>? itemsTi,
     this.audioPath,
   })  : textEn = textEn ?? textAm,
-        itemsEn = itemsEn ?? items;
+        textOm = textOm ?? textEn ?? textAm,
+        textTi = textTi ?? textAm,
+        itemsEn = itemsEn ?? items,
+        itemsOm = itemsOm ?? items,
+        itemsTi = itemsTi ?? items;
 
   final String textAm;
   final String textEn;
+  final String textOm;
+  final String textTi;
   final List<Item> items;
   final List<Item> itemsEn;
+  final List<Item> itemsOm;
+  final List<Item> itemsTi;
   final String? audioPath;
+
+  String textFor(String language) => switch (language) {
+        'en' => textEn,
+        'om' => textOm,
+        'ti' => textTi,
+        _ => textAm,
+      };
+
+  List<Item> itemsFor(String language) => switch (language) {
+        'en' => itemsEn,
+        'om' => itemsOm,
+        'ti' => itemsTi,
+        _ => items,
+      };
 }
 
 class _SentenceState {
@@ -833,14 +860,64 @@ class PredictionService {
         .trim();
     final textEn =
         kBundledSentenceEn[normAm] ?? composeNaturalEnglish(resolved).text;
+    final textOm = kBundledSentenceOm[normAm] ??
+        resolved.map((e) => e.primaryLabel('om')).join(' ');
+    final textTi = kBundledSentenceTi[normAm] ??
+        resolved.map((e) => e.primaryLabel('ti')).join(' ');
     final itemsEn = _buildEnglishItems(textEn, resolved, byEnLower);
+    final itemsOm = _buildLocalizedSentenceItems(textOm, resolved, 'om');
+    final itemsTi = _buildLocalizedSentenceItems(textTi, resolved, 'ti');
     return PredictedSentence(
       textAm: textAm,
       textEn: textEn,
+      textOm: textOm,
+      textTi: textTi,
       items: resolved,
       itemsEn: itemsEn,
+      itemsOm: itemsOm,
+      itemsTi: itemsTi,
       audioPath: sentenceAudioPathFor(textAm),
     );
+  }
+
+  static List<Item> _buildLocalizedSentenceItems(
+    String text,
+    List<Item> amItems,
+    String language,
+  ) {
+    final tokens = text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+    if (tokens.isEmpty) return amItems;
+    final out = <Item>[];
+    for (int i = 0; i < tokens.length; i++) {
+      final w = tokens[i];
+      final cleanW = w.replaceAll(RegExp(r'[?.,!]'), '').toLowerCase();
+      Item? matched;
+      for (final it in amItems) {
+        final lbl = it.primaryLabel(language).toLowerCase();
+        if (lbl == cleanW || lbl.split(' ').contains(cleanW)) {
+          matched = it;
+          break;
+        }
+      }
+      if (matched != null) {
+        out.add(matched.copyWith(
+          labelOm: language == 'om' ? w : matched.labelOm,
+          labelTi: language == 'ti' ? w : matched.labelTi,
+        ));
+      } else {
+        out.add(Item(
+          id: -96000 - (w.hashCode.abs() % 60000) - i,
+          categoryId: -1,
+          labelAm: w,
+          labelEn: w,
+          labelOm: w,
+          labelTi: w,
+          ttsText: w.replaceAll(RegExp(r'[?.,!]'), ''),
+          wordType: 'core',
+        ));
+      }
+    }
+    return out;
   }
 
   static const Set<String> _femininePersonLabels = {

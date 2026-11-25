@@ -181,6 +181,20 @@ Future<Database> openAppDatabase() async {
             PRIMARY KEY (prev2, prev1, next_label)
           )''');
       }
+      if (oldVersion < 9) {
+        for (final sql in [
+          'ALTER TABLE categories ADD COLUMN name_om TEXT',
+          'ALTER TABLE categories ADD COLUMN name_ti TEXT',
+          'ALTER TABLE subcategories ADD COLUMN name_om TEXT',
+          'ALTER TABLE subcategories ADD COLUMN name_ti TEXT',
+          'ALTER TABLE items ADD COLUMN label_om TEXT',
+          'ALTER TABLE items ADD COLUMN label_ti TEXT',
+        ]) {
+          try {
+            await db.execute(sql);
+          } catch (_) {}
+        }
+      }
     },
   );
   await _seedIfNeeded(db);

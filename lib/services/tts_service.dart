@@ -29,6 +29,7 @@ enum TtsVoiceStatus {
 abstract class TtsService {
   ValueNotifier<TtsVoiceStatus> get statusNotifier;
   ValueNotifier<TtsVoiceStatus> get englishStatusNotifier;
+  ValueNotifier<TtsVoiceStatus> statusFor(String language);
   ValueNotifier<bool> get isSpeaking;
   ValueNotifier<String?> get lastVisualFeedback;
 
@@ -49,9 +50,13 @@ class MethodChannelTtsService implements TtsService {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       checkStatus(language: 'am');
       checkStatus(language: 'en');
+      checkStatus(language: 'om');
+      checkStatus(language: 'ti');
     } else {
       statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
       englishStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+      oromoStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+      tigrignaStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
     }
   }
 
@@ -66,6 +71,26 @@ class MethodChannelTtsService implements TtsService {
   @override
   final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
+  final ValueNotifier<TtsVoiceStatus> oromoStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
+  final ValueNotifier<TtsVoiceStatus> tigrignaStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
+  @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) {
+    switch (language) {
+      case 'en':
+        return englishStatusNotifier;
+      case 'om':
+        return oromoStatusNotifier;
+      case 'ti':
+        return tigrignaStatusNotifier;
+      default:
+        return statusNotifier;
+    }
+  }
 
   @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
@@ -91,8 +116,7 @@ class MethodChannelTtsService implements TtsService {
   @override
   Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async {
     if (_isDisposed) return TtsVoiceStatus.notInitialized;
-    final targetNotifier =
-        language == 'en' ? englishStatusNotifier : statusNotifier;
+    final targetNotifier = statusFor(language);
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android)) {
       targetNotifier.value = TtsVoiceStatus.unsupportedPlatform;
       return TtsVoiceStatus.unsupportedPlatform;
@@ -100,13 +124,13 @@ class MethodChannelTtsService implements TtsService {
 
     try {
       final String? statusStr;
-      if (language == 'en') {
+      if (language == 'am') {
+        statusStr = await _channel.invokeMethod<String>('checkAmharicStatus');
+      } else {
         statusStr = await _channel.invokeMethod<String>(
           'checkLanguageStatus',
-          {'language': 'en'},
+          {'language': language},
         );
-      } else {
-        statusStr = await _channel.invokeMethod<String>('checkAmharicStatus');
       }
       final status = _parseStatus(statusStr);
       if (!_isDisposed) {
@@ -206,25 +230,30 @@ class MethodChannelTtsService implements TtsService {
     String language = 'am',
   }) {
     if (_isDisposed) return;
-    final langName = language == 'en' ? 'English' : 'Amharic';
+    final langName = switch (language) {
+      'en' => 'English',
+      'om' => 'Afan Oromo',
+      'ti' => 'Tigrigna',
+      _ => 'Amharic',
+    };
     String message;
     switch (status) {
       case TtsVoiceStatus.missingData:
-        message = language == 'en'
-            ? 'English voice pack missing on device: "$text"'
-            : 'የአማርኛ ድምፅ አልተጫነም: "$text" ($langName voice pack missing on device)';
+        message = language == 'am'
+            ? 'የአማርኛ ድምፅ አልተጫነም: "$text" ($langName voice pack missing on device)'
+            : '$langName voice pack missing on device: "$text"';
         break;
       case TtsVoiceStatus.networkRequired:
-        message = language == 'en'
-            ? 'Offline English voice required: "$text"'
-            : 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline $langName voice required)';
+        message = language == 'am'
+            ? 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline $langName voice required)'
+            : 'Offline $langName voice required: "$text"';
         break;
       case TtsVoiceStatus.notSupported:
       case TtsVoiceStatus.unsupportedPlatform:
       case TtsVoiceStatus.notInitialized:
-        message = language == 'en'
-            ? 'English speech not supported on device: "$text"'
-            : 'ድምፅ አይደገፍም: "$text" ($langName speech not supported on device)';
+        message = language == 'am'
+            ? 'ድምፅ አይደገፍም: "$text" ($langName speech not supported on device)'
+            : '$langName speech not supported on device: "$text"';
         break;
       case TtsVoiceStatus.available:
         return;
@@ -266,6 +295,12 @@ class MethodChannelTtsService implements TtsService {
     } catch (_) {}
     try {
       englishStatusNotifier.dispose();
+    } catch (_) {}
+    try {
+      oromoStatusNotifier.dispose();
+    } catch (_) {}
+    try {
+      tigrignaStatusNotifier.dispose();
     } catch (_) {}
     try {
       isSpeaking.dispose();

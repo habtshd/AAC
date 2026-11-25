@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../providers.dart';
 import '../services/bundled_sentences.dart';
 import '../services/bundled_sentences_en.dart';
+import '../services/bundled_sentences_i18n.dart';
 
 class SentencesPage extends ConsumerStatefulWidget {
   const SentencesPage({super.key});
@@ -83,7 +84,13 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
     }
   }
 
-  void _useInMessageBar(String textAm, String? textEn, String audioPath) {
+  void _useInMessageBar(
+    String textAm,
+    String? textEn,
+    String? textOm,
+    String? textTi,
+    String audioPath,
+  ) {
     HapticFeedback.lightImpact();
     final lang = ref.read(settingsProvider).resolvedLanguage;
     final item = Item(
@@ -91,13 +98,15 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
       categoryId: -1,
       labelAm: textAm,
       labelEn: textEn,
+      labelOm: textOm,
+      labelTi: textTi,
       ttsText: textAm,
       audioPath: audioPath,
       wordType: 'core',
     );
     ref.read(messageProvider.notifier).setItems([item]);
     ref.read(audioServiceProvider).speakSentence(
-          lang == 'en' && textEn != null && textEn.isNotEmpty ? textEn : textAm,
+          item.primaryLabel(lang),
           audioPath: audioPath,
         );
     Navigator.of(context).pop();
@@ -114,7 +123,9 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
       if (q.isNotEmpty) {
         final amMatch = entry.key.toLowerCase().contains(q);
         final enMatch = (kBundledSentenceEn[entry.key] ?? '').toLowerCase().contains(q);
-        if (!amMatch && !enMatch) return false;
+        final omMatch = (kBundledSentenceOm[entry.key] ?? '').toLowerCase().contains(q);
+        final tiMatch = (kBundledSentenceTi[entry.key] ?? '').toLowerCase().contains(q);
+        if (!amMatch && !enMatch && !omMatch && !tiMatch) return false;
       }
       return _matchesTopic(entry.key, allItems);
     }).toList();
@@ -217,14 +228,19 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                     itemBuilder: (context, index) {
                       final entry = entries[index];
                       final enText = kBundledSentenceEn[entry.key];
-                      final primaryText =
-                          (lang == 'en' && enText != null && enText.isNotEmpty)
-                              ? enText
-                              : entry.key;
-                      final secondaryText =
-                          (lang == 'en' && enText != null && enText.isNotEmpty)
-                              ? entry.key
-                              : enText;
+                      final omText = kBundledSentenceOm[entry.key];
+                      final tiText = kBundledSentenceTi[entry.key];
+                      final primaryText = switch (lang) {
+                        'en' when (enText?.isNotEmpty ?? false) => enText!,
+                        'om' when (omText?.isNotEmpty ?? false) => omText!,
+                        'ti' when (tiText?.isNotEmpty ?? false) => tiText!,
+                        _ => entry.key,
+                      };
+                      final secondaryText = switch (lang) {
+                        'en' when (enText?.isNotEmpty ?? false) => entry.key,
+                        'om' || 'ti' => enText ?? entry.key,
+                        _ => enText,
+                      };
                       final isPlaying = _playingSentence == primaryText;
                       return Material(
                         color: cardColor,
@@ -293,7 +309,11 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                                       Icons.add_circle_outline_rounded),
                                   color: const Color(0xFF0288D1),
                                   onPressed: () => _useInMessageBar(
-                                      entry.key, enText, entry.value),
+                                      entry.key,
+                                      enText,
+                                      omText,
+                                      tiText,
+                                      entry.value),
                                 ),
                               ],
                             ),

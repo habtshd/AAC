@@ -60,8 +60,14 @@ class _VocabularySearchSheetState extends ConsumerState<_VocabularySearchSheet> 
     final results = _allItems.where((item) {
       final am = item.labelAm.toLowerCase();
       final en = (item.labelEn ?? '').toLowerCase();
+      final om = (item.labelOm ?? '').toLowerCase();
+      final ti = (item.labelTi ?? '').toLowerCase();
       final slug = (item.slug ?? '').toLowerCase();
-      return am.contains(q) || en.contains(q) || slug.contains(q);
+      return am.contains(q) ||
+          en.contains(q) ||
+          om.contains(q) ||
+          ti.contains(q) ||
+          slug.contains(q);
     }).toList();
 
     stopwatch.stop();

@@ -165,7 +165,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> setLanguage(String language) async {
-    final valid = language == 'en' ? 'en' : 'am';
+    final valid = AppSettings.supportedLanguages.contains(language)
+        ? language
+        : 'am';
     state = state.copyWith(language: valid);
     await ref.read(repositoryProvider).saveSetting('app_language', valid);
   }

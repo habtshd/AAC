@@ -248,11 +248,19 @@ class AudioService {
     try {
       if (audioPath != null && audioPath.isNotEmpty) {
         String? candidatePath = audioPath;
-        if (language == 'en') {
+        if (language != 'am') {
           if (audioPath.startsWith('audio/am/') && audioPath.endsWith('.mp3')) {
-            candidatePath =
-                'audio/en/${audioPath.substring(9, audioPath.length - 4)}.wav';
-          } else if (!audioPath.startsWith('audio/en/')) {
+            final base = audioPath.substring(9, audioPath.length - 4);
+            final wavCandidate = 'audio/$language/$base.wav';
+            final mp3Candidate = 'audio/$language/$base.mp3';
+            if (await _checkAsset(wavCandidate)) {
+              candidatePath = wavCandidate;
+            } else if (await _checkAsset(mp3Candidate)) {
+              candidatePath = mp3Candidate;
+            } else {
+              candidatePath = null;
+            }
+          } else if (!audioPath.startsWith('audio/$language/')) {
             candidatePath = null;
           }
         }
@@ -262,9 +270,11 @@ class AudioService {
             categoryId: -1,
             labelAm: cleanText,
             labelEn: cleanText,
+            labelOm: cleanText,
+            labelTi: cleanText,
             audioPath: candidatePath,
           );
-          final source = language == 'en'
+          final source = language != 'am'
               ? (await _checkAsset(candidatePath)
                   ? AssetSource(candidatePath)
                   : null)
@@ -306,9 +316,9 @@ class AudioService {
         if (gen != _currentGen || _isDisposed) break;
 
         final item = items[i];
-        final source = language == 'en'
-            ? await _englishSourceFor(item)
-            : await _sourceFor(item);
+        final source = language == 'am'
+            ? await _sourceFor(item)
+            : await _sourceForLanguage(item, language);
 
         if (gen != _currentGen || _isDisposed) break;
         if (source != null) {
@@ -363,10 +373,8 @@ class AudioService {
         } else {
           // Priority 2: Offline on-device Text-To-Speech (TTS) fallback
           final String text;
-          if (language == 'en') {
-            text = (item.labelEn?.trim().isNotEmpty == true)
-                ? item.labelEn!.trim()
-                : item.labelAm.trim();
+          if (language != 'am') {
+            text = item.primaryLabel(language).trim();
           } else {
             text = (item.ttsText?.trim().isNotEmpty == true)
                 ? item.ttsText!.trim()
@@ -452,6 +460,8 @@ class AudioService {
           slug: 'help_me',
           labelAm: 'እርዳኝ!',
           labelEn: 'Help!',
+          labelOm: 'Na gargaaraa!',
+          labelTi: 'ሓግዙኒ!',
           ttsText: 'እርዳኝ! እባካችሁ እርዳኝ!',
           audioPath: 'audio/am/help_me.mp3',
           wordType: 'emergency',
@@ -543,17 +553,28 @@ class AudioService {
 
   void _triggerVisualFeedback(String text) {
     if (_isDisposed) return;
-    if (language == 'en') {
-      visualFeedbackNotifier.value =
-          'No English voice available for "$text" (Install English TTS in Settings)';
-    } else {
-      visualFeedbackNotifier.value =
-          'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
+    switch (language) {
+      case 'en':
+        visualFeedbackNotifier.value =
+            'No English voice available for "$text" (Install English TTS in Settings)';
+        break;
+      case 'om':
+        visualFeedbackNotifier.value =
+            'Sagaleen Afaan Oromoo hin argamne: "$text" (No Oromo audio/TTS)';
+        break;
+      case 'ti':
+        visualFeedbackNotifier.value =
+            'ድምጺ ትግርኛ ኣይተረኽበን: "$text" (No Tigrigna audio/TTS)';
+        break;
+      default:
+        visualFeedbackNotifier.value =
+            'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
+        break;
     }
   }
 
-  /// Resolves an English audio source if a custom device recording or English asset exists.
-  Future<Source?> _englishSourceFor(Item item) async {
+  /// Resolves a non-Amharic audio source (custom device recording or `assets/audio/<lang>/` clip).
+  Future<Source?> _sourceForLanguage(Item item, String lang) async {
     final path = item.audioPath;
     if (path != null && _isDeviceFile(path)) {
       try {
@@ -566,7 +587,7 @@ class AudioService {
 
     if (path != null && path.isNotEmpty) {
       var norm = path.startsWith('assets/') ? path.substring(7) : path;
-      if (norm.startsWith('audio/en/')) {
+      if (norm.startsWith('audio/$lang/')) {
         if (_assetExists[norm] == true) return AssetSource(norm);
         if (await _checkAsset(norm)) {
           _assetExists[norm] = true;
@@ -579,7 +600,7 @@ class AudioService {
     final cleanSlug = s.contains('.') ? s.split('.').last : s;
     if (cleanSlug.isNotEmpty) {
       for (final ext in ['mp3', 'wav']) {
-        final candidate = 'audio/en/$cleanSlug.$ext';
+        final candidate = 'audio/$lang/$cleanSlug.$ext';
         if (_assetExists[candidate] == true) return AssetSource(candidate);
         if (await _checkAsset(candidate)) {
           _assetExists[candidate] = true;

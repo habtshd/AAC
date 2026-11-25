@@ -51,29 +51,39 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment<String>(
-                        value: 'am',
-                        icon: Icon(Icons.translate),
-                        label: Text('አማርኛ (Amharic)'),
-                      ),
-                      ButtonSegment<String>(
-                        value: 'en',
-                        icon: Icon(Icons.language),
-                        label: Text('English (እንግሊዝኛ)'),
-                      ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final opt in const [
+                        (code: 'am', label: 'አማርኛ (Amharic)'),
+                        (code: 'en', label: 'English (እንግሊዝኛ)'),
+                        (code: 'om', label: 'Afaan Oromoo'),
+                        (code: 'ti', label: 'ትግርኛ (Tigrigna)'),
+                      ])
+                        ChoiceChip(
+                          label: Text(
+                            opt.label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: lang == opt.code ? Colors.white : null,
+                            ),
+                          ),
+                          selected: lang == opt.code,
+                          selectedColor: Theme.of(context).colorScheme.primary,
+                          checkmarkColor: Colors.white,
+                          onSelected: (_) => notifier.setLanguage(opt.code),
+                        ),
                     ],
-                    selected: {lang},
-                    onSelectionChanged: (set) {
-                      if (set.isNotEmpty) notifier.setLanguage(set.first);
-                    },
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    lang == 'en'
-                        ? 'English first: vocabulary and speech output prioritize English.'
-                        : 'አማርኛ መጀመሪያ፡ ቃላት እና ድምፅ በአማርኛ ይቀርባሉ (Amharic first).',
+                    switch (lang) {
+                      'en' => 'English first: vocabulary and speech output prioritize English.',
+                      'om' => 'Afaan Oromoo: jechoonni fi sagaleen Afaan Oromootiin dhiyaatu.',
+                      'ti' => 'ትግርኛ፡ ቃላትን ድምጽን ብትግርኛ ይቐርቡ።',
+                      _ => 'አማርኛ መጀመሪያ፡ ቃላት እና ድምፅ በአማርኛ ይቀርባሉ (Amharic first).',
+                    },
                     style: TextStyle(
                       fontSize: 13,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -338,18 +348,19 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 24),
                   Text(
-                    lang == 'en'
-                        ? 'የንግግር ሞተር (English Speech Engine)'
-                        : 'የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
+                    switch (lang) {
+                      'en' => 'የንግግር ሞተር (English Speech Engine)',
+                      'om' => 'Sagalee Afaan Oromoo (Oromo Speech Engine)',
+                      'ti' => 'ድምጺ ትግርኛ (Tigrigna Speech Engine)',
+                      _ => 'የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
+                    },
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   ValueListenableBuilder<TtsVoiceStatus>(
-                    valueListenable: lang == 'en'
-                        ? ref.watch(ttsServiceProvider).englishStatusNotifier
-                        : ref.watch(ttsServiceProvider).statusNotifier,
+                    valueListenable: ref.watch(ttsServiceProvider).statusFor(lang),
                     builder: (context, status, _) {
-                      final isEn = lang == 'en';
+                      final isEn = lang != 'am';
                       Widget statusTile;
                       switch (status) {
                         case TtsVoiceStatus.available:

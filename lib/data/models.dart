@@ -163,6 +163,8 @@ class Item {
     this.slug,
     required this.labelAm,
     this.labelEn,
+    this.labelOm,
+    this.labelTi,
     this.symbolPath,
     this.audioPath,
     this.ttsText,
@@ -184,6 +186,8 @@ class Item {
   final String? slug;
   final String labelAm;
   final String? labelEn;
+  final String? labelOm;
+  final String? labelTi;
 
   /// Relative to assets/ (seeded items) or an absolute file path (custom items).
   final String? symbolPath;
@@ -203,17 +207,32 @@ class Item {
   String? get image => symbolPath;
   String? get audioFile => audioPath;
 
-  String primaryLabel(String language) =>
-      (language == 'en' && (labelEn?.trim().isNotEmpty ?? false))
-          ? labelEn!
-          : labelAm;
+  String primaryLabel(String language) {
+    switch (language) {
+      case 'en':
+        if (labelEn != null && labelEn!.trim().isNotEmpty) return labelEn!;
+        break;
+      case 'om':
+        if (labelOm != null && labelOm!.trim().isNotEmpty) return labelOm!;
+        break;
+      case 'ti':
+        if (labelTi != null && labelTi!.trim().isNotEmpty) return labelTi!;
+        break;
+    }
+    return labelAm;
+  }
 
   String? secondaryLabel(String language) {
-    final en = labelEn?.trim() ?? '';
-    if (language == 'en' && en.isNotEmpty) {
-      return labelAm.trim().isNotEmpty ? labelAm : null;
+    final primary = primaryLabel(language);
+    if (language == 'en') {
+      return labelAm.trim().isNotEmpty && labelAm != primary ? labelAm : null;
     }
-    return en.isNotEmpty ? en : null;
+    final en = labelEn?.trim() ?? '';
+    if (en.isNotEmpty && en != primary) return en;
+    if (language != 'am' && labelAm.trim().isNotEmpty && labelAm != primary) {
+      return labelAm;
+    }
+    return null;
   }
 
   List<Map<String, String>> get relatedForms {
@@ -225,6 +244,8 @@ class Item {
         return {
           'am': (m['am'] ?? '') as String,
           'en': (m['en'] ?? '') as String,
+          'om': (m['om'] ?? '') as String,
+          'ti': (m['ti'] ?? '') as String,
         };
       }).toList();
     } catch (_) {
@@ -251,6 +272,8 @@ class Item {
         slug: m['slug'] as String?,
         labelAm: m['label_am'] as String,
         labelEn: m['label_en'] as String?,
+        labelOm: m['label_om'] as String?,
+        labelTi: m['label_ti'] as String?,
         symbolPath: (m['symbol_path'] ?? m['image']) as String?,
         audioPath: (m['audio_path'] ?? m['audio_file']) as String?,
         ttsText: m['tts_text'] as String?,
@@ -273,6 +296,8 @@ class Item {
         'slug': slug,
         'label_am': labelAm,
         'label_en': labelEn,
+        'label_om': labelOm,
+        'label_ti': labelTi,
         'symbol_path': symbolPath,
         'audio_path': audioPath,
         'tts_text': ttsText,
@@ -295,6 +320,8 @@ class Item {
     String? slug,
     String? labelAm,
     String? labelEn,
+    String? labelOm,
+    String? labelTi,
     String? symbolPath,
     String? audioPath,
     String? ttsText,
@@ -316,6 +343,8 @@ class Item {
         slug: slug ?? this.slug,
         labelAm: labelAm ?? this.labelAm,
         labelEn: labelEn ?? this.labelEn,
+        labelOm: labelOm ?? this.labelOm,
+        labelTi: labelTi ?? this.labelTi,
         symbolPath: symbolPath ?? this.symbolPath,
         audioPath: audioPath ?? this.audioPath,
         ttsText: ttsText ?? this.ttsText,
@@ -550,11 +579,15 @@ class AppSettings {
   /// Whether to animate verb/action symbols on tap and in the sentence bar.
   final bool? animateSymbols;
 
-  /// Active display and speech language: 'am' (Amharic) or 'en' (English).
+  /// Active display and speech language: 'am' (Amharic), 'en' (English),
+  /// 'om' (Afan Oromo), or 'ti' (Tigrigna).
   /// Nullable for hot-reload compatibility with pre-existing AppSettings instances.
   final String? language;
 
-  String get resolvedLanguage => language == 'en' ? 'en' : 'am';
+  static const Set<String> supportedLanguages = {'am', 'en', 'om', 'ti'};
+
+  String get resolvedLanguage =>
+      supportedLanguages.contains(language) ? language! : 'am';
 
   AppSettings copyWith({
     int? gridColumns,

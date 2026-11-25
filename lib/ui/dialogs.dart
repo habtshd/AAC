@@ -133,35 +133,49 @@ class SettingsSheetContent extends ConsumerWidget {
                 // 0. Language Switcher
                 _SettingsCard(
                   highContrast: hc,
-                  title: 'ቋንቋ • Language',
+                  title: 'ቋንቋ • Language • Afaan • ቋንቋ',
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const CircleAvatar(
-                          backgroundColor: Color(0xFF0288D1),
-                          foregroundColor: Colors.white,
-                          radius: 18,
-                          child: Icon(Icons.language, size: 20),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: CircleAvatar(
+                            backgroundColor: Color(0xFF0288D1),
+                            foregroundColor: Colors.white,
+                            radius: 18,
+                            child: Icon(Icons.language, size: 20),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: SegmentedButton<String>(
-                            segments: const [
-                              ButtonSegment<String>(
-                                value: 'am',
-                                label: Text('አማርኛ (Amharic)'),
-                              ),
-                              ButtonSegment<String>(
-                                value: 'en',
-                                label: Text('English'),
-                              ),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final opt in const [
+                                (code: 'am', label: 'አማርኛ (Amharic)'),
+                                (code: 'en', label: 'English'),
+                                (code: 'om', label: 'Afaan Oromoo'),
+                                (code: 'ti', label: 'ትግርኛ (Tigrigna)'),
+                              ])
+                                ChoiceChip(
+                                  label: Text(
+                                    opt.label,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: s.resolvedLanguage == opt.code
+                                          ? Colors.white
+                                          : null,
+                                    ),
+                                  ),
+                                  selected: s.resolvedLanguage == opt.code,
+                                  selectedColor: const Color(0xFF0288D1),
+                                  checkmarkColor: Colors.white,
+                                  onSelected: (_) =>
+                                      notifier.setLanguage(opt.code),
+                                ),
                             ],
-                            selected: {s.resolvedLanguage},
-                            onSelectionChanged: (set) {
-                              if (set.isNotEmpty) {
-                                notifier.setLanguage(set.first);
-                              }
-                            },
                           ),
                         ),
                       ],
@@ -1168,13 +1182,27 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
               final form = entry.value;
               final am = form['am'] ?? '';
               final en = form['en'] ?? '';
+              final om = form['om'] ?? '';
+              final ti = form['ti'] ?? '';
+              final primaryText = switch (lang) {
+                'en' when en.isNotEmpty => en,
+                'om' when om.isNotEmpty => om,
+                'ti' when ti.isNotEmpty => ti,
+                _ => am,
+              };
+              final secondaryText = switch (lang) {
+                'en' when en.isNotEmpty => am,
+                'om' when om.isNotEmpty => (en.isNotEmpty ? en : am),
+                'ti' when ti.isNotEmpty => (en.isNotEmpty ? en : am),
+                _ => en,
+              };
               final baseSlug = item.slug ?? 'item_${item.id}';
               final relSlug = index == 0 && am == item.labelAm
                   ? baseSlug
                   : '${baseSlug}_rel_$index';
               return Semantics(
                 button: true,
-                label: '$am, $en',
+                label: '$primaryText${secondaryText.isNotEmpty ? ', $secondaryText' : ''}',
                 child: Material(
                   color: const Color(0xFFEDE7F6),
                   shape: RoundedRectangleBorder(
@@ -1190,6 +1218,8 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
                         slug: relSlug,
                         labelAm: am,
                         labelEn: en,
+                        labelOm: om.isNotEmpty ? om : null,
+                        labelTi: ti.isNotEmpty ? ti : null,
                         ttsText: am,
                         audioPath: 'audio/am/$relSlug.mp3',
                       );
@@ -1207,24 +1237,17 @@ void showRelatedFormsDialog(BuildContext context, WidgetRef ref, Item item) {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            lang == 'en' && en.isNotEmpty ? en : am,
+                            primaryText,
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                               color: Color(0xFF311B92),
                             ),
                           ),
-                          if (lang == 'en' && en.isNotEmpty)
+                          if (secondaryText.isNotEmpty &&
+                              secondaryText != primaryText)
                             Text(
-                              am,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
-                              ),
-                            )
-                          else if (en.isNotEmpty)
-                            Text(
-                              en,
+                              secondaryText,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade700,

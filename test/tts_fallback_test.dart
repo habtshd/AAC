@@ -90,6 +90,10 @@ class FakeTtsService implements TtsService {
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
 
   @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
+      language == 'en' ? englishStatusNotifier : statusNotifier;
+
+  @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
 
   @override
