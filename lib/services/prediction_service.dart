@@ -4,7 +4,6 @@ import '../data/models.dart';
 import 'bundled_sentences.dart';
 import 'bundled_sentences_en.dart';
 import 'bundled_sentences_i18n.dart';
-import 'localized_grammar_audio.dart';
 
 class PredictedSentence {
   const PredictedSentence({
@@ -677,7 +676,7 @@ class PredictionService {
         }
         if (seq[0].wordType == 'person' &&
             (b == 'እፈልጋለሁ' || b == 'እወዳለሁ')) {
-          final personSent = '${a}ን $b';
+          final personSent = '$aን $b';
           if (kBundledSentenceEn.containsKey(personSent)) {
             return (
               text: kBundledSentenceEn[personSent]!,
@@ -826,6 +825,24 @@ class PredictionService {
     return out;
   }
 
+  /// Resolves an Amharic sentence string into a [PredictedSentence] with
+  /// localized items and audio paths for all supported languages.
+  static PredictedSentence? buildSentenceForAmharic(
+    String textAm,
+    List<Item> allAvailableItems,
+  ) {
+    final byLabel = <String, Item>{};
+    final byEnLower = <String, Item>{};
+    for (final item in allAvailableItems) {
+      byLabel.putIfAbsent(item.labelAm.trim(), () => item);
+      final cleanEn = _cleanItemEn(item).toLowerCase();
+      if (cleanEn.isNotEmpty) {
+        byEnLower.putIfAbsent(cleanEn, () => item);
+      }
+    }
+    return _buildSentence(textAm.split(' '), byLabel, byEnLower);
+  }
+
   /// Resolves a list of Amharic word labels into [Item]s from [byLabel],
   /// attaching bundled grammar audio paths and natural English SVO translations.
   static PredictedSentence? _buildSentence(
@@ -893,27 +910,57 @@ class PredictionService {
     String stripPunct(String s) =>
         s.replaceAll(RegExp(r'[?.,!()፣]'), '').trim();
 
+    String normalizeLangKey(String raw) {
+      final k = stripPunct(raw).toLowerCase();
+      if (language == 'ti') {
+        return k
+            .replaceAll('ሓ', 'ሃ')
+            .replaceAll('ሐ', 'ሀ')
+            .replaceAll('ሑ', 'ሁ')
+            .replaceAll('ሒ', 'ሂ')
+            .replaceAll('ሔ', 'ሄ')
+            .replaceAll('ሕ', 'ህ')
+            .replaceAll('ሖ', 'ሆ');
+      }
+      return k;
+    }
+
     final localByLang = <String, Item>{};
     for (final it in byLabel.values) {
-      final clean = stripPunct(
-              it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''))
-          .toLowerCase();
+      final clean = normalizeLangKey(
+          it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''));
       if (clean.isNotEmpty) {
         localByLang.putIfAbsent(clean, () => it);
       }
     }
     for (final it in amItems) {
-      final clean = stripPunct(
-              it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''))
-          .toLowerCase();
+      if (it.categoryId < 0) continue;
+      final clean = normalizeLangKey(
+          it.primaryLabel(language).replaceAll(RegExp(r'\s*\([^)]*\)'), ''));
       if (clean.isNotEmpty) {
         localByLang[clean] = it;
       }
     }
 
-    final gramMap = language == 'om'
-        ? kOromoGrammarAudioSlug
-        : kTigrignaGrammarAudioSlug;
+    // Also index related conjugated forms for symbol/text matching.
+    for (final it in byLabel.values) {
+      final forms = it.relatedForms;
+      if (forms.isEmpty) continue;
+      for (var rIdx = 0; rIdx < forms.length; rIdx++) {
+        final rawForm = (forms[rIdx][language] ?? '').trim();
+        if (rawForm.isEmpty) continue;
+        final clean = normalizeLangKey(
+            rawForm.replaceAll(RegExp(r'\s*\([^)]*\)'), ''));
+        if (clean.isEmpty) continue;
+        localByLang.putIfAbsent(
+          clean,
+          () => it.copyWith(
+            labelOm: language == 'om' ? rawForm : it.labelOm,
+            labelTi: language == 'ti' ? rawForm : it.labelTi,
+          ),
+        );
+      }
+    }
 
     final out = <Item>[];
     int i = 0;
@@ -924,7 +971,7 @@ class PredictionService {
 
       for (int span = math.min(4, tokens.length - i); span >= 1; span--) {
         final rawSpan = tokens.sublist(i, i + span).join(' ');
-        final key = stripPunct(rawSpan).toLowerCase();
+        final key = normalizeLangKey(rawSpan);
         if (key.isNotEmpty && localByLang.containsKey(key)) {
           matched = localByLang[key];
           matchedDisplay = rawSpan;
@@ -940,20 +987,13 @@ class PredictionService {
         ));
       } else {
         final w = tokens[i];
-        final cleanW = stripPunct(w);
-        final gramSlug = language == 'om'
-            ? gramMap[cleanW.toLowerCase()]
-            : gramMap[cleanW];
         out.add(Item(
           id: -96000 - (w.hashCode.abs() % 60000) - i,
           categoryId: -1,
-          slug: gramSlug,
           labelAm: w,
           labelEn: w,
           labelOm: w,
           labelTi: w,
-          ttsText: cleanW,
-          audioPath: gramSlug != null ? 'audio/$language/$gramSlug.mp3' : null,
           wordType: 'core',
         ));
       }
@@ -961,14 +1001,6 @@ class PredictionService {
     }
     return out;
   }
-
-  static const Set<String> _femininePersonLabels = {
-    'እናቴ',
-    'እህቴ',
-    'አክስቴ',
-    'ቤት አያቴ',
-    'ሴት ልጅ',
-  };
 
   static const Map<String, String> _bodyAccusative1sg = {
     'ራስ': 'ራሴን',
@@ -1226,7 +1258,7 @@ class PredictionService {
         tokens.add(_bodyAccusative1sg[word]!);
       }
       if (tags.contains('person')) {
-        tokens.add('${word}ን');
+        tokens.add('$wordን');
       }
 
       // 1) Prioritize sentences starting with the tapped word (or ወደ <word>)

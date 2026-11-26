@@ -86,33 +86,20 @@ class FakeTtsService implements TtsService {
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
 
   @override
-  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
-      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
-
-  @override
-  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
-      language == 'en' ? englishStatusNotifier : statusNotifier;
-
-  @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
 
   @override
   final ValueNotifier<String?> lastVisualFeedback = ValueNotifier<String?>(null);
 
   @override
-  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async =>
-      statusNotifier.value;
+  Future<TtsVoiceStatus> checkStatus() async => statusNotifier.value;
 
   @override
   Future<bool> isAmharicAvailable() async =>
       statusNotifier.value == TtsVoiceStatus.available;
 
   @override
-  Future<bool> isLanguageAvailable(String language) async =>
-      statusNotifier.value == TtsVoiceStatus.available;
-
-  @override
-  Future<bool> speak(String text, {String language = 'am'}) async {
+  Future<bool> speak(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
 

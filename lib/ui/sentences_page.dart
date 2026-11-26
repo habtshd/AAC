@@ -7,6 +7,7 @@ import '../providers.dart';
 import '../services/bundled_sentences.dart';
 import '../services/bundled_sentences_en.dart';
 import '../services/bundled_sentences_i18n.dart';
+import '../services/prediction_service.dart';
 
 class SentencesPage extends ConsumerStatefulWidget {
   const SentencesPage({super.key});
@@ -72,14 +73,25 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
     return false;
   }
 
-  Future<void> _speakSentence(String text, String audioPath) async {
+  Future<void> _speakSentence(
+    String textAm,
+    String displayText,
+    String audioPath,
+    List<Item> allItems,
+  ) async {
     HapticFeedback.lightImpact();
-    setState(() => _playingSentence = text);
+    final settings = ref.read(settingsProvider);
+    final lang = settings.resolvedLanguage;
+    final built = PredictionService.buildSentenceForAmharic(textAm, allItems);
+    final fallbackItems = built?.itemsFor(lang) ?? const <Item>[];
+    setState(() => _playingSentence = displayText);
     await ref.read(audioServiceProvider).speakSentence(
-          text,
+          displayText,
           audioPath: audioPath,
+          fallbackItems: fallbackItems,
+          gapMs: settings.clipGapMs,
         );
-    if (mounted && _playingSentence == text) {
+    if (mounted && _playingSentence == displayText) {
       setState(() => _playingSentence = null);
     }
   }
@@ -90,9 +102,13 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
     String? textOm,
     String? textTi,
     String audioPath,
+    List<Item> allItems,
   ) {
     HapticFeedback.lightImpact();
-    final lang = ref.read(settingsProvider).resolvedLanguage;
+    final settings = ref.read(settingsProvider);
+    final lang = settings.resolvedLanguage;
+    final built = PredictionService.buildSentenceForAmharic(textAm, allItems);
+    final fallbackItems = built?.itemsFor(lang) ?? const <Item>[];
     final item = Item(
       id: -80000 - textAm.hashCode.abs() % 70000,
       categoryId: -1,
@@ -104,10 +120,16 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
       audioPath: audioPath,
       wordType: 'core',
     );
-    ref.read(messageProvider.notifier).setItems([item]);
+    ref.read(messageProvider.notifier).setItems(
+          fallbackItems.isNotEmpty && (lang == 'om' || lang == 'ti')
+              ? fallbackItems
+              : [item],
+        );
     ref.read(audioServiceProvider).speakSentence(
           item.primaryLabel(lang),
           audioPath: audioPath,
+          fallbackItems: fallbackItems,
+          gapMs: settings.clipGapMs,
         );
     Navigator.of(context).pop();
   }
@@ -247,7 +269,8 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => _speakSentence(primaryText, entry.value),
+                          onTap: () => _speakSentence(
+                              entry.key, primaryText, entry.value, allItems),
                           child: Container(
                             constraints: const BoxConstraints(minHeight: 58),
                             padding: const EdgeInsets.symmetric(
@@ -313,7 +336,8 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
                                       enText,
                                       omText,
                                       tiText,
-                                      entry.value),
+                                      entry.value,
+                                      allItems),
                                 ),
                               ],
                             ),

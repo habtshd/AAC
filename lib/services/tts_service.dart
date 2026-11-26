@@ -25,18 +25,15 @@ enum TtsVoiceStatus {
   unsupportedPlatform,
 }
 
-/// Abstract contract for text-to-speech fallback in the AAC app.
+/// Abstract contract for Amharic text-to-speech fallback in the AAC app.
 abstract class TtsService {
   ValueNotifier<TtsVoiceStatus> get statusNotifier;
-  ValueNotifier<TtsVoiceStatus> get englishStatusNotifier;
-  ValueNotifier<TtsVoiceStatus> statusFor(String language);
   ValueNotifier<bool> get isSpeaking;
   ValueNotifier<String?> get lastVisualFeedback;
 
-  Future<TtsVoiceStatus> checkStatus({String language = 'am'});
+  Future<TtsVoiceStatus> checkStatus();
   Future<bool> isAmharicAvailable();
-  Future<bool> isLanguageAvailable(String language);
-  Future<bool> speak(String text, {String language = 'am'});
+  Future<bool> speak(String text);
   Future<void> stop();
   Future<void> openTtsSettings();
   void dispose();
@@ -48,15 +45,9 @@ class MethodChannelTtsService implements TtsService {
       : _channel = channel ?? const MethodChannel('et.aac/tts') {
     _channel.setMethodCallHandler(_handleMethodCall);
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      checkStatus(language: 'am');
-      checkStatus(language: 'en');
-      checkStatus(language: 'om');
-      checkStatus(language: 'ti');
+      checkStatus();
     } else {
       statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
-      englishStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
-      oromoStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
-      tigrignaStatusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
     }
   }
 
@@ -67,30 +58,6 @@ class MethodChannelTtsService implements TtsService {
   @override
   final ValueNotifier<TtsVoiceStatus> statusNotifier =
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
-
-  @override
-  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
-      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
-
-  final ValueNotifier<TtsVoiceStatus> oromoStatusNotifier =
-      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
-
-  final ValueNotifier<TtsVoiceStatus> tigrignaStatusNotifier =
-      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
-
-  @override
-  ValueNotifier<TtsVoiceStatus> statusFor(String language) {
-    switch (language) {
-      case 'en':
-        return englishStatusNotifier;
-      case 'om':
-        return oromoStatusNotifier;
-      case 'ti':
-        return tigrignaStatusNotifier;
-      default:
-        return statusNotifier;
-    }
-  }
 
   @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
@@ -114,32 +81,24 @@ class MethodChannelTtsService implements TtsService {
   }
 
   @override
-  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async {
+  Future<TtsVoiceStatus> checkStatus() async {
     if (_isDisposed) return TtsVoiceStatus.notInitialized;
-    final targetNotifier = statusFor(language);
     if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android)) {
-      targetNotifier.value = TtsVoiceStatus.unsupportedPlatform;
+      statusNotifier.value = TtsVoiceStatus.unsupportedPlatform;
       return TtsVoiceStatus.unsupportedPlatform;
     }
 
     try {
-      final String? statusStr;
-      if (language == 'am') {
-        statusStr = await _channel.invokeMethod<String>('checkAmharicStatus');
-      } else {
-        statusStr = await _channel.invokeMethod<String>(
-          'checkLanguageStatus',
-          {'language': language},
-        );
-      }
+      final statusStr =
+          await _channel.invokeMethod<String>('checkAmharicStatus');
       final status = _parseStatus(statusStr);
       if (!_isDisposed) {
-        targetNotifier.value = status;
+        statusNotifier.value = status;
       }
       return status;
     } catch (_) {
       if (!_isDisposed) {
-        targetNotifier.value = TtsVoiceStatus.notSupported;
+        statusNotifier.value = TtsVoiceStatus.notSupported;
       }
       return TtsVoiceStatus.notSupported;
     }
@@ -162,29 +121,22 @@ class MethodChannelTtsService implements TtsService {
 
   @override
   Future<bool> isAmharicAvailable() async {
-    final status = await checkStatus(language: 'am');
+    final status = await checkStatus();
     return status == TtsVoiceStatus.available;
   }
 
   @override
-  Future<bool> isLanguageAvailable(String language) async {
-    final status = await checkStatus(language: language);
-    return status == TtsVoiceStatus.available;
-  }
-
-  @override
-  Future<bool> speak(String text, {String language = 'am'}) async {
+  Future<bool> speak(String text) async {
     if (_isDisposed) return false;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return false;
 
-    final status = await checkStatus(language: language);
+    final status = await checkStatus();
     if (status != TtsVoiceStatus.available) {
-      _reportVisualFeedback(trimmed, status, language: language);
+      _reportVisualFeedback(trimmed, status);
       return false;
     }
 
-    // Cancel any previous utterance completer
     if (_utteranceCompleter?.isCompleted == false) {
       _utteranceCompleter!.complete();
     }
@@ -198,7 +150,6 @@ class MethodChannelTtsService implements TtsService {
       final started = await _channel.invokeMethod<bool>('speak', {
         'text': trimmed,
         'utteranceId': uttId,
-        'language': language,
       });
 
       if (started != true) {
@@ -206,14 +157,13 @@ class MethodChannelTtsService implements TtsService {
         return false;
       }
 
-      // Safeguard against frozen TTS utterance callbacks
       await completer.future.timeout(
         const Duration(milliseconds: 3500),
         onTimeout: () {},
       );
 
       return true;
-    } catch (e) {
+    } catch (_) {
       if (!_isDisposed) isSpeaking.value = false;
       return false;
     } finally {
@@ -224,36 +174,23 @@ class MethodChannelTtsService implements TtsService {
     }
   }
 
-  void _reportVisualFeedback(
-    String text,
-    TtsVoiceStatus status, {
-    String language = 'am',
-  }) {
+  void _reportVisualFeedback(String text, TtsVoiceStatus status) {
     if (_isDisposed) return;
-    final langName = switch (language) {
-      'en' => 'English',
-      'om' => 'Afan Oromo',
-      'ti' => 'Tigrigna',
-      _ => 'Amharic',
-    };
     String message;
     switch (status) {
       case TtsVoiceStatus.missingData:
-        message = language == 'am'
-            ? 'የአማርኛ ድምፅ አልተጫነም: "$text" ($langName voice pack missing on device)'
-            : '$langName voice pack missing on device: "$text"';
+        message =
+            'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)';
         break;
       case TtsVoiceStatus.networkRequired:
-        message = language == 'am'
-            ? 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline $langName voice required)'
-            : 'Offline $langName voice required: "$text"';
+        message =
+            'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline Amharic voice required)';
         break;
       case TtsVoiceStatus.notSupported:
       case TtsVoiceStatus.unsupportedPlatform:
       case TtsVoiceStatus.notInitialized:
-        message = language == 'am'
-            ? 'ድምፅ አይደገፍም: "$text" ($langName speech not supported on device)'
-            : '$langName speech not supported on device: "$text"';
+        message =
+            'ድምፅ አይደገፍም: "$text" (Amharic speech not supported on device)';
         break;
       case TtsVoiceStatus.available:
         return;
@@ -292,15 +229,6 @@ class MethodChannelTtsService implements TtsService {
     _utteranceCompleter = null;
     try {
       statusNotifier.dispose();
-    } catch (_) {}
-    try {
-      englishStatusNotifier.dispose();
-    } catch (_) {}
-    try {
-      oromoStatusNotifier.dispose();
-    } catch (_) {}
-    try {
-      tigrignaStatusNotifier.dispose();
     } catch (_) {}
     try {
       isSpeaking.dispose();

@@ -24,34 +24,22 @@ class _FakeTtsService implements TtsService {
       ValueNotifier(TtsVoiceStatus.available);
 
   @override
-  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
-      ValueNotifier(TtsVoiceStatus.available);
-
-  @override
-  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
-      language == 'en' ? englishStatusNotifier : statusNotifier;
-
-  @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier(false);
 
   @override
   final ValueNotifier<String?> lastVisualFeedback = ValueNotifier(null);
 
-  final List<({String text, String language})> spoken = [];
+  final List<String> spoken = [];
 
   @override
-  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async =>
-      TtsVoiceStatus.available;
+  Future<TtsVoiceStatus> checkStatus() async => TtsVoiceStatus.available;
 
   @override
   Future<bool> isAmharicAvailable() async => true;
 
   @override
-  Future<bool> isLanguageAvailable(String language) async => true;
-
-  @override
-  Future<bool> speak(String text, {String language = 'am'}) async {
-    spoken.add((text: text, language: language));
+  Future<bool> speak(String text) async {
+    spoken.add(text);
     return true;
   }
 
@@ -64,7 +52,6 @@ class _FakeTtsService implements TtsService {
   @override
   void dispose() {
     statusNotifier.dispose();
-    englishStatusNotifier.dispose();
     isSpeaking.dispose();
     lastVisualFeedback.dispose();
   }
@@ -159,11 +146,10 @@ void main() {
       expect(loaded.language, 'en');
     });
 
-    test('AudioService plays bundled English wav and falls back to English TTS', () async {
+    test('AudioService plays sound only for Amharic and is silent for en, om, and ti', () async {
       final tts = _FakeTtsService();
       final player = _NoopAudioPlayer();
-      final audio = AudioService(player: player, ttsService: tts)
-        ..language = 'en';
+      final audio = AudioService(player: player, ttsService: tts);
       addTearDown(audio.dispose);
 
       const seededItem = Item(
@@ -172,39 +158,37 @@ void main() {
         slug: 'water',
         labelAm: 'ውሃ',
         labelEn: 'Water',
+        labelOm: 'Bishaan',
+        labelTi: 'ማይ',
         audioPath: 'audio/am/water.mp3',
       );
 
-      final ok = await audio.speak([seededItem]);
-      expect(ok, isTrue);
+      // Amharic plays sound normally
+      audio.language = 'am';
+      final amOk = await audio.speak([seededItem]);
+      expect(amOk, isTrue);
       expect(player.playedSources.length, 1);
-      expect((player.playedSources.first as AssetSource).path, 'audio/en/water.wav');
+      expect((player.playedSources.first as AssetSource).path, 'audio/am/water.mp3');
 
-      const customItem = Item(
-        id: 9999,
-        categoryId: 1,
-        slug: 'custom_unrecorded_en_xyz',
-        labelAm: 'ብጁ',
-        labelEn: 'Custom Phrase',
-      );
-      final ttsOk = await audio.speak([customItem]);
-      expect(ttsOk, isTrue);
-      expect(tts.spoken, [(text: 'Custom Phrase', language: 'en')]);
+      // Non-Amharic languages (en, om, ti) play no sound and trigger no error feedback
+      player.playedSources.clear();
+      for (final nonAm in ['en', 'om', 'ti']) {
+        audio.language = nonAm;
+        expect(await audio.speak([seededItem]), isFalse);
+        expect(
+          await audio.speakSentence(
+            'I want water',
+            audioPath: kBundledSentenceAudio['ውሃ እፈልጋለሁ'],
+            fallbackItems: const [seededItem],
+          ),
+          isFalse,
+        );
+        expect(await audio.speakEmergency(item: seededItem), isFalse);
+        expect(player.playedSources, isEmpty);
+        expect(tts.spoken, isEmpty);
+        expect(audio.visualFeedbackNotifier.value, isNull);
+      }
 
-      final sentOk = await audio.speakSentence('I want water');
-      expect(sentOk, isTrue);
-      expect(tts.spoken.last, (text: 'I want water', language: 'en'));
-
-      final bundledPath = kBundledSentenceAudio['ውሃ እፈልጋለሁ']!;
-      final bundledSentOk = await audio.speakSentence(
-        'I want water',
-        audioPath: bundledPath,
-      );
-      expect(bundledSentOk, isTrue);
-      expect(
-        (player.playedSources.last as AssetSource).path,
-        startsWith('audio/en/sent_'),
-      );
       expect(kBundledSentenceEn.length, kBundledSentenceAudio.length);
     });
 
@@ -380,7 +364,7 @@ void main() {
       );
     });
 
-    test('Afan Oromo and Tigrigna vocabulary, sentences, audio, and persistence work', () async {
+    test('Afan Oromo and Tigrigna vocabulary, sentences, persistence, and silent audio work', () async {
       final repo = await InMemoryRepository.loadFromSeed();
       final cats = await repo.categories();
       expect(cats.length, 10);
@@ -419,6 +403,10 @@ void main() {
         language: 'om',
       );
       expect(omSents.any((s) => s.textFor('om') == 'Bishaan nan barbaada'), isTrue);
+      final bishaanSent = omSents.firstWhere((s) => s.textFor('om') == 'Bishaan nan barbaada');
+      expect(bishaanSent.itemsOm.length, 2);
+      expect(bishaanSent.itemsOm[0].slug, 'food.water');
+      expect(bishaanSent.itemsOm[1].slug, 'home.want');
 
       final tiSents = PredictionService.predictSentences(
         currentMessage: [water],
@@ -427,18 +415,27 @@ void main() {
       );
       expect(tiSents.any((s) => s.textFor('ti') == 'ማይ ይደሊ'), isTrue);
 
-      // AudioService speaks with language='om' and 'ti' via TTS
+      // Oromo and Tigrigna produce no sound (only Amharic plays sound)
       final tts = _FakeTtsService();
-      final audio = AudioService(player: _NoopAudioPlayer(), ttsService: tts);
+      final player = _NoopAudioPlayer();
+      final audio = AudioService(player: player, ttsService: tts);
       addTearDown(audio.dispose);
 
-      audio.language = 'om';
-      await audio.speak([water]);
-      expect(tts.spoken.last, (text: 'Bishaan', language: 'om'));
-
-      audio.language = 'ti';
-      await audio.speak([water]);
-      expect(tts.spoken.last, (text: 'ማይ', language: 'ti'));
+      for (final lang in ['om', 'ti']) {
+        audio.language = lang;
+        expect(await audio.speak([water]), isFalse);
+        expect(
+          await audio.speakSentence(
+            bishaanSent.textFor(lang),
+            audioPath: bishaanSent.audioPath,
+            fallbackItems: bishaanSent.itemsFor(lang),
+          ),
+          isFalse,
+        );
+        expect(player.playedSources, isEmpty);
+        expect(tts.spoken, isEmpty);
+        expect(audio.visualFeedbackNotifier.value, isNull);
+      }
     });
 
     testWidgets('SettingsSheetContent switches to Afaan Oromoo and Tigrigna',
