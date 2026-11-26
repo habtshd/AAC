@@ -44,7 +44,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('አ'), findsOneWidget);
+      expect(find.byKey(const Key('app_header_logo')), findsOneWidget);
     });
 
     testWidgets('Android phone Landscape (640 x 360 dp): dual-pane layout', (tester) async {

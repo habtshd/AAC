@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../services/auth_security.dart';
 import '../services/tts_service.dart';
 import 'about_developer_page.dart';
+import 'dedicated_mode_dialogs.dart';
 import 'dialogs.dart';
+import 'pro_subscription_page.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -16,6 +19,9 @@ class SettingsScreen extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     final editMode = ref.watch(editModeProvider);
     final currentPin = ref.watch(editPinProvider);
+    final trialState = ref.watch(trialStateProvider);
+    final deviceInfoAsync = ref.watch(deviceInfoProvider);
+    final sub = ref.watch(subscriptionProvider);
     final repo = ref.read(repositoryProvider);
 
     return Scaffold(
@@ -25,6 +31,50 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         children: [
+          // PRO Subscription Status & Upgrade Card
+          Card(
+            key: const Key('settings_pro_card'),
+            margin: const EdgeInsets.only(bottom: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            color: sub.isPro ? const Color(0xFFE8F5E9) : const Color(0xFFF3E5F5),
+            child: ListTile(
+              leading: Icon(
+                Icons.workspace_premium_rounded,
+                color: sub.isPro
+                    ? const Color(0xFF2E7D32)
+                    : const Color(0xFF7B1FA2),
+                size: 30,
+              ),
+              title: Text(
+                sub.isTrial
+                    ? 'PRO Free Trial (${sub.daysRemaining} days left)'
+                    : sub.isPro
+                        ? 'Ethio AAC PRO (${sub.daysRemaining} days left)'
+                        : sub.isExpired
+                            ? 'PRO Subscription Expired'
+                            : 'Upgrade to Ethio AAC PRO',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                sub.isPro
+                    ? 'Afaan Oromoo, Tigrigna & custom tools unlocked.'
+                    : sub.hasUsedTrial
+                        ? 'Unlock Afaan Oromoo, Tigrigna & custom tools. Amharic & English stay Free.'
+                        : 'Try 1-Month Free PRO Trial! Amharic & English stay Free forever.',
+              ),
+              trailing: FilledButton(
+                key: const Key('settings_pro_button'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ProSubscriptionPage()),
+                  );
+                },
+                child: Text(sub.isPro ? 'Manage' : 'Upgrade'),
+              ),
+            ),
+          ),
+
           // 0. Language Switcher Section
           const _SectionHeader(title: 'ቋንቋ (Language)'),
           Card(
@@ -56,31 +106,66 @@ class SettingsScreen extends ConsumerWidget {
                     runSpacing: 8,
                     children: [
                       for (final opt in const [
-                        (code: 'am', label: 'አማርኛ (Amharic)'),
-                        (code: 'en', label: 'English (እንግሊዝኛ)'),
-                        (code: 'om', label: 'Afaan Oromoo'),
-                        (code: 'ti', label: 'ትግርኛ (Tigrigna)'),
+                        (code: 'am', label: 'አማርኛ (Amharic)', isProOnly: false),
+                        (code: 'en', label: 'English (እንግሊዝኛ)', isProOnly: false),
+                        (code: 'om', label: 'Afaan Oromoo', isProOnly: true),
+                        (code: 'ti', label: 'ትግርኛ (Tigrigna)', isProOnly: true),
                       ])
                         ChoiceChip(
-                          label: Text(
-                            opt.label,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: lang == opt.code ? Colors.white : null,
-                            ),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                opt.label,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: lang == opt.code ? Colors.white : null,
+                                ),
+                              ),
+                              if (opt.isProOnly && !sub.isPro) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7B1FA2),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'PRO',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           selected: lang == opt.code,
                           selectedColor: Theme.of(context).colorScheme.primary,
                           checkmarkColor: Colors.white,
-                          onSelected: (_) => notifier.setLanguage(opt.code),
+                          onSelected: (_) {
+                            if (opt.isProOnly && !sub.isPro) {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ProSubscriptionPage(
+                                      requestedFeature: opt.label),
+                                ),
+                              );
+                              return;
+                            }
+                            notifier.setLanguage(opt.code);
+                          },
                         ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     switch (lang) {
-                      'en' => 'English first: vocabulary and sentences are shown in English.',
-                      'om' => 'Afaan Oromoo: jechoonni fi himoonni Afaan Oromootiin dhiyaatu.',
+                      'en' => 'English first: vocabulary and speech output prioritize English.',
+                      'om' => 'Afaan Oromoo: jechoonni fi sagaleen Afaan Oromootiin dhiyaatu.',
                       'ti' => 'ትግርኛ፡ ቃላትን ምሉእ ሓሳባትን ብትግርኛ ይቐርቡ።',
                       _ => 'አማርኛ መጀመሪያ፡ ቃላት እና ድምፅ በአማርኛ ይቀርባሉ (Amharic first).',
                     },
@@ -347,60 +432,81 @@ class SettingsScreen extends ConsumerWidget {
                     onChanged: (v) => notifier.setPlayEmergencyAlertTone(v),
                   ),
                   const Divider(height: 24),
-                  const Text(
-                    'የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    lang == 'en'
+                        ? 'የእንግሊዝኛ ንግግር ሞተር (English Speech Engine)'
+                        : 'የአማርኛ ንግግር ሞተር (Amharic Speech Engine)',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   ValueListenableBuilder<TtsVoiceStatus>(
-                    valueListenable: ref.watch(ttsServiceProvider).statusNotifier,
+                    valueListenable: ref.watch(ttsServiceProvider).statusFor(lang),
                     builder: (context, status, _) {
+                      final isEn = lang == 'en';
                       Widget statusTile;
                       switch (status) {
                         case TtsVoiceStatus.available:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
-                            title: Text('የአማርኛ ድምፅ ዝግጁ ነው (Ready / Installed)'),
-                            subtitle: Text('ያልተቀዱና የተጻፉ ቃላት ከመስመር ውጭ ይሰማሉ (Offline Amharic TTS active)'),
+                            leading: const Icon(Icons.check_circle, color: Color(0xFF2E7D32)),
+                            title: Text(isEn
+                                ? 'English voice ready (Installed)'
+                                : 'የአማርኛ ድምፅ ዝግጁ ነው (Ready / Installed)'),
+                            subtitle: Text(isEn
+                                ? 'Offline English TTS active for custom words and sentences'
+                                : 'ያልተቀዱና የተጻፉ ቃላት ከመስመር ውጭ ይሰማሉ (Offline Amharic TTS active)'),
                           );
                           break;
                         case TtsVoiceStatus.missingData:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                            title: Text('የአማርኛ ድምፅ አልተጫነም (Voice data missing)'),
-                            subtitle: Text('የተጻፉ ቃላትን ለመስማት የአንድሮይድ የአማርኛ ድምፅ ያውርዱ (Install via Android TTS Settings)'),
+                            leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                            title: Text(isEn
+                                ? 'English voice data missing'
+                                : 'የአማርኛ ድምፅ አልተጫነም (Voice data missing)'),
+                            subtitle: Text(isEn
+                                ? 'Download English voice data in Android TTS Settings'
+                                : 'የተጻፉ ቃላትን ለመስማት የአንድሮይድ የአማርኛ ድምፅ ያውርዱ (Install via Android TTS Settings)'),
                           );
                           break;
                         case TtsVoiceStatus.networkRequired:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.cloud_off, color: Colors.orange),
-                            title: Text('ከመስመር ውጭ ድምፅ አልተገኘም (Offline voice required)'),
-                            subtitle: Text('የደመና ድምፅ በአካባቢያዊ ኤኤሲ ተከልክሏል (Cloud TTS disabled for privacy)'),
+                            leading: const Icon(Icons.cloud_off, color: Colors.orange),
+                            title: Text(isEn
+                                ? 'Offline English voice required'
+                                : 'ከመስመር ውጭ ድምፅ አልተገኘም (Offline voice required)'),
+                            subtitle: Text(isEn
+                                ? 'Cloud TTS disabled for offline privacy'
+                                : 'የደመና ድምፅ በአካባቢያዊ ኤኤሲ ተከልክሏል (Cloud TTS disabled for privacy)'),
                           );
                           break;
                         case TtsVoiceStatus.notSupported:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.cancel_outlined, color: Colors.red),
-                            title: Text('በመሳሪያው አይደገፍም (Amharic not supported)'),
-                            subtitle: Text('የመሳሪያው ድምፅ ሞተር አማርኛን አይደግፍም (Device engine lacks Amharic)'),
+                            leading: const Icon(Icons.cancel_outlined, color: Colors.red),
+                            title: Text(isEn
+                                ? 'English TTS not supported on device'
+                                : 'በመሳሪያው አይደገፍም (Amharic not supported)'),
+                            subtitle: Text(isEn
+                                ? 'Device speech engine lacks English support'
+                                : 'የመሳሪያው ድምፅ ሞተር አማርኛን አይደግፍም (Device engine lacks Amharic)'),
                           );
                           break;
                         case TtsVoiceStatus.unsupportedPlatform:
                         case TtsVoiceStatus.notInitialized:
-                          statusTile = const ListTile(
+                          statusTile = ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.info_outline, color: Colors.grey),
-                            title: Text('የአማርኛ ድምፅ ሁኔታ (Amharic TTS Status)'),
-                            subtitle: Text('በአንድሮይድ መሳሪያ ላይ ብቻ ይሰራል (Active on Android devices)'),
+                            leading: const Icon(Icons.info_outline, color: Colors.grey),
+                            title: Text(isEn
+                                ? 'English TTS Status'
+                                : 'የአማርኛ ድምፅ ሁኔታ (Amharic TTS Status)'),
+                            subtitle: const Text('በአንድሮይድ መሳሪያ ላይ ብቻ ይሰራል (Active on Android devices)'),
                           );
                           break;
                       }
@@ -450,11 +556,13 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.screen_lock_portrait, color: Color(0xFFEF6C00)),
-                  title: const Text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)'),
-                  subtitle: const Text('ልጆች ከመተግበሪያው እንዳይወጡ ስክሪኑን ይቆልፉ'),
+                  key: const Key('open_dedicated_mode_settings'),
+                  leading: const Icon(Icons.lock_person_rounded, color: Color(0xFF1565C0)),
+                  title: const Text('Dedicated Speech-Assistance Mode (Kiosk)'),
+                  subtitle: const Text(
+                      'Lock task / screen pinning, keep awake & 5s caregiver unlock'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () => showKioskModeGuideDialog(context),
+                  onTap: () => showDedicatedModeSettingsDialog(context, ref),
                 ),
               ],
             ),
@@ -517,7 +625,7 @@ class SettingsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'AAC Brake',
+                    'Ethio AAC',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
@@ -552,6 +660,85 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 );
               },
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // 5b. Account & Security Section
+          const _SectionHeader(title: 'መለያና ደህንነት (Account & Security)'),
+          Card(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.verified_user_outlined,
+                      color: Color(0xFF1565C0)),
+                  title: Text(
+                    trialState.name.isNotEmpty
+                        ? trialState.name
+                        : 'Registered User',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    '${trialState.phone} • '
+                    '${trialState.synced ? "Synced to Neon" : "Offline (Pending Sync)"}',
+                  ),
+                ),
+                deviceInfoAsync.when(
+                  data: (info) => ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.devices_outlined,
+                        color: Color(0xFF0288D1)),
+                    title: Text(info.deviceName),
+                    subtitle: Text(
+                      'Platform: ${info.platform} • ID: ${info.shortId}',
+                    ),
+                  ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_change_pin_button'),
+                  leading: const Icon(Icons.password_rounded,
+                      color: Color(0xFF0288D1)),
+                  title: const Text('PIN / የይለፍ ቃል ቀይር (Change PIN)'),
+                  subtitle: Text(trialState.hasPin
+                      ? 'የመግቢያ PIN ተዘጋጅቷል (Login PIN active)'
+                      : 'PIN አልተዘጋጀም (Set a login PIN)'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () async {
+                    final newPin = await _showChangePinDialog(context);
+                    if (newPin == null) return;
+                    await ref.read(trialStateProvider.notifier).updatePin(newPin);
+                    ref.read(syncServiceProvider).syncIfNeeded();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('PIN ተቀይሯል (Login PIN updated)'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  key: const Key('settings_sign_out_button'),
+                  leading: Icon(Icons.logout_rounded, color: Colors.orange.shade800),
+                  title: const Text('ውጣ (Sign Out)'),
+                  subtitle: const Text(
+                    'ከመለያዎ ይውጡ (Sign out; offline re-login stays available)',
+                  ),
+                  onTap: () async {
+                    await ref.read(trialStateProvider.notifier).signOut();
+                    if (context.mounted && Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+              ],
             ),
           ),
 
@@ -614,6 +801,49 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<String?> _showChangePinDialog(BuildContext context) async {
+  final controller = TextEditingController();
+  String? errorText;
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setLocalState) => AlertDialog(
+        title: const Text('PIN / የይለፍ ቃል ቀይር (Change PIN)'),
+        content: TextField(
+          controller: controller,
+          obscureText: true,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'አዲስ PIN / የይለፍ ቃል',
+            hintText: 'ቢያንስ 4 ቁምፊ',
+            errorText: errorText,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('ተው (Cancel)'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final val = controller.text.trim();
+              if (!AuthSecurity.isValidPinOrPassword(val)) {
+                setLocalState(() {
+                  errorText =
+                      'ቢያንስ ${AuthSecurity.minPinLength} ቁምፊ ያስገቡ (Min ${AuthSecurity.minPinLength} chars)';
+                });
+                return;
+              }
+              Navigator.pop(ctx, val);
+            },
+            child: const Text('አስቀምጥ (Save)'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _SectionHeader extends StatelessWidget {

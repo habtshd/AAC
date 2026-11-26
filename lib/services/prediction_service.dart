@@ -4,6 +4,8 @@ import '../data/models.dart';
 import 'bundled_sentences.dart';
 import 'bundled_sentences_en.dart';
 import 'bundled_sentences_i18n.dart';
+import 'oromo_grammar_audio.dart';
+import 'tigrigna_grammar_audio.dart';
 
 class PredictedSentence {
   const PredictedSentence({
@@ -942,21 +944,71 @@ class PredictionService {
       }
     }
 
-    // Also index related conjugated forms for symbol/text matching.
+    // Also index related conjugated forms for symbol/text matching & Oromo MP3s.
     for (final it in byLabel.values) {
       final forms = it.relatedForms;
       if (forms.isEmpty) continue;
+      final baseSlug = (it.slug ?? '').contains('.')
+          ? it.slug!.split('.').last
+          : (it.slug ?? '');
       for (var rIdx = 0; rIdx < forms.length; rIdx++) {
         final rawForm = (forms[rIdx][language] ?? '').trim();
         if (rawForm.isEmpty) continue;
         final clean = normalizeLangKey(
             rawForm.replaceAll(RegExp(r'\s*\([^)]*\)'), ''));
         if (clean.isEmpty) continue;
+        final relSlug = ((language == 'om' || language == 'ti') && baseSlug.isNotEmpty)
+            ? '${baseSlug}_rel_$rIdx'
+            : null;
+        final audioExt = language == 'ti' ? 'wav' : 'mp3';
         localByLang.putIfAbsent(
           clean,
           () => it.copyWith(
+            slug: relSlug ?? it.slug,
             labelOm: language == 'om' ? rawForm : it.labelOm,
             labelTi: language == 'ti' ? rawForm : it.labelTi,
+            audioPath: relSlug != null ? 'audio/$language/$relSlug.$audioExt' : it.audioPath,
+          ),
+        );
+      }
+    }
+
+    if (language == 'om' || language == 'ti') {
+      const omResponses = <({String text, String slug})>[
+        (text: 'eeyyee', slug: 'resp_yes'),
+        (text: 'lakki', slug: 'resp_no'),
+        (text: 'dha', slug: 'resp_is'),
+        (text: 'miti', slug: 'resp_is_not'),
+        (text: 'tole', slug: 'resp_ok'),
+        (text: 'maaliif', slug: 'resp_why'),
+        (text: 'na dhukkube', slug: 'pain_shortcut'),
+        (text: 'na gargaaraa', slug: 'help_me'),
+        (text: 'na gargaari', slug: 'help_me'),
+      ];
+      const tiResponses = <({String text, String slug})>[
+        (text: 'እወ', slug: 'resp_yes'),
+        (text: 'ኣይፋል', slug: 'resp_no'),
+        (text: 'እዩ', slug: 'resp_is'),
+        (text: 'ኣይኮነን', slug: 'resp_is_not'),
+        (text: 'ሕራይ', slug: 'resp_ok'),
+        (text: 'ስለምንታይ', slug: 'resp_why'),
+        (text: 'ኣሕሚሙኒ', slug: 'pain_shortcut'),
+        (text: 'ሓግዙኒ', slug: 'help_me'),
+      ];
+      final responses = language == 'om' ? omResponses : tiResponses;
+      final audioExt = language == 'ti' ? 'wav' : 'mp3';
+      for (final r in responses) {
+        localByLang.putIfAbsent(
+          r.text,
+          () => Item(
+            id: -97000 - r.slug.hashCode.abs() % 50000,
+            categoryId: -1,
+            slug: r.slug,
+            labelAm: r.text,
+            labelOm: language == 'om' ? r.text : '',
+            labelTi: language == 'ti' ? r.text : null,
+            audioPath: 'audio/$language/${r.slug}.$audioExt',
+            wordType: 'core',
           ),
         );
       }
@@ -987,13 +1039,22 @@ class PredictionService {
         ));
       } else {
         final w = tokens[i];
+        final cleanW = stripPunct(w).toLowerCase();
+        final gramSlug = switch (language) {
+          'om' => kOromoGrammarAudioSlug[cleanW],
+          'ti' => kTigrignaGrammarAudioSlug[normalizeLangKey(w)],
+          _ => null,
+        };
+        final audioExt = language == 'ti' ? 'wav' : 'mp3';
         out.add(Item(
           id: -96000 - (w.hashCode.abs() % 60000) - i,
           categoryId: -1,
+          slug: gramSlug,
           labelAm: w,
           labelEn: w,
           labelOm: w,
           labelTi: w,
+          audioPath: gramSlug != null ? 'audio/$language/$gramSlug.$audioExt' : null,
           wordType: 'core',
         ));
       }

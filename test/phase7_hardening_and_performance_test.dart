@@ -34,7 +34,7 @@ void main() {
       final content = await manifestFile.readAsString();
       expect(content.contains('android.permission.INTERNET'), isFalse,
           reason: 'AAC app must operate 100% offline with ZERO network permission');
-      final hasDirectLabel = content.contains('አማርኛ AAC');
+      final hasDirectLabel = content.contains('Ethio AAC');
       final hasStringResource = content.contains('@string/app_name');
       expect(hasDirectLabel || hasStringResource, isTrue,
           reason: 'Launcher label must be set to Amharic AAC directly or via @string/app_name');
@@ -42,7 +42,7 @@ void main() {
         final stringsFile = File('android/app/src/main/res/values/strings.xml');
         expect(stringsFile.existsSync(), isTrue);
         final stringsContent = await stringsFile.readAsString();
-        expect(stringsContent.contains('አማርኛ AAC'), isTrue);
+        expect(stringsContent.contains('Ethio AAC'), isTrue);
       }
     });
 

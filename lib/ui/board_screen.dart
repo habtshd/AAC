@@ -13,8 +13,10 @@ import '../services/audio_service.dart';
 import '../services/device_control_service.dart';
 import '../services/trial_service.dart';
 import 'contrast.dart';
+import 'dedicated_mode_dialogs.dart';
 import 'dialogs.dart';
 import 'message_bar.dart';
+import 'pro_subscription_page.dart';
 import 'symbol_widget.dart';
 import 'update_dialog.dart';
 
@@ -38,6 +40,9 @@ class BoardScreen extends ConsumerStatefulWidget {
 class _BoardScreenState extends ConsumerState<BoardScreen>
     with WidgetsBindingObserver {
   AudioService? _audioService;
+  Timer? _unlockHoldTimer;
+  bool _isUnlockDialogOpen = false;
+  bool _dedicatedActive = false;
 
   @override
   void initState() {
@@ -47,8 +52,13 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     _audioService?.visualFeedbackNotifier.addListener(_onVisualFeedback);
 
     final initialSettings = ref.read(settingsProvider);
+    final initialDedicated = ref.read(dedicatedModeProvider);
+    _dedicatedActive = initialDedicated.isActive;
     DeviceControlService.applyOrientationPreference(initialSettings.orientationPreference);
-    if (initialSettings.keepScreenAwake) {
+    if (initialDedicated.isActive) {
+      DeviceControlService.startKioskMode();
+      DeviceControlService.setKeepScreenAwake(initialDedicated.keepScreenAwake);
+    } else if (initialSettings.keepScreenAwake) {
       DeviceControlService.setKeepScreenAwake(true);
     }
 
@@ -61,13 +71,17 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
 
   Future<void> _checkUpdateAfterHomeLoaded() async {
     if (!mounted) return;
-    // Sync any unsynced registration or daily trial count to Neon PostgreSQL when online.
-    unawaited(ref.read(syncServiceProvider).syncIfNeeded());
-    final result =
-        await ref.read(updateServiceProvider).checkForUpdateInBackground();
-    if (!mounted) return;
-    if (result.hasUpdate && result.updateInfo != null) {
-      await showAppUpdateDialog(context, result.updateInfo!);
+    try {
+      // Sync any unsynced registration or daily trial count to Neon PostgreSQL when online.
+      unawaited(ref.read(syncServiceProvider).syncIfNeeded());
+      final result =
+          await ref.read(updateServiceProvider).checkForUpdateInBackground();
+      if (!mounted) return;
+      if (result.hasUpdate && result.updateInfo != null) {
+        await showAppUpdateDialog(context, result.updateInfo!);
+      }
+    } catch (_) {
+      // Safe no-op in minimal widget tests or offline environments.
     }
   }
 
@@ -111,11 +125,13 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
             ],
           ),
           duration: const Duration(seconds: 4),
-          action: SnackBarAction(
-            label: 'ቅንብሮች',
-            textColor: Colors.amber,
-            onPressed: () => showSettingsSheet(context),
-          ),
+          action: ref.read(dedicatedModeProvider).isActive
+              ? null
+              : SnackBarAction(
+                  label: 'ቅንብሮች',
+                  textColor: Colors.amber,
+                  onPressed: () => showSettingsSheet(context),
+                ),
         ),
       );
     }
@@ -147,11 +163,36 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
 
   @override
   void dispose() {
+    _unlockHoldTimer?.cancel();
     _audioService?.visualFeedbackNotifier.removeListener(_onVisualFeedback);
     WidgetsBinding.instance.removeObserver(this);
     DeviceControlService.restoreDeviceOrientation();
-    DeviceControlService.setKeepScreenAwake(false);
+    if (!_dedicatedActive) {
+      DeviceControlService.setKeepScreenAwake(false);
+    }
     super.dispose();
+  }
+
+  void _startUnlockHoldTimer() {
+    _unlockHoldTimer?.cancel();
+    if (_isUnlockDialogOpen || !ref.read(dedicatedModeProvider).isActive) return;
+    _unlockHoldTimer = Timer(const Duration(seconds: 5), () async {
+      if (!mounted || _isUnlockDialogOpen || !ref.read(dedicatedModeProvider).isActive) {
+        return;
+      }
+      _isUnlockDialogOpen = true;
+      HapticFeedback.heavyImpact();
+      try {
+        await showDedicatedUnlockDialog(context, ref);
+      } finally {
+        _isUnlockDialogOpen = false;
+      }
+    });
+  }
+
+  void _cancelUnlockHoldTimer() {
+    _unlockHoldTimer?.cancel();
+    _unlockHoldTimer = null;
   }
 
   @override
@@ -178,38 +219,46 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
     final editMode = ref.watch(editModeProvider);
     final settings = ref.watch(settingsProvider);
     final trialState = ref.watch(trialStateProvider);
+    final dedicatedState = ref.watch(dedicatedModeProvider);
+    _dedicatedActive = dedicatedState.isActive;
     final mediaQuery = MediaQuery.of(context);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: settings.highContrast
-          ? SystemUiOverlayStyle.light.copyWith(
-              statusBarColor: Colors.transparent,
-              systemNavigationBarColor: Colors.black,
-            )
-          : SystemUiOverlayStyle.dark.copyWith(
-              statusBarColor: Colors.transparent,
-              systemNavigationBarColor: const Color(0xFFF5F5F5),
-            ),
-      child: Scaffold(
-        backgroundColor: settings.highContrast
-            ? Colors.black
-            : const Color(0xFFF8FAFC),
-        body: SafeArea(
-          top: true,
-          bottom: true,
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: mediaQuery.padding.top == 0 ? 12.0 : 4.0,
-              bottom: mediaQuery.padding.bottom == 0 ? 8.0 : 4.0,
-            ),
-            child: Column(
-              children: [
-                // 1. Top Bar & Wide Sentence Bar with Toolbar
-                const MessageBar(),
+    return PopScope(
+      canPop: !dedicatedState.isActive,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: settings.highContrast
+            ? SystemUiOverlayStyle.light.copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Colors.black,
+              )
+            : SystemUiOverlayStyle.dark.copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: const Color(0xFFF5F5F5),
+              ),
+        child: Scaffold(
+          backgroundColor: settings.highContrast
+              ? Colors.black
+              : const Color(0xFFF8FAFC),
+          body: Stack(
+            children: [
+              SafeArea(
+                top: true,
+                bottom: true,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: mediaQuery.padding.top == 0 ? 12.0 : 4.0,
+                    bottom: mediaQuery.padding.bottom == 0 ? 8.0 : 4.0,
+                  ),
+                  child: Column(
+                    children: [
+                      // 1. Top Bar & Wide Sentence Bar with Toolbar
+                      const MessageBar(),
 
-                // Optional dismissible Amharic payment reminder when 3-month trial ends.
-                // Basic communication is NEVER locked.
-                if (trialState.isTrialExpired && !trialState.reminderDismissed)
+                      // Optional dismissible Amharic payment reminder when 3-month trial ends.
+                      // Hidden in Dedicated Mode to minimize child distractions.
+                      if (!dedicatedState.isActive &&
+                          trialState.isTrialExpired &&
+                          !trialState.reminderDismissed)
                   Container(
                     key: const Key('trial_expired_reminder_banner'),
                     width: double.infinity,
@@ -266,11 +315,28 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
                         Center(child: Text('Could not load vocabulary: $e')),
                   ),
                 ),
-              ],
+                  ],
+                ),
+              ),
             ),
-          ),
+            if (dedicatedState.isActive)
+              Positioned(
+                top: 0,
+                right: 0,
+                width: 52,
+                height: 52,
+                child: Listener(
+                  key: const Key('dedicated_unlock_corner'),
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: (_) => _startUnlockHoldTimer(),
+                  onPointerUp: (_) => _cancelUnlockHoldTimer(),
+                  onPointerCancel: (_) => _cancelUnlockHoldTimer(),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
         ),
-        floatingActionButton: editMode
+        floatingActionButton: (editMode && !dedicatedState.isActive)
             ? FloatingActionButton.extended(
                 onPressed: () {
                   final selectedId = ref.read(selectedCategoryProvider) ??
@@ -284,6 +350,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
               )
             : null,
       ),
+    ),
     );
   }
 }
@@ -1002,17 +1069,76 @@ class _ResponsePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final isDedicated =
+        ref.watch(dedicatedModeProvider.select((d) => d.isActive));
+    final isPro =
+        ref.watch(subscriptionProvider.select((s) => s.isPro));
 
     if (isVertical) {
+      final showProTile = !isDedicated;
       return Container(
         color: settings.highContrast
             ? const Color(0xFF141414)
             : const Color(0xFFF1F5F9),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         child: ListView.separated(
-          itemCount: _responses.length,
+          itemCount: _responses.length + (showProTile ? 1 : 0),
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
+            if (showProTile && i == _responses.length) {
+              return Material(
+                key: const Key('sidebar_pro_button'),
+                color: isPro
+                    ? const Color(0xFFE8F5E9)
+                    : const Color(0xFFF3E5F5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: isPro
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFF7B1FA2),
+                    width: 1.5,
+                  ),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ProSubscriptionPage(),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 22,
+                          color: isPro
+                              ? const Color(0xFF2E7D32)
+                              : const Color(0xFF7B1FA2),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isPro ? 'PRO ✓' : 'PRO',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isPro
+                                ? const Color(0xFF2E7D32)
+                                : const Color(0xFF7B1FA2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
             final resp = _responses[i];
             final isEmergency = resp['isEmergency'] == true;
             final isPain = resp['isPain'] == true;

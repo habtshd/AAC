@@ -63,12 +63,12 @@ void main() {
       final adaptiveIcon = File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml');
       final adaptiveRoundIcon = File('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml');
       final bgVector = File('android/app/src/main/res/drawable/ic_launcher_background.xml');
-      final fgVector = File('android/app/src/main/res/drawable/ic_launcher_foreground.xml');
+      final fgDrawable = File('android/app/src/main/res/drawable/ic_launcher_foreground.png');
 
       expect(adaptiveIcon.existsSync(), isTrue);
       expect(adaptiveRoundIcon.existsSync(), isTrue);
       expect(bgVector.existsSync(), isTrue);
-      expect(fgVector.existsSync(), isTrue);
+      expect(fgDrawable.existsSync(), isTrue);
 
       final content = adaptiveIcon.readAsStringSync();
       expect(content, contains('@drawable/ic_launcher_background'));
@@ -116,8 +116,8 @@ void main() {
       expect(stringsDefault.existsSync(), isTrue);
       expect(stringsAm.existsSync(), isTrue);
 
-      expect(stringsDefault.readAsStringSync(), contains('አማርኛ AAC'));
-      expect(stringsAm.readAsStringSync(), contains('አማርኛ AAC'));
+      expect(stringsDefault.readAsStringSync(), contains('Ethio AAC'));
+      expect(stringsAm.readAsStringSync(), contains('Ethio AAC'));
     });
 
     test('Gradle and pubspec metadata preserve package ID without unnecessary changes', () {

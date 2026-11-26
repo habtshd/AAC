@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AAC Brake</string>
-    <string name="app_name_en">AAC Brake</string>
+    <string name="app_name">Ethio AAC</string>
+    <string name="app_name_en">Ethio AAC</string>
     <string name="app_description">Offline-first Amharic Augmentative and Alternative Communication (AAC) for tablets and phones.</string>
 </resources>
 

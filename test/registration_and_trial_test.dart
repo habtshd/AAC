@@ -118,15 +118,22 @@ void main() {
       await tester.pump();
       expect(submitBtn().onPressed, isNull);
 
-      // Enter valid 09xxxxxxxx phone, but checkbox still unchecked -> still disabled
+      // Enter valid 09xxxxxxxx phone and PIN, but checkbox still unchecked -> still disabled
       await tester.enterText(
         find.byKey(const Key('registration_phone_field')),
         '0911223344',
+      );
+      await tester.enterText(
+        find.byKey(const Key('registration_pin_field')),
+        '1234',
       );
       await tester.pump();
       expect(submitBtn().onPressed, isNull);
 
       // Check agreement checkbox ("ስምምነቱን አንብቤ ተስማምቻለሁ") -> button enabled
+      await tester.ensureVisible(
+        find.byKey(const Key('registration_agree_checkbox')),
+      );
       await tester.tap(find.byKey(const Key('registration_agree_checkbox')));
       await tester.pump();
       expect(submitBtn().onPressed, isNotNull);
@@ -210,7 +217,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('ነፃ የሙከራ ጊዜ፡ 45 ቀናት ይቀራሉ'),
+        find.textContaining('Free trial: 45 days left'),
         findsOneWidget,
       );
     });
@@ -368,8 +375,9 @@ void main() {
         );
         final query = bodyJson['query'] as String;
         executedQueries.add(query);
-        if (query.contains('CREATE TABLE IF NOT EXISTS aac_trial_users')) {
-          return {'command': 'CREATE', 'rows': []};
+        if (query.contains('CREATE TABLE IF NOT EXISTS') ||
+            query.contains('ALTER TABLE aac_trial_users')) {
+          return {'command': 'DDL', 'rows': []};
         }
         final params = bodyJson['params'] as List<dynamic>;
         return {
@@ -403,7 +411,7 @@ void main() {
         endDate: DateTime.utc(2027, 1, 18),
       );
 
-      expect(executedQueries.length, 2);
+      expect(executedQueries.length, 4);
       expect(record.phone, '0911223344');
       expect(record.name, 'ሀብታሙ');
       expect(record.daysUsed, 0);

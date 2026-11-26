@@ -35,7 +35,7 @@ class AacApp extends ConsumerWidget {
           );
 
     return MaterialApp(
-      title: 'አማርኛ AAC',
+      title: 'Ethio AAC',
       debugShowCheckedModeBanner: false,
       theme: theme,
       builder: (context, child) {
@@ -46,7 +46,7 @@ class AacApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: !trialState.isRegistered
+      home: (!trialState.isRegistered || !trialState.isSignedIn)
           ? const RegistrationScreen()
           : (settings.hasCompletedOnboarding
               ? const BoardScreen()
@@ -68,7 +68,7 @@ class DatabaseErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Ethiopian AAC - Error',
+      title: 'Ethio AAC - Error',
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         body: Center(

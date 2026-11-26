@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'services/audio_service.dart';
+import 'services/dedicated_mode_service.dart';
+import 'services/device_info_service.dart';
 import 'services/prediction_service.dart';
+import 'services/subscription_service.dart';
 import 'services/sync_service.dart';
 import 'services/trial_service.dart';
 import 'services/tts_service.dart';
@@ -240,14 +243,30 @@ class TrialStateNotifier extends Notifier<TrialState> {
   Future<TrialState> register({
     required String name,
     required String phone,
+    String? pin,
     DateTime? nowOverride,
   }) async {
     final service = ref.read(trialServiceProvider);
     final nextState = await service.registerUser(
       name: name,
       phone: phone,
+      pin: pin,
       nowOverride: nowOverride,
     );
+    state = nextState;
+    return nextState;
+  }
+
+  Future<TrialState> signOut() async {
+    final service = ref.read(trialServiceProvider);
+    final nextState = await service.signOut();
+    state = nextState;
+    return nextState;
+  }
+
+  Future<TrialState> updatePin(String newPin) async {
+    final service = ref.read(trialServiceProvider);
+    final nextState = await service.updatePin(newPin);
     state = nextState;
     return nextState;
   }
@@ -271,10 +290,21 @@ class TrialStateNotifier extends Notifier<TrialState> {
 final trialStateProvider =
     NotifierProvider<TrialStateNotifier, TrialState>(TrialStateNotifier.new);
 
+final deviceInfoServiceProvider = Provider<DeviceInfoService>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return DeviceInfoService(repository: repo);
+});
+
+final deviceInfoProvider = FutureProvider<DeviceSessionInfo>((ref) {
+  return ref.watch(deviceInfoServiceProvider).getDeviceInfo();
+});
+
 final syncServiceProvider = Provider<SyncService>((ref) {
   final trialService = ref.watch(trialServiceProvider);
+  final deviceInfoService = ref.watch(deviceInfoServiceProvider);
   final service = SyncService(
     trialService: trialService,
+    deviceInfoService: deviceInfoService,
     onSynced: (updatedState) {
       ref.read(trialStateProvider.notifier).updateFromSync(updatedState);
     },
@@ -287,6 +317,123 @@ final updateServiceProvider = Provider<UpdateService>((ref) {
   final repo = ref.watch(repositoryProvider);
   return UpdateService(repository: repo);
 });
+
+final initialDedicatedModeProvider =
+    Provider<DedicatedModeState>((ref) => DedicatedModeState.inactive());
+
+final dedicatedModeServiceProvider = Provider<DedicatedModeService>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return DedicatedModeService(repo);
+});
+
+class DedicatedModeNotifier extends Notifier<DedicatedModeState> {
+  @override
+  DedicatedModeState build() => ref.read(initialDedicatedModeProvider);
+
+  Future<void> refresh() async {
+    state = await ref.read(dedicatedModeServiceProvider).loadState();
+  }
+
+  Future<void> setPin(String pin) async {
+    await ref.read(dedicatedModeServiceProvider).setPin(pin);
+    state = await ref.read(dedicatedModeServiceProvider).loadState();
+  }
+
+  Future<bool> verifyPin(String pin) {
+    return ref.read(dedicatedModeServiceProvider).verifyPin(pin);
+  }
+
+  Future<void> activate({String? newPin}) async {
+    state = await ref.read(dedicatedModeServiceProvider).activate(newPin: newPin);
+    ref.read(editModeProvider.notifier).state = false;
+  }
+
+  Future<void> deactivate() async {
+    final normalAwake = ref.read(settingsProvider).keepScreenAwake;
+    state = await ref
+        .read(dedicatedModeServiceProvider)
+        .deactivate(normalKeepScreenAwake: normalAwake);
+  }
+
+  Future<void> setKeepScreenAwake(bool keepAwake) async {
+    final normalAwake = ref.read(settingsProvider).keepScreenAwake;
+    state = await ref.read(dedicatedModeServiceProvider).setKeepScreenAwake(
+          keepAwake,
+          normalKeepScreenAwake: normalAwake,
+        );
+  }
+}
+
+final dedicatedModeProvider =
+    NotifierProvider<DedicatedModeNotifier, DedicatedModeState>(
+        DedicatedModeNotifier.new);
+
+final initialSubscriptionProvider =
+    Provider<SubscriptionState>((ref) => SubscriptionState.proDefault());
+
+final subscriptionServiceProvider = Provider<SubscriptionService>((ref) {
+  final repo = ref.watch(repositoryProvider);
+  return SubscriptionService(repo);
+});
+
+class SubscriptionNotifier extends Notifier<SubscriptionState> {
+  @override
+  SubscriptionState build() => ref.read(initialSubscriptionProvider);
+
+  Future<void> refresh() async {
+    final next =
+        await ref.read(subscriptionServiceProvider).loadAndCheckSubscription();
+    state = next;
+    await _ensureFreeLanguageIfNotPro(next);
+  }
+
+  Future<SubscriptionState> subscribe({
+    required SubscriptionPlan plan,
+    required String paymentReference,
+  }) async {
+    final phone = ref.read(trialStateProvider).phone;
+    final next = await ref.read(subscriptionServiceProvider).subscribe(
+          phone: phone,
+          plan: plan,
+          paymentReference: paymentReference,
+        );
+    state = next;
+    return next;
+  }
+
+  Future<SubscriptionState> startFreeTrial() async {
+    final phone = ref.read(trialStateProvider).phone;
+    final next = await ref
+        .read(subscriptionServiceProvider)
+        .startFreeTrial(phone: phone);
+    state = next;
+    return next;
+  }
+
+  Future<bool> restorePurchase() async {
+    final phone = ref.read(trialStateProvider).phone;
+    final next = await ref
+        .read(subscriptionServiceProvider)
+        .restorePurchase(phone: phone);
+    if (next == null) return false;
+    state = next;
+    await _ensureFreeLanguageIfNotPro(next);
+    return next.isPro;
+  }
+
+  Future<void> _ensureFreeLanguageIfNotPro(SubscriptionState sub) async {
+    if (!sub.isPro) {
+      final lang = ref.read(settingsProvider).resolvedLanguage;
+      if (lang == 'om' || lang == 'ti') {
+        await ref.read(settingsProvider.notifier).setLanguage('am');
+      }
+    }
+  }
+}
+
+final subscriptionProvider =
+    NotifierProvider<SubscriptionNotifier, SubscriptionState>(
+        SubscriptionNotifier.new);
 
 final installedVersionNameProvider = FutureProvider<String>((ref) {
   return ref.watch(updateServiceProvider).getInstalledVersionName();

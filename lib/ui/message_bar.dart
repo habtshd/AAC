@@ -8,6 +8,7 @@ import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'about_developer_page.dart';
 import 'dialogs.dart';
+import 'pro_subscription_page.dart';
 import 'sentences_page.dart';
 import 'symbol_widget.dart';
 import 'vocabulary_search_dialog.dart';
@@ -418,50 +419,37 @@ class _MessageBarState extends ConsumerState<MessageBar> {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 720;
 
+        final isDedicated =
+            ref.watch(dedicatedModeProvider.select((d) => d.isActive));
+        final isPro =
+            ref.watch(subscriptionProvider.select((s) => s.isPro));
+
         Widget buildLogo() {
           return Semantics(
-            button: true,
-            label: 'AAC Brake',
+            button: !isDedicated,
+            label: 'Ethio AAC',
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: () => showSettingsSheet(context),
+              onTap: isDedicated ? null : () => showSettingsSheet(context),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0288D1), Color(0xFF7B1FA2)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF0288D1).withValues(alpha: 0.25),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'አ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
+                    ClipRRect(
+                      key: const Key('app_header_logo'),
+                      borderRadius: BorderRadius.circular(9),
+                      child: Image.asset(
+                        'assets/logo/app_logo_liquid_glass.png',
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.cover,
                       ),
                     ),
                     if (isWide) ...[
                       const SizedBox(width: 6),
                       Text(
-                        'AAC Brake',
+                        'Ethio AAC',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -902,6 +890,9 @@ class _MessageBarState extends ConsumerState<MessageBar> {
         }
 
         Widget buildMoreButton({bool compact = false}) {
+          if (isDedicated) {
+            return const SizedBox(width: 48, height: 44);
+          }
           return Semantics(
             button: true,
             label: 'More options and tools',
@@ -943,12 +934,30 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                         );
                         break;
                       case 'add':
+                        if (!isPro) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ProSubscriptionPage(
+                                  requestedFeature: 'Custom Words & Pictures'),
+                            ),
+                          );
+                          break;
+                        }
                         showAddItemDialog(context, ref);
                         break;
                       case 'settings':
                         showSettingsSheet(context);
                         break;
                       case 'saved':
+                        if (!isPro) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ProSubscriptionPage(
+                                  requestedFeature: 'Saved Phrases'),
+                            ),
+                          );
+                          break;
+                        }
                         showSavedSentencesDialog(context, ref);
                         break;
                       case 'keyboard':
@@ -962,6 +971,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                               builder: (_) => const AboutDeveloperPage()),
+                        );
+                        break;
+                      case 'pro':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const ProSubscriptionPage()),
                         );
                         break;
                     }
@@ -1019,6 +1034,32 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                               color: Color(0xFF0288D1)),
                           SizedBox(width: 12),
                           Text('ስለ አዘጋጁ (About Developer)'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('menu_pro_item'),
+                      value: 'pro',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.workspace_premium_rounded,
+                            color: isPro
+                                ? const Color(0xFF2E7D32)
+                                : const Color(0xFF7B1FA2),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            isPro
+                                ? 'Ethio AAC PRO (Active)'
+                                : 'Upgrade to PRO',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: isPro
+                                  ? const Color(0xFF2E7D32)
+                                  : const Color(0xFF7B1FA2),
+                            ),
+                          ),
                         ],
                       ),
                     ),

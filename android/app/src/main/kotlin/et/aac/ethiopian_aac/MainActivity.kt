@@ -1,10 +1,16 @@
 package et.aac.ethiopian_aac
 
+import android.app.ActivityManager
+import android.app.admin.DevicePolicyManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,11 +18,18 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.Locale
 
 class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
+    companion object {
+        const val KIOSK_PREFS = "aac_kiosk_prefs"
+        const val KEY_DEDICATED_MODE = "dedicated_mode_enabled"
+    }
+
     private val CHANNEL = "et.aac/tts"
     private var tts: TextToSpeech? = null
     private var isTtsInitialized = false
     private var methodChannel: MethodChannel? = null
     private val amharicLocale = Locale("am", "ET")
+    private val englishLocale = Locale.US
+    private val oromoLocale = Locale("om", "ET")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -25,12 +38,17 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         methodChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "checkAmharicStatus" -> {
-                    result.success(getAmharicStatus())
+                    result.success(getLanguageStatus("am"))
+                }
+                "checkLanguageStatus" -> {
+                    val lang = call.argument<String>("language") ?: "am"
+                    result.success(getLanguageStatus(lang))
                 }
                 "speak" -> {
                     val text = call.argument<String>("text") ?: ""
                     val utteranceId = call.argument<String>("utteranceId") ?: "utt_${System.currentTimeMillis()}"
-                    result.success(speakAmharic(text, utteranceId))
+                    val lang = call.argument<String>("language") ?: "am"
+                    result.success(speakText(text, utteranceId, lang))
                 }
                 "stop" -> {
                     tts?.stop()
@@ -58,7 +76,159 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                     }
                     result.success(true)
                 }
+                "getDeviceInfo" -> {
+                    result.success(
+                        mapOf(
+                            "manufacturer" to (Build.MANUFACTURER ?: ""),
+                            "model" to (Build.MODEL ?: ""),
+                            "release" to (Build.VERSION.RELEASE ?: ""),
+                            "sdkInt" to Build.VERSION.SDK_INT
+                        )
+                    )
+                }
+                "getKioskCapabilities" -> {
+                    result.success(getKioskCapabilities())
+                }
+                "startKioskMode" -> {
+                    result.success(startKioskMode())
+                }
+                "stopKioskMode" -> {
+                    result.success(stopKioskMode())
+                }
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences(KIOSK_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_DEDICATED_MODE, false)) {
+            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+            if (dpm?.isDeviceOwnerApp(packageName) == true &&
+                getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_NONE
+            ) {
+                startKioskMode()
+            } else {
+                applyImmersiveSystemUi(true)
+            }
+        }
+    }
+
+    private fun getLockTaskModeState(): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return 0
+        }
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return am?.lockTaskModeState ?: ActivityManager.LOCK_TASK_MODE_NONE
+    }
+
+    private fun getKioskCapabilities(): Map<String, Any> {
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+        val isDeviceOwner = dpm?.isDeviceOwnerApp(packageName) == true
+        val isLockTaskPermitted = dpm?.isLockTaskPermitted(packageName) == true
+        return mapOf(
+            "isDeviceOwner" to isDeviceOwner,
+            "isLockTaskPermitted" to isLockTaskPermitted,
+            "lockTaskModeState" to getLockTaskModeState(),
+            "sdkInt" to Build.VERSION.SDK_INT,
+            "isLockTaskSupported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
+        )
+    }
+
+    private fun startKioskMode(): Map<String, Any> {
+        val prefs = getSharedPreferences(KIOSK_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_DEDICATED_MODE, true).apply()
+
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+        val isDeviceOwner = dpm?.isDeviceOwnerApp(packageName) == true
+        if (isDeviceOwner && dpm != null) {
+            val admin = KioskDeviceAdminReceiver.getComponentName(this)
+            try {
+                dpm.setLockTaskPackages(admin, arrayOf(packageName))
+            } catch (_: Exception) {}
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+                } catch (_: Exception) {}
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    dpm.setStatusBarDisabled(admin, true)
+                } catch (_: Exception) {}
+                try {
+                    dpm.setKeyguardDisabled(admin, true)
+                } catch (_: Exception) {}
+            }
+        }
+
+        var started = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                startLockTask()
+                started = true
+            } catch (_: Exception) {
+                started = false
+            }
+        }
+
+        runOnUiThread { applyImmersiveSystemUi(true) }
+
+        return mapOf(
+            "started" to started,
+            "mode" to if (isDeviceOwner) "device_owner" else "screen_pinning",
+            "lockTaskModeState" to getLockTaskModeState()
+        )
+    }
+
+    private fun stopKioskMode(): Boolean {
+        val prefs = getSharedPreferences(KIOSK_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(KEY_DEDICATED_MODE, false).apply()
+
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+        if (dpm?.isDeviceOwnerApp(packageName) == true) {
+            val admin = KioskDeviceAdminReceiver.getComponentName(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    dpm.setStatusBarDisabled(admin, false)
+                } catch (_: Exception) {}
+                try {
+                    dpm.setKeyguardDisabled(admin, false)
+                } catch (_: Exception) {}
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            try {
+                stopLockTask()
+            } catch (_: Exception) {}
+        }
+
+        runOnUiThread { applyImmersiveSystemUi(false) }
+        return true
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyImmersiveSystemUi(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val controller = window.insetsController ?: return
+            if (enabled) {
+                controller.hide(WindowInsets.Type.systemBars())
+                controller.systemBarsBehavior =
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            } else {
+                controller.show(WindowInsets.Type.systemBars())
+            }
+        } else {
+            window.decorView.systemUiVisibility = if (enabled) {
+                (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    or View.SYSTEM_UI_FLAG_FULLSCREEN
+                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN)
+            } else {
+                View.SYSTEM_UI_FLAG_VISIBLE
             }
         }
     }
@@ -87,11 +257,18 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun getAmharicStatus(): String {
+    private fun localeFor(lang: String): Pair<Locale, String> = when (lang) {
+        "en" -> Pair(englishLocale, "en")
+        "om" -> Pair(oromoLocale, "om")
+        else -> Pair(amharicLocale, "am")
+    }
+
+    private fun getLanguageStatus(lang: String): String {
         if (!isTtsInitialized || tts == null) {
             return "not_initialized"
         }
-        val langResult = tts!!.isLanguageAvailable(amharicLocale)
+        val (locale, langCode) = localeFor(lang)
+        val langResult = tts!!.isLanguageAvailable(locale)
         if (langResult < TextToSpeech.LANG_AVAILABLE) {
             return if (langResult == TextToSpeech.LANG_MISSING_DATA) "missing_data" else "not_supported"
         }
@@ -102,12 +279,12 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 val voices = tts!!.voices
                 if (voices != null) {
                     val offlineVoice = voices.find { voice ->
-                        voice.locale.language == "am" && !voice.isNetworkConnectionRequired
+                        voice.locale.language == langCode && !voice.isNetworkConnectionRequired
                     }
                     if (offlineVoice != null) {
                         return "available"
                     }
-                    val anyVoice = voices.find { it.locale.language == "am" }
+                    val anyVoice = voices.find { it.locale.language == langCode }
                     if (anyVoice != null) {
                         return "network_required"
                     }
@@ -118,22 +295,59 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         return if (langResult >= TextToSpeech.LANG_AVAILABLE) "available" else "not_supported"
     }
 
-    private fun speakAmharic(text: String, utteranceId: String): Boolean {
+    private fun speakText(text: String, utteranceId: String, lang: String): Boolean {
         if (!isTtsInitialized || tts == null) return false
-        val status = getAmharicStatus()
+        val status = getLanguageStatus(lang)
         if (status != "available") {
             return false
         }
-        tts!!.language = amharicLocale
-        val res = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            tts!!.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val (locale, _) = localeFor(lang)
+        tts!!.language = locale
+        tts!!.setSpeechRate(0.92f)
+        tts!!.setPitch(1.0f)
+
+        val maxLen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+            TextToSpeech.getMaxSpeechInputLength().coerceAtLeast(500)
         } else {
-            @Suppress("DEPRECATION")
-            val params = HashMap<String, String>()
-            params[TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID] = utteranceId
-            tts!!.speak(text, TextToSpeech.QUEUE_FLUSH, params)
+            3900
         }
-        return res == TextToSpeech.SUCCESS
+        val chunks = splitAtSentenceBoundaries(text, maxLen)
+        var overallSuccess = true
+        for (idx in chunks.indices) {
+            val queueMode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            val chunkUttId = if (idx == chunks.lastIndex) utteranceId else "${utteranceId}_$idx"
+            val res = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                tts!!.speak(chunks[idx], queueMode, null, chunkUttId)
+            } else {
+                @Suppress("DEPRECATION")
+                val params = HashMap<String, String>()
+                params[TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID] = chunkUttId
+                tts!!.speak(chunks[idx], queueMode, params)
+            }
+            if (res != TextToSpeech.SUCCESS) {
+                overallSuccess = false
+                break
+            }
+        }
+        return overallSuccess
+    }
+
+    private fun splitAtSentenceBoundaries(text: String, maxLen: Int): List<String> {
+        if (text.length <= maxLen) return listOf(text)
+        val sentences = text.split(Regex("(?<=[.!?።])\\s+|\\n+")).filter { it.isNotBlank() }
+        val out = mutableListOf<String>()
+        var current = StringBuilder()
+        for (s in sentences) {
+            if (current.isNotEmpty() && current.length + 1 + s.length > maxLen) {
+                out.add(current.toString().trim())
+                current = StringBuilder(s)
+            } else {
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(s)
+            }
+        }
+        if (current.isNotEmpty()) out.add(current.toString().trim())
+        return if (out.isEmpty()) listOf(text) else out
     }
 
     private fun openTtsSettings() {

@@ -1,6 +1,6 @@
 {
-    "name": "ethiopian_aac",
-    "short_name": "ethiopian_aac",
+    "name": "Ethio AAC",
+    "short_name": "Ethio AAC",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

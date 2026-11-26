@@ -1,4 +1,5 @@
 import '../data/repository.dart';
+import 'auth_security.dart';
 
 /// Monthly subscription price in Ethiopian Birr shown in the agreement text.
 /// Change this constant to set your actual monthly price (for example: '200').
@@ -21,6 +22,8 @@ String buildAgreementText({String feeBirr = kMonthlyFeeBirr}) =>
 class TrialState {
   const TrialState({
     required this.isRegistered,
+    this.isSignedIn = true,
+    this.hasPin = false,
     this.name = '',
     this.phone = '',
     this.agreedAt,
@@ -34,13 +37,16 @@ class TrialState {
   });
 
   /// Unregistered initial state (triggers RegistrationScreen on first launch).
-  factory TrialState.unregistered() => const TrialState(isRegistered: false);
+  factory TrialState.unregistered() =>
+      const TrialState(isRegistered: false, isSignedIn: false);
 
   /// Default registered state used when no override is supplied in existing widget tests.
   factory TrialState.registeredDefault() {
     final today = TrialService.dateOnly(DateTime.now());
     return TrialState(
       isRegistered: true,
+      isSignedIn: true,
+      hasPin: true,
       name: 'Default User',
       phone: '0911000000',
       agreedAt: today,
@@ -53,6 +59,8 @@ class TrialState {
   }
 
   final bool isRegistered;
+  final bool isSignedIn;
+  final bool hasPin;
   final String name;
   final String phone;
   final DateTime? agreedAt;
@@ -88,6 +96,8 @@ class TrialState {
 
   TrialState copyWith({
     bool? isRegistered,
+    bool? isSignedIn,
+    bool? hasPin,
     String? name,
     String? phone,
     DateTime? agreedAt,
@@ -101,6 +111,8 @@ class TrialState {
   }) {
     return TrialState(
       isRegistered: isRegistered ?? this.isRegistered,
+      isSignedIn: isSignedIn ?? this.isSignedIn,
+      hasPin: hasPin ?? this.hasPin,
       name: name ?? this.name,
       phone: phone ?? this.phone,
       agreedAt: agreedAt ?? this.agreedAt,
@@ -132,6 +144,9 @@ class TrialService {
   static const String keyEndDate = 'trial_end_date';
   static const String keyLastOpenedDate = 'trial_last_opened_date';
   static const String keySynced = 'reg_synced';
+  static const String keyPinHash = 'auth_pin_hash';
+  static const String keySignedIn = 'auth_signed_in';
+  static const String keyDeviceId = 'auth_device_id';
 
   static const Set<String> persistentKeys = {
     keyName,
@@ -141,6 +156,17 @@ class TrialService {
     keyEndDate,
     keyLastOpenedDate,
     keySynced,
+    keyPinHash,
+    keySignedIn,
+    keyDeviceId,
+    'sub_status',
+    'sub_plan',
+    'sub_token',
+    'sub_tx_id',
+    'sub_purchased_at',
+    'sub_expires_at',
+    'sub_last_verified_at',
+    'sub_trial_used',
     'update_last_check_at',
     'update_pending_apk_path',
     'update_installed_version_code',
@@ -187,6 +213,10 @@ class TrialService {
     final endStr = await _repo.getSetting(keyEndDate);
     final lastOpenedStr = await _repo.getSetting(keyLastOpenedDate);
     final syncedStr = await _repo.getSetting(keySynced);
+    final pinHash = await _repo.getSetting(keyPinHash);
+    final signedInStr = await _repo.getSetting(keySignedIn);
+    final isSignedIn = signedInStr != 'false';
+    final hasPin = pinHash != null && pinHash.trim().isNotEmpty;
 
     final agreedAt =
         agreedAtStr != null ? DateTime.tryParse(agreedAtStr) : today;
@@ -226,6 +256,8 @@ class TrialService {
 
     return TrialState(
       isRegistered: true,
+      isSignedIn: isSignedIn,
+      hasPin: hasPin,
       name: name,
       phone: phone,
       agreedAt: agreedAt,
@@ -238,10 +270,11 @@ class TrialService {
     );
   }
 
-  /// Saves registration and starts the 90-day trial in local storage first (100% offline).
+  /// Saves registration and starts the 60-day trial in local storage first (100% offline).
   Future<TrialState> registerUser({
     required String name,
     required String phone,
+    String? pin,
     DateTime? nowOverride,
   }) async {
     final trimmedName = name.trim();
@@ -256,6 +289,16 @@ class TrialService {
       );
     }
 
+    String? pinHash;
+    if (pin != null && pin.trim().isNotEmpty) {
+      if (!AuthSecurity.isValidPinOrPassword(pin)) {
+        throw ArgumentError(
+          'PIN/Password must be at least ${AuthSecurity.minPinLength} characters.',
+        );
+      }
+      pinHash = AuthSecurity.hashSecret(pin);
+    }
+
     final rawNow = nowOverride ?? _clock();
     final today = dateOnly(rawNow);
     final endDate = today.add(const Duration(days: kTrialDurationDays));
@@ -267,9 +310,15 @@ class TrialService {
     await _repo.saveSetting(keyEndDate, endDate.toIso8601String());
     await _repo.saveSetting(keyLastOpenedDate, today.toIso8601String());
     await _repo.saveSetting(keySynced, 'false');
+    await _repo.saveSetting(keySignedIn, 'true');
+    if (pinHash != null) {
+      await _repo.saveSetting(keyPinHash, pinHash);
+    }
 
     return TrialState(
       isRegistered: true,
+      isSignedIn: true,
+      hasPin: pinHash != null,
       name: trimmedName,
       phone: trimmedPhone,
       agreedAt: rawNow.toUtc(),
@@ -280,6 +329,84 @@ class TrialService {
       synced: false,
       clockTampered: false,
     );
+  }
+
+  /// Returns the locally stored salted PIN/password hash, if set.
+  Future<String?> getStoredPinHash() async {
+    final hash = await _repo.getSetting(keyPinHash);
+    if (hash == null || hash.trim().isEmpty) return null;
+    return hash.trim();
+  }
+
+  /// Verifies the user's PIN/password offline against the locally cached hash.
+  Future<bool> verifyLocalPin(String pin) async {
+    final storedHash = await getStoredPinHash();
+    if (storedHash == null) return false;
+    return AuthSecurity.verifySecret(pin, storedHash);
+  }
+
+  /// Attempts offline sign-in using the locally cached account & salted PIN hash.
+  Future<TrialState?> signInOffline({
+    required String phone,
+    required String pin,
+  }) async {
+    final storedPhone = (await _repo.getSetting(keyPhone))?.trim() ?? '';
+    final storedHash = await getStoredPinHash();
+    if (storedPhone.isEmpty ||
+        storedPhone != phone.trim() ||
+        storedHash == null ||
+        !AuthSecurity.verifySecret(pin, storedHash)) {
+      return null;
+    }
+    await _repo.saveSetting(keySignedIn, 'true');
+    return loadAndCheckTrial();
+  }
+
+  /// Restores an authenticated user session from Neon PostgreSQL into local SQLite.
+  Future<TrialState> restoreSessionFromServer({
+    required String name,
+    required String phone,
+    required String pinHash,
+    required DateTime agreedAt,
+    required DateTime startDate,
+    required DateTime serverCurrentDate,
+  }) async {
+    final normalizedStart = dateOnly(startDate);
+    final normalizedEnd =
+        normalizedStart.add(const Duration(days: kTrialDurationDays));
+    final serverToday = dateOnly(serverCurrentDate);
+
+    await _repo.saveSetting(keyName, name.trim());
+    await _repo.saveSetting(keyPhone, phone.trim());
+    await _repo.saveSetting(keyPinHash, pinHash);
+    await _repo.saveSetting(keyAgreedAt, agreedAt.toUtc().toIso8601String());
+    await _repo.saveSetting(keyStartDate, normalizedStart.toIso8601String());
+    await _repo.saveSetting(keyEndDate, normalizedEnd.toIso8601String());
+    await _repo.saveSetting(keyLastOpenedDate, serverToday.toIso8601String());
+    await _repo.saveSetting(keySynced, 'true');
+    await _repo.saveSetting(keySignedIn, 'true');
+
+    return loadAndCheckTrial(nowOverride: serverToday);
+  }
+
+  /// Updates the user's PIN/password locally and marks the account for sync.
+  Future<TrialState> updatePin(String newPin) async {
+    if (!AuthSecurity.isValidPinOrPassword(newPin)) {
+      throw ArgumentError(
+        'PIN/Password must be at least ${AuthSecurity.minPinLength} characters.',
+      );
+    }
+    final newHash = AuthSecurity.hashSecret(newPin);
+    await _repo.saveSetting(keyPinHash, newHash);
+    await _repo.saveSetting(keySynced, 'false');
+    return loadAndCheckTrial();
+  }
+
+  /// Signs out locally while preserving cached credentials and trial dates for
+  /// offline re-authentication.
+  Future<TrialState> signOut() async {
+    await _repo.saveSetting(keySignedIn, 'false');
+    return loadAndCheckTrial();
   }
 
   /// Marks the local record as synced (`synced = true`) and reconciles local dates

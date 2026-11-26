@@ -162,7 +162,70 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text('ዓረፍተ ነገሮች (Sentences)'),
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Row(
+            children: [
+              const Text(
+                'ዓረፍተ ነገሮች',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: TextField(
+                    key: const Key('sentences_search_field'),
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _query = val),
+                    style: TextStyle(color: textColor, fontSize: 14.5),
+                    decoration: InputDecoration(
+                      hintText: 'ዓረፍተ ነገር ፈልግ... (Search)',
+                      prefixIcon: const Icon(Icons.search, size: 19),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: settings.highContrast
+                          ? const Color(0xFF1F1F1F)
+                          : const Color(0xFFF1F5F9),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 0),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: settings.highContrast
+                              ? Colors.white24
+                              : const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Color(0xFF1565C0),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         backgroundColor:
             settings.highContrast ? const Color(0xFF121212) : Colors.white,
         foregroundColor: textColor,
@@ -170,33 +233,7 @@ class _SentencesPageState extends ConsumerState<SentencesPage> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: TextField(
-              key: const Key('sentences_search_field'),
-              controller: _searchController,
-              onChanged: (val) => setState(() => _query = val),
-              style: TextStyle(color: textColor, fontSize: 16),
-              decoration: InputDecoration(
-                hintText: 'ዓረፍተ ነገር ፈልግ... (Search sentences)',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: cardColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: 8),
           SizedBox(
             height: 46,
             child: ListView.separated(

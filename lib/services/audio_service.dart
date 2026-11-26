@@ -99,8 +99,15 @@ class AudioService {
   Completer<void>? _itemCompleter;
   bool _isDisposed = false;
 
-  /// Active UI language. Sound playback is active only when [language] is `'am'`.
+  /// Active UI language. Sound playback is active for `'am'`, `'en'`, `'om'`,
+  /// and `'ti'`.
   String language = 'am';
+
+  bool get _hasAudioEnabled =>
+      language == 'am' ||
+      language == 'en' ||
+      language == 'om' ||
+      language == 'ti';
 
   /// Exposes the underlying [TtsService] for diagnostics and state queries.
   TtsService get ttsService => _ttsService;
@@ -154,11 +161,11 @@ class AudioService {
   Future<void> _initPlayer() async {
     try {
       if (!kIsWeb) {
-        await _player.setPlayerMode(PlayerMode.lowLatency);
+        await _player.setPlayerMode(PlayerMode.mediaPlayer);
         await _player.setAudioContext(standardAudioContext);
       }
     } catch (_) {
-      // In tests or environments without native SoundPool, ignore error.
+      // In tests or environments without native player, ignore error.
     }
   }
 
@@ -176,7 +183,7 @@ class AudioService {
   /// Returns `false` if [items] is empty, all audio clips were missing/corrupt,
   /// or playback was superseded/cancelled before any sound played.
   Future<bool> speak(List<Item> items, {int gapMs = 80}) async {
-    if (_isDisposed || items.isEmpty || language != 'am') {
+    if (_isDisposed || items.isEmpty || !_hasAudioEnabled) {
       if (!_isDisposed) speaking.value = false;
       return false;
     }
@@ -221,10 +228,13 @@ class AudioService {
     List<Item> fallbackItems = const [],
     int gapMs = 80,
   }) async {
+    // Preserve sentence-ending punctuation (? / !) for natural TTS intonation,
+    // while normalizing whitespace.
+    final ttsText = sentenceText.replaceAll(RegExp(r'\s+'), ' ').trim();
     final cleanText =
-        sentenceText.replaceAll('?', '').replaceAll('!', '').trim();
+        ttsText.replaceAll('?', '').replaceAll('!', '').trim();
     if (_isDisposed ||
-        language != 'am' ||
+        !_hasAudioEnabled ||
         (cleanText.isEmpty && fallbackItems.isEmpty)) {
       if (!_isDisposed) speaking.value = false;
       return false;
@@ -249,24 +259,70 @@ class AudioService {
 
     try {
       if (audioPath != null && audioPath.isNotEmpty) {
-        final synthetic = Item(
-          id: -1,
-          categoryId: -1,
-          labelAm: cleanText,
-          audioPath: audioPath,
-        );
-        final source = await _sourceFor(synthetic);
-        if (gen != _currentGen || _isDisposed) return false;
-        if (source != null) {
-          return await _playSequence([synthetic], gen, gapMs: 0);
+        String? candidatePath = audioPath;
+        if (language != 'am') {
+          if (audioPath.startsWith('audio/am/') && audioPath.endsWith('.mp3')) {
+            final base = audioPath.substring(9, audioPath.length - 4);
+            final langMp3 = 'audio/$language/$base.mp3';
+            final langWav = 'audio/$language/$base.wav';
+            if (await _checkAsset(langMp3)) {
+              candidatePath = langMp3;
+            } else if (await _checkAsset(langWav)) {
+              candidatePath = langWav;
+            } else {
+              candidatePath = null;
+            }
+          } else if (!audioPath.startsWith('audio/$language/')) {
+            candidatePath = null;
+          }
+        }
+        if (candidatePath != null) {
+          final synthetic = Item(
+            id: -1,
+            categoryId: -1,
+            labelAm: cleanText,
+            labelEn: cleanText,
+            labelOm: cleanText,
+            audioPath: candidatePath,
+          );
+          final source = language != 'am'
+              ? (await _checkAsset(candidatePath)
+                  ? AssetSource(candidatePath)
+                  : null)
+              : await _sourceFor(synthetic);
+          if (gen != _currentGen || _isDisposed) return false;
+          if (source != null) {
+            return await _playSequence([synthetic], gen, gapMs: 0);
+          }
         }
       }
 
-      if (cleanText.isNotEmpty) {
-        final ttsAvailable = await _ttsService.isAmharicAvailable();
+      // For Afaan Oromoo and Tigrigna, prefer real recorded MP3 word clips and NEVER
+      // fall back to generic device TTS (which lacks human Oromo/Tigrigna voices and
+      // would sound robotic or speak in the wrong language).
+      if (language == 'om' || language == 'ti') {
+        if (fallbackItems.isNotEmpty) {
+          final hasClip = await _hasAnyLanguageClip(fallbackItems, language);
+          if (gen != _currentGen || _isDisposed) return false;
+          if (hasClip) {
+            return await _playSequence(
+              fallbackItems,
+              gen,
+              gapMs: gapMs.clamp(0, 25),
+            );
+          }
+        }
+        if (cleanText.isNotEmpty) {
+          _triggerVisualFeedback(cleanText);
+        }
+        return false;
+      }
+
+      if (ttsText.isNotEmpty) {
+        final ttsAvailable = await _ttsService.isLanguageAvailable(language);
         if (gen != _currentGen || _isDisposed) return false;
         if (ttsAvailable) {
-          final ok = await _ttsService.speak(cleanText);
+          final ok = await _ttsService.speak(ttsText, language: language);
           if (ok) return true;
         }
       }
@@ -292,11 +348,13 @@ class AudioService {
       if (gen != _currentGen || _isDisposed) break;
 
       final item = items[i];
-      final source = await _sourceFor(item);
+      final source = language == 'am'
+          ? await _sourceFor(item)
+          : await _sourceForLanguage(item, language);
 
       if (gen != _currentGen || _isDisposed) break;
       if (source != null) {
-        // Priority 1: High quality human-recorded Amharic voice clip
+        // Priority 1: High quality human-recorded voice clip
         final completer = Completer<void>();
         _itemCompleter = completer;
 
@@ -328,9 +386,12 @@ class AudioService {
           await _player.play(source);
           playedAny = true;
 
-          // Short AAC words are typically 0.5 - 2s. Timeout safeguards against frozen native handles.
+          // Scale timeout dynamically so longer sentences never get cut off mid-word.
+          final wordCount =
+              item.primaryLabel(language).split(RegExp(r'\s+')).length;
+          final timeoutMs = (3500 + wordCount * 900).clamp(4500, 15000);
           await completer.future.timeout(
-            const Duration(milliseconds: 3500),
+            Duration(milliseconds: timeoutMs),
             onTimeout: () {},
           );
         } catch (e) {
@@ -345,18 +406,28 @@ class AudioService {
           }
         }
       } else {
-        // Priority 2: Offline on-device Amharic Text-To-Speech (TTS) fallback
-        final text = (item.ttsText?.trim().isNotEmpty == true)
-            ? item.ttsText!.trim()
-            : item.labelAm.trim();
+        // Priority 2: Offline on-device Text-To-Speech (TTS) fallback
+        // (Disabled for Oromo so robotic/wrong-language Android TTS never mixes
+        // with human Addis AI recordings.)
+        final String text;
+        if (language != 'am') {
+          text = item.primaryLabel(language).trim();
+        } else {
+          text = (item.ttsText?.trim().isNotEmpty == true)
+              ? item.ttsText!.trim()
+              : item.labelAm.trim();
+        }
 
         if (text.isNotEmpty) {
-          final ttsAvailable = await _ttsService.isAmharicAvailable();
+          final ttsAvailable = (language == 'om' || language == 'ti')
+              ? false
+              : await _ttsService.isLanguageAvailable(language);
           if (gen != _currentGen || _isDisposed) break;
 
           if (ttsAvailable) {
             try {
-              final ttsSuccess = await _ttsService.speak(text);
+              final ttsSuccess =
+                  await _ttsService.speak(text, language: language);
               if (ttsSuccess) {
                 playedAny = true;
               } else {
@@ -419,7 +490,7 @@ class AudioService {
     Item? item,
     bool withAlertTone = true,
   }) async {
-    if (_isDisposed || language != 'am') return false;
+    if (_isDisposed || !_hasAudioEnabled) return false;
 
     final emergencyItem = item ??
         const Item(
@@ -521,8 +592,73 @@ class AudioService {
 
   void _triggerVisualFeedback(String text) {
     if (_isDisposed) return;
-    visualFeedbackNotifier.value =
-        'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
+    switch (language) {
+      case 'en':
+        visualFeedbackNotifier.value =
+            'No English voice available for "$text" (Install English TTS in Settings)';
+        break;
+      case 'om':
+        visualFeedbackNotifier.value =
+            'Sagaleen Afaan Oromoo hin argamne: "$text" (No Oromo audio/TTS)';
+        break;
+      default:
+        visualFeedbackNotifier.value =
+            'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
+        break;
+    }
+  }
+
+  Future<bool> _hasAnyLanguageClip(List<Item> items, String lang) async {
+    for (final item in items) {
+      if (await _sourceForLanguage(item, lang) != null) return true;
+    }
+    return false;
+  }
+
+  /// Resolves a non-Amharic audio source (custom device recording or `assets/audio/<lang>/` clip).
+  Future<Source?> _sourceForLanguage(Item item, String lang) async {
+    final path = item.audioPath;
+    if (path != null && _isDeviceFile(path)) {
+      try {
+        final file = File(path);
+        if (file.existsSync() && file.lengthSync() > 0) {
+          return DeviceFileSource(path);
+        }
+      } catch (_) {}
+    }
+
+    if (path != null && path.isNotEmpty) {
+      var norm = path.startsWith('assets/') ? path.substring(7) : path;
+      if (norm.startsWith('audio/$lang/')) {
+        if (_assetExists[norm] == true) return AssetSource(norm);
+        if (await _checkAsset(norm)) {
+          _assetExists[norm] = true;
+          return AssetSource(norm);
+        }
+      }
+    }
+
+    final s = item.slug ?? '';
+    final cleanSlug = s.contains('.') ? s.split('.').last : s;
+    if (cleanSlug.isNotEmpty) {
+      final slugCandidates = <String>[
+        cleanSlug,
+        if (cleanSlug.startsWith('resp_')) cleanSlug.substring(5),
+        if (cleanSlug == 'pain_shortcut') 'sick',
+        if (cleanSlug == 'resp_ok') 'good',
+      ];
+      for (final slugCand in slugCandidates) {
+        for (final ext in const ['mp3', 'wav']) {
+          final candidate = 'audio/$lang/$slugCand.$ext';
+          if (_assetExists[candidate] == true) return AssetSource(candidate);
+          if (await _checkAsset(candidate)) {
+            _assetExists[candidate] = true;
+            return AssetSource(candidate);
+          }
+        }
+      }
+    }
+    return null;
   }
 
   /// Checks if an item has a playable, non-empty audio file either locally on device or bundled in assets.

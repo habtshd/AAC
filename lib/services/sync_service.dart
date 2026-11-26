@@ -7,7 +7,69 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_config.dart';
+import 'auth_security.dart';
+import 'device_info_service.dart';
 import 'trial_service.dart';
+
+/// Thrown when sign-in fails because the PIN/password does not match.
+class AuthInvalidCredentialsException implements Exception {
+  const AuthInvalidCredentialsException([this.message = 'Invalid PIN or password.']);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Thrown when an existing legacy account on Neon has no PIN/password set yet.
+class AuthPinNotSetException implements Exception {
+  const AuthPinNotSetException([this.message = 'No PIN/password set for this account.']);
+  final String message;
+  @override
+  String toString() => message;
+}
+
+enum AuthSignInStatus {
+  success,
+  invalidCredentials,
+  notFound,
+  pinNotSet,
+  networkError,
+}
+
+class AuthSignInResult {
+  const AuthSignInResult._({
+    required this.status,
+    this.trialState,
+    this.isOffline = false,
+    this.errorDetail,
+  });
+
+  factory AuthSignInResult.success(TrialState state, {bool isOffline = false}) =>
+      AuthSignInResult._(
+        status: AuthSignInStatus.success,
+        trialState: state,
+        isOffline: isOffline,
+      );
+
+  factory AuthSignInResult.invalidCredentials() =>
+      const AuthSignInResult._(status: AuthSignInStatus.invalidCredentials);
+
+  factory AuthSignInResult.notFound() =>
+      const AuthSignInResult._(status: AuthSignInStatus.notFound);
+
+  factory AuthSignInResult.pinNotSet() =>
+      const AuthSignInResult._(status: AuthSignInStatus.pinNotSet);
+
+  factory AuthSignInResult.networkError([String? detail]) => AuthSignInResult._(
+        status: AuthSignInStatus.networkError,
+        errorDetail: detail,
+      );
+
+  final AuthSignInStatus status;
+  final TrialState? trialState;
+  final bool isOffline;
+  final String? errorDetail;
+  bool get isSuccess => status == AuthSignInStatus.success;
+}
 
 /// Represents the registration and trial record stored in the remote Neon database.
 class ServerRegistrationRecord {
@@ -18,6 +80,10 @@ class ServerRegistrationRecord {
     required this.startDate,
     required this.endDate,
     required this.serverNow,
+    this.pinHash,
+    this.lastDeviceId,
+    this.lastDeviceName,
+    this.lastPlatform,
     this.daysUsed = 0,
     this.daysRemaining = kTrialDurationDays,
     this.trialStatus = 'active',
@@ -29,6 +95,10 @@ class ServerRegistrationRecord {
   final DateTime startDate;
   final DateTime endDate;
   final DateTime serverNow;
+  final String? pinHash;
+  final String? lastDeviceId;
+  final String? lastDeviceName;
+  final String? lastPlatform;
   final int daysUsed;
   final int daysRemaining;
   final String trialStatus;
@@ -57,6 +127,18 @@ abstract class SyncRemoteBackend {
     required DateTime agreedAt,
     required DateTime startDate,
     required DateTime endDate,
+    String? pinHash,
+    DeviceSessionInfo? deviceInfo,
+  });
+
+  /// Authenticates an existing user by [phone] and [pin] against the remote backend.
+  /// Returns `null` if no account exists for [phone].
+  /// Throws [AuthInvalidCredentialsException] if the PIN does not match,
+  /// or [AuthPinNotSetException] if the account has no PIN set yet.
+  Future<ServerRegistrationRecord?> authenticateByPhone({
+    required String phone,
+    required String pin,
+    DeviceSessionInfo? deviceInfo,
   });
 }
 
@@ -76,8 +158,8 @@ class NeonPostgresSyncBackend implements SyncRemoteBackend {
         _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 10),
+                connectTimeout: const Duration(seconds: 20),
+                receiveTimeout: const Duration(seconds: 20),
               ),
             );
 
@@ -108,6 +190,11 @@ CREATE TABLE IF NOT EXISTS aac_trial_users (
   id SERIAL PRIMARY KEY,
   phone VARCHAR(20) NOT NULL UNIQUE,
   name TEXT NOT NULL,
+  pin_hash TEXT,
+  last_device_id TEXT,
+  last_device_name TEXT,
+  last_platform TEXT,
+  last_login_at TIMESTAMPTZ,
   agreed_at TIMESTAMPTZ NOT NULL,
   start_date DATE NOT NULL,
   end_date DATE NOT NULL,
@@ -120,9 +207,60 @@ CREATE TABLE IF NOT EXISTS aac_trial_users (
 );
 ''';
 
+  static const String addPinHashColumnSql = '''
+ALTER TABLE aac_trial_users
+ADD COLUMN IF NOT EXISTS pin_hash TEXT,
+ADD COLUMN IF NOT EXISTS last_device_id TEXT,
+ADD COLUMN IF NOT EXISTS last_device_name TEXT,
+ADD COLUMN IF NOT EXISTS last_platform TEXT,
+ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+''';
+
+  static const String createDevicesTableSql = '''
+CREATE TABLE IF NOT EXISTS aac_user_devices (
+  id SERIAL PRIMARY KEY,
+  phone VARCHAR(20) NOT NULL,
+  device_id TEXT NOT NULL,
+  device_name TEXT NOT NULL,
+  platform VARCHAR(32) NOT NULL,
+  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (phone, device_id)
+);
+''';
+
+  static const String upsertDeviceSql = r'''
+INSERT INTO aac_user_devices (phone, device_id, device_name, platform, first_seen_at, last_seen_at)
+VALUES ($1, $2, $3, $4, NOW(), NOW())
+ON CONFLICT (phone, device_id) DO UPDATE SET
+  device_name = EXCLUDED.device_name,
+  platform = EXCLUDED.platform,
+  last_seen_at = NOW();
+''';
+
+  static const String selectUserForAuthSql = r'''
+SELECT
+  phone,
+  name,
+  pin_hash,
+  last_device_id,
+  last_device_name,
+  last_platform,
+  agreed_at::text AS agreed_at,
+  start_date::text AS start_date,
+  end_date::text AS end_date,
+  CURRENT_DATE::text AS server_now,
+  days_used,
+  days_remaining,
+  trial_status
+FROM aac_trial_users
+WHERE phone = $1
+LIMIT 1;
+''';
+
   static const String upsertTrialUserSql = r'''
 INSERT INTO aac_trial_users (
-  phone, name, agreed_at, start_date, end_date, last_opened_date, days_used, days_remaining, trial_status, updated_at
+  phone, name, agreed_at, start_date, end_date, last_opened_date, days_used, days_remaining, trial_status, pin_hash, last_device_id, last_device_name, last_platform, last_login_at, updated_at
 ) VALUES (
   $1,
   $2,
@@ -133,10 +271,20 @@ INSERT INTO aac_trial_users (
   GREATEST(0, CURRENT_DATE - LEAST($4::date, CURRENT_DATE)),
   GREATEST(0, (LEAST($4::date, CURRENT_DATE) + ($5::int * INTERVAL '1 day'))::date - CURRENT_DATE),
   CASE WHEN CURRENT_DATE < (LEAST($4::date, CURRENT_DATE) + ($5::int * INTERVAL '1 day'))::date THEN 'active' ELSE 'expired' END,
+  $6,
+  $7,
+  $8,
+  $9,
+  CASE WHEN $7 IS NOT NULL THEN NOW() ELSE NULL END,
   NOW()
 )
 ON CONFLICT (phone) DO UPDATE SET
   name = EXCLUDED.name,
+  pin_hash = COALESCE($6, aac_trial_users.pin_hash),
+  last_device_id = COALESCE($7, aac_trial_users.last_device_id),
+  last_device_name = COALESCE($8, aac_trial_users.last_device_name),
+  last_platform = COALESCE($9, aac_trial_users.last_platform),
+  last_login_at = CASE WHEN $7 IS NOT NULL THEN NOW() ELSE aac_trial_users.last_login_at END,
   end_date = (aac_trial_users.start_date + ($5::int * INTERVAL '1 day'))::date,
   last_opened_date = GREATEST(aac_trial_users.last_opened_date, CURRENT_DATE),
   days_used = GREATEST(0, CURRENT_DATE - aac_trial_users.start_date),
@@ -146,6 +294,10 @@ ON CONFLICT (phone) DO UPDATE SET
 RETURNING
   phone,
   name,
+  pin_hash,
+  last_device_id,
+  last_device_name,
+  last_platform,
   agreed_at::text AS agreed_at,
   start_date::text AS start_date,
   end_date::text AS end_date,
@@ -167,9 +319,9 @@ RETURNING
       }),
       options: Options(
         responseType: ResponseType.plain,
+        contentType: Headers.textPlainContentType,
         headers: {
           'Neon-Connection-String': normalizedHeaderConnectionString,
-          'Content-Type': 'application/json',
         },
       ),
     );
@@ -187,6 +339,8 @@ RETURNING
   Future<void> ensureTableExists() async {
     if (_tableInitialized) return;
     await _executeSql(createTableSql);
+    await _executeSql(addPinHashColumnSql);
+    await _executeSql(createDevicesTableSql);
     _tableInitialized = true;
   }
 
@@ -205,6 +359,8 @@ RETURNING
     required DateTime agreedAt,
     required DateTime startDate,
     required DateTime endDate,
+    String? pinHash,
+    DeviceSessionInfo? deviceInfo,
   }) async {
     await ensureTableExists();
 
@@ -220,6 +376,10 @@ RETURNING
         agreedAt.toUtc().toIso8601String(),
         startDateStr,
         kTrialDurationDays,
+        pinHash,
+        deviceInfo?.deviceId,
+        deviceInfo?.deviceName,
+        deviceInfo?.platform,
       ],
     );
 
@@ -228,7 +388,88 @@ RETURNING
       throw StateError('Neon upsert returned no rows.');
     }
 
+    if (deviceInfo != null) {
+      unawaited(
+        _executeSql(upsertDeviceSql, [
+          normalizedPhone,
+          deviceInfo.deviceId,
+          deviceInfo.deviceName,
+          deviceInfo.platform,
+        ]).then<void>((_) {}, onError: (_) {}),
+      );
+    }
+
+    return _rowToRecord(
+      Map<String, dynamic>.from(rows.first as Map),
+      fallbackName: trimmedName,
+      fallbackPhone: normalizedPhone,
+      fallbackAgreedAt: agreedAt,
+    );
+  }
+
+  @override
+  Future<ServerRegistrationRecord?> authenticateByPhone({
+    required String phone,
+    required String pin,
+    DeviceSessionInfo? deviceInfo,
+  }) async {
+    final normalizedPhone = phone.trim();
+    Map<String, dynamic> result;
+    try {
+      result = await _executeSql(selectUserForAuthSql, [normalizedPhone]);
+    } on DioException catch (e) {
+      final body = e.response?.data?.toString() ?? '';
+      if (body.contains('42P01') || body.contains('42703')) {
+        await ensureTableExists();
+        result = await _executeSql(selectUserForAuthSql, [normalizedPhone]);
+      } else {
+        rethrow;
+      }
+    }
+
+    final rows = result['rows'] as List<dynamic>?;
+    if (rows == null || rows.isEmpty) {
+      return null;
+    }
+
     final row = Map<String, dynamic>.from(rows.first as Map);
+    final storedHash = row['pin_hash']?.toString().trim() ?? '';
+    if (storedHash.isEmpty) {
+      throw const AuthPinNotSetException();
+    }
+    if (!AuthSecurity.verifySecret(pin, storedHash)) {
+      throw const AuthInvalidCredentialsException();
+    }
+
+    final record = _rowToRecord(
+      row,
+      fallbackName: (row['name'] ?? '').toString(),
+      fallbackPhone: normalizedPhone,
+      fallbackAgreedAt: DateTime.now().toUtc(),
+    );
+
+    // Best-effort non-blocking refresh of last_opened_date & device metadata.
+    unawaited(
+      upsertByPhone(
+        name: record.name,
+        phone: record.phone,
+        agreedAt: record.agreedAt,
+        startDate: record.startDate,
+        endDate: record.endDate,
+        pinHash: storedHash,
+        deviceInfo: deviceInfo,
+      ).then<void>((_) {}, onError: (_) {}),
+    );
+
+    return record;
+  }
+
+  ServerRegistrationRecord _rowToRecord(
+    Map<String, dynamic> row, {
+    required String fallbackName,
+    required String fallbackPhone,
+    required DateTime fallbackAgreedAt,
+  }) {
     final serverStart =
         TrialService.dateOnly(DateTime.parse(row['start_date'].toString()));
     final serverEnd =
@@ -237,20 +478,32 @@ RETURNING
         TrialService.dateOnly(DateTime.parse(row['server_now'].toString()));
     final parsedAgreedAt =
         DateTime.tryParse(row['agreed_at']?.toString() ?? '')?.toUtc() ??
-            agreedAt.toUtc();
+            fallbackAgreedAt.toUtc();
     final daysUsed = int.tryParse(row['days_used']?.toString() ?? '') ?? 0;
     final daysRemaining =
         int.tryParse(row['days_remaining']?.toString() ?? '') ??
             kTrialDurationDays;
     final trialStatus = (row['trial_status'] ?? 'active').toString();
+    final pinHash = row['pin_hash']?.toString().trim();
+    final lastDeviceId = row['last_device_id']?.toString().trim();
+    final lastDeviceName = row['last_device_name']?.toString().trim();
+    final lastPlatform = row['last_platform']?.toString().trim();
 
     return ServerRegistrationRecord(
-      name: (row['name'] ?? trimmedName).toString(),
-      phone: (row['phone'] ?? normalizedPhone).toString(),
+      name: (row['name'] ?? fallbackName).toString(),
+      phone: (row['phone'] ?? fallbackPhone).toString(),
       agreedAt: parsedAgreedAt,
       startDate: serverStart,
       endDate: serverEnd,
       serverNow: serverNow,
+      pinHash: (pinHash != null && pinHash.isNotEmpty) ? pinHash : null,
+      lastDeviceId:
+          (lastDeviceId != null && lastDeviceId.isNotEmpty) ? lastDeviceId : null,
+      lastDeviceName: (lastDeviceName != null && lastDeviceName.isNotEmpty)
+          ? lastDeviceName
+          : null,
+      lastPlatform:
+          (lastPlatform != null && lastPlatform.isNotEmpty) ? lastPlatform : null,
       daysUsed: daysUsed,
       daysRemaining: daysRemaining,
       trialStatus: trialStatus,
@@ -283,6 +536,8 @@ class InMemorySyncBackend implements SyncRemoteBackend {
     required DateTime agreedAt,
     required DateTime startDate,
     required DateTime endDate,
+    String? pinHash,
+    DeviceSessionInfo? deviceInfo,
   }) async {
     if (!isAvailable) {
       throw StateError('No internet connection available.');
@@ -308,6 +563,10 @@ class InMemorySyncBackend implements SyncRemoteBackend {
         startDate: existing.startDate,
         endDate: existing.endDate,
         serverNow: serverNow,
+        pinHash: pinHash ?? existing.pinHash,
+        lastDeviceId: deviceInfo?.deviceId ?? existing.lastDeviceId,
+        lastDeviceName: deviceInfo?.deviceName ?? existing.lastDeviceName,
+        lastPlatform: deviceInfo?.platform ?? existing.lastPlatform,
         daysUsed: daysUsed,
         daysRemaining: daysRemaining,
         trialStatus: daysRemaining > 0 ? 'active' : 'expired',
@@ -336,12 +595,46 @@ class InMemorySyncBackend implements SyncRemoteBackend {
       startDate: authoritativeStart,
       endDate: authoritativeEnd,
       serverNow: serverNow,
+      pinHash: pinHash,
+      lastDeviceId: deviceInfo?.deviceId,
+      lastDeviceName: deviceInfo?.deviceName,
+      lastPlatform: deviceInfo?.platform,
       daysUsed: daysUsed,
       daysRemaining: daysRemaining,
       trialStatus: daysRemaining > 0 ? 'active' : 'expired',
     );
     _recordsByPhone[normalizedPhone] = created;
     return created;
+  }
+
+  @override
+  Future<ServerRegistrationRecord?> authenticateByPhone({
+    required String phone,
+    required String pin,
+    DeviceSessionInfo? deviceInfo,
+  }) async {
+    if (!isAvailable) {
+      throw StateError('No internet connection available.');
+    }
+    final normalizedPhone = phone.trim();
+    final existing = _recordsByPhone[normalizedPhone];
+    if (existing == null) return null;
+    final storedHash = existing.pinHash;
+    if (storedHash == null || storedHash.isEmpty) {
+      throw const AuthPinNotSetException();
+    }
+    if (!AuthSecurity.verifySecret(pin, storedHash)) {
+      throw const AuthInvalidCredentialsException();
+    }
+    return upsertByPhone(
+      name: existing.name,
+      phone: existing.phone,
+      agreedAt: existing.agreedAt,
+      startDate: existing.startDate,
+      endDate: existing.endDate,
+      pinHash: storedHash,
+      deviceInfo: deviceInfo,
+    );
   }
 }
 
@@ -351,10 +644,12 @@ class SyncService {
   SyncService({
     required TrialService trialService,
     SyncRemoteBackend? backend,
+    DeviceInfoService? deviceInfoService,
     Stream<bool>? connectivityStream,
     this.onSynced,
   })  : _trialService = trialService,
-        _backend = backend ?? _createDefaultBackend() {
+        _backend = backend ?? _createDefaultBackend(),
+        _deviceInfoService = deviceInfoService {
     if (connectivityStream != null) {
       _connectivitySub = connectivityStream.listen((isOnline) {
         if (isOnline) {
@@ -387,6 +682,7 @@ class SyncService {
 
   final TrialService _trialService;
   final SyncRemoteBackend _backend;
+  final DeviceInfoService? _deviceInfoService;
   final void Function(TrialState updatedState)? onSynced;
 
   StreamSubscription<bool>? _connectivitySub;
@@ -409,6 +705,8 @@ class SyncService {
         return false;
       }
 
+      final pinHash = await _trialService.getStoredPinHash();
+      final deviceInfo = await _deviceInfoService?.getDeviceInfo();
       final record = await _backend.upsertByPhone(
         name: state.name,
         phone: state.phone,
@@ -418,6 +716,8 @@ class SyncService {
         endDate: state.endDate ??
             TrialService.dateOnly(DateTime.now())
                 .add(const Duration(days: kTrialDurationDays)),
+        pinHash: pinHash,
+        deviceInfo: deviceInfo,
       );
 
       final updatedState = await _trialService.markSynced(
@@ -431,6 +731,60 @@ class SyncService {
       return false;
     } finally {
       _isSyncing = false;
+    }
+  }
+
+  /// Signs in with [phone] and [pin].
+  /// Checks locally cached offline credentials first, then falls back to Neon
+  /// PostgreSQL when online (supporting new/reinstalled devices).
+  Future<AuthSignInResult> signIn({
+    required String phone,
+    required String pin,
+  }) async {
+    final offlineState = await _trialService.signInOffline(
+      phone: phone,
+      pin: pin,
+    );
+    if (offlineState != null) {
+      onSynced?.call(offlineState);
+      // Best-effort background refresh when online.
+      unawaited(syncIfNeeded(force: true));
+      return AuthSignInResult.success(offlineState, isOffline: true);
+    }
+
+    try {
+      final deviceInfo = await _deviceInfoService?.getDeviceInfo();
+      final record = await _backend.authenticateByPhone(
+        phone: phone,
+        pin: pin,
+        deviceInfo: deviceInfo,
+      );
+      if (record == null) {
+        return AuthSignInResult.notFound();
+      }
+      final restored = await _trialService.restoreSessionFromServer(
+        name: record.name,
+        phone: record.phone,
+        pinHash: record.pinHash ?? AuthSecurity.hashSecret(pin),
+        agreedAt: record.agreedAt,
+        startDate: record.startDate,
+        serverCurrentDate: record.serverNow,
+      );
+      onSynced?.call(restored);
+      return AuthSignInResult.success(restored, isOffline: false);
+    } on AuthInvalidCredentialsException {
+      return AuthSignInResult.invalidCredentials();
+    } on AuthPinNotSetException {
+      return AuthSignInResult.pinNotSet();
+    } on DioException catch (e) {
+      debugPrint('Sign-In DioException: ${e.type} ${e.message} ${e.response?.statusCode} ${e.response?.data}');
+      final detail = e.response?.statusCode != null
+          ? 'HTTP ${e.response!.statusCode}'
+          : e.type.name;
+      return AuthSignInResult.networkError(detail);
+    } catch (e) {
+      debugPrint('Sign-In error: $e');
+      return AuthSignInResult.networkError(e.toString());
     }
   }
 

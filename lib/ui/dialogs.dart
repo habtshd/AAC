@@ -15,6 +15,8 @@ import '../providers.dart';
 import '../services/media_store.dart';
 import '../services/update_service.dart';
 import 'about_developer_page.dart';
+import 'dedicated_mode_dialogs.dart';
+import 'pro_subscription_page.dart';
 import 'update_dialog.dart';
 
 void showSettingsSheet(BuildContext context) {
@@ -92,6 +94,7 @@ class SettingsSheetContent extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final editMode = ref.watch(editModeProvider);
     final trialState = ref.watch(trialStateProvider);
+    final sub = ref.watch(subscriptionProvider);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final gridWidth = screenWidth >= 600 ? screenWidth - 168 : screenWidth;
@@ -130,6 +133,53 @@ class SettingsSheetContent extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
 
+                // PRO Subscription Card
+                Card(
+                  key: const Key('sheet_pro_card'),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  color: sub.isPro
+                      ? const Color(0xFFE8F5E9)
+                      : const Color(0xFFF3E5F5),
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: sub.isPro
+                          ? const Color(0xFF2E7D32)
+                          : const Color(0xFF7B1FA2),
+                      size: 28,
+                    ),
+                    title: Text(
+                      sub.isTrial
+                          ? 'PRO Free Trial (${sub.daysRemaining} days left)'
+                          : sub.isPro
+                              ? 'Ethio AAC PRO (${sub.daysRemaining} days left)'
+                              : sub.isExpired
+                                  ? 'PRO Subscription Expired'
+                                  : 'Upgrade to Ethio AAC PRO',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      sub.isPro
+                          ? 'Afaan Oromoo, Tigrigna & custom tools unlocked.'
+                          : sub.hasUsedTrial
+                              ? 'Unlock Afaan Oromoo, Tigrigna & custom tools. Amharic & English stay Free.'
+                              : 'Try 1-Month Free PRO Trial! Amharic & English stay Free forever.',
+                    ),
+                    trailing: FilledButton(
+                      key: const Key('sheet_pro_button'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const ProSubscriptionPage()),
+                        );
+                      },
+                      child: Text(sub.isPro ? 'Manage' : 'Upgrade'),
+                    ),
+                  ),
+                ),
+
                 // 0. Language Switcher
                 _SettingsCard(
                   highContrast: hc,
@@ -154,26 +204,61 @@ class SettingsSheetContent extends ConsumerWidget {
                             runSpacing: 8,
                             children: [
                               for (final opt in const [
-                                (code: 'am', label: 'አማርኛ (Amharic)'),
-                                (code: 'en', label: 'English'),
-                                (code: 'om', label: 'Afaan Oromoo'),
-                                (code: 'ti', label: 'ትግርኛ (Tigrigna)'),
+                                (code: 'am', label: 'አማርኛ (Amharic)', isProOnly: false),
+                                (code: 'en', label: 'English', isProOnly: false),
+                                (code: 'om', label: 'Afaan Oromoo', isProOnly: true),
+                                (code: 'ti', label: 'ትግርኛ (Tigrigna)', isProOnly: true),
                               ])
                                 ChoiceChip(
-                                  label: Text(
-                                    opt.label,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: s.resolvedLanguage == opt.code
-                                          ? Colors.white
-                                          : null,
-                                    ),
+                                  label: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        opt.label,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: s.resolvedLanguage == opt.code
+                                              ? Colors.white
+                                              : null,
+                                        ),
+                                      ),
+                                      if (opt.isProOnly && !sub.isPro) ...[
+                                        const SizedBox(width: 5),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 5, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF7B1FA2),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: const Text(
+                                            'PRO',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                   selected: s.resolvedLanguage == opt.code,
                                   selectedColor: const Color(0xFF0288D1),
                                   checkmarkColor: Colors.white,
-                                  onSelected: (_) =>
-                                      notifier.setLanguage(opt.code),
+                                  onSelected: (_) {
+                                    if (opt.isProOnly && !sub.isPro) {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => ProSubscriptionPage(
+                                              requestedFeature: opt.label),
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    notifier.setLanguage(opt.code);
+                                  },
                                 ),
                             ],
                           ),
@@ -643,12 +728,16 @@ class SettingsSheetContent extends ConsumerWidget {
                           onTap: () => showBackupImportDialog(context, ref),
                         ),
                         ListTile(
+                          key: const Key('open_dedicated_mode_settings'),
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.screen_lock_portrait,
-                              color: Color(0xFFEF6C00), size: 20),
-                          title: const Text('Kiosk / App Pinning'),
-                          onTap: () => showKioskModeGuideDialog(context),
+                          leading: const Icon(Icons.lock_person_rounded,
+                              color: Color(0xFF1565C0), size: 20),
+                          title: const Text(
+                            'Dedicated Mode',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => showDedicatedModeSettingsDialog(context, ref),
                         ),
                       ],
                     ),
@@ -700,7 +789,7 @@ class SettingsSheetContent extends ConsumerWidget {
                         Padding(
                           padding: EdgeInsets.symmetric(vertical: 6),
                           child: Text(
-                            'AAC Brake — Offline-first Amharic AAC app (v1.0.0).',
+                            'Ethio AAC — Offline-first Ethiopian AAC app (v1.0.0).',
                             style: TextStyle(fontSize: 13, height: 1.4),
                           ),
                         ),
