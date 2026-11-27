@@ -18,7 +18,6 @@ import 'dialogs.dart';
 import 'message_bar.dart';
 import 'pro_subscription_page.dart';
 import 'symbol_widget.dart';
-import 'update_dialog.dart';
 
 /// Offline asset manifest provider to determine which symbols actually exist on disk/assets.
 final _availableAssetsProvider = FutureProvider<Set<String>>((ref) async {
@@ -62,24 +61,18 @@ class _BoardScreenState extends ConsumerState<BoardScreen>
       DeviceControlService.setKeepScreenAwake(true);
     }
 
-    // Check for app updates in the background AFTER the home screen loads,
-    // and at most once every 24 hours.
+    // Sync unsynced registration/trial data in the background after home loads.
+    // Do NOT prompt for app update downloads automatically on app open.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkUpdateAfterHomeLoaded();
+      _syncAfterHomeLoaded();
     });
   }
 
-  Future<void> _checkUpdateAfterHomeLoaded() async {
+  Future<void> _syncAfterHomeLoaded() async {
     if (!mounted) return;
     try {
       // Sync any unsynced registration or daily trial count to Neon PostgreSQL when online.
       unawaited(ref.read(syncServiceProvider).syncIfNeeded());
-      final result =
-          await ref.read(updateServiceProvider).checkForUpdateInBackground();
-      if (!mounted) return;
-      if (result.hasUpdate && result.updateInfo != null) {
-        await showAppUpdateDialog(context, result.updateInfo!);
-      }
     } catch (_) {
       // Safe no-op in minimal widget tests or offline environments.
     }

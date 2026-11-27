@@ -85,8 +85,11 @@ void main() {
       expect(find.byType(RegistrationScreen), findsOneWidget);
       expect(find.byType(BoardScreen), findsNothing);
 
-      // 2. Verify exact Amharic agreement text is displayed
+      // 2. Verify separated Terms link is displayed and opens exact Amharic agreement text
       expect(find.textContaining('የአጠቃቀም ስምምነት'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('view_terms_button')));
+      await tester.tap(find.byKey(const Key('view_terms_button')));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('1. ይህ መተግበሪያ ለመጀመሪያዎቹ 2 ወራት በነጻ ይሰጣል።'),
         findsOneWidget,
@@ -99,6 +102,8 @@ void main() {
         find.textContaining('6. ክፍያ ባይፈጸምም መሠረታዊ የመግባቢያ ባህሪያት መስራታቸውን ይቀጥላሉ።'),
         findsOneWidget,
       );
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
 
       final submitFinder = find.byKey(const Key('registration_submit_button'));
       FilledButton submitBtn() => tester.widget<FilledButton>(submitFinder);

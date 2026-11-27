@@ -162,7 +162,7 @@ void main() {
     });
 
     testWidgets(
-        '2. Higher versionCode: shows Amharic UpdateDialog after home loads, always dismissible even if mandatory=true, and respects 24h throttle',
+        '2. Startup does NOT prompt download dialog on BoardScreen; UpdateDialog is dismissible and checkForUpdateInBackground respects 24h throttle',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       DateTime fakeClock = DateTime.utc(2026, 11, 14, 12, 0);
@@ -202,11 +202,27 @@ void main() {
           child: const MaterialApp(home: BoardScreen()),
         ),
       );
-      // Advance zero-duration timers triggered by post-frame background check
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
-      // Dialog is shown with exact Amharic title, versionName, notes, and buttons
+      // Never prompt download dialog automatically when the app opens
+      expect(find.byType(UpdateDialog), findsNothing);
+      expect(adapter.requestCount, 0);
+
+      // Verify 24-hour throttle on checkForUpdateInBackground directly
+      final firstFuture = updateService.checkForUpdateInBackground();
+      await tester.pump(const Duration(milliseconds: 20));
+      final firstResult = await firstFuture;
+      expect(firstResult.hasUpdate, isTrue);
+      expect(adapter.requestCount, 1);
+
+      // Show UpdateDialog manually (e.g. from Settings) and verify it's dismissible
+      showAppUpdateDialog(
+        tester.element(find.byType(BoardScreen)),
+        firstResult.updateInfo!,
+      );
+      await tester.pumpAndSettle();
+
       expect(find.byType(UpdateDialog), findsOneWidget);
       expect(find.text('አዲስ ስሪት አለ'), findsOneWidget);
       expect(find.textContaining('1.0.1'), findsOneWidget);
@@ -220,7 +236,6 @@ void main() {
       expect(find.byType(UpdateDialog), findsNothing);
 
       // Verify 24-hour throttle: checking again 2 hours later skips network call
-      expect(adapter.requestCount, 1);
       fakeClock = fakeClock.add(const Duration(hours: 2));
       final throttledFuture = updateService.checkForUpdateInBackground();
       await tester.pump(const Duration(milliseconds: 20));

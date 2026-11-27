@@ -811,61 +811,6 @@ class _MessageBarState extends ConsumerState<MessageBar> {
           );
         }
 
-        Widget buildClearButton({bool compact = false}) {
-          return Semantics(
-            button: true,
-            label: 'Clear entire sentence',
-            child: IconButton(
-              constraints: BoxConstraints(
-                minWidth: compact ? 40 : 44,
-                minHeight: compact ? 44 : 46,
-              ),
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              iconSize: compact ? 20 : 22,
-              style: modernTonalStyle(
-                bgLight: const Color(0xFFFEF2F2),
-                fgLight: const Color(0xFFDC2626),
-                borderHc: Colors.red.shade300,
-              ),
-              tooltip: 'Clear',
-              icon: const Icon(Icons.delete_sweep_rounded),
-              onPressed: message.isEmpty
-                  ? null
-                  : () {
-                      HapticFeedback.lightImpact();
-                      ref.read(messageProvider.notifier).clear();
-                    },
-            ),
-          );
-        }
-
-        Widget buildSearchButton({bool compact = false}) {
-          return Semantics(
-            button: true,
-            label: 'Search vocabulary',
-            child: IconButton(
-              constraints: BoxConstraints(
-                minWidth: compact ? 40 : 44,
-                minHeight: compact ? 44 : 46,
-              ),
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              iconSize: compact ? 20 : 22,
-              style: modernTonalStyle(
-                bgLight: const Color(0xFFEFF6FF),
-                fgLight: const Color(0xFF2563EB),
-              ),
-              tooltip: 'ፈልግ (Search)',
-              icon: const Icon(Icons.search_rounded),
-              onPressed: () {
-                _focusNode.requestFocus();
-                showVocabularySearchDialog(context, ref);
-              },
-            ),
-          );
-        }
-
         Widget buildKeyboardButton({bool compact = false}) {
           return Semantics(
             button: true,
@@ -1117,10 +1062,6 @@ class _MessageBarState extends ConsumerState<MessageBar> {
               buildSpeakButton(compact: compact),
               const SizedBox(width: 3),
               buildBackspaceButton(compact: compact),
-              const SizedBox(width: 3),
-              buildClearButton(compact: compact),
-              const SizedBox(width: 3),
-              buildSearchButton(compact: compact),
               const SizedBox(width: 3),
               buildKeyboardButton(compact: compact),
               const SizedBox(width: 3),
