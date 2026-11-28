@@ -35,7 +35,7 @@ flutter:
     - assets/audio/en/
     - assets/audio/om/
     - assets/audio/ti/
-    - assets/logo/
+    - assets/logo/app_logo_liquid_glass.png
     - assets/symbols/
 
   fonts:
