@@ -2,10 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
+import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
+import 'package:ethiopian_aac/ui/board_screen.dart';
 
 /// Test double implementing [AudioPlayer] for offline unit testing without platform channels.
 class FakeAudioPlayer extends Fake implements AudioPlayer {
@@ -252,6 +257,87 @@ void main() {
       await localService.stop();
       expect(localService.speaking.value, isFalse);
       expect(localFake.log, contains('dispose'));
+    });
+
+    test('8. All 306 seed vocabulary items play valid audio in am, en, om, and ti', () async {
+      final repo = await InMemoryRepository.loadFromSeed();
+      final allItems = await repo.allItems();
+      expect(allItems.length, 306);
+
+      for (final lang in ['am', 'en', 'om', 'ti']) {
+        final localFake = FakeAudioPlayer();
+        final localService = AudioService(player: localFake)..language = lang;
+        final missing = <String>[];
+        for (final item in allItems) {
+          localFake.playedSources.clear();
+          final ok = await localService.speak([item]);
+          if (!ok || localFake.playedSources.isEmpty) {
+            missing.add('${item.slug} (${item.audioPath})');
+          }
+        }
+        localService.dispose();
+        expect(missing, isEmpty, reason: 'Missing audio in $lang: $missing');
+      }
+    });
+
+    testWidgets('9. BoardScreen vocabulary grid tile tap speaks in all languages', (tester) async {
+      tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      expect(repo, isNotNull);
+      final localFake = FakeAudioPlayer();
+      final localAudio = AudioService(player: localFake);
+
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo!),
+          audioServiceProvider.overrideWith((ref) {
+            localAudio.language = ref.read(settingsProvider).resolvedLanguage;
+            ref.listen<String>(
+              settingsProvider.select((s) => s.resolvedLanguage),
+              (_, next) => localAudio.language = next,
+            );
+            return localAudio;
+          }),
+        ],
+      );
+      addTearDown(() {
+        localAudio.dispose();
+        container.dispose();
+      });
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: BoardScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+
+      for (final entry in const [
+        ('am', 'ጠጣሁ', 'audio/am/drank.mp3'),
+        ('en', 'I drank', 'audio/en/drank.mp3'),
+        ('om', 'Dhugeera', 'audio/om/drank.mp3'),
+        ('ti', 'ሰትየ', 'audio/ti/drank.mp3'),
+      ]) {
+        await tester.runAsync(() => container.read(settingsProvider.notifier).setLanguage(entry.$1));
+        await tester.pump();
+
+        localFake.playedSources.clear();
+        await tester.tap(find.text(entry.$2).first);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+
+        expect(
+          localFake.playedSources,
+          [entry.$3],
+          reason: 'Grid tile tap failed to play ${entry.$3} for ${entry.$1}',
+        );
+      }
     });
   });
 }

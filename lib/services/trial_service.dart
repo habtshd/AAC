@@ -3,7 +3,7 @@ import 'auth_security.dart';
 
 /// Monthly subscription price in Ethiopian Birr shown in the agreement text.
 /// Change this constant to set your actual monthly price (for example: '200').
-const String kMonthlyFeeBirr = '500';
+const String kMonthlyFeeBirr = '499';
 
 /// Length of the free trial in days (2 months = 60 days).
 const int kTrialDurationDays = 60;

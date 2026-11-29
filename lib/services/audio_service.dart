@@ -89,12 +89,13 @@ class AudioService {
   AudioService({AudioPlayer? player, TtsService? ttsService})
       : _player = player ?? AudioPlayer(),
         _ttsService = ttsService ?? MethodChannelTtsService() {
-    _initPlayer();
+    _initFuture = _initPlayer();
   }
 
   final AudioPlayer _player;
   final TtsService _ttsService;
   final Map<String, bool> _assetExists = {};
+  late final Future<void> _initFuture;
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
   bool _isDisposed = false;
@@ -126,14 +127,15 @@ class AudioService {
   final ValueNotifier<EmergencyPlaybackStatus> emergencyStatusNotifier =
       ValueNotifier<EmergencyPlaybackStatus>(EmergencyPlaybackStatus.idle);
 
-  /// Standard audio context for non-emergency speech: transient audio focus that ducks
-  /// or gently pauses other audio.
+  /// Standard audio context for non-emergency speech: uses the standard Android
+  /// media stream so device volume buttons control speech reliably, with transient
+  /// audio focus that gently ducks other audio.
   static final standardAudioContext = AudioContext(
     android: const AudioContextAndroid(
       isSpeakerphoneOn: false,
       stayAwake: false,
       contentType: AndroidContentType.speech,
-      usageType: AndroidUsageType.assistanceAccessibility,
+      usageType: AndroidUsageType.media,
       audioFocus: AndroidAudioFocus.gainTransientMayDuck,
     ),
     iOS: AudioContextIOS(
@@ -383,6 +385,7 @@ class AudioService {
         );
 
         try {
+          await _initFuture;
           await _player.play(source);
           playedAny = true;
 
@@ -530,6 +533,7 @@ class AudioService {
     bool playedAny = false;
 
     try {
+      await _initFuture;
       // 1. Request transient audio focus for emergency communication
       if (!kIsWeb) {
         try {
@@ -600,6 +604,10 @@ class AudioService {
       case 'om':
         visualFeedbackNotifier.value =
             'Sagaleen Afaan Oromoo hin argamne: "$text" (No Oromo audio/TTS)';
+        break;
+      case 'ti':
+        visualFeedbackNotifier.value =
+            'ድምጺ ትግርኛ ኣይተረኽበን: "$text" (No Tigrigna audio/TTS)';
         break;
       default:
         visualFeedbackNotifier.value =

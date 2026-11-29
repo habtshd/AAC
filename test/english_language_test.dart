@@ -212,14 +212,14 @@ void main() {
         endsWith('.mp3'),
       );
 
-      // Tigrigna plays bundled Addis AI WAVs for words and sentences (no generic TTS fallback)
+      // Tigrigna plays bundled Addis AI MP3s for words and sentences (no generic TTS fallback)
       player.playedSources.clear();
       final ttsCount = tts.spoken.length;
       audio.language = 'ti';
       expect(await audio.speak([seededItem]), isTrue);
       expect(
         (player.playedSources.last as AssetSource).path,
-        'audio/ti/water.wav',
+        'audio/ti/water.mp3',
       );
       expect(
         await audio.speakSentence(
@@ -235,7 +235,7 @@ void main() {
       );
       expect(
         (player.playedSources.last as AssetSource).path,
-        endsWith('.wav'),
+        endsWith('.mp3'),
       );
       expect(tts.spoken.length, ttsCount);
 
@@ -502,7 +502,7 @@ void main() {
       expect(await audio.speak([water]), isTrue);
       expect(
         (player.playedSources.last as AssetSource).path,
-        'audio/ti/water.wav',
+        'audio/ti/water.mp3',
       );
       player.playedSources.clear();
       expect(
@@ -518,7 +518,7 @@ void main() {
       expect(
         playedTiPaths.length == 1 &&
             playedTiPaths.first.startsWith('audio/ti/sent_') &&
-            playedTiPaths.first.endsWith('.wav'),
+            playedTiPaths.first.endsWith('.mp3'),
         isTrue,
       );
       expect(tts.spoken.length, ttsBeforeOm);

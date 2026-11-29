@@ -50,6 +50,9 @@ void main() {
         clock: () => now,
       );
 
+      expect(SubscriptionPlan.monthly.priceBirr, 499);
+      expect(kProMonthlyPriceBirr, 499);
+
       // Fresh install starts Free
       final initial = await service.loadAndCheckSubscription();
       expect(initial.status, SubscriptionStatus.free);

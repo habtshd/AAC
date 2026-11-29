@@ -101,15 +101,24 @@ class FakeEmergencyTtsService implements TtsService {
   final ValueNotifier<TtsVoiceStatus> statusNotifier =
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
   @override
+  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+  @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
+      language == 'en' ? englishStatusNotifier : statusNotifier;
+  @override
   final ValueNotifier<String?> lastVisualFeedback = ValueNotifier<String?>(null);
 
   @override
   Future<bool> isAmharicAvailable() async => amharicAvailable;
 
   @override
-  Future<bool> speak(String amharicText) async {
+  Future<bool> isLanguageAvailable(String language) async => amharicAvailable;
+
+  @override
+  Future<bool> speak(String text, {String language = 'am'}) async {
     if (!amharicAvailable) return false;
-    spokenTexts.add(amharicText);
+    spokenTexts.add(text);
     isSpeaking.value = true;
     await Future<void>.delayed(const Duration(milliseconds: 10));
     isSpeaking.value = false;
@@ -122,7 +131,7 @@ class FakeEmergencyTtsService implements TtsService {
   }
 
   @override
-  Future<TtsVoiceStatus> checkStatus() async {
+  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async {
     final s = amharicAvailable ? TtsVoiceStatus.available : TtsVoiceStatus.missingData;
     statusNotifier.value = s;
     return s;
@@ -135,6 +144,7 @@ class FakeEmergencyTtsService implements TtsService {
   void dispose() {
     isSpeaking.dispose();
     statusNotifier.dispose();
+    englishStatusNotifier.dispose();
     lastVisualFeedback.dispose();
   }
 }
@@ -216,14 +226,14 @@ void main() {
         isTrue,
       );
 
-      // Finally restores standard context (gainTransientMayDuck, assistanceAccessibility)
+      // Finally restores standard context (gainTransientMayDuck, media)
       expect(
         fakePlayer.currentContext?.android.audioFocus,
         AndroidAudioFocus.gainTransientMayDuck,
       );
       expect(
         fakePlayer.currentContext?.android.usageType,
-        AndroidUsageType.assistanceAccessibility,
+        AndroidUsageType.media,
       );
 
       // Verify chime tone played first via BytesSource

@@ -131,6 +131,11 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
     }
   }
 
+  int get _yearlySavePercent =>
+      ((1 - kProYearlyPriceBirr / (kProMonthlyPriceBirr * 12)) * 100)
+          .round()
+          .clamp(0, 99);
+
   @override
   Widget build(BuildContext context) {
     final sub = ref.watch(subscriptionProvider);
@@ -271,7 +276,8 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                     key: const Key('pro_paid_card'),
                     title: 'PRO',
                     priceLabel: '$kProMonthlyPriceBirr ETB / mo',
-                    subtitle: 'Or $kProYearlyPriceBirr ETB / yr (Save 33%)',
+                    subtitle:
+                        'Or $kProYearlyPriceBirr ETB / yr (Save $_yearlySavePercent%)',
                     accentColor: const Color(0xFF7B1FA2),
                     backgroundColor: hc ? null : const Color(0xFFFAF5FF),
                     elevation: 3,
@@ -350,7 +356,7 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                               title: 'Yearly',
                               price: '$kProYearlyPriceBirr ETB',
                               subtitle: '365 days',
-                              badge: 'SAVE 33%',
+                              badge: 'SAVE $_yearlySavePercent%',
                               selected:
                                   _selectedPlan == SubscriptionPlan.yearly,
                               onTap: () => setState(() =>
