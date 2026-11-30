@@ -554,5 +554,85 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'ti');
     });
+
+    test('Every seed vocabulary item produces non-empty Oromo sentence predictions', () async {
+      final repo = await InMemoryRepository.loadFromSeed();
+      final items = await repo.allItems();
+      final cats = await repo.categories();
+      final catSlugById = {for (final c in cats) c.id: c.slug};
+
+      final missing = <String>[];
+      for (final item in items) {
+        final sents = PredictionService.predictSentences(
+          currentMessage: [item],
+          allAvailableItems: items,
+          activeCategorySlug: catSlugById[item.categoryId],
+          language: 'om',
+          limit: 4,
+        );
+        if (sents.isEmpty || sents.any((s) => s.textFor('om').trim().isEmpty)) {
+          missing.add('${item.slug} (${item.primaryLabel('om')})');
+        }
+      }
+      expect(missing, isEmpty, reason: 'Items without Oromo sentences: $missing');
+    });
+
+    testWidgets('BoardScreen shows Oromo sentences at the top when tapping Home vocabularies',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final player = _NoopAudioPlayer();
+      final tts = _FakeTtsService();
+
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo!),
+          ttsServiceProvider.overrideWithValue(tts),
+          audioServiceProvider.overrideWith((ref) {
+            final svc = AudioService(player: player, ttsService: tts)
+              ..language = 'om';
+            return svc;
+          }),
+          initialSettingsProvider.overrideWithValue(
+            const AppSettings(language: 'om'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: BoardScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+
+      final strip = find.byKey(const Key('prediction_strip'));
+      expect(strip, findsOneWidget);
+
+      // Tap 'Eeyyee' (Yes) on Home grid -> top Oromo sentences appear
+      await tester.tap(find.text('Eeyyee').first);
+      await tester.pump();
+      expect(strip, findsOneWidget);
+      expect(
+        find.descendant(of: strip, matching: find.text('Bishaan nan barbaada')),
+        findsOneWidget,
+      );
+
+      // Tap 'Taphadheera' (I played) -> related infinitive Oromo sentences appear
+      await tester.tap(find.text('Taphadheera').first);
+      await tester.pump();
+      expect(strip, findsOneWidget);
+      expect(
+        find.descendant(of: strip, matching: find.text('Taphachuu nan barbaada')),
+        findsOneWidget,
+      );
+    });
   });
 }
