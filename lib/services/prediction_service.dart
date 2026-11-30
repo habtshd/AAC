@@ -1109,74 +1109,75 @@ class PredictionService {
       }
     }
 
+    const categoryStarters = <String, List<String>>{
+      'food': [
+        'ውሃ እፈልጋለሁ',
+        'እንጀራ መብላት እፈልጋለሁ',
+        'ወተት መጠጣት እፈልጋለሁ',
+        'ዳቦ እፈልጋለሁ',
+      ],
+      'places': [
+        'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+        'ወደ ቤት መሄድ እፈልጋለሁ',
+        'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ',
+        'ወደ ሆስፒታል መሄድ እፈልጋለሁ',
+      ],
+      'feelings': [
+        'ራበኝ እንጀራ መብላት እፈልጋለሁ',
+        'ጠማኝ ውሃ እፈልጋለሁ',
+        'ደከመኝ መተኛት እፈልጋለሁ',
+        'በጣም ደስ አለኝ',
+      ],
+      'body': [
+        'ራሴን አመመኝ',
+        'ሆዴን አመመኝ',
+        'ትኩሳት አለኝ',
+        'ህመም አለኝ',
+      ],
+      'people': [
+        'እናቴን እፈልጋለሁ',
+        'አባቴን እፈልጋለሁ',
+        'ወንድሜን እፈልጋለሁ',
+        'እህቴን እፈልጋለሁ',
+      ],
+      'animals': [
+        'ውሻ አየሁ',
+        'ድመት እወዳለሁ',
+        'ላም አየሁ',
+        'ወፍ አየሁ',
+      ],
+      'actions': [
+        'መጫወት እፈልጋለሁ',
+        'መሮጥ እፈልጋለሁ',
+        'ማንበብ እፈልጋለሁ',
+        'መጻፍ እፈልጋለሁ',
+      ],
+      'objects': [
+        'ጫማ እፈልጋለሁ',
+        'ሹራብ እፈልጋለሁ',
+        'እስኪብርቶ እፈልጋለሁ',
+        'መጽሐፍ እፈልጋለሁ',
+      ],
+      'greetings': [
+        'ሰላም ደህና ነህ',
+        'ደህና ነኝ አመሰግናለሁ',
+        'በጣም አመሰግናለሁ',
+        'አመሰግናለሁ ደህና ሁን',
+      ],
+    };
+    const defaultStarters = <String>[
+      'ውሃ እፈልጋለሁ',
+      'እንጀራ መብላት እፈልጋለሁ',
+      'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
+      'እባክህ እርዳኝ',
+      'ደህና ነኝ አመሰግናለሁ',
+    ];
+
     final matchedTexts = <String>[];
 
     if (currentMessage.isEmpty) {
-      const categoryStarters = <String, List<String>>{
-        'food': [
-          'ውሃ እፈልጋለሁ',
-          'እንጀራ መብላት እፈልጋለሁ',
-          'ወተት መጠጣት እፈልጋለሁ',
-          'ዳቦ እፈልጋለሁ',
-        ],
-        'places': [
-          'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
-          'ወደ ቤት መሄድ እፈልጋለሁ',
-          'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ',
-          'ወደ ሆስፒታል መሄድ እፈልጋለሁ',
-        ],
-        'feelings': [
-          'ራበኝ እንጀራ መብላት እፈልጋለሁ',
-          'ጠማኝ ውሃ እፈልጋለሁ',
-          'ደከመኝ መተኛት እፈልጋለሁ',
-          'በጣም ደስ አለኝ',
-        ],
-        'body': [
-          'ራሴን አመመኝ',
-          'ሆዴን አመመኝ',
-          'ትኩሳት አለኝ',
-          'ህመም አለኝ',
-        ],
-        'people': [
-          'እናቴን እፈልጋለሁ',
-          'አባቴን እፈልጋለሁ',
-          'ወንድሜን እፈልጋለሁ',
-          'እህቴን እፈልጋለሁ',
-        ],
-        'animals': [
-          'ውሻ አየሁ',
-          'ድመት እወዳለሁ',
-          'ላም አየሁ',
-          'ወፍ አየሁ',
-        ],
-        'actions': [
-          'መጫወት እፈልጋለሁ',
-          'መሮጥ እፈልጋለሁ',
-          'ማንበብ እፈልጋለሁ',
-          'መጻፍ እፈልጋለሁ',
-        ],
-        'objects': [
-          'ጫማ እፈልጋለሁ',
-          'ሹራብ እፈልጋለሁ',
-          'እስኪብርቶ እፈልጋለሁ',
-          'መጽሐፍ እፈልጋለሁ',
-        ],
-        'greetings': [
-          'ሰላም ደህና ነህ',
-          'ደህና ነኝ አመሰግናለሁ',
-          'በጣም አመሰግናለሁ',
-          'አመሰግናለሁ ደህና ሁን',
-        ],
-      };
-
-      final starterSentences = categoryStarters[activeCategorySlug] ??
-          const [
-            'ውሃ እፈልጋለሁ',
-            'እንጀራ መብላት እፈልጋለሁ',
-            'ወደ መጸዳጃ ቤት መሄድ እፈልጋለሁ',
-            'እባክህ እርዳኝ',
-            'ደህና ነኝ አመሰግናለሁ',
-          ];
+      final starterSentences =
+          categoryStarters[activeCategorySlug] ?? defaultStarters;
 
       for (final s in starterSentences) {
         if (kBundledSentenceAudio.containsKey(s)) {
@@ -1289,6 +1290,132 @@ class PredictionService {
           'ህመም አለኝ እባክህ እርዳኝ',
           'ፈራሁኝ እባክህ እርዳኝ',
         ],
+        'አዎ': [
+          'ደህና ነኝ አመሰግናለሁ',
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+        ],
+        'አይ': [
+          'ለምን አይሆንም',
+          'መርፌ አልፈልግም',
+          'ለምን ነው',
+          'ምን ተፈጠረ',
+        ],
+        'አይደለም': [
+          'ለምን አይሆንም',
+          'መርፌ አልፈልግም',
+          'ለምን ነው',
+          'ምን ተፈጠረ',
+        ],
+        'አልወደድኩም': [
+          'መርፌ አልፈልግም',
+          'ለምን አይሆንም',
+          'በጣም ተጨነኩ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+        ],
+        'እሺ': [
+          'ደህና ነኝ አመሰግናለሁ',
+          'በጣም አመሰግናለሁ',
+          'መጫወት እፈልጋለሁ',
+          'ውሃ እፈልጋለሁ',
+        ],
+        'ጥሩ': [
+          'በጣም ደስ አለኝ',
+          'ደህና ነኝ አመሰግናለሁ',
+          'በጣም አመሰግናለሁ',
+          'ላም ቆንጆ ነው',
+        ],
+        'መጥፎ': [
+          'ህመም አለኝ እባክህ እርዳኝ',
+          'በጣም አመመኝ',
+          'በጣም ተጨነኩ',
+          'አመመኝ እባክህ እርዳኝ',
+        ],
+        'አልገባኝም': [
+          'እባክህ እርዳኝ',
+          'ለምን ነው',
+          'ለምን አይሆንም',
+          'ምን ተፈጠረ',
+        ],
+        'ተጨማሪ': [
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ እፈልጋለሁ',
+          'ዳቦ እፈልጋለሁ',
+          'መጫወት እፈልጋለሁ',
+        ],
+        'እንደገና': [
+          'መጫወት እፈልጋለሁ',
+          'ውሃ መጠጣት እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ውሃ እፈልጋለሁ',
+        ],
+        'ሁሉም': [
+          'ውሃ እና እንጀራ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+          'ውሃ መጠጣት እፈልጋለሁ',
+          'አሁን መጫወት እፈልጋለሁ',
+        ],
+        'ተውኩኝ': [
+          'መርፌ አልፈልግም',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+          'ደከመኝ መተኛት እፈልጋለሁ',
+          'ደህና ነኝ አመሰግናለሁ',
+        ],
+        'ተቀበልኩ': [
+          'በጣም አመሰግናለሁ',
+          'ደህና ነኝ አመሰግናለሁ',
+          'ውሃ ጠጣሁ',
+          'እንጀራ በላሁ',
+        ],
+        'አስቀመጥኩ': [
+          'ውሃ ጠጣሁ',
+          'እንጀራ በላሁ',
+          'መጽሐፍ እፈልጋለሁ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+        ],
+        'ጨረስኩ': [
+          'ውሃ ጠጣሁ',
+          'እንጀራ በላሁ',
+          'ደህና ነኝ አመሰግናለሁ',
+          'ደከመኝ መተኛት እፈልጋለሁ',
+        ],
+        'ወደቅኩኝ': [
+          'አመመኝ እባክህ እርዳኝ',
+          'ህመም አለኝ እባክህ እርዳኝ',
+          'እግሬን አመመኝ',
+          'ራሴን አመመኝ',
+        ],
+        'ቅድም': [
+          'ውሃ ጠጣሁ',
+          'እንጀራ በላሁ',
+          'ወደ ቤት ሄድኩኝ',
+          'ወደ ትምህርት ቤት ሄድኩኝ',
+        ],
+        'ትላንት': [
+          'ውሃ ጠጣሁ',
+          'እንጀራ በላሁ',
+          'ወደ ቤት ሄድኩኝ',
+          'ወደ ትምህርት ቤት ሄድኩኝ',
+        ],
+        'ነገ': [
+          'መቼ እንሄዳለን',
+          'ወደ ትምህርት ቤት መሄድ እፈልጋለሁ',
+          'ወደ መናፈሻ መሄድ እፈልጋለሁ',
+          'አመሰግናለሁ ደህና ሁን',
+        ],
+        'ዛሬ ማታ': [
+          'ዛሬ ደስ አለኝ',
+          'ደከመኝ መተኛት እፈልጋለሁ',
+          'እንቅልፌ መጣ መተኛት እፈልጋለሁ',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+        ],
+        'በቅርቡ': [
+          'መቼ እንሄዳለን',
+          'ወደ ቤት መሄድ እፈልጋለሁ',
+          'ውሃ እፈልጋለሁ',
+          'እንጀራ መብላት እፈልጋለሁ',
+        ],
       };
 
       if (matchedBundledAm == null && coreVerbStarters.containsKey(word)) {
@@ -1363,6 +1490,65 @@ class PredictionService {
       for (final s in [...primaryMatches, ...secondaryMatches]) {
         if (matchedTexts.length >= limit) break;
         if (!matchedTexts.contains(s)) matchedTexts.add(s);
+      }
+
+      // If still under limit, try conjugated/infinitive related forms (e.g. ተኛሁ -> መተኛት)
+      if (matchedTexts.length < limit) {
+        final relatedTokens = <String>{};
+        for (final form in last.relatedForms) {
+          final amForm = (form['am'] ?? '')
+              .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+              .trim();
+          if (amForm.isNotEmpty && amForm != word) {
+            relatedTokens.add(amForm);
+          }
+        }
+        if (relatedTokens.isNotEmpty) {
+          for (final sentence in kBundledSentenceAudio.keys) {
+            if (matchedTexts.length >= limit) break;
+            if (matchedTexts.contains(sentence)) continue;
+            final words = sentence.split(' ');
+            if (relatedTokens.any(
+                (t) => t.contains(' ') ? sentence.contains(t) : words.contains(t))) {
+              matchedTexts.add(sentence);
+            }
+          }
+        }
+      }
+
+      // For greetings or unmatched words, fill from earlier message words or category/core starters
+      if (matchedTexts.isEmpty && last.wordType == 'greeting') {
+        for (final s in categoryStarters['greetings']!) {
+          if (kBundledSentenceAudio.containsKey(s) &&
+              !matchedTexts.contains(s)) {
+            matchedTexts.add(s);
+          }
+        }
+      }
+      if (matchedTexts.isEmpty && currentMessage.length > 1) {
+        for (final prev in currentMessage.reversed.skip(1)) {
+          final prevWord = prev.labelAm.trim();
+          if (prevWord.isEmpty) continue;
+          for (final sentence in kBundledSentenceAudio.keys) {
+            if (matchedTexts.length >= limit) break;
+            if (matchedTexts.contains(sentence)) continue;
+            if (sentence.split(' ').contains(prevWord)) {
+              matchedTexts.add(sentence);
+            }
+          }
+          if (matchedTexts.isNotEmpty) break;
+        }
+      }
+      if (matchedTexts.isEmpty) {
+        final fallbackList =
+            categoryStarters[activeCategorySlug] ?? defaultStarters;
+        for (final s in fallbackList) {
+          if (matchedTexts.length >= limit) break;
+          if (kBundledSentenceAudio.containsKey(s) &&
+              !matchedTexts.contains(s)) {
+            matchedTexts.add(s);
+          }
+        }
       }
     }
 
