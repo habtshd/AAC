@@ -626,6 +626,8 @@ void main() {
       );
 
       // Tap 'Taphadheera' (I played) -> related infinitive Oromo sentences appear
+      await tester.ensureVisible(find.text('Taphadheera').first);
+      await tester.pump();
       await tester.tap(find.text('Taphadheera').first);
       await tester.pump();
       expect(strip, findsOneWidget);
