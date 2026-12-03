@@ -1,22 +1,24 @@
 """Generates all Tigrigna (ti) vocabulary, response, related-form,
-sentence-grammar, and priority continuous sentence MP3 clips using Hasab AI
-(language="tir", speaker_name="Lemlem") and writes
+sentence-grammar, and priority continuous sentence MP3 clips using Addis AI
+(language="ti", voice_id="ti-freweyni") and writes
 lib/services/tigrigna_grammar_audio.dart.
 
-Requires HASAB_AI_API_KEY environment variable to be set.
+Requires ADDIS_AI_API_KEY environment variable to be set.
+Tracks completed clips in tool/.tigrigna_voice_manifest.json so legacy
+robotic clips (e.g. Hasab AI) are automatically replaced with ti-freweyni
+without re-generating clips already synthesized with ti-freweyni.
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import re
 from pathlib import Path
 
-from hasab_tigrigna_tts import (
-    HasabInsufficientCreditsError,
-    HasabTigrignaTtsClient,
-)
+from addis_oromo_tts import AddisInsufficientCreditsError
+from addis_tigrigna_tts import AddisTigrignaTtsClient, DEFAULT_TIGRIGNA_VOICE
 from tts_pipeline import validate_mp3_bytes
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +27,7 @@ BUNDLED_AM_PATH = ROOT / "lib" / "services" / "bundled_sentences.dart"
 SENTENCES_I18N_PATH = ROOT / "lib" / "services" / "bundled_sentences_i18n.dart"
 GRAMMAR_DART_PATH = ROOT / "lib" / "services" / "tigrigna_grammar_audio.dart"
 OUT_DIR = ROOT / "assets" / "audio" / "ti"
+MANIFEST_PATH = Path(__file__).resolve().parent / ".tigrigna_voice_manifest.json"
 
 PRIORITY_SENTENCE_KEYS = [
     "ውሃ እፈልጋለሁ",
@@ -135,7 +138,10 @@ def load_dart_map(path: Path, map_name: str | None = None) -> dict[str, str]:
     return out
 
 
-def build_jobs() -> tuple[list[tuple[str, str]], dict[str, str]]:
+def build_jobs(scope: str = "all") -> tuple[list[tuple[str, str]], dict[str, str]]:
+    if scope not in ("core", "priority", "all"):
+        raise ValueError(f"Invalid scope {scope!r}; expected 'core', 'priority', or 'all'.")
+
     seed = json.loads(SEED_PATH.read_text(encoding="utf-8"))
     jobs: list[tuple[str, str]] = []
     seen_slugs: set[str] = set()
@@ -179,7 +185,25 @@ def build_jobs() -> tuple[list[tuple[str, str]], dict[str, str]]:
             jobs.append((slug, txt))
             add_vocab_words(txt)
 
-    # 3. Related conjugated forms
+    if scope == "core":
+        return jobs, {}
+
+    ti_sents = load_dart_map(SENTENCES_I18N_PATH, "kBundledSentenceTi")
+    am_audio = load_dart_map(BUNDLED_AM_PATH, "kBundledSentenceAudio")
+
+    if scope == "priority":
+        for am_key in PRIORITY_SENTENCE_KEYS:
+            am_path = am_audio.get(am_key)
+            ti_text = (ti_sents.get(am_key) or "").strip()
+            if not am_path or not ti_text:
+                continue
+            stem = Path(am_path).stem
+            if stem not in seen_slugs:
+                seen_slugs.add(stem)
+                jobs.append((stem, with_natural_cadence(stem, ti_text)))
+        return jobs, {}
+
+    # 3. Related conjugated forms (scope == "all")
     for cat in seed["categories"]:
         for it in cat["items"]:
             slug = it["slug"]
@@ -193,8 +217,7 @@ def build_jobs() -> tuple[list[tuple[str, str]], dict[str, str]]:
                     jobs.append((rel_slug, with_natural_cadence(rel_slug, ti)))
                     add_vocab_words(ti)
 
-    # 4. Extra grammar/sentence tokens
-    ti_sents = load_dart_map(SENTENCES_I18N_PATH, "kBundledSentenceTi")
+    # 4. Extra grammar/sentence tokens (scope == "all")
     gram_map: dict[str, str] = {}
     for sent in ti_sents.values():
         for raw_w in sent.split():
@@ -210,7 +233,6 @@ def build_jobs() -> tuple[list[tuple[str, str]], dict[str, str]]:
                     jobs.append((g_slug, f"{w}።"))
 
     # 5. Continuous single-clip Tigrigna sentences (priority starters first, then rest)
-    am_audio = load_dart_map(BUNDLED_AM_PATH, "kBundledSentenceAudio")
     ordered_keys = list(PRIORITY_SENTENCE_KEYS) + [
         k for k in am_audio.keys() if k not in PRIORITY_SENTENCE_KEYS
     ]
@@ -241,42 +263,136 @@ def write_grammar_dart(gram_map: dict[str, str]) -> None:
     GRAMMAR_DART_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-async def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    jobs, gram_map = build_jobs()
-    write_grammar_dart(gram_map)
+def load_manifest(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+    except Exception:
+        return {}
 
-    client = HasabTigrignaTtsClient(concurrency=3)
-    counters = {"gen": 0, "skip": 0, "fail": 0, "total": len(jobs)}
+
+def save_manifest(path: Path, manifest: dict[str, str]) -> None:
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    tmp.replace(path)
+
+
+def _is_valid_migrated(out_file: Path, slug: str, manifest: dict[str, str], voice_id: str) -> bool:
+    if manifest.get(slug) != voice_id or not out_file.exists():
+        return False
+    try:
+        validate_mp3_bytes(out_file.read_bytes())
+        return True
+    except Exception:
+        return False
+
+
+async def run_generation(
+    *,
+    voice_id: str = DEFAULT_TIGRIGNA_VOICE,
+    scope: str = "core",
+    limit: int | None = None,
+    overwrite: bool = False,
+    dry_run: bool = False,
+    concurrency: int = 1,
+    out_dir: Path = OUT_DIR,
+    manifest_path: Path = MANIFEST_PATH,
+    client: AddisTigrignaTtsClient | None = None,
+) -> dict[str, int]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    jobs, gram_map = build_jobs(scope=scope)
+    if scope == "all":
+        write_grammar_dart(gram_map)
+
+    manifest = load_manifest(manifest_path)
+
+    # Seed text->file cache from any already-migrated clips for zero-cost local reuse
+    text_to_file: dict[str, Path] = {}
+    if not overwrite:
+        for slug, text in jobs:
+            out_file = out_dir / f"{slug}.mp3"
+            if _is_valid_migrated(out_file, slug, manifest, voice_id):
+                text_to_file.setdefault(text, out_file)
+
+    # Partition jobs into skip, free local copies, and unique paid API calls
+    pending_unique: list[tuple[str, str]] = []
+    pending_dupes: list[tuple[str, str]] = []
+    seen_pending_texts: set[str] = set()
+    skip_count = 0
+
+    for slug, text in jobs:
+        out_file = out_dir / f"{slug}.mp3"
+        if not overwrite and _is_valid_migrated(out_file, slug, manifest, voice_id):
+            skip_count += 1
+            continue
+        if not overwrite and text in text_to_file:
+            pending_dupes.append((slug, text))
+        elif text in seen_pending_texts:
+            pending_dupes.append((slug, text))
+        else:
+            seen_pending_texts.add(text)
+            pending_unique.append((slug, text))
+
+    effective_unique = pending_unique[:limit] if limit is not None else pending_unique
+    total_chars = sum(len(t) for _, t in effective_unique)
+
+    counters = {
+        "gen": 0,
+        "copied": 0,
+        "skip": skip_count,
+        "fail": 0,
+        "api_planned": len(effective_unique),
+        "dupes_saved": len(pending_dupes),
+        "chars_planned": total_chars,
+        "total": len(jobs),
+    }
+
     print(
-        f"Planned Tigrigna clips (words + sentences): {len(jobs)} (speaker={client.speaker_name})",
+        f"Plan [scope={scope}, voice={voice_id}]: total={len(jobs)} | "
+        f"skip={skip_count} | api_calls={len(effective_unique)} ({total_chars} chars) | "
+        f"free_dupes={len(pending_dupes)}",
         flush=True,
     )
 
-    stop_due_to_credits = False
+    if dry_run or (not effective_unique and not pending_dupes):
+        return counters
 
-    async def process_one(slug: str, text: str) -> None:
+    tts_client = client or AddisTigrignaTtsClient(
+        voice_id=voice_id, concurrency=max(1, concurrency)
+    )
+    stop_due_to_credits = False
+    state_lock = asyncio.Lock()
+
+    async def process_unique(slug: str, text: str) -> None:
         nonlocal stop_due_to_credits
         if stop_due_to_credits:
             return
-        out_file = OUT_DIR / f"{slug}.mp3"
-        if out_file.exists():
-            try:
-                validate_mp3_bytes(out_file.read_bytes())
-                counters["skip"] += 1
-                return
-            except Exception:
-                pass
+        out_file = out_dir / f"{slug}.mp3"
         try:
-            await client.synthesize_to_file(text, out_file, slug_hint=slug)
-            counters["gen"] += 1
-            done = counters["gen"] + counters["skip"]
-            if counters["gen"] % 25 == 0:
-                print(
-                    f"[{done}/{counters['total']}] gen={counters['gen']} skip={counters['skip']} fail={counters['fail']}",
-                    flush=True,
-                )
-        except HasabInsufficientCreditsError as exc:
+            await tts_client.synthesize_to_file(
+                text, out_file, overwrite=True, slug_hint=slug
+            )
+            async with state_lock:
+                text_to_file[text] = out_file
+                manifest[slug] = tts_client.voice_id
+                save_manifest(manifest_path, manifest)
+                counters["gen"] += 1
+                if counters["gen"] % 10 == 0 or counters["gen"] == len(effective_unique):
+                    credits_info = (
+                        f" | credits_left={tts_client.last_credits_remaining}"
+                        if tts_client.last_credits_remaining is not None
+                        else ""
+                    )
+                    print(
+                        f"[{counters['gen']}/{len(effective_unique)}] gen={counters['gen']} fail={counters['fail']}{credits_info}",
+                        flush=True,
+                    )
+        except AddisInsufficientCreditsError as exc:
             if not stop_due_to_credits:
                 print(f"Stopped due to credits: {exc}", flush=True)
             stop_due_to_credits = True
@@ -284,12 +400,51 @@ async def main() -> None:
             counters["fail"] += 1
             print(f"FAILED {slug} ({text!r}): {exc}", flush=True)
 
-    await asyncio.gather(*(process_one(s, t) for s, t in jobs))
+    try:
+        await asyncio.gather(*(process_unique(s, t) for s, t in effective_unique))
+
+        # Copy duplicate texts locally at zero API cost
+        for slug, text in pending_dupes:
+            src = text_to_file.get(text)
+            if src is None or not src.exists():
+                continue
+            dest = out_dir / f"{slug}.mp3"
+            tmp = dest.with_suffix(".mp3.tmp")
+            tmp.write_bytes(src.read_bytes())
+            tmp.replace(dest)
+            manifest[slug] = tts_client.voice_id
+            counters["copied"] += 1
+    finally:
+        save_manifest(manifest_path, manifest)
+
     print(
-        f"Finished Tigrigna: gen={counters['gen']} skip={counters['skip']} fail={counters['fail']}",
+        f"Finished Tigrigna ({tts_client.voice_id}): gen={counters['gen']} "
+        f"copied={counters['copied']} skip={counters['skip']} fail={counters['fail']}",
         flush=True,
+    )
+    return counters
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Cost-safe Tigrigna AAC audio generator via Addis AI.")
+    parser.add_argument("--voice", default=DEFAULT_TIGRIGNA_VOICE, help="Addis AI Tigrinya voice ID")
+    parser.add_argument("--scope", choices=("core", "priority", "all"), default="core", help="Subset of clips to generate (default: core)")
+    parser.add_argument("--limit", type=int, default=None, help="Max paid API calls for this run")
+    parser.add_argument("--concurrency", type=int, default=1, help="Concurrent API requests (default: 1)")
+    parser.add_argument("--overwrite", action="store_true", help="Regenerate even if manifest already records this voice")
+    parser.add_argument("--dry-run", action="store_true", help="Print exact API call and character count without spending credits")
+    args = parser.parse_args()
+    asyncio.run(
+        run_generation(
+            voice_id=args.voice,
+            scope=args.scope,
+            limit=args.limit,
+            overwrite=args.overwrite,
+            dry_run=args.dry_run,
+            concurrency=args.concurrency,
+        )
     )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
