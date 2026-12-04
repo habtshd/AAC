@@ -10,15 +10,18 @@ class ConversationTurn {
     required this.textAm,
     required this.textEn,
     required this.highlightSlugs,
+    this.audioAm,
   });
 
   factory ConversationTurn.fromJson(Map<String, dynamic> json) {
     final slugsRaw = (json['highlight_slugs'] as List<dynamic>?) ?? const [];
+    final rawAudioAm = (json['audio_am'] as String?)?.trim();
     return ConversationTurn(
       speaker: (json['speaker'] as String?) ?? 'mom',
       textAm: (json['text_am'] as String?) ?? '',
       textEn: (json['text_en'] as String?) ?? '',
       highlightSlugs: slugsRaw.map((e) => e.toString()).toList(growable: false),
+      audioAm: (rawAudioAm != null && rawAudioAm.isNotEmpty) ? rawAudioAm : null,
     );
   }
 
@@ -26,6 +29,7 @@ class ConversationTurn {
   final String textAm;
   final String textEn;
   final List<String> highlightSlugs;
+  final String? audioAm;
 
   bool get isMom => speaker == 'mom';
 }

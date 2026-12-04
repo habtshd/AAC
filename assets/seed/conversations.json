@@ -12,7 +12,8 @@
           "speaker": "mom",
           "text_am": "ደህና አደርክ የኔ ልጅ? ሰዓቱ ደርሷል፣ እንነሳ?",
           "text_en": "Good morning my child! It's time, shall we get up?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -21,13 +22,15 @@
           "highlight_slugs": [
             "tired",
             "cold"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t01.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ይኸው ሹራብህን ላልብስህ፤ አሁን ቁርስ ትፈልጋለህ?",
           "text_en": "Here, let me put your sweater on you; do you want breakfast now?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -36,13 +39,15 @@
           "highlight_slugs": [
             "hungry",
             "thirsty"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t03.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ይኸው ምግብህ፤ ደግሞ እዚያ ሳጥን ውስጥ ያለውን አዲስ መጽሐፍ እይ!",
           "text_en": "Here is your food; also look at the new book inside that box!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -51,13 +56,15 @@
           "highlight_slugs": [
             "surprised",
             "happy"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t05.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ጎበዝ! ከቁርስ በኋላ ለምን ዝም ብለህ ወደ ደብተርህ ታያለህ?",
           "text_en": "Good job! After breakfast, why are you quietly looking at your notebook?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -67,13 +74,15 @@
             "thinking",
             "nervous",
             "confused"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t07.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ምንም አይደል የኔ ልጅ፣ ና አብረን እንስራው።",
           "text_en": "It's okay my child, come let's do it together.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -81,13 +90,15 @@
           "text_en": "Now I understood and finished it! I am very proud of myself.",
           "highlight_slugs": [
             "proud"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t09.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ይኸው አክስትህ መጥታ ሰላም እያለችህ ነው፣ ሰላም በላት።",
           "text_en": "Here is your aunt greeting you, say hello to her.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t10.mp3"
         },
         {
           "speaker": "me",
@@ -95,13 +106,15 @@
           "text_en": "I felt a little shy Mom… hello.",
           "highlight_slugs": [
             "shy"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t11.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "አሁን ትንሽ ተጫወት፤ እኔ ምሳ እሰራለሁ።",
           "text_en": "Go play a little now; I will make lunch.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t12.mp3"
         },
         {
           "speaker": "me",
@@ -110,13 +123,15 @@
           "highlight_slugs": [
             "lonely",
             "bored"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t13.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ና እዚህ ሳሎን ውስጥ ከእኔ ጋር ኳስ እንጫወት!",
           "text_en": "Come play ball with me here in the living room!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t14.mp3"
         },
         {
           "speaker": "me",
@@ -125,7 +140,8 @@
           "highlight_slugs": [
             "sick",
             "pain"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t15.mp3"
         },
         {
           "speaker": "mom",
@@ -133,7 +149,8 @@
           "text_en": "It's okay my child, sit down and let me wrap it with a clean bandage.",
           "highlight_slugs": [
             "bandage"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t16.mp3"
         },
         {
           "speaker": "me",
@@ -141,7 +158,8 @@
           "text_en": "Thank you, but now my body feels hot.",
           "highlight_slugs": [
             "hot"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t17.mp3"
         },
         {
           "speaker": "mom",
@@ -149,7 +167,8 @@
           "text_en": "Let me check your forehead… it looks like you have a slight fever; shall we go to the clinic?",
           "highlight_slugs": [
             "fever"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t18.mp3"
         },
         {
           "speaker": "me",
@@ -158,7 +177,8 @@
           "highlight_slugs": [
             "scared",
             "injection"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t19.mp3"
         },
         {
           "speaker": "mom",
@@ -166,19 +186,22 @@
           "text_en": "Don't be afraid, no injection is needed, you only take the medicine; you are brave!",
           "highlight_slugs": [
             "brave"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t20.mp3"
         },
         {
           "speaker": "me",
           "text_am": "እሺ እናቴ፣ ደፋር ሆኜ መድኃኒቱን እወስዳለሁ።",
           "text_en": "Okay Mom, I will be brave and take the medicine.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t21.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "መድኃኒቱን ወስደሃል፣ አሁን እንዴት ይሰማሃል?",
           "text_en": "You took the medicine, how do you feel now?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t22.mp3"
         },
         {
           "speaker": "me",
@@ -187,13 +210,15 @@
           "highlight_slugs": [
             "angry",
             "sad"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t23.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ይገባኛል የኔ ልጅ፣ ና ልቀፍህና ቀስ ብለን እንተንፍስ።",
           "text_en": "I understand my child, come let me hug you and breathe slowly.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t24.mp3"
         },
         {
           "speaker": "me",
@@ -201,13 +226,15 @@
           "text_en": "Okay Mom, now I am nice and calm.",
           "highlight_slugs": [
             "calm"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t25.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "በጣም ጥሩ፣ አሁን መሽቷል፣ ዓይንህ እየተዘጋ ነው?",
           "text_en": "Very good, now it's evening, are your eyes getting heavy?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_feelings_mom_t26.mp3"
         },
         {
           "speaker": "me",
@@ -215,7 +242,8 @@
           "text_en": "Yes Mom, I am sleepy; let me sleep on my bed, good night.",
           "highlight_slugs": [
             "sleepy"
-          ]
+          ],
+          "audio_am": "audio/am/conv_feelings_mom_t27.mp3"
         }
       ],
       "word_count": 25
@@ -236,13 +264,15 @@
             "scrambled_eggs",
             "egg",
             "dabo"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t00.mp3"
         },
         {
           "speaker": "me",
           "text_am": "እንቁላል ፍርፍር ከዳቦ ጋር እፈልጋለሁ፤ ሌላስ ምን ሰርተሻል?",
           "text_en": "I want scrambled eggs with bread; what else did you make?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_food_mom_t01.mp3"
         },
         {
           "speaker": "mom",
@@ -253,7 +283,8 @@
             "kinche",
             "genfo",
             "honey"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -262,7 +293,8 @@
           "highlight_slugs": [
             "milk",
             "tea"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -270,19 +302,22 @@
           "text_en": "Okay my child! I will drink coffee, you drink warm milk.",
           "highlight_slugs": [
             "coffee"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t04.mp3"
         },
         {
           "speaker": "me",
           "text_am": "አመሰግናለሁ እናቴ! በጣም ጣፋጭ ነው።",
           "text_en": "Thank you Mom! It is very delicious.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_food_mom_t05.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "አሁን የምሳ ሰዓት ደርሷል፤ ምን ልስጥህ?",
           "text_en": "Now it's lunchtime; what should I serve you?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_food_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -291,7 +326,8 @@
           "highlight_slugs": [
             "injera",
             "wat"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t07.mp3"
         },
         {
           "speaker": "mom",
@@ -304,7 +340,8 @@
             "kik",
             "gomen",
             "ayib"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -314,7 +351,8 @@
             "meat",
             "tibs",
             "kitfo"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t09.mp3"
         },
         {
           "speaker": "mom",
@@ -324,7 +362,8 @@
             "potato",
             "rice",
             "pasta"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t10.mp3"
         },
         {
           "speaker": "me",
@@ -333,7 +372,8 @@
           "highlight_slugs": [
             "soup",
             "water"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t11.mp3"
         },
         {
           "speaker": "mom",
@@ -343,7 +383,8 @@
             "banana",
             "apple",
             "orange"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t12.mp3"
         },
         {
           "speaker": "me",
@@ -352,7 +393,8 @@
           "highlight_slugs": [
             "mango",
             "papaya"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t13.mp3"
         },
         {
           "speaker": "mom",
@@ -362,7 +404,8 @@
             "juice",
             "kolo",
             "biscuit"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t14.mp3"
         },
         {
           "speaker": "me",
@@ -370,13 +413,15 @@
           "text_en": "Give me juice and biscuit Mom; and sometimes I drink soda.",
           "highlight_slugs": [
             "soda"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t15.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "በዓል ሲሆን ደግሞ ወደ ውጭ ወጥተን ምን እንገዛለን?",
           "text_en": "And on a holiday when we go out, what special meal shall we buy?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_food_mom_t16.mp3"
         },
         {
           "speaker": "me",
@@ -385,7 +430,8 @@
           "highlight_slugs": [
             "pizza",
             "burger"
-          ]
+          ],
+          "audio_am": "audio/am/conv_food_mom_t17.mp3"
         }
       ],
       "word_count": 37
@@ -405,7 +451,8 @@
           "highlight_slugs": [
             "bed",
             "blanket"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -415,13 +462,15 @@
             "window",
             "door",
             "clock"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t01.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ጠዋት ሁለት ሰዓት ነው፤ ሄደህ ፊትህን ታጠብና ጥርስህን ቦርሽ።",
           "text_en": "It's 8 o'clock in the morning; go wash your face and brush your teeth.",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_objects_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -432,7 +481,8 @@
             "toothbrush",
             "towel",
             "comb"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -441,7 +491,8 @@
           "highlight_slugs": [
             "pants",
             "dress"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -454,7 +505,8 @@
             "jacket",
             "scarf",
             "hat"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t05.mp3"
         },
         {
           "speaker": "mom",
@@ -464,7 +516,8 @@
             "glasses",
             "chair",
             "table"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -476,7 +529,8 @@
             "spoon",
             "fork",
             "medicine"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t07.mp3"
         },
         {
           "speaker": "mom",
@@ -484,7 +538,8 @@
           "text_en": "Good job! Now pack your school bag, are all your supplies ready?",
           "highlight_slugs": [
             "bag"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -498,13 +553,15 @@
             "sharpener",
             "ruler",
             "scissors"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t09.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ከትምህርት ስትመለስ ከሰዓት በኋላ በምን መጫወት ትፈልጋለህ?",
           "text_en": "When you return from school in the afternoon, what do you want to play with?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_objects_mom_t10.mp3"
         },
         {
           "speaker": "me",
@@ -515,7 +572,8 @@
             "balloon",
             "car",
             "ball"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t11.mp3"
         },
         {
           "speaker": "mom",
@@ -523,13 +581,15 @@
           "text_en": "Good! Before we head out let's call Dad on the phone and tell him.",
           "highlight_slugs": [
             "phone"
-          ]
+          ],
+          "audio_am": "audio/am/conv_objects_mom_t12.mp3"
         },
         {
           "speaker": "me",
           "text_am": "እሺ እናቴ፣ አመሰግናለሁ!",
           "text_en": "Okay Mom, thank you!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_objects_mom_t13.mp3"
         }
       ],
       "word_count": 38
@@ -548,7 +608,8 @@
           "text_en": "Today all our family is gathering at our home, are you ready?",
           "highlight_slugs": [
             "family"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -560,7 +621,8 @@
             "brother",
             "sister",
             "baby"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t01.mp3"
         },
         {
           "speaker": "mom",
@@ -569,7 +631,8 @@
           "highlight_slugs": [
             "grandpa",
             "grandma"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -580,7 +643,8 @@
             "aunt",
             "cousin_uncle",
             "cousin_aunt"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -589,7 +653,8 @@
           "highlight_slugs": [
             "neighbor",
             "child"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -599,7 +664,8 @@
             "boy",
             "girl",
             "friend"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t05.mp3"
         },
         {
           "speaker": "mom",
@@ -608,7 +674,8 @@
           "highlight_slugs": [
             "driver",
             "guard"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -619,13 +686,15 @@
             "man",
             "woman",
             "farmer"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t07.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "በትምህርት ቤትህስ ዛሬ እነማንን አየህ?",
           "text_en": "And at your school, who did you see today?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_people_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -636,7 +705,8 @@
             "student",
             "classmate",
             "cook_person"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t09.mp3"
         },
         {
           "speaker": "mom",
@@ -647,13 +717,15 @@
             "nurse",
             "priest",
             "sheikh"
-          ]
+          ],
+          "audio_am": "audio/am/conv_people_mom_t10.mp3"
         },
         {
           "speaker": "me",
           "text_am": "ሁሉንም ሰው ማክበርና መውደድ እወዳለሁ እናቴ!",
           "text_en": "I love respecting and caring for everyone, Mom!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_people_mom_t11.mp3"
         }
       ],
       "word_count": 31
@@ -674,7 +746,8 @@
             "hello",
             "good_morning",
             "happy_holiday"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -684,13 +757,15 @@
             "how_are_you_f",
             "fine",
             "praise_god"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t01.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ጎበዝ! ወንድምህ ወደ ቤት ሲመጣ ምን ትለዋለህ?",
           "text_en": "Good job! When your brother arrives home, what do you say to him?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_greetings_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -700,7 +775,8 @@
             "how_are_you",
             "welcome",
             "peace"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -709,7 +785,8 @@
           "highlight_slugs": [
             "good_day",
             "are_you_fine"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -718,13 +795,15 @@
           "highlight_slugs": [
             "congratulations",
             "thank_you"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t05.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ድንገት አንድ ሰው ብትገፋ ወይም ቀድመህ ብታልፍ ምን ማለት አለብህ?",
           "text_en": "If you accidentally bump someone or pass in front of them, what should you say?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_greetings_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -734,13 +813,15 @@
             "sorry",
             "excuse_me",
             "no_problem"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t07.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "አንድ ነገር ስትጠይቅስ በትህትና ምን ትላለህ? ሲሄዱስ?",
           "text_en": "How do you ask politely? And what do you say when they leave?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_greetings_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -751,13 +832,15 @@
             "have_a_nice_day",
             "take_care",
             "god_bless_you"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t09.mp3"
         },
         {
           "speaker": "mom",
           "text_am": "ማታ ሲመሽ እና ከጓደኛህ ስትለያይ ምን ትላለህ?",
           "text_en": "In the evening when parting with your friend, what do you say?",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_greetings_mom_t10.mp3"
         },
         {
           "speaker": "me",
@@ -768,7 +851,8 @@
             "goodbye",
             "see_you",
             "see_you_tomorrow"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t11.mp3"
         },
         {
           "speaker": "mom",
@@ -776,13 +860,15 @@
           "text_en": "You are such a polite child! Now it's bedtime, good night my child.",
           "highlight_slugs": [
             "good_night"
-          ]
+          ],
+          "audio_am": "audio/am/conv_greetings_mom_t12.mp3"
         },
         {
           "speaker": "me",
           "text_am": "ደህና እደሪ እናቴ!",
           "text_en": "Good night Mom!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_greetings_mom_t13.mp3"
         }
       ],
       "word_count": 25
@@ -802,7 +888,8 @@
           "highlight_slugs": [
             "house",
             "room"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -812,7 +899,8 @@
             "kitchen",
             "toilet",
             "restroom"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t01.mp3"
         },
         {
           "speaker": "mom",
@@ -822,7 +910,8 @@
             "bus_stop",
             "city",
             "village"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -832,7 +921,8 @@
             "bridge",
             "school",
             "library"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -842,7 +932,8 @@
             "market",
             "shop",
             "restaurant"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -851,7 +942,8 @@
           "highlight_slugs": [
             "bank",
             "post_office"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t05.mp3"
         },
         {
           "speaker": "mom",
@@ -860,7 +952,8 @@
           "highlight_slugs": [
             "hospital",
             "pharmacy"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -869,7 +962,8 @@
           "highlight_slugs": [
             "church",
             "mosque"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t07.mp3"
         },
         {
           "speaker": "mom",
@@ -878,7 +972,8 @@
           "highlight_slugs": [
             "park",
             "garden"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -887,7 +982,8 @@
           "highlight_slugs": [
             "playground",
             "zoo"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t09.mp3"
         },
         {
           "speaker": "mom",
@@ -898,13 +994,15 @@
             "stadium",
             "cinema",
             "airport"
-          ]
+          ],
+          "audio_am": "audio/am/conv_places_mom_t10.mp3"
         },
         {
           "speaker": "me",
           "text_am": "በጣም ደስ ይላል እናቴ፣ አመሰግናለሁ!",
           "text_en": "That sounds wonderful Mom, thank you!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_places_mom_t11.mp3"
         }
       ],
       "word_count": 28
@@ -924,7 +1022,8 @@
           "highlight_slugs": [
             "wash",
             "clean"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -934,7 +1033,8 @@
             "open_action",
             "eat_action",
             "drink_action"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t01.mp3"
         },
         {
           "speaker": "mom",
@@ -943,7 +1043,8 @@
           "highlight_slugs": [
             "cook",
             "wait_action"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -954,7 +1055,8 @@
             "read",
             "write",
             "draw"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -964,7 +1066,8 @@
             "listen",
             "sing",
             "dance"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -975,7 +1078,8 @@
             "run",
             "jump",
             "play"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t05.mp3"
         },
         {
           "speaker": "mom",
@@ -984,7 +1088,8 @@
           "highlight_slugs": [
             "climb",
             "stand"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t06.mp3"
         },
         {
           "speaker": "me",
@@ -993,7 +1098,8 @@
           "highlight_slugs": [
             "fell",
             "help_action"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t07.mp3"
         },
         {
           "speaker": "mom",
@@ -1003,7 +1109,8 @@
             "look_action",
             "close_action",
             "push"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t08.mp3"
         },
         {
           "speaker": "me",
@@ -1011,7 +1118,8 @@
           "text_en": "Yes I pushed it! In summer can we go to the pool to swim?",
           "highlight_slugs": [
             "swim"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t09.mp3"
         },
         {
           "speaker": "mom",
@@ -1020,7 +1128,8 @@
           "highlight_slugs": [
             "give_action",
             "take_action"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t10.mp3"
         },
         {
           "speaker": "me",
@@ -1028,7 +1137,8 @@
           "text_en": "Okay Mom, now I'm tired; I sleep.",
           "highlight_slugs": [
             "sleep"
-          ]
+          ],
+          "audio_am": "audio/am/conv_actions_mom_t11.mp3"
         }
       ],
       "word_count": 29
@@ -1048,7 +1158,8 @@
           "highlight_slugs": [
             "face",
             "hair"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t00.mp3"
         },
         {
           "speaker": "me",
@@ -1058,7 +1169,8 @@
             "mouth",
             "teeth",
             "tongue"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t01.mp3"
         },
         {
           "speaker": "mom",
@@ -1068,7 +1180,8 @@
             "eye",
             "ear",
             "nose"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t02.mp3"
         },
         {
           "speaker": "me",
@@ -1078,7 +1191,8 @@
             "head",
             "neck",
             "shoulder"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t03.mp3"
         },
         {
           "speaker": "mom",
@@ -1089,7 +1203,8 @@
             "arm",
             "elbow",
             "finger"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t04.mp3"
         },
         {
           "speaker": "me",
@@ -1099,7 +1214,8 @@
             "chest",
             "back_body",
             "stomach"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t05.mp3"
         },
         {
           "speaker": "mom",
@@ -1110,13 +1226,15 @@
             "leg",
             "knee",
             "toe"
-          ]
+          ],
+          "audio_am": "audio/am/conv_body_mom_t06.mp3"
         },
         {
           "speaker": "me",
           "text_am": "ትንሽ ጉልበቴን ነክቶኝ ነበር፣ አሁን ግን ሁሉም ሰውነቴ ደህና ነው እናቴ!",
           "text_en": "My knee got a little bump, but now my whole body is fine Mom!",
-          "highlight_slugs": []
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_body_mom_t07.mp3"
         }
       ],
       "word_count": 22
@@ -1124,110 +1242,456 @@
     {
       "id": "conv_animals_mom",
       "category_slug": "animals",
-      "title_am": "ከእናቴ ጋር ስለ እንስሳት",
-      "title_en": "Animals on the Farm and at the Zoo with Mom",
+      "title_am": "እማ፣ የእንስሳት ባህሪ ምንድነው?",
+      "title_en": "Mom Explains the Nature of Every Animal",
       "color": "#F57F17",
       "icon_slug": "lion",
       "turns": [
         {
           "speaker": "mom",
-          "text_am": "ዛሬ ወደ አያትህ መንደር እርሻ እና ከዚያ ወደ እንስሳት መካነ-አራዊት እንሂድ?",
-          "text_en": "Today shall we visit Grandma's farm in the village and then the zoo?",
-          "highlight_slugs": []
+          "text_am": "ዛሬ ስለ እያንዳንዱ እንስሳ ባህሪና ጥቅም እንማር የኔ ልጅ! የፈለግከውን ጠይቀኝ።",
+          "text_en": "Today let's learn about the nature and role of each animal my child! Ask me anything you want.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t00.mp3"
         },
         {
           "speaker": "me",
-          "text_am": "አዎ እናቴ! ቤታችን ያሉት ውሻችን እና ድመታችን አብረውን ይምጡ?",
-          "text_en": "Yes Mom! Can our dog and cat at home come with us?",
+          "text_am": "እማ፣ ፈረስ ምንድነው?",
+          "text_en": "Mom, what is a horse?",
           "highlight_slugs": [
-            "dog",
+            "horse"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t01.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ፈረስ በጣም ፈጣን ሯጭ የሆነ የቤት እንስሳ ነው፤ ለጉዞ፣ ለእርሻ እና በታሪክም ለጦርነት ይረዳ ነበር።",
+          "text_en": "A horse is a very fast-running domestic animal; it is used for travel, farming, and in history helped in battles too.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t02.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ውሻስ እንዴት ያለ እንስሳ ነው እማ?",
+          "text_en": "And what kind of animal is a dog, Mom?",
+          "highlight_slugs": [
+            "dog"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t03.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ውሻ ታማኝ የቤት እንስሳና የሰው ጓደኛ ነው፤ ቤት ይጠብቃል፣ እንግዳ ሲመጣም ይጮሃል።",
+          "text_en": "A dog is a loyal domestic animal and friend; it guards the house and barks when strangers arrive.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t04.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ድመት ምን ታደርጋለች?",
+          "text_en": "Mom, what does a cat do?",
+          "highlight_slugs": [
             "cat"
-          ]
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t05.mp3"
         },
         {
           "speaker": "mom",
-          "text_am": "እነሱ ቤት ይጠብቁ፤ እርሻው ላይ ግን ላም፣ በግ፣ ፍየል እና ዶሮ እናያለን።",
-          "text_en": "They'll stay to guard the house; at the farm we will see a cow, sheep, goat, and chicken.",
+          "text_am": "ድመት ለስላሳና ንፁህ የቤት እንስሳ ናት፤ ወተት ትወዳለች፣ ቤት ውስጥ ያሉ አይጦችንም ታድናለች።",
+          "text_en": "A cat is a soft and clean domestic animal; she loves milk and catches mice in the house.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t06.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ላምስ ምንድናት እማ?",
+          "text_en": "And what is a cow, Mom?",
           "highlight_slugs": [
-            "cow",
-            "sheep",
-            "goat",
+            "cow"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t07.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ላም ሳር የምትበላ ጠቃሚ የቤት እንስሳ ናት፤ ትኩስ ወተት፣ ቅቤ እና አይብ ትሰጠናለች።",
+          "text_en": "A cow is a helpful grass-eating farm animal; she gives us fresh milk, butter, and cheese.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t08.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ በግ ምን ዓይነት እንስሳ ነው?",
+          "text_en": "Mom, what kind of animal is a sheep?",
+          "highlight_slugs": [
+            "sheep"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t09.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በግ ለስላሳ ፀጉር ያለው ሰላማዊ የቤት እንስሳ ነው፤ ሳር ይበላል፣ ለምግብና ለሱፍም ይጠቅመናል።",
+          "text_en": "A sheep is a gentle domestic animal with soft wool; it eats grass and gives us food and wool.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t10.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ፍየል ከበግ በምን ይለያል እማ?",
+          "text_en": "How is a goat different from a sheep, Mom?",
+          "highlight_slugs": [
+            "goat"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t11.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ፍየል ንቁና ተራራ መውጣት የሚወድ የቤት እንስሳ ነው፤ ቅጠልና ሳር ይበላል፣ ጠቃሚ ወተትም ይሰጣል።",
+          "text_en": "A goat is an active domestic animal that loves climbing hills; it eats leaves and grass and gives healthy milk.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t12.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ዶሮ ምንድናት?",
+          "text_en": "Mom, what is a chicken?",
+          "highlight_slugs": [
             "chicken_animal"
-          ]
-        },
-        {
-          "speaker": "me",
-          "text_am": "አባቴ ፈረስ እና አህያ ያሳየናል፤ ውሃ ዳር ደግሞ ዳክዬ እና ዓሣ እናያለን!",
-          "text_en": "Dad will show us a horse and donkey; and by the water we'll see a duck and fish!",
-          "highlight_slugs": [
-            "horse",
-            "donkey",
-            "duck",
-            "fish"
-          ]
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t13.mp3"
         },
         {
           "speaker": "mom",
-          "text_am": "አበባው ላይ ምን ይበራል? እይ እስኪ!",
-          "text_en": "What is flying above the flowers? Look!",
-          "highlight_slugs": []
+          "text_am": "ዶሮ ክንፍ ያላት የቤት ወፍ ናት፤ ጠዋት ትጮሃለች፣ ትኩስ እንቁላልና ስጋም ትሰጠናለች።",
+          "text_en": "A chicken is a domestic bird with wings; she crows in the morning and gives us fresh eggs and meat.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t14.mp3"
         },
         {
           "speaker": "me",
-          "text_am": "ቆንጆ ቢራቢሮ፣ ንብ እና ትንሽ ወፍ አየሁ፤ መሬት ላይ ደግሞ ትንሽ ጉንዳን አለ።",
-          "text_en": "I saw a pretty butterfly, bee, and little bird; and on the ground there is a tiny ant.",
+          "text_am": "አህያስ ምን ይሰራል እማ?",
+          "text_en": "And what does a donkey do, Mom?",
           "highlight_slugs": [
-            "butterfly",
-            "bee",
-            "bird",
-            "ant"
-          ]
+            "donkey"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t15.mp3"
         },
         {
           "speaker": "mom",
-          "text_am": "አሁን ደግሞ ወደ መካነ-አራዊት እንግባ፤ ትልልቅ እንስሳትን እናያለን!",
-          "text_en": "Now let's enter the zoo; we will see big animals!",
-          "highlight_slugs": []
+          "text_am": "አህያ በጣም ታጋሽና ጠንካራ የቤት እንስሳ ነው፤ ውሃ፣ እህልና ከባድ ዕቃ በመሸከም ይረዳናል።",
+          "text_en": "A donkey is a very patient and strong domestic animal; it helps us carry water, grain, and heavy loads.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t16.mp3"
         },
         {
           "speaker": "me",
-          "text_am": "ዋው! አንበሳ፣ ነብር፣ ዝሆን፣ ቀጭኔ እና ግመል አየሁ!",
-          "text_en": "Wow! I saw a lion, leopard, elephant, giraffe, and camel!",
+          "text_am": "እማ፣ ግመል የት ነው የሚኖረው?",
+          "text_en": "Mom, where does a camel live?",
           "highlight_slugs": [
-            "lion",
-            "leopard",
-            "elephant",
-            "giraffe",
             "camel"
-          ]
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t17.mp3"
         },
         {
           "speaker": "mom",
-          "text_am": "የሜዳ አህያ እና ጦጣ እዚህ ጋር ናቸው፤ ጥንቸል እና አሳማም እዛ ጋር አሉ።",
-          "text_en": "The zebra and monkey are right here; and the rabbit and pig are over there.",
-          "highlight_slugs": [
-            "zebra",
-            "monkey",
-            "rabbit",
-            "pig"
-          ]
+          "text_am": "ግመል በሞቃት በረሃ የሚኖር ጠንካራ እንስሳ ነው፤ ብዙ ቀን ያለ ውሃ መጓዝና ዕቃ መሸከም ይችላል።",
+          "text_en": "A camel is a hardy animal that lives in hot deserts; it can travel many days without water and carry loads.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t18.mp3"
         },
         {
           "speaker": "me",
-          "text_am": "ኩሬው አጠገብ እንቁራሪት እና ኤሊ አሉ፤ በመስታወት ውስጥ ደግሞ እባብ እና ትንሽ አይጥ አየሁ!",
-          "text_en": "Near the pond there are a frog and turtle; and behind the glass I saw a snake and little mouse!",
+          "text_am": "አንበሳስ ምንድነው እማ?",
+          "text_en": "And what is a lion, Mom?",
           "highlight_slugs": [
-            "frog",
-            "turtle",
-            "snake",
-            "mouse"
-          ]
+            "lion"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t19.mp3"
         },
         {
           "speaker": "mom",
-          "text_am": "ሁሉንም እንስሳት በስማቸው አወቅካቸው! ጎበዝ የኔ ልጅ!",
-          "text_en": "You recognized all the animals by name! Well done my child!",
-          "highlight_slugs": []
+          "text_am": "አንበሳ የጫካ ንጉሥ የሚባል ኃይለኛ የዱር አውሬ ነው፤ ትልቅ ጎፈር አለው፣ ሲያገሣም ድምፁ ከሩቅ ይሰማል።",
+          "text_en": "A lion is a powerful wild animal called the king of the jungle; he has a big mane and his roar is heard from afar.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t20.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ነብር እንዴት ያለ እንስሳ ነው?",
+          "text_en": "Mom, what kind of animal is a leopard?",
+          "highlight_slugs": [
+            "leopard"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t21.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ነብር ነጠብጣብ ያለው በጣም ፈጣን የዱር አውሬ ነው፤ ዛፍ ላይ መውጣትና በምሽት ማደን ይችላል።",
+          "text_en": "A leopard is a very fast spotted wild cat; it can climb trees and hunt at night.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t22.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ዝሆንስ ምንድነው እማ?",
+          "text_en": "And what is an elephant, Mom?",
+          "highlight_slugs": [
+            "elephant"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t23.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ዝሆን በመሬት ላይ ትልቁ የዱር እንስሳ ነው፤ ረጅም ኩምቢና ትላልቅ ጆሮዎች አሉት፣ ቅጠልና ፍራፍሬ ይበላል።",
+          "text_en": "An elephant is the largest land animal; it has a long trunk and big ears, and eats leaves and fruit.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t24.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ቀጭኔ ለምን አንገቷ ረዘመ?",
+          "text_en": "Mom, why is a giraffe's neck so long?",
+          "highlight_slugs": [
+            "giraffe"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t25.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ቀጭኔ በዓለም ላይ ረጅሟ እንስሳ ናት፤ ረጅም አንገቷ ከትላልቅ ዛፎች ጫፍ ቅጠል ለመብላት ይረዳታል።",
+          "text_en": "A giraffe is the tallest animal in the world; her long neck helps her reach leaves at the tops of tall trees.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t26.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "የሜዳ አህያስ ምንድነው እማ?",
+          "text_en": "And what is a zebra, Mom?",
+          "highlight_slugs": [
+            "zebra"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t27.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "የሜዳ አህያ ነጭና ጥቁር መስመሮች ያሉት ውብ የዱር እንስሳ ነው፤ በመንጋ ሆኖ ሳር እየበላ ይኖራል።",
+          "text_en": "A zebra is a beautiful wild animal with black and white stripes; it lives in herds grazing on grass.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t28.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ጦጣ ምን ትወዳለች?",
+          "text_en": "Mom, what does a monkey like?",
+          "highlight_slugs": [
+            "monkey"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t29.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጦጣ ብልህና ተጫዋች የዱር እንስሳ ናት፤ ከዛፍ ወደ ዛፍ መዝለልና ሙዝ መብላት ትወዳለች።",
+          "text_en": "A monkey is a clever and playful wild animal; she loves jumping from tree to tree and eating bananas.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t30.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ጥንቸልስ እንዴት ያለች ናት እማ?",
+          "text_en": "And what is a rabbit like, Mom?",
+          "highlight_slugs": [
+            "rabbit"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t31.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጥንቸል ረጅም ጆሮና ለስላሳ ፀጉር ያላት ፈጣን እንስሳ ናት፤ እየዘለለች ትሄዳለች፣ ካሮትና ቅጠል ትበላለች።",
+          "text_en": "A rabbit is a fast animal with long ears and soft fur; she hops along and eats carrots and greens.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t32.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ አሳማ ምንድነው?",
+          "text_en": "Mom, what is a pig?",
+          "highlight_slugs": [
+            "pig"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t33.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሳማ ወፍራም ሰውነትና ጠፍጣፋ አፍንጫ ያለው እንስሳ ነው፤ ሰውነቱን ለማቀዝቀዝ ጭቃ ውስጥ መንከባለል ይወዳል።",
+          "text_en": "A pig is a stout animal with a flat snout; it likes rolling in mud to cool down its body.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t34.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ወፍ እንዴት መብረር ትችላለች እማ?",
+          "text_en": "How can a bird fly, Mom?",
+          "highlight_slugs": [
+            "bird"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t35.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ወፍ ክንፍና ላባ ስላላት በሰማይ ላይ ትበራለች፤ ዛፍ ላይ ጎጆ ትሰራለች፣ ጠዋትም በሚያምር ድምፅ ትዘምራለች።",
+          "text_en": "A bird can fly in the sky because she has wings and feathers; she builds nests in trees and sings sweetly in the morning.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t36.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ዳክዬ ምንድናት?",
+          "text_en": "Mom, what is a duck?",
+          "highlight_slugs": [
+            "duck"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t37.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ዳክዬ በውሃ ላይ መዋኘት የምትወድ ወፍ ናት፤ ሰፊ ምንቃርና በውሃ ውስጥ የሚረዳ እግር አላት።",
+          "text_en": "A duck is a bird that loves swimming on water; she has a broad bill and webbed feet for paddling.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t38.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ዓሣስ እንዴት ውሃ ውስጥ ይኖራል እማ?",
+          "text_en": "And how does a fish live in water, Mom?",
+          "highlight_slugs": [
+            "fish"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t39.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ዓሣ በውሃ ውስጥ ብቻ የሚኖር እንስሳ ነው፤ መቅዘፊያው እንዲዋኝ፣ አተነፋፈሱም ከውሃ ውስጥ አየር እንዲወስድ ይረዳዋል።",
+          "text_en": "A fish lives only in water; its fins help it swim and its gills take oxygen right from the water.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t40.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ እንቁራሪት ምንድናት?",
+          "text_en": "Mom, what is a frog?",
+          "highlight_slugs": [
+            "frog"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t41.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እንቁራሪት በውሃም በመሬትም የምትኖር ትንሽ እንስሳ ናት፤ ረጅም የኋላ እግሯ ሩቅ እንድትዘል ይረዳታል።",
+          "text_en": "A frog is a small animal that lives both in water and on land; her long back legs help her jump far.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t42.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ኤሊስ ለምን ቀስ ብላ ትሄዳለች እማ?",
+          "text_en": "And why does a turtle walk so slowly, Mom?",
+          "highlight_slugs": [
+            "turtle"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t43.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ኤሊ ጀርባዋ ላይ ጠንካራ ቅርፊት ስላላት ቀስ ብላ ትሄዳለች፤ አደጋ ሲመጣ ራሷን ውስጥ ትደብቃለች።",
+          "text_en": "A turtle walks slowly because of the hard shell on her back; when danger comes she hides inside it.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t44.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ እባብ እንዴት ይሄዳል?",
+          "text_en": "Mom, how does a snake move?",
+          "highlight_slugs": [
+            "snake"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t45.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እባብ እግር የሌለው ረጅም ተሳቢ እንስሳ ነው፤ በሆዱ እየተሳበ ይሄዳል፣ አንዳንዶቹ መርዝ ስላላቸው መጠንቀቅ አለብን።",
+          "text_en": "A snake is a long legless reptile; it slithers on its belly, and since some are venomous we must stay careful.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t46.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ቢራቢሮስ እንዴት ያለች ናት እማ?",
+          "text_en": "And what is a butterfly like, Mom?",
+          "highlight_slugs": [
+            "butterfly"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t47.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ቢራቢሮ በቀለማት ያሸበረቀ ክንፍ ያላት ውብ ትንሽ ፍጥረት ናት፤ ከአበባ ወደ አበባ እየበረረች ወለላ ትቀምሳለች።",
+          "text_en": "A butterfly is a lovely tiny creature with colorful wings; she flies from flower to flower sipping nectar.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t48.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ ንብ ምን ትሰራለች?",
+          "text_en": "Mom, what does a bee do?",
+          "highlight_slugs": [
+            "bee"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t49.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ንብ በጣም ታታሪ ትንሽ ፍጥረት ናት፤ ከአበባ ወለላ ሰብስባ ጣፋጭ ማር ትሰራልናለች፣ ከተቆጣች ግን ትነድፋለች።",
+          "text_en": "A bee is a very hardworking tiny creature; she gathers flower nectar to make sweet honey, though she stings if disturbed.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t50.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "ጉንዳንስ ምንድነው እማ?",
+          "text_en": "And what is an ant, Mom?",
+          "highlight_slugs": [
+            "ant"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t51.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጉንዳን በጣም ትንሽ ግን ታታሪ ፍጥረት ነው፤ ከጓደኞቹ ጋር በመተባበር ከራሱ የሚበልጥ ምግብ ይሸከማል።",
+          "text_en": "An ant is a tiny but hardworking creature; working together with its friends it can carry food heavier than itself.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t52.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "እማ፣ አይጥስ ምን ዓይነት እንስሳ ናት?",
+          "text_en": "Mom, what kind of animal is a mouse?",
+          "highlight_slugs": [
+            "mouse"
+          ],
+          "audio_am": "audio/am/conv_animals_mom_t53.mp3"
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አይጥ በጣም ትንሽና ፈጣን እንስሳ ናት፤ ጉድጓድ ውስጥ ትኖራለች፣ ሌሊት እየወጣች እህልና ምግብ ትፈልጋለች።",
+          "text_en": "A mouse is a very small and fast animal; she lives in holes and comes out at night looking for grain and food.",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t54.mp3"
+        },
+        {
+          "speaker": "me",
+          "text_am": "አመሰግናለሁ እማ! የሁሉንም እንስሳት ባህሪ እና ጥቅም በደንብ ተማርኩ!",
+          "text_en": "Thank you Mom! I learned the nature and role of every animal so well!",
+          "highlight_slugs": [],
+          "audio_am": "audio/am/conv_animals_mom_t55.mp3"
         }
       ],
       "word_count": 27

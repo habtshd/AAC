@@ -22,10 +22,13 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
   int _revealedCount = 2;
   bool _showFullStory = false;
   int? _playingTurnIndex;
+  bool _isPlayingAll = false;
+  int _playAllSession = 0;
   final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
+    _playAllSession++;
     _scrollController.dispose();
     super.dispose();
   }
@@ -52,8 +55,25 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     return map;
   }
 
+  void _stopPlayAll({bool stopAudio = true}) {
+    _playAllSession++;
+    if (mounted && (_isPlayingAll || _playingTurnIndex != null)) {
+      setState(() {
+        _isPlayingAll = false;
+        _playingTurnIndex = null;
+      });
+    } else {
+      _isPlayingAll = false;
+      _playingTurnIndex = null;
+    }
+    if (stopAudio) {
+      ref.read(audioServiceProvider).stop();
+    }
+  }
+
   void _openStory(ConversationStory story) {
     HapticFeedback.lightImpact();
+    _stopPlayAll();
     setState(() {
       _selectedStory = story;
       _revealedCount = story.turns.isEmpty ? 0 : (story.turns.length >= 2 ? 2 : 1);
@@ -62,12 +82,11 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     });
   }
 
-  Future<void> _speakTurn(
+  Future<void> _speakTurnInternal(
     int index,
     ConversationTurn turn,
     Map<String, Item> bySlug,
   ) async {
-    HapticFeedback.lightImpact();
     final settings = ref.read(settingsProvider);
     final fallbackItems = <Item>[
       for (final slug in turn.highlightSlugs)
@@ -79,22 +98,96 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
         .replaceAll('!', '')
         .replaceAll('።', '')
         .trim();
-    final bundledAudio = kBundledSentenceAudio[normalizedKey];
+    final bundledAudio = (turn.audioAm != null && turn.audioAm!.isNotEmpty)
+        ? turn.audioAm
+        : kBundledSentenceAudio[normalizedKey];
+    final spokenText =
+        settings.resolvedLanguage == 'en' && turn.textEn.isNotEmpty
+            ? turn.textEn
+            : turn.textAm;
 
-    setState(() => _playingTurnIndex = index);
-    await ref.read(audioServiceProvider).speakSentence(
-          turn.textAm,
-          audioPath: bundledAudio,
-          fallbackItems: fallbackItems,
-          gapMs: settings.clipGapMs,
+    if (mounted) {
+      setState(() => _playingTurnIndex = index);
+    }
+    final audio = ref.read(audioServiceProvider);
+    final ok = await audio.speakSentence(
+      spokenText,
+      audioPath: bundledAudio,
+      fallbackItems: fallbackItems,
+      gapMs: settings.clipGapMs,
+      fallbackToProvidedAudioPath: true,
+    );
+    if (!ok && mounted) {
+      final err = audio.lastPlaybackError.value ??
+          audio.visualFeedbackNotifier.value ??
+          'Audio unavailable. Rebuild/restart app to load bundled clips.';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(err),
+            duration: const Duration(seconds: 3),
+          ),
         );
-    if (mounted && _playingTurnIndex == index) {
+    }
+  }
+
+  Future<void> _speakTurn(
+    int index,
+    ConversationTurn turn,
+    Map<String, Item> bySlug,
+  ) async {
+    HapticFeedback.lightImpact();
+    if (_isPlayingAll) {
+      _playAllSession++;
+      setState(() => _isPlayingAll = false);
+    }
+    await _speakTurnInternal(index, turn, bySlug);
+    if (mounted && _playingTurnIndex == index && !_isPlayingAll) {
       setState(() => _playingTurnIndex = null);
+    }
+  }
+
+  Future<void> _togglePlayAll(
+    ConversationStory story,
+    Map<String, Item> bySlug,
+  ) async {
+    HapticFeedback.lightImpact();
+    if (_isPlayingAll) {
+      _stopPlayAll();
+      return;
+    }
+
+    final session = ++_playAllSession;
+    setState(() {
+      _isPlayingAll = true;
+      _showFullStory = true;
+      _revealedCount = story.turns.length;
+    });
+
+    for (var i = 0; i < story.turns.length; i++) {
+      if (!mounted || session != _playAllSession) return;
+      await _speakTurnInternal(i, story.turns[i], bySlug);
+      if (!mounted || session != _playAllSession) return;
+      if (i + 1 < story.turns.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 320));
+      }
+    }
+
+    if (mounted && session == _playAllSession) {
+      setState(() {
+        _isPlayingAll = false;
+        _playingTurnIndex = null;
+      });
     }
   }
 
   Future<void> _speakWord(Item item) async {
     HapticFeedback.lightImpact();
+    if (_isPlayingAll) {
+      _playAllSession++;
+      setState(() => _isPlayingAll = false);
+    }
     final settings = ref.read(settingsProvider);
     await ref
         .read(audioServiceProvider)
@@ -103,6 +196,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
 
   void _sendWordsToBar(ConversationTurn turn, Map<String, Item> bySlug) {
     HapticFeedback.lightImpact();
+    _stopPlayAll(stopAudio: false);
     final items = <Item>[
       for (final slug in turn.highlightSlugs)
         if (bySlug.containsKey(slug)) bySlug[slug]!,
@@ -120,12 +214,7 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     final nextIdx = _revealedCount;
     final nextTurn = story.turns[nextIdx];
     setState(() {
-      if (nextIdx + 1 < story.turns.length && !nextTurn.isMom && story.turns[nextIdx + 1].isMom) {
-        // Reveal user reply + Mom's response together? No, advance 1 turn cleanly or speak current.
-        _revealedCount = nextIdx + 1;
-      } else {
-        _revealedCount = nextIdx + 1;
-      }
+      _revealedCount = nextIdx + 1;
     });
     _speakTurn(nextIdx, nextTurn, bySlug);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -168,8 +257,10 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
           tooltip: 'ተመለስ (Back)',
           onPressed: () {
             if (_selectedStory != null) {
+              _stopPlayAll();
               setState(() => _selectedStory = null);
             } else {
+              _stopPlayAll();
               Navigator.of(context).pop();
             }
           },
@@ -453,6 +544,35 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
                   color: accent,
                   fontSize: 13.5 * fontScale,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 40,
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _isPlayingAll
+                        ? const Color(0xFFD32F2F).withValues(alpha: 0.14)
+                        : accent.withValues(alpha: 0.15),
+                    foregroundColor: _isPlayingAll
+                        ? const Color(0xFFD32F2F)
+                        : accent,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () => _togglePlayAll(story, bySlug),
+                  icon: Icon(
+                    _isPlayingAll
+                        ? Icons.stop_circle_rounded
+                        : Icons.play_circle_fill_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _isPlayingAll ? 'አቁም' : 'ሙሉ አጫውት',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ],

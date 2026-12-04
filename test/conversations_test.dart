@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/providers.dart';
+import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/conversations_service.dart';
 import 'package:ethiopian_aac/ui/conversations_page.dart';
 import 'package:ethiopian_aac/ui/message_bar.dart';
@@ -10,6 +13,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FakeConversationAudioPlayer extends Fake implements AudioPlayer {
+  final List<String> playedSources = [];
+  final StreamController<void> _completeController =
+      StreamController<void>.broadcast();
+  final StreamController<PlayerState> _stateController =
+      StreamController<PlayerState>.broadcast();
+
+  @override
+  Stream<void> get onPlayerComplete => _completeController.stream;
+
+  @override
+  Stream<PlayerState> get onPlayerStateChanged => _stateController.stream;
+
+  @override
+  Future<void> setPlayerMode(PlayerMode mode) async {}
+
+  @override
+  Future<void> setAudioContext(AudioContext ctx) async {}
+
+  @override
+  Future<void> stop() async {
+    _stateController.add(PlayerState.stopped);
+  }
+
+  @override
+  Future<void> play(
+    Source source, {
+    double? volume,
+    double? balance,
+    AudioContext? ctx,
+    Duration? position,
+    PlayerMode? mode,
+  }) async {
+    if (source is AssetSource) {
+      playedSources.add(source.path);
+    }
+    _stateController.add(PlayerState.playing);
+    scheduleMicrotask(() {
+      if (!_completeController.isClosed) {
+        _stateController.add(PlayerState.completed);
+        _completeController.add(null);
+      }
+    });
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _completeController.close();
+    await _stateController.close();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,12 +124,29 @@ void main() {
         expect(story.turns[i].speaker, isNot(equals(story.turns[i - 1].speaker)),
             reason: '${story.categorySlug} turn $i must alternate speaker');
       }
+      for (var i = 0; i < story.turns.length; i++) {
+        final audioAm = story.turns[i].audioAm;
+        expect(audioAm, isNotNull,
+            reason: '${story.id} turn $i must define audio_am');
+        expect(audioAm!, startsWith('audio/am/conv_'));
+        expect(audioAm, endsWith('.mp3'));
+        final file = File('assets/$audioAm');
+        expect(file.existsSync(), isTrue,
+            reason: 'Missing bundled audio file assets/$audioAm');
+        expect(file.lengthSync(), greaterThan(1500),
+            reason: 'Invalid/empty bundled audio file assets/$audioAm');
+      }
     }
   });
 
   testWidgets('MessageBar dot menu includes Conversations and navigates cleanly',
       (tester) async {
-    final stories = await ConversationsService.loadConversations();
+    final convJson = jsonDecode(
+      File('assets/seed/conversations.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final stories = (convJson['conversations'] as List<dynamic>)
+        .map((e) => ConversationStory.fromJson(e as Map<String, dynamic>))
+        .toList();
     const testItems = [
       Item(
         id: 1,
@@ -157,5 +229,48 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.textContaining('ደህና እደሪ'), findsOneWidget);
+  });
+
+  testWidgets('Tapping a conversation turn plays its bundled Amharic audio clip',
+      (tester) async {
+    final stories =
+        await tester.runAsync(() => ConversationsService.loadConversations());
+    expect(stories, isNotNull);
+    final fakePlayer = _FakeConversationAudioPlayer();
+    final audioService = AudioService(player: fakePlayer);
+    addTearDown(audioService.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allItemsProvider.overrideWith((ref) => const <Item>[]),
+          initialSettingsProvider.overrideWithValue(const AppSettings()),
+          conversationsProvider.overrideWith((ref) => stories!),
+          audioServiceProvider.overrideWithValue(audioService),
+        ],
+        child: const MaterialApp(
+          home: ConversationsPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+
+    await tester.tap(find.textContaining('ከእናቴ ጋር ስለ ስሜቶቼ'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('ደህና አደርክ'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(
+      fakePlayer.playedSources,
+      contains('audio/am/conv_feelings_mom_t00.mp3'),
+    );
   });
 }

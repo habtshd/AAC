@@ -229,6 +229,7 @@ class AudioService {
     String? audioPath,
     List<Item> fallbackItems = const [],
     int gapMs = 80,
+    bool fallbackToProvidedAudioPath = false,
   }) async {
     // Preserve sentence-ending punctuation (? / !) for natural TTS intonation,
     // while normalizing whitespace.
@@ -272,10 +273,10 @@ class AudioService {
             } else if (await _checkAsset(langWav)) {
               candidatePath = langWav;
             } else {
-              candidatePath = null;
+              candidatePath = fallbackToProvidedAudioPath ? audioPath : null;
             }
           } else if (!audioPath.startsWith('audio/$language/')) {
-            candidatePath = null;
+            candidatePath = fallbackToProvidedAudioPath ? audioPath : null;
           }
         }
         if (candidatePath != null) {
@@ -287,14 +288,19 @@ class AudioService {
             labelOm: cleanText,
             audioPath: candidatePath,
           );
-          final source = language != 'am'
+          final source = (language != 'am' && !fallbackToProvidedAudioPath)
               ? (await _checkAsset(candidatePath)
                   ? AssetSource(candidatePath)
                   : null)
               : await _sourceFor(synthetic);
           if (gen != _currentGen || _isDisposed) return false;
           if (source != null) {
-            return await _playSequence([synthetic], gen, gapMs: 0);
+            return await _playSequence(
+              [synthetic],
+              gen,
+              gapMs: 0,
+              preResolvedSource: source,
+            );
           }
         }
       }
@@ -344,15 +350,22 @@ class AudioService {
     }
   }
 
-  Future<bool> _playSequence(List<Item> items, int gen, {int gapMs = 80}) async {
+  Future<bool> _playSequence(
+    List<Item> items,
+    int gen, {
+    int gapMs = 80,
+    Source? preResolvedSource,
+  }) async {
     bool playedAny = false;
     for (int i = 0; i < items.length; i++) {
       if (gen != _currentGen || _isDisposed) break;
 
       final item = items[i];
-      final source = language == 'am'
-          ? await _sourceFor(item)
-          : await _sourceForLanguage(item, language);
+      final source = (preResolvedSource != null && i == 0)
+          ? preResolvedSource
+          : (language == 'am'
+              ? await _sourceFor(item)
+              : await _sourceForLanguage(item, language));
 
       if (gen != _currentGen || _isDisposed) break;
       if (source != null) {
@@ -392,7 +405,7 @@ class AudioService {
           // Scale timeout dynamically so longer sentences never get cut off mid-word.
           final wordCount =
               item.primaryLabel(language).split(RegExp(r'\s+')).length;
-          final timeoutMs = (3500 + wordCount * 900).clamp(4500, 15000);
+          final timeoutMs = (3500 + wordCount * 1100).clamp(4500, 30000);
           await completer.future.timeout(
             Duration(milliseconds: timeoutMs),
             onTimeout: () {},
