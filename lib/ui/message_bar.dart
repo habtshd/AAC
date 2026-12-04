@@ -7,6 +7,7 @@ import '../providers.dart';
 import '../services/prediction_service.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'about_developer_page.dart';
+import 'conversations_page.dart';
 import 'dialogs.dart';
 import 'pro_subscription_page.dart';
 import 'sentences_page.dart';
@@ -878,6 +879,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                               builder: (_) => const SentencesPage()),
                         );
                         break;
+                      case 'conversations':
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const ConversationsPage()),
+                        );
+                        break;
                       case 'add':
                         if (!isPro) {
                           Navigator.of(context).push(
@@ -934,7 +941,28 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           Icon(Icons.menu_book_rounded,
                               color: Color(0xFF1D4ED8)),
                           SizedBox(width: 12),
-                          Text('ዓረፍተ ነገሮች (Sentences)'),
+                          Flexible(
+                            child: Text(
+                              'ዓረፍተ ነገሮች (Sentences)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'conversations',
+                      child: Row(
+                        children: [
+                          Icon(Icons.forum_rounded,
+                              color: Color(0xFF0F766E)),
+                          SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              'ውይይቶች (Conversations)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -945,7 +973,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           Icon(Icons.add_circle_outline_rounded,
                               color: Color(0xFFD32F2F)),
                           SizedBox(width: 12),
-                          Text('አዲስ ቃል (Add Word)'),
+                          Flexible(
+                            child: Text(
+                              'አዲስ ቃል (Add Word)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -956,7 +989,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           Icon(Icons.settings_rounded,
                               color: Color(0xFF455A64)),
                           SizedBox(width: 12),
-                          Text('ቅንብሮች (Settings)'),
+                          Flexible(
+                            child: Text(
+                              'ቅንብሮች (Settings)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -967,7 +1005,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           Icon(Icons.bookmark_rounded,
                               color: Color(0xFF00897B)),
                           SizedBox(width: 12),
-                          Text('የተቀመጡ አረፍተ ነገሮች (Saved)'),
+                          Flexible(
+                            child: Text(
+                              'የተቀመጡ አረፍተ ነገሮች (Saved)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -978,7 +1021,12 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                           Icon(Icons.person_outline_rounded,
                               color: Color(0xFF0288D1)),
                           SizedBox(width: 12),
-                          Text('ስለ አዘጋጁ (About Developer)'),
+                          Flexible(
+                            child: Text(
+                              'ስለ አዘጋጁ (About Developer)',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -994,15 +1042,18 @@ class _MessageBarState extends ConsumerState<MessageBar> {
                                 : const Color(0xFF7B1FA2),
                           ),
                           const SizedBox(width: 12),
-                          Text(
-                            isPro
-                                ? 'Ethio AAC PRO (Active)'
-                                : 'Upgrade to PRO',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: isPro
-                                  ? const Color(0xFF2E7D32)
-                                  : const Color(0xFF7B1FA2),
+                          Flexible(
+                            child: Text(
+                              isPro
+                                  ? 'Ethio AAC PRO (Active)'
+                                  : 'Upgrade to PRO',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isPro
+                                    ? const Color(0xFF2E7D32)
+                                    : const Color(0xFF7B1FA2),
+                              ),
                             ),
                           ),
                         ],

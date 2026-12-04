@@ -1,0 +1,1236 @@
+{
+  "conversations": [
+    {
+      "id": "conv_feelings_mom",
+      "category_slug": "feelings",
+      "title_am": "ከእናቴ ጋር ስለ ስሜቶቼ",
+      "title_en": "Talking with Mom About My Feelings",
+      "color": "#43A047",
+      "icon_slug": "happy",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ደህና አደርክ የኔ ልጅ? ሰዓቱ ደርሷል፣ እንነሳ?",
+          "text_en": "Good morning my child! It's time, shall we get up?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ትንሽ ደከመኝ፣ ደግሞም ብርድ ተሰማኝ እናቴ።",
+          "text_en": "I feel a little tired, and I feel cold Mom.",
+          "highlight_slugs": [
+            "tired",
+            "cold"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ይኸው ሹራብህን ላልብስህ፤ አሁን ቁርስ ትፈልጋለህ?",
+          "text_en": "Here, let me put your sweater on you; do you want breakfast now?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ፣ በጣም ራበኝ ደግሞም ጠማኝ፤ እንጀራና ውሃ ስጪኝ።",
+          "text_en": "Yes Mom, I'm very hungry and thirsty too; give me injera and water.",
+          "highlight_slugs": [
+            "hungry",
+            "thirsty"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ይኸው ምግብህ፤ ደግሞ እዚያ ሳጥን ውስጥ ያለውን አዲስ መጽሐፍ እይ!",
+          "text_en": "Here is your food; also look at the new book inside that box!",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ዋው፣ በጣም ተገረምኩ! ዛሬ በጣም ደስ አለኝ!",
+          "text_en": "Wow, I am so surprised! Today I am very happy!",
+          "highlight_slugs": [
+            "surprised",
+            "happy"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! ከቁርስ በኋላ ለምን ዝም ብለህ ወደ ደብተርህ ታያለህ?",
+          "text_en": "Good job! After breakfast, why are you quietly looking at your notebook?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "እያሰብኩኝ ነው፤ የቤት ስራው ከብዶኝ ትንሽ ተጨነኩ፣ ተደናገርኩም።",
+          "text_en": "I am thinking; the homework is hard so I got a little nervous and confused.",
+          "highlight_slugs": [
+            "thinking",
+            "nervous",
+            "confused"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ምንም አይደል የኔ ልጅ፣ ና አብረን እንስራው።",
+          "text_en": "It's okay my child, come let's do it together.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "አሁን ገባኝና ጨረስኩት! በራሴ በጣም ኮራሁ።",
+          "text_en": "Now I understood and finished it! I am very proud of myself.",
+          "highlight_slugs": [
+            "proud"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ይኸው አክስትህ መጥታ ሰላም እያለችህ ነው፣ ሰላም በላት።",
+          "text_en": "Here is your aunt greeting you, say hello to her.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ትንሽ አፈርኩኝ እናቴ… ሰላም።",
+          "text_en": "I felt a little shy Mom… hello.",
+          "highlight_slugs": [
+            "shy"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሁን ትንሽ ተጫወት፤ እኔ ምሳ እሰራለሁ።",
+          "text_en": "Go play a little now; I will make lunch.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ከእኔ ጋር የሚጫወት የለም፤ ብቸኛ ነኝ ደግሞም ደበረኝ።",
+          "text_en": "No one is playing with me; I feel lonely and I'm bored.",
+          "highlight_slugs": [
+            "lonely",
+            "bored"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ና እዚህ ሳሎን ውስጥ ከእኔ ጋር ኳስ እንጫወት!",
+          "text_en": "Come play ball with me here in the living room!",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ኡይ እናቴ! ወድቄ እግሬን አመመኝ፣ እዚህ ጋር ህመም አለኝ።",
+          "text_en": "Ouch Mom! I fell and my leg hurts, I have pain right here.",
+          "highlight_slugs": [
+            "sick",
+            "pain"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አይዞህ የኔ ልጅ፣ ቁጭ በልና በንፁህ ፋሻ ልጠቅልለው።",
+          "text_en": "It's okay my child, sit down and let me wrap it with a clean bandage.",
+          "highlight_slugs": [
+            "bandage"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አመሰግናለሁ፣ ግን አሁን ሰውነቴ ሙቀት ተሰማኝ።",
+          "text_en": "Thank you, but now my body feels hot.",
+          "highlight_slugs": [
+            "hot"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ግንባርህን ልይ… ትንሽ ትኩሳት ያለህ ይመስላል፤ ክሊኒክ እንሂድ?",
+          "text_en": "Let me check your forehead… it looks like you have a slight fever; shall we go to the clinic?",
+          "highlight_slugs": [
+            "fever"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "በጣም ፈራሁኝ እናቴ! መርፌ አልፈልግም!",
+          "text_en": "I'm so scared Mom! I don't want an injection!",
+          "highlight_slugs": [
+            "scared",
+            "injection"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አትፍራ የኔ ልጅ፣ መርፌ አያስፈልግም፣ መድኃኒቱን ብቻ ነው የምትወስደው፤ አንተ ደፋር ነህ እኮ!",
+          "text_en": "Don't be afraid, no injection is needed, you only take the medicine; you are brave!",
+          "highlight_slugs": [
+            "brave"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ ደፋር ሆኜ መድኃኒቱን እወስዳለሁ።",
+          "text_en": "Okay Mom, I will be brave and take the medicine.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "mom",
+          "text_am": "መድኃኒቱን ወስደሃል፣ አሁን እንዴት ይሰማሃል?",
+          "text_en": "You took the medicine, how do you feel now?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ውጭ መጫወት ስላልቻልኩ ትንሽ ተናደድኩኝ፣ አዘንኩኝም።",
+          "text_en": "Because I couldn't play outside I got a little angry and sad.",
+          "highlight_slugs": [
+            "angry",
+            "sad"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ይገባኛል የኔ ልጅ፣ ና ልቀፍህና ቀስ ብለን እንተንፍስ።",
+          "text_en": "I understand my child, come let me hug you and breathe slowly.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ አሁን በደንብ ረጋ ብያለሁ።",
+          "text_en": "Okay Mom, now I am nice and calm.",
+          "highlight_slugs": [
+            "calm"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በጣም ጥሩ፣ አሁን መሽቷል፣ ዓይንህ እየተዘጋ ነው?",
+          "text_en": "Very good, now it's evening, are your eyes getting heavy?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ፣ እንቅልፌ መጣ፤ አልጋዬ ላይ ልተኛ፣ ደህና እደሪ።",
+          "text_en": "Yes Mom, I am sleepy; let me sleep on my bed, good night.",
+          "highlight_slugs": [
+            "sleepy"
+          ]
+        }
+      ],
+      "word_count": 25
+    },
+    {
+      "id": "conv_food_mom",
+      "category_slug": "food",
+      "title_am": "ከእናቴ ጋር ምግብና መጠጥ",
+      "title_en": "Meals and Drinks with Mom",
+      "color": "#1976D2",
+      "icon_slug": "injera",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "እንደምን አደርክ የኔ ልጅ! ቁርስ ተዘጋጅቷል፤ እንቁላል ፍርፍር ወይስ የተቀቀለ እንቁላል ከዳቦ ጋር ትፈልጋለህ?",
+          "text_en": "Good morning my child! Breakfast is ready; do you want scrambled eggs or a boiled egg with bread?",
+          "highlight_slugs": [
+            "scrambled_eggs",
+            "egg",
+            "dabo"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እንቁላል ፍርፍር ከዳቦ ጋር እፈልጋለሁ፤ ሌላስ ምን ሰርተሻል?",
+          "text_en": "I want scrambled eggs with bread; what else did you make?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ትኩስ ፍርፍር፣ ቂንጬ እና ገንፎ በማር ሰርቻለሁ።",
+          "text_en": "I made hot firfir, kinche, and genfo with honey.",
+          "highlight_slugs": [
+            "firfir",
+            "kinche",
+            "genfo",
+            "honey"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ገንፎ ከማር ጋር በጣም እወዳለሁ፤ ከእሱ ጋር ወተት ወይም ሻይ ስጪኝ።",
+          "text_en": "I really love genfo with honey; give me milk or tea with it.",
+          "highlight_slugs": [
+            "milk",
+            "tea"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እሺ የኔ ልጅ! እኔ ቡና እጠጣለሁ፣ አንተ ሙቅ ወተት ጠጣ።",
+          "text_en": "Okay my child! I will drink coffee, you drink warm milk.",
+          "highlight_slugs": [
+            "coffee"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አመሰግናለሁ እናቴ! በጣም ጣፋጭ ነው።",
+          "text_en": "Thank you Mom! It is very delicious.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሁን የምሳ ሰዓት ደርሷል፤ ምን ልስጥህ?",
+          "text_en": "Now it's lunchtime; what should I serve you?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "እንጀራ በወጥ እፈልጋለሁ፤ ዛሬ ምን ምን ወጥ ሰራሽ?",
+          "text_en": "I want injera with wat; what stews did you cook today?",
+          "highlight_slugs": [
+            "injera",
+            "wat"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ዶሮ ወጥ፣ ሽሮ፣ የምስር ወጥ እና የክክ ወጥ አለ፤ ጎመንና አይብም አዘጋጅቻለሁ።",
+          "text_en": "There is doro wat, shiro, lentil stew, and split pea stew; I also prepared gomen and ayib.",
+          "highlight_slugs": [
+            "doro_wat",
+            "shiro",
+            "misir",
+            "kik",
+            "gomen",
+            "ayib"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ዋው! እኔ እንጀራ በሽሮና አይብ እበላለሁ፤ ለአባቴ ደግሞ ስጋ፣ ጥብስ እና ክትፎ አዘጋጅተሻል?",
+          "text_en": "Wow! I will eat injera with shiro and ayib; did you also prepare meat, tibs, and kitfo for Dad?",
+          "highlight_slugs": [
+            "meat",
+            "tibs",
+            "kitfo"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አዎ አዘጋጅቻለሁ! ላንተ ደግሞ ድንች፣ ሩዝ ወይስ ፓስታ ልጨምርልህ?",
+          "text_en": "Yes I did! And for you, should I add potato, rice, or pasta?",
+          "highlight_slugs": [
+            "potato",
+            "rice",
+            "pasta"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ትንሽ ሩዝ እና ሙቅ ሾርባ ስጪኝ፣ ከዚያ ንፁህ ውሃ እጠጣለሁ።",
+          "text_en": "Give me a little rice and warm soup, then I will drink clean water.",
+          "highlight_slugs": [
+            "soup",
+            "water"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ከሰዓት በኋላ ፍራፍሬ አምጥቻለሁ፤ ሙዝ፣ ፖም ወይስ ብርቱካን ትፈልጋለህ?",
+          "text_en": "In the afternoon I brought fruit; do you want banana, apple, or orange?",
+          "highlight_slugs": [
+            "banana",
+            "apple",
+            "orange"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ሙዝ እና ብርቱካን እወዳለሁ፤ ማንጎ እና ፓፓያም አለን?",
+          "text_en": "I love banana and orange; do we have mango and papaya too?",
+          "highlight_slugs": [
+            "mango",
+            "papaya"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አዎ አለን! የማንጎ ጭማቂ ልስራልህ ወይስ ቆሎና ብስኩት ትበላለህ?",
+          "text_en": "Yes we do! Should I make you mango juice, or do you want kolo and biscuit?",
+          "highlight_slugs": [
+            "juice",
+            "kolo",
+            "biscuit"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ጭማቂና ብስኩት ስጪኝ እናቴ፤ አንዳንዴ ደግሞ ለስላሳ እጠጣለሁ።",
+          "text_en": "Give me juice and biscuit Mom; and sometimes I drink soda.",
+          "highlight_slugs": [
+            "soda"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በዓል ሲሆን ደግሞ ወደ ውጭ ወጥተን ምን እንገዛለን?",
+          "text_en": "And on a holiday when we go out, what special meal shall we buy?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ፒዛ እና በርገር እንገዛለን፣ አመሰግናለሁ እናቴ!",
+          "text_en": "We will buy pizza and burger, thank you Mom!",
+          "highlight_slugs": [
+            "pizza",
+            "burger"
+          ]
+        }
+      ],
+      "word_count": 37
+    },
+    {
+      "id": "conv_objects_mom",
+      "category_slug": "objects",
+      "title_am": "ከእናቴ ጋር የቤትና የትምህርት እቃዎች",
+      "title_en": "Home and School Objects with Mom",
+      "color": "#E91E63",
+      "icon_slug": "book",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ተነሳ የኔ ልጅ! አልጋህንና ብርድ ልብስህን አስተካክል።",
+          "text_en": "Get up my child! Tidy up your bed and blanket.",
+          "highlight_slugs": [
+            "bed",
+            "blanket"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ መስኮቱንና በሩን ልክፈት፤ ሰዓት ስንት ሆነ?",
+          "text_en": "Okay Mom, let me open the window and the door; what time is it?",
+          "highlight_slugs": [
+            "window",
+            "door",
+            "clock"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጠዋት ሁለት ሰዓት ነው፤ ሄደህ ፊትህን ታጠብና ጥርስህን ቦርሽ።",
+          "text_en": "It's 8 o'clock in the morning; go wash your face and brush your teeth.",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ፊቴን በሳሙና ታጠብኩ፣ ጥርሴንም በጥርስ ብሩሽ ቦረሽኩ፤ አሁን ፎጣ እና ማበጠሪያ ስጪኝ።",
+          "text_en": "I washed my face with soap and brushed my teeth with the toothbrush; now give me the towel and comb.",
+          "highlight_slugs": [
+            "soap",
+            "toothbrush",
+            "towel",
+            "comb"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ይኸው፣ አሁን ሱሪህን ለበስክ? እህትህ ደግሞ ቀሚስ ለብሳለች።",
+          "text_en": "Here you go; have you put on your pants? Your sister put on a dress.",
+          "highlight_slugs": [
+            "pants",
+            "dress"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ፣ ካልሲ እና ጫማ ለብሻለሁ፤ ብርድ ስለሆነ ሹራብ፣ ጃኬት፣ ስካርፍና ቆብም እፈልጋለሁ።",
+          "text_en": "Yes, I put on socks and shoes; since it's cold I also want a sweater, jacket, scarf, and hat.",
+          "highlight_slugs": [
+            "socks",
+            "shoes",
+            "sweater",
+            "jacket",
+            "scarf",
+            "hat"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "መነጽርህን አትርሳ! አሁን ወንበር ላይ ቁጭ ብለህ ጠረጴዛው ጋር ቁርስ ብላ።",
+          "text_en": "Don't forget your glasses! Now sit on the chair and eat breakfast at the table.",
+          "highlight_slugs": [
+            "glasses",
+            "chair",
+            "table"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ሳህን፣ ኩባያ፣ ማንኪያ እና ሹካ አቅርቢልኝ፤ ከምግብ በኋላ ደግሞ መድኃኒት እወስዳለሁ።",
+          "text_en": "Bring me the plate, cup, spoon, and fork; and after eating I will take medicine.",
+          "highlight_slugs": [
+            "plate",
+            "cup",
+            "spoon",
+            "fork",
+            "medicine"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! አሁን የትምህርት ቦርሳህን አዘጋጅ፣ ሁሉም እቃዎች ተሟልተዋል?",
+          "text_en": "Good job! Now pack your school bag, are all your supplies ready?",
+          "highlight_slugs": [
+            "bag"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "መጽሐፍ፣ እስኪብርቶ፣ እርሳስ፣ ላጲስ፣ መቅረጫ፣ ማስመሪያ እና መቀስ ቦርሳዬ ውስጥ ከትቻለሁ።",
+          "text_en": "I put the book, pen, pencil, eraser, sharpener, ruler, and scissors in my bag.",
+          "highlight_slugs": [
+            "book",
+            "pen",
+            "pencil",
+            "eraser",
+            "sharpener",
+            "ruler",
+            "scissors"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ከትምህርት ስትመለስ ከሰዓት በኋላ በምን መጫወት ትፈልጋለህ?",
+          "text_en": "When you return from school in the afternoon, what do you want to play with?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "በአሻንጉሊት፣ በፊኛ፣ በትንሽ መኪና እና በኳስ መጫወት እፈልጋለሁ!",
+          "text_en": "I want to play with the toy, balloon, toy car, and ball!",
+          "highlight_slugs": [
+            "toy",
+            "balloon",
+            "car",
+            "ball"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጥሩ! ከመውጣታችን በፊት በስልክ ደውለን ለአባትህ እንንገረው።",
+          "text_en": "Good! Before we head out let's call Dad on the phone and tell him.",
+          "highlight_slugs": [
+            "phone"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ አመሰግናለሁ!",
+          "text_en": "Okay Mom, thank you!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 38
+    },
+    {
+      "id": "conv_people_mom",
+      "category_slug": "people",
+      "title_am": "ከእናቴ ጋር ስለ ቤተሰቤና ሰዎች",
+      "title_en": "Family and People Around Us with Mom",
+      "color": "#7CB342",
+      "icon_slug": "family",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ዛሬ ቤተሰባችን ሁሉ ቤታችን ይሰበሰባል፣ ዝግጁ ነህ?",
+          "text_en": "Today all our family is gathering at our home, are you ready?",
+          "highlight_slugs": [
+            "family"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ! ከአባቴ፣ ከወንድሜ እና ከእህቴ ጋር ህፃን ሆኜ የተነሳሁትን ፎቶም እናያለን?",
+          "text_en": "Yes Mom! Together with my dad, brother, and sister, can we look at my photos from when I was a baby?",
+          "highlight_slugs": [
+            "mom",
+            "dad",
+            "brother",
+            "sister",
+            "baby"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አዎ! ወንድ አያትህ እና ሴት አያትህም ከዘመዶቻችን ጋር ይመጣሉ።",
+          "text_en": "Yes! Your grandfather and grandmother are coming with our relatives too.",
+          "highlight_slugs": [
+            "grandpa",
+            "grandma"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አጎቴ እና አክስቴ፣ እንዲሁም የአጎቴ ልጅ እና የአክስቴ ልጅ ይመጣሉ?",
+          "text_en": "Will my uncle and aunt, as well as my uncle's child and aunt's child come?",
+          "highlight_slugs": [
+            "uncle",
+            "aunt",
+            "cousin_uncle",
+            "cousin_aunt"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አዎ፣ ሁሉም ይመጣሉ! የጎረቤታችን ልጅም ከእኛ ጋር ይጫወታል።",
+          "text_en": "Yes, everyone is coming! Our neighbor's child will play with us too.",
+          "highlight_slugs": [
+            "neighbor",
+            "child"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ጎረቤታችን ቤት ያሉት ወንድ ልጅ እና ሴት ልጅ ጥሩ ጓደኞቼ ናቸው።",
+          "text_en": "The boy and girl at our neighbor's house are my good friends.",
+          "highlight_slugs": [
+            "boy",
+            "girl",
+            "friend"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሁን አባትህን ከማቆሚያው እንቀበል፤ ሹፌር ጥንቃቄ ያደርጋል፣ መግቢያው ላይም ዘበኛ አለ።",
+          "text_en": "Now let's go meet Dad; the driver drives carefully, and there is a guard at the gate.",
+          "highlight_slugs": [
+            "driver",
+            "guard"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "መንገድ ላይ ፖሊስ መኪናዎችን ሲያስተላልፍ አየሁ፤ እዚያ ደግሞ አንድ ወንድና አንዲት ሴት ከገበሬ ትኩስ አትክልት ይገዛሉ።",
+          "text_en": "On the road I saw a police officer directing traffic; and over there a man and a woman are buying fresh vegetables from a farmer.",
+          "highlight_slugs": [
+            "police",
+            "man",
+            "woman",
+            "farmer"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በትምህርት ቤትህስ ዛሬ እነማንን አየህ?",
+          "text_en": "And at your school, who did you see today?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "አስተማሪዬን፣ ሁሉንም ተማሪ እና የክፍል ጓደኛዬን አየሁ፤ በምሳ ሰዓት ምግብ አብሳይ ጣፋጭ ምግብ አቀረበልን።",
+          "text_en": "I saw my teacher, every student, and my classmate; at lunch the chef served us delicious food.",
+          "highlight_slugs": [
+            "teacher",
+            "student",
+            "classmate",
+            "cook_person"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! ክሊኒኩ አጠገብ ዶክተር እና ነርስ ሰዎችን ሲረዱ አየን፤ ሰፈራችን ውስጥ ደግሞ ቄስ እና ሼህ በሰላም ሰላም ተባባሉ።",
+          "text_en": "Great! Near the clinic we saw a doctor and nurse helping people; and in our neighborhood a priest and a sheikh greeted each other warmly.",
+          "highlight_slugs": [
+            "doctor",
+            "nurse",
+            "priest",
+            "sheikh"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ሁሉንም ሰው ማክበርና መውደድ እወዳለሁ እናቴ!",
+          "text_en": "I love respecting and caring for everyone, Mom!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 31
+    },
+    {
+      "id": "conv_greetings_mom",
+      "category_slug": "greetings",
+      "title_am": "ከእናቴ ጋር የጨዋነት ሰላምታ",
+      "title_en": "Polite Greetings Throughout the Day with Mom",
+      "color": "#78909C",
+      "icon_slug": "hello",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ሰላም የኔ ልጅ! ደህና አደርክ? ዛሬ መልካም በዓል ነው!",
+          "text_en": "Hello my child! Good morning! Today is a happy holiday!",
+          "highlight_slugs": [
+            "hello",
+            "good_morning",
+            "happy_holiday"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እንደምን አለሽ እናቴ? እኔ ደህና ነኝ፣ እግዚአብሔር ይመስገን!",
+          "text_en": "How are you Mom? I am fine, praise God!",
+          "highlight_slugs": [
+            "how_are_you_f",
+            "fine",
+            "praise_god"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! ወንድምህ ወደ ቤት ሲመጣ ምን ትለዋለህ?",
+          "text_en": "Good job! When your brother arrives home, what do you say to him?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ሰላም፣ እንደምን አለህ? ደህና መጣህ! በቤታችን ሰላም ይሁን እለዋለሁ።",
+          "text_en": "Hello, how are you? Welcome! May there be peace in our home.",
+          "highlight_slugs": [
+            "how_are_you",
+            "welcome",
+            "peace"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እንግዶች ሲመጡስ ደህና ዋላችሁ፣ ደህና ናችሁ ብለህ በትህትና ትጠይቃለህ?",
+          "text_en": "And when guests arrive, will you politely ask 'Good day' and 'Are you fine'?",
+          "highlight_slugs": [
+            "good_day",
+            "are_you_fine"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ! እንኳን ደስ አለህ ሲሉኝም አመሰግናለሁ እላለሁ።",
+          "text_en": "Yes Mom! And when they say 'Congratulations', I will say 'Thank you'.",
+          "highlight_slugs": [
+            "congratulations",
+            "thank_you"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ድንገት አንድ ሰው ብትገፋ ወይም ቀድመህ ብታልፍ ምን ማለት አለብህ?",
+          "text_en": "If you accidentally bump someone or pass in front of them, what should you say?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ይቅርታ ወይም ይቅርታ አድርግልኝ እላለሁ፤ ሰዎች ይቅርታ ሲሉኝ ደግሞ ችግር የለም እላለሁ።",
+          "text_en": "I say 'Sorry' or 'Excuse me'; and when others apologize to me, I say 'No problem'.",
+          "highlight_slugs": [
+            "sorry",
+            "excuse_me",
+            "no_problem"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አንድ ነገር ስትጠይቅስ በትህትና ምን ትላለህ? ሲሄዱስ?",
+          "text_en": "How do you ask politely? And what do you say when they leave?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ስጠይቅ እባክህ እላለሁ፤ ሲሄዱ ደግሞ መልካም ቀን፣ ተጠንቀቅ እና እግዚአብሔር ይባርክህ እላለሁ።",
+          "text_en": "When asking I say 'Please'; and when they leave I say 'Have a nice day', 'Take care', and 'God bless you'.",
+          "highlight_slugs": [
+            "please",
+            "have_a_nice_day",
+            "take_care",
+            "god_bless_you"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ማታ ሲመሽ እና ከጓደኛህ ስትለያይ ምን ትላለህ?",
+          "text_en": "In the evening when parting with your friend, what do you say?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "እንደምን አመሸህ፣ ደህና ሁን፣ እንገናኝ እና ነገ እንገናኝ እላለሁ!",
+          "text_en": "I say 'Good evening', 'Goodbye', 'See you later', and 'See you tomorrow'!",
+          "highlight_slugs": [
+            "good_evening",
+            "goodbye",
+            "see_you",
+            "see_you_tomorrow"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በጣም ጨዋ ልጅ ነህ! አሁን የመኝታ ሰዓት ደርሷል፣ ደህና እደር የኔ ልጅ።",
+          "text_en": "You are such a polite child! Now it's bedtime, good night my child.",
+          "highlight_slugs": [
+            "good_night"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ደህና እደሪ እናቴ!",
+          "text_en": "Good night Mom!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 25
+    },
+    {
+      "id": "conv_places_mom",
+      "category_slug": "places",
+      "title_am": "ከእናቴ ጋር በከተማና በመንደር ጉዞ",
+      "title_en": "Places Around Town and Village with Mom",
+      "color": "#7B1FA2",
+      "icon_slug": "house",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ዛሬ ከቤት ወጥተን ብዙ ቦታዎችን እናያለን፤ መጀመሪያ ክፍልህ ውስጥ ተዘጋጅተሃል?",
+          "text_en": "Today we'll leave the house and visit many places; first are you ready in your room?",
+          "highlight_slugs": [
+            "house",
+            "room"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ፣ ማብሰያ ቤት ውስጥ ቁርስ በልቻለሁ፣ አሁን ሽንት ቤት (መጸዳጃ ቤት) ሄጄ ልመለስ።",
+          "text_en": "Yes Mom, I ate breakfast in the kitchen, now let me go to the toilet / restroom and come right back.",
+          "highlight_slugs": [
+            "kitchen",
+            "toilet",
+            "restroom"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እሺ፣ ከዚያ አውቶቡስ ማቆሚያ ሄደን ወደ ከተማ እንጓዛለን፣ በኋላም ወደ መንደር ሄደን ዘመዶቻችንን እንጠይቃለን።",
+          "text_en": "Okay, then we'll go to the bus stop and travel into the city, and later visit our relatives in the village.",
+          "highlight_slugs": [
+            "bus_stop",
+            "city",
+            "village"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "በድልድዩ ላይ ስናልፍ ትምህርት ቤቴን እና ቤተ መጻሕፍቱን አየሁ!",
+          "text_en": "As we crossed the bridge, I saw my school and the library!",
+          "highlight_slugs": [
+            "bridge",
+            "school",
+            "library"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! አሁን ገበያ እና ሱቅ ገብተን ምግብ እንገዛለን፤ ከዚያ ምግብ ቤት ምሳ እንበላለን።",
+          "text_en": "Great! Now we'll stop at the market and shop for groceries; then eat lunch at a restaurant.",
+          "highlight_slugs": [
+            "market",
+            "shop",
+            "restaurant"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ባንክ እና ፖስታ ቤትም እዚያ አካባቢ አሉ?",
+          "text_en": "Are the bank and post office around there too?",
+          "highlight_slugs": [
+            "bank",
+            "post_office"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አዎ! ሆስፒታል እና መድኃኒት ቤትም አጠገባቸው ናቸው።",
+          "text_en": "Yes! The hospital and pharmacy are right near them too.",
+          "highlight_slugs": [
+            "hospital",
+            "pharmacy"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "መንገዳችን ላይ ቤተክርስቲያን እና መስጊድ አሉ፤ ሁለቱም ሰላማዊ ቦታዎች ናቸው።",
+          "text_en": "Along our way there is a church and a mosque; both are peaceful places.",
+          "highlight_slugs": [
+            "church",
+            "mosque"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሁን ደግሞ ወደ መናፈሻ እና የአትክልት ቦታ እንሂድ?",
+          "text_en": "Now shall we go to the park and the garden?",
+          "highlight_slugs": [
+            "park",
+            "garden"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ! መጫወቻ ቦታ እንጫወትና ከዚያ ወደ የእንስሳት መካነ-አራዊት እንሂድ!",
+          "text_en": "Yes! Let's play at the playground and then go to the zoo!",
+          "highlight_slugs": [
+            "playground",
+            "zoo"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በሌላ ቀን ደግሞ የመዋኛ ገንዳ፣ ስታዲየም፣ ሲኒማ እና አውሮፕላን ማረፊያ አሳይሃለሁ!",
+          "text_en": "And another day I will show you the swimming pool, stadium, cinema, and airport!",
+          "highlight_slugs": [
+            "swimming_pool",
+            "stadium",
+            "cinema",
+            "airport"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "በጣም ደስ ይላል እናቴ፣ አመሰግናለሁ!",
+          "text_en": "That sounds wonderful Mom, thank you!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 28
+    },
+    {
+      "id": "conv_actions_mom",
+      "category_slug": "actions",
+      "title_am": "ከእናቴ ጋር የዕለት ተግባራት",
+      "title_en": "Daily Actions Together with Mom",
+      "color": "#E65100",
+      "icon_slug": "play",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ጠዋት ተነስተናል! መጀመሪያ እጅህን መታጠብ እና ክፍልህን ማጽዳት ትችላለህ?",
+          "text_en": "We woke up! First can you wash your hands and clean your room?",
+          "highlight_slugs": [
+            "wash",
+            "clean"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ መስኮቱን መክፈት እፈልጋለሁ፤ ከዚያ መብላት እና መጠጣት እጀምራለሁ።",
+          "text_en": "Okay Mom, I want to open the window; then I'll start to eat and drink.",
+          "highlight_slugs": [
+            "open_action",
+            "eat_action",
+            "drink_action"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በደንብ ብላ! እኔ ምሳ ማብሰል እጀምራለሁ፤ ትንሽ መጠበቅ ትችላለህ?",
+          "text_en": "Eat well! I'll start cooking lunch; can you wait a little?",
+          "highlight_slugs": [
+            "cook",
+            "wait_action"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እጠብቃለሁ፤ እስከዚያ መቀመጥ፣ መጽሐፍ ማንበብ፣ መጻፍ እና ስዕል መሳል እችላለሁ።",
+          "text_en": "Okay I'll wait; meanwhile I can sit, read a book, write, and draw.",
+          "highlight_slugs": [
+            "sit",
+            "read",
+            "write",
+            "draw"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! ትንሽ ሙዚቃ ማዳመጥ፣ መዘመር እና መደነስ ትፈልጋለህ?",
+          "text_en": "Good job! Do you want to listen to music, sing, and dance?",
+          "highlight_slugs": [
+            "listen",
+            "sing",
+            "dance"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ! አሁን ደግሞ ውጭ ወጥተን መራመድ፣ መሮጥ፣ መዝለል እና መጫወት እንችላለን?",
+          "text_en": "Yes! And now can we go outside to walk, run, jump, and play?",
+          "highlight_slugs": [
+            "walk",
+            "run",
+            "jump",
+            "play"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እንችላለን፣ ግን ቀስ በል! ከፍ ያለ ቦታ መውጣት አደገኛ ነው፣ ሳር ላይ ቀስ ብለህ ቁም።",
+          "text_en": "We can, just be careful! Climbing high is dangerous, stand calmly on the grass.",
+          "highlight_slugs": [
+            "climb",
+            "stand"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ኡይ እናቴ፣ ተንሸራትቼ ወደቅኩኝ! እባክሽ መርዳት ትችያለሽ?",
+          "text_en": "Oops Mom, I slipped and fell down! Please can you help?",
+          "highlight_slugs": [
+            "fell",
+            "help_action"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ና ተነስ! ቦታውን ማየት እና በሩን መዝጋት እንችላለን፤ ያንን ሳጥን ግን ወደ ጎን መግፋት ትችላለህ?",
+          "text_en": "Come get up! We can look at the spot and close the door; can you push that box aside?",
+          "highlight_slugs": [
+            "look_action",
+            "close_action",
+            "push"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ ገፋሁት! በጋ ሲሆን ወደ መዋኛ ገንዳ ሄደን መዋኘት እንችላለን?",
+          "text_en": "Yes I pushed it! In summer can we go to the pool to swim?",
+          "highlight_slugs": [
+            "swim"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በእርግጥ አብረን እንዋኛለን! አሁን ኩባያውን መስጠትና ቦርሳህን መውሰድ አትርሳ።",
+          "text_en": "Of course we will swim together! Now don't forget to give the cup and take your bag.",
+          "highlight_slugs": [
+            "give_action",
+            "take_action"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ፣ አሁን በጣም ደክሞኛል፤ ተኛሁ።",
+          "text_en": "Okay Mom, now I'm tired; I sleep.",
+          "highlight_slugs": [
+            "sleep"
+          ]
+        }
+      ],
+      "word_count": 29
+    },
+    {
+      "id": "conv_body_mom",
+      "category_slug": "body",
+      "title_am": "ከእናቴ ጋር የሰውነት ክፍሎች",
+      "title_en": "Body Parts and Health Check with Mom",
+      "color": "#D84315",
+      "icon_slug": "hand",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ጠዋት ፊትህንና ፀጉርህን እንታጠብ የኔ ልጅ!",
+          "text_en": "Let's wash your face and hair this morning my child!",
+          "highlight_slugs": [
+            "face",
+            "hair"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "እሺ እናቴ! አፍ ተጉመጥምጬ፣ ጥርስ ቦርሼ፣ ምላስም አጽድቻለሁ።",
+          "text_en": "Okay Mom! I rinsed my mouth, brushed my teeth, and cleaned my tongue too.",
+          "highlight_slugs": [
+            "mouth",
+            "teeth",
+            "tongue"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ጎበዝ! በዐይን ታያለህ፣ በጆሮ ትሰማለህ፣ በአፍንጫ ትሸታለህ!",
+          "text_en": "Great! With your eye you see, with your ear you hear, and with your nose you smell!",
+          "highlight_slugs": [
+            "eye",
+            "ear",
+            "nose"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አሁን ራሴን ቀና አድርጌ አንገቴን እና ትከሻዬን አንቀሳቅሳለሁ።",
+          "text_en": "Now I lift my head and move my neck and shoulder.",
+          "highlight_slugs": [
+            "head",
+            "neck",
+            "shoulder"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "በጣም ጥሩ ስፖርት ነው! እጅህንና ክንድህን አንሳ፣ ክርን እና ጣትህንም አሳየኝ።",
+          "text_en": "That's great exercise! Raise your hand and arm, and show me your elbow and finger.",
+          "highlight_slugs": [
+            "hand",
+            "arm",
+            "elbow",
+            "finger"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አሁን ደግሞ ደረት፣ ጀርባ እና ሆድ ቀጥ አድርጌ እቆማለሁ።",
+          "text_en": "And now I stand tall keeping my chest, back, and stomach straight.",
+          "highlight_slugs": [
+            "chest",
+            "back_body",
+            "stomach"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ትናንት ስትጫወት እግርህን፣ ጉልበትህን ወይም የእግር ጣትህን ተመታህ?",
+          "text_en": "Yesterday while playing, did you bump your leg/foot, knee, or toe?",
+          "highlight_slugs": [
+            "foot",
+            "leg",
+            "knee",
+            "toe"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ትንሽ ጉልበቴን ነክቶኝ ነበር፣ አሁን ግን ሁሉም ሰውነቴ ደህና ነው እናቴ!",
+          "text_en": "My knee got a little bump, but now my whole body is fine Mom!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 22
+    },
+    {
+      "id": "conv_animals_mom",
+      "category_slug": "animals",
+      "title_am": "ከእናቴ ጋር ስለ እንስሳት",
+      "title_en": "Animals on the Farm and at the Zoo with Mom",
+      "color": "#F57F17",
+      "icon_slug": "lion",
+      "turns": [
+        {
+          "speaker": "mom",
+          "text_am": "ዛሬ ወደ አያትህ መንደር እርሻ እና ከዚያ ወደ እንስሳት መካነ-አራዊት እንሂድ?",
+          "text_en": "Today shall we visit Grandma's farm in the village and then the zoo?",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "አዎ እናቴ! ቤታችን ያሉት ውሻችን እና ድመታችን አብረውን ይምጡ?",
+          "text_en": "Yes Mom! Can our dog and cat at home come with us?",
+          "highlight_slugs": [
+            "dog",
+            "cat"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "እነሱ ቤት ይጠብቁ፤ እርሻው ላይ ግን ላም፣ በግ፣ ፍየል እና ዶሮ እናያለን።",
+          "text_en": "They'll stay to guard the house; at the farm we will see a cow, sheep, goat, and chicken.",
+          "highlight_slugs": [
+            "cow",
+            "sheep",
+            "goat",
+            "chicken_animal"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "አባቴ ፈረስ እና አህያ ያሳየናል፤ ውሃ ዳር ደግሞ ዳክዬ እና ዓሣ እናያለን!",
+          "text_en": "Dad will show us a horse and donkey; and by the water we'll see a duck and fish!",
+          "highlight_slugs": [
+            "horse",
+            "donkey",
+            "duck",
+            "fish"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አበባው ላይ ምን ይበራል? እይ እስኪ!",
+          "text_en": "What is flying above the flowers? Look!",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ቆንጆ ቢራቢሮ፣ ንብ እና ትንሽ ወፍ አየሁ፤ መሬት ላይ ደግሞ ትንሽ ጉንዳን አለ።",
+          "text_en": "I saw a pretty butterfly, bee, and little bird; and on the ground there is a tiny ant.",
+          "highlight_slugs": [
+            "butterfly",
+            "bee",
+            "bird",
+            "ant"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "አሁን ደግሞ ወደ መካነ-አራዊት እንግባ፤ ትልልቅ እንስሳትን እናያለን!",
+          "text_en": "Now let's enter the zoo; we will see big animals!",
+          "highlight_slugs": []
+        },
+        {
+          "speaker": "me",
+          "text_am": "ዋው! አንበሳ፣ ነብር፣ ዝሆን፣ ቀጭኔ እና ግመል አየሁ!",
+          "text_en": "Wow! I saw a lion, leopard, elephant, giraffe, and camel!",
+          "highlight_slugs": [
+            "lion",
+            "leopard",
+            "elephant",
+            "giraffe",
+            "camel"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "የሜዳ አህያ እና ጦጣ እዚህ ጋር ናቸው፤ ጥንቸል እና አሳማም እዛ ጋር አሉ።",
+          "text_en": "The zebra and monkey are right here; and the rabbit and pig are over there.",
+          "highlight_slugs": [
+            "zebra",
+            "monkey",
+            "rabbit",
+            "pig"
+          ]
+        },
+        {
+          "speaker": "me",
+          "text_am": "ኩሬው አጠገብ እንቁራሪት እና ኤሊ አሉ፤ በመስታወት ውስጥ ደግሞ እባብ እና ትንሽ አይጥ አየሁ!",
+          "text_en": "Near the pond there are a frog and turtle; and behind the glass I saw a snake and little mouse!",
+          "highlight_slugs": [
+            "frog",
+            "turtle",
+            "snake",
+            "mouse"
+          ]
+        },
+        {
+          "speaker": "mom",
+          "text_am": "ሁሉንም እንስሳት በስማቸው አወቅካቸው! ጎበዝ የኔ ልጅ!",
+          "text_en": "You recognized all the animals by name! Well done my child!",
+          "highlight_slugs": []
+        }
+      ],
+      "word_count": 27
+    }
+  ]
+}
