@@ -233,8 +233,8 @@ Future<void> deleteFile(String? path) async {
 /// Namespace wrapper delegating to top-level media helpers.
 abstract final class MediaStore {
   static Future<Directory> getMediaDirectory() => getCustomMediaDirectory();
-  static Future<String> saveImageFile(File picked) => saveImage(picked);
-  static Future<String> saveImage(File picked) => saveImageFile(picked);
+  static Future<String> saveImageFile(File picked) => _saveImage(picked);
+  static Future<String> saveImage(File picked) => _saveImage(picked);
   static Future<String> processSquareImage(
     File picked, {
     int maxDimension = 512,
@@ -269,5 +269,6 @@ abstract final class MediaStore {
   static Future<void> deleteFile(String? path) => _deleteFile(path);
 }
 
+Future<String> _saveImage(File picked) => saveImage(picked);
 Future<String> _newAudioPath() => newAudioPath();
 Future<void> _deleteFile(String? path) => deleteFile(path);

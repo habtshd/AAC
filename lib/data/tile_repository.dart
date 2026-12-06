@@ -633,13 +633,25 @@ class TileRepository {
     bool includeHidden = false,
   }) async {
     final favKeys = await _repo.getFavoriteKeys();
-    if (favKeys.isEmpty) return const [];
     final all = await _allTiles(includeHidden: includeHidden);
     final byKey = {for (final t in all) t.tileKey: t};
-    return [
-      for (final key in favKeys)
-        if (byKey.containsKey(key)) byKey[key]!,
-    ];
+    final result = <CommunicationTile>[];
+    final seen = <String>{};
+
+    for (final key in favKeys) {
+      final tile = byKey[key];
+      if (tile != null && seen.add(tile.tileKey)) {
+        result.add(tile);
+      }
+    }
+    for (final tile in all) {
+      if (tile.isCustom &&
+          tile.communicatorCategory == 'favorites' &&
+          seen.add(tile.tileKey)) {
+        result.add(tile);
+      }
+    }
+    return result;
   }
 
   Future<List<CommunicationTile>> getRecentTiles({

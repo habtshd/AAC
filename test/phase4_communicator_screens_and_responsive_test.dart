@@ -9,8 +9,8 @@ import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/communicator_widgets.dart';
-import 'package:ethiopian_aac/ui/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -465,7 +465,7 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
-      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.byType(CommunicatorSettingsScreen), findsNothing);
 
       await tester.tap(find.byKey(const Key('communicator_settings_button')));
       await pumpLoaded(tester);
@@ -473,7 +473,7 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(CommunicatorSettingsScreen), findsOneWidget);
     });
 
     testWidgets('AacApp boots into CommunicatorScreen when registered & onboarded',

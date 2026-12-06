@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_config.dart';
+import '../data/repository.dart';
 import 'auth_security.dart';
 import 'device_info_service.dart';
 import 'trial_service.dart';
@@ -792,4 +793,18 @@ class SyncService {
     _connectivitySub?.cancel();
     _deviceConnectivitySub?.cancel();
   }
+
+  /// Exports custom words along with their local image and recording blobs for sync.
+  Future<Map<String, dynamic>> buildCustomVocabularySyncPayload(
+    Repository repository,
+  ) =>
+      repository.exportBackup();
+
+  /// Restores synced custom words and their media files into local app storage.
+  Future<void> applyCustomVocabularySyncPayload(
+    Repository repository,
+    Map<String, dynamic> payload, {
+    Directory? mediaDirOverride,
+  }) =>
+      repository.importBackup(payload, mediaDirOverride: mediaDirOverride);
 }

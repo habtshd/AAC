@@ -84,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   void _goToNext() {
-    if (_currentStep < 3) {
+    if (_currentStep < 2) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -142,7 +142,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: FractionallySizedBox(
-                          widthFactor: (_currentStep + 1) / 4,
+                          widthFactor: (_currentStep + 1) / 3,
                           child: Container(
                             decoration: BoxDecoration(
                               color: isDark ? Colors.white : _OnboardingColors.primaryPurple,
@@ -163,7 +163,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     onPageChanged: (page) => setState(() => _currentStep = page),
                     children: [
                       _buildStep1WhoWillUse(isDark, isLandscape),
-                      _buildStep2CommunicationLevel(isDark),
                       _buildStep3Accessibility(isDark),
                       _buildStep4ReviewAndStart(isDark),
                     ],
@@ -304,6 +303,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   // STEP 2: Communication Level
+  // ignore: unused_element
   Widget _buildStep2CommunicationLevel(bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
@@ -545,14 +545,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
                 const Divider(height: 28),
                 _buildSummaryRow(
-                  'የሰሌዳ አቀማመጥ',
-                  _selectedLayoutMode == 'basic'
-                      ? 'መሠረታዊ (Basic)'
-                      : 'ከፍተኛ (Advanced)',
-                  isDark,
-                ),
-                const SizedBox(height: 10),
-                _buildSummaryRow(
                   'የፊደል መጠን',
                   _selectedTextSize == 0
                       ? 'መደበኛ (Normal)'
@@ -665,7 +657,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        _currentStep == 3
+                        _currentStep == 2
                             ? Icons.check_circle_rounded
                             : Icons.arrow_forward_rounded,
                         color: isDark ? Colors.black : Colors.white,
@@ -673,7 +665,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        _currentStep == 3
+                        _currentStep == 2
                             ? 'ጀምር (Start Communicating)'
                             : 'ቀጣይ (Next)',
                         style: TextStyle(

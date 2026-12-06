@@ -113,6 +113,8 @@ class CommunicatorSentenceBar extends StatelessWidget {
     required this.onClear,
     required this.onSettings,
     this.screenTitle,
+    this.showKeyboardButton = false,
+    this.onOpenKeyboard,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -127,6 +129,8 @@ class CommunicatorSentenceBar extends StatelessWidget {
   final VoidCallback onClear;
   final VoidCallback onSettings;
   final String? screenTitle;
+  final bool showKeyboardButton;
+  final VoidCallback? onOpenKeyboard;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +269,14 @@ class CommunicatorSentenceBar extends StatelessWidget {
       ),
     );
 
+    final keyboardBtn = showKeyboardButton && onOpenKeyboard != null
+        ? buildTextControl(
+            buttonKey: const Key('communicator_keyboard_button'),
+            label: 'Keyboard',
+            onPressed: onOpenKeyboard!,
+          )
+        : null;
+
     if (spec.isPhoneLandscape) {
       return SizedBox(
         height: spec.slimHeaderHeight,
@@ -279,6 +291,10 @@ class CommunicatorSentenceBar extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             Expanded(child: sentenceCard),
+            if (keyboardBtn != null) ...[
+              const SizedBox(width: 8),
+              keyboardBtn,
+            ],
             const SizedBox(width: 8),
             buildTextControl(
               buttonKey: const Key('communicator_settings_button'),
@@ -319,6 +335,10 @@ class CommunicatorSentenceBar extends StatelessWidget {
                 ),
               ] else
                 const Spacer(),
+              if (keyboardBtn != null) ...[
+                keyboardBtn,
+                const SizedBox(width: 8),
+              ],
               buildTextControl(
                 buttonKey: const Key('communicator_settings_button'),
                 label: strings.settings,
@@ -343,6 +363,10 @@ class CommunicatorSentenceBar extends StatelessWidget {
           const SizedBox(width: 10),
         ],
         Expanded(child: sentenceCard),
+        if (keyboardBtn != null) ...[
+          const SizedBox(width: 10),
+          keyboardBtn,
+        ],
         const SizedBox(width: 10),
         buildTextControl(
           buttonKey: const Key('communicator_settings_button'),
@@ -372,6 +396,11 @@ class CommunicatorTileCard extends StatefulWidget {
     this.showOneTapDot = false,
     this.isSelected = false,
     this.touchDelayMs = 0,
+    this.editMode = false,
+    this.needsTranslationBadge = false,
+    this.noRecordingBadge = false,
+    this.isHiddenTile = false,
+    this.isFavoriteTile = false,
   });
 
   final String tileKey;
@@ -387,6 +416,11 @@ class CommunicatorTileCard extends StatefulWidget {
   final bool showOneTapDot;
   final bool isSelected;
   final int touchDelayMs;
+  final bool editMode;
+  final bool needsTranslationBadge;
+  final bool noRecordingBadge;
+  final bool isHiddenTile;
+  final bool isFavoriteTile;
 
   @override
   State<CommunicatorTileCard> createState() => _CommunicatorTileCardState();
@@ -529,7 +563,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                 child: content,
               ),
             ),
-            if (widget.showOneTapDot)
+            if (widget.showOneTapDot && !widget.editMode)
               Positioned(
                 top: 7,
                 right: 7,
@@ -543,12 +577,37 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                   ),
                 ),
               ),
+            if (widget.editMode)
+              Positioned(
+                top: 4,
+                left: 4,
+                right: 4,
+                child: Wrap(
+                  spacing: 3,
+                  runSpacing: 2,
+                  children: [
+                    if (widget.isHiddenTile)
+                      _editBadge('Hidden', const Color(0xFF475569)),
+                    if (widget.needsTranslationBadge)
+                      _editBadge('needs translation', const Color(0xFFC2410C)),
+                    if (widget.noRecordingBadge)
+                      _editBadge('no recording', const Color(0xFF6B21A8)),
+                    if (widget.isFavoriteTile)
+                      _editBadge('Starred', const Color(0xFF1565C0)),
+                  ],
+                ),
+              ),
           ],
         );
       },
     );
 
-    final decorated = Material(
+    final effectiveOpacity =
+        (widget.editMode && widget.isHiddenTile) ? 0.48 : 1.0;
+
+    final decorated = Opacity(
+      opacity: effectiveOpacity,
+      child: Material(
       color: tokens.background,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -577,6 +636,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                 child: cardBody,
               ),
       ),
+    ),
     );
 
     return Semantics(
@@ -584,6 +644,25 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
       label: widget.label,
       selected: widget.isSelected,
       child: decorated,
+    );
+  }
+
+  Widget _editBadge(String text, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontFamily: 'Menbere',
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 }

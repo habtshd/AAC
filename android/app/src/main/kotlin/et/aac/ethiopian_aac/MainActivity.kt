@@ -1,9 +1,11 @@
 package et.aac.ethiopian_aac
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
@@ -15,21 +17,25 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.Locale
 
 class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     companion object {
         const val KIOSK_PREFS = "aac_kiosk_prefs"
         const val KEY_DEDICATED_MODE = "dedicated_mode_enabled"
+        private const val REQUEST_PICK_AUDIO = 9401
     }
 
     private val CHANNEL = "et.aac/tts"
     private var tts: TextToSpeech? = null
     private var isTtsInitialized = false
     private var methodChannel: MethodChannel? = null
+    private var pendingAudioPickResult: MethodChannel.Result? = null
     private val amharicLocale = Locale("am", "ET")
     private val englishLocale = Locale.US
     private val oromoLocale = Locale("om", "ET")
+    private val tigrignaLocale = Locale("ti", "ET")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -94,6 +100,23 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 }
                 "stopKioskMode" -> {
                     result.success(stopKioskMode())
+                }
+                "pickAudioFile" -> {
+                    if (pendingAudioPickResult != null) {
+                        result.error("ALREADY_ACTIVE", "Audio picker already active", null)
+                    } else {
+                        pendingAudioPickResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "audio/*"
+                        }
+                        try {
+                            startActivityForResult(intent, REQUEST_PICK_AUDIO)
+                        } catch (e: Exception) {
+                            pendingAudioPickResult = null
+                            result.success(null)
+                        }
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -260,6 +283,7 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
     private fun localeFor(lang: String): Pair<Locale, String> = when (lang) {
         "en" -> Pair(englishLocale, "en")
         "om" -> Pair(oromoLocale, "om")
+        "ti" -> Pair(tigrignaLocale, "ti")
         else -> Pair(amharicLocale, "am")
     }
 
@@ -362,6 +386,32 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 startActivity(intent)
             } catch (_: Exception) {}
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_PICK_AUDIO) {
+            val callback = pendingAudioPickResult
+            pendingAudioPickResult = null
+            if (resultCode == Activity.RESULT_OK && data?.data != null) {
+                val uri: Uri = data.data!!
+                try {
+                    val dest = File(cacheDir, "imported_audio_${System.currentTimeMillis()}.m4a")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    callback?.success(dest.absolutePath)
+                } catch (_: Exception) {
+                    callback?.success(null)
+                }
+            } else {
+                callback?.success(null)
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {

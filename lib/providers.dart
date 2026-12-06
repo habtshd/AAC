@@ -181,6 +181,20 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await ref.read(repositoryProvider).saveSetting('app_language', valid);
   }
 
+  Future<void> setShowPredictionStrip(bool value) async {
+    state = state.copyWith(showPredictionStrip: value);
+    await ref
+        .read(repositoryProvider)
+        .saveSetting('show_prediction_strip', '$value');
+  }
+
+  Future<void> setShowAmharicKeyboard(bool value) async {
+    state = state.copyWith(showAmharicKeyboard: value);
+    await ref
+        .read(repositoryProvider)
+        .saveSetting('show_amharic_keyboard', '$value');
+  }
+
   Future<void> resetAll() async {
     await ref.read(repositoryProvider).resetAllData();
     state = const AppSettings();

@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../services/media_store.dart' as media_store;
@@ -42,7 +45,10 @@ abstract class Repository {
   Future<String?> getSetting(String name);
   Future<void> resetAllData();
   Future<Map<String, dynamic>> exportBackup();
-  Future<void> importBackup(Map<String, dynamic> data);
+  Future<void> importBackup(
+    Map<String, dynamic> data, {
+    Directory? mediaDirOverride,
+  });
   Future<void> recordSentenceTransitions(List<Item> items);
   Future<Map<String, int>> getNextWordCounts(String prev2, String prev1);
 
@@ -603,6 +609,8 @@ class SqliteRepository implements Repository {
       language: AppSettings.supportedLanguages.contains(m['app_language'])
           ? m['app_language']!
           : 'am',
+      showPredictionStrip: (m['show_prediction_strip'] ?? 'false') == 'true',
+      showAmharicKeyboard: (m['show_amharic_keyboard'] ?? 'false') == 'true',
     );
   }
 
@@ -681,11 +689,13 @@ class SqliteRepository implements Repository {
     final favRows = await _db.query('favorites', orderBy: 'sort_order ASC, created_at ASC');
     final recentRows = await _db.query('recent_tiles', orderBy: 'used_at DESC');
     final prefRows = await _db.query('communicator_tile_prefs');
+    final mediaFiles = _collectCustomMediaFiles(customItems);
 
     return {
-      'version': 1,
+      'version': 2,
       'exported_at': DateTime.now().toIso8601String(),
       'custom_items': customItems,
+      'custom_media_files': mediaFiles,
       'user_layouts': layouts.map((k, v) => MapEntry(k.toString(), v)),
       'saved_sentences': sentences.map((s) => s.toMap()).toList(),
       'settings': settings,
@@ -696,12 +706,28 @@ class SqliteRepository implements Repository {
   }
 
   @override
-  Future<void> importBackup(Map<String, dynamic> data) async {
+  Future<void> importBackup(
+    Map<String, dynamic> data, {
+    Directory? mediaDirOverride,
+  }) async {
+    final restoredPaths = await _restoreCustomMediaFiles(
+      data['custom_media_files'],
+      mediaDirOverride: mediaDirOverride,
+    );
     await _db.transaction((txn) async {
       if (data['custom_items'] is List) {
         for (final item in data['custom_items'] as List) {
           if (item is Map) {
-            final symPath = (item['image_path'] ?? item['symbol_path']) as String?;
+            final rawSym = (item['image_path'] ?? item['symbol_path']) as String?;
+            final symPath = _remapPath(rawSym, restoredPaths);
+            final audioEn = _remapPath(item['audio_en'] as String?, restoredPaths);
+            final audioAm = _remapPath(
+              (item['audio_am'] ?? item['audio_path']) as String?,
+              restoredPaths,
+            );
+            final audioOm = _remapPath(item['audio_om'] as String?, restoredPaths);
+            final audioTi = _remapPath(item['audio_ti'] as String?, restoredPaths);
+            final audioPath = _remapPath(item['audio_path'] as String?, restoredPaths) ?? audioAm;
             await txn.insert('items', {
               'category_id': item['category_id'] ?? 1,
               'label_am': item['label_am'] ?? '',
@@ -710,11 +736,11 @@ class SqliteRepository implements Repository {
               'label_ti': item['label_ti'],
               'symbol_path': symPath,
               'image_path': symPath,
-              'audio_path': item['audio_path'] ?? item['audio_am'],
-              'audio_en': item['audio_en'],
-              'audio_am': item['audio_am'] ?? item['audio_path'],
-              'audio_om': item['audio_om'],
-              'audio_ti': item['audio_ti'],
+              'audio_path': audioPath,
+              'audio_en': audioEn,
+              'audio_am': audioAm,
+              'audio_om': audioOm,
+              'audio_ti': audioTi,
               'word_type': item['word_type'],
               'communicator_category': item['communicator_category'],
               'template_type': item['template_type'],
@@ -1380,6 +1406,10 @@ class InMemoryRepository implements Repository {
       language: AppSettings.supportedLanguages.contains(_settings['app_language'])
           ? _settings['app_language']!
           : 'am',
+      showPredictionStrip:
+          (_settings['show_prediction_strip'] ?? 'false') == 'true',
+      showAmharicKeyboard:
+          (_settings['show_amharic_keyboard'] ?? 'false') == 'true',
     );
   }
 
@@ -1471,10 +1501,12 @@ class InMemoryRepository implements Repository {
       'position': it.position,
     }).toList();
 
+    final mediaFiles = _collectCustomMediaFiles(customItems);
     return {
-      'version': 1,
+      'version': 2,
       'exported_at': DateTime.now().toIso8601String(),
       'custom_items': customItems,
+      'custom_media_files': mediaFiles,
       'user_layouts': _userLayouts.map((k, v) => MapEntry(k.toString(), v)),
       'saved_sentences': _savedSentences.map((s) => s.toMap()).toList(),
       'settings': Map<String, String>.from(_settings),
@@ -1489,14 +1521,30 @@ class InMemoryRepository implements Repository {
   }
 
   @override
-  Future<void> importBackup(Map<String, dynamic> data) async {
+  Future<void> importBackup(
+    Map<String, dynamic> data, {
+    Directory? mediaDirOverride,
+  }) async {
+    final restoredPaths = await _restoreCustomMediaFiles(
+      data['custom_media_files'],
+      mediaDirOverride: mediaDirOverride,
+    );
     if (data['custom_items'] is List) {
       for (final item in data['custom_items'] as List) {
         if (item is Map) {
           final id = _items.isEmpty
               ? 1
               : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
-          final symPath = (item['image_path'] ?? item['symbol_path']) as String?;
+          final rawSym = (item['image_path'] ?? item['symbol_path']) as String?;
+          final symPath = _remapPath(rawSym, restoredPaths);
+          final audioEn = _remapPath(item['audio_en'] as String?, restoredPaths);
+          final audioAm = _remapPath(
+            (item['audio_am'] ?? item['audio_path']) as String?,
+            restoredPaths,
+          );
+          final audioOm = _remapPath(item['audio_om'] as String?, restoredPaths);
+          final audioTi = _remapPath(item['audio_ti'] as String?, restoredPaths);
+          final audioPath = _remapPath(item['audio_path'] as String?, restoredPaths) ?? audioAm;
           _items.add(Item(
             id: id,
             categoryId: (item['category_id'] as num?)?.toInt() ?? 1,
@@ -1506,11 +1554,11 @@ class InMemoryRepository implements Repository {
             labelTi: item['label_ti'] as String?,
             symbolPath: symPath,
             imagePath: symPath,
-            audioPath: (item['audio_path'] ?? item['audio_am']) as String?,
-            audioEn: item['audio_en'] as String?,
-            audioAm: (item['audio_am'] ?? item['audio_path']) as String?,
-            audioOm: item['audio_om'] as String?,
-            audioTi: item['audio_ti'] as String?,
+            audioPath: audioPath,
+            audioEn: audioEn,
+            audioAm: audioAm,
+            audioOm: audioOm,
+            audioTi: audioTi,
             wordType: item['word_type'] as String?,
             communicatorCategory: item['communicator_category'] as String?,
             templateType: item['template_type'] as String?,
@@ -1634,4 +1682,78 @@ class InMemoryRepository implements Repository {
     }
     return counts;
   }
+}
+
+Map<String, Object?> _collectCustomMediaFiles(
+  List<Map<String, Object?>> customItems,
+) {
+  final out = <String, Object?>{};
+  const mediaColumns = <String>[
+    'image_path',
+    'symbol_path',
+    'audio_en',
+    'audio_am',
+    'audio_om',
+    'audio_ti',
+    'audio_path',
+  ];
+  for (final row in customItems) {
+    for (final col in mediaColumns) {
+      final raw = row[col] as String?;
+      if (raw == null || raw.isEmpty || out.containsKey(raw)) continue;
+      final bool isAbs =
+          raw.startsWith('/') || (raw.length > 2 && raw[1] == ':');
+      if (!isAbs) continue;
+      try {
+        final file = File(raw);
+        if (file.existsSync() && file.lengthSync() > 0) {
+          out[raw] = <String, String>{
+            'ext': p.extension(raw),
+            'base64': base64Encode(file.readAsBytesSync()),
+          };
+        }
+      } catch (_) {}
+    }
+  }
+  return out;
+}
+
+Future<Map<String, String>> _restoreCustomMediaFiles(
+  Object? rawMedia, {
+  Directory? mediaDirOverride,
+}) async {
+  if (rawMedia is! Map || rawMedia.isEmpty) return const <String, String>{};
+  final mediaDir =
+      mediaDirOverride ?? await media_store.getCustomMediaDirectory();
+  if (!await mediaDir.exists()) {
+    await mediaDir.create(recursive: true);
+  }
+  final restored = <String, String>{};
+  int seq = 0;
+  for (final entry in rawMedia.entries) {
+    final oldPath = entry.key.toString();
+    final value = entry.value;
+    if (value is! Map) continue;
+    final b64 = value['base64'] as String?;
+    if (b64 == null || b64.isEmpty) continue;
+    final extRaw = (value['ext'] as String?) ?? p.extension(oldPath);
+    final ext = extRaw.isNotEmpty ? extRaw : '.bin';
+    try {
+      final bytes = base64Decode(b64);
+      final dest = File(
+        p.join(
+          mediaDir.path,
+          'restored_${DateTime.now().microsecondsSinceEpoch}_${seq++}$ext',
+        ),
+      );
+      await dest.writeAsBytes(bytes, flush: true);
+      restored[oldPath] = dest.path;
+    } catch (_) {}
+  }
+  return restored;
+}
+
+String? _remapPath(String? path, Map<String, String> restoredPaths) {
+  if (path == null) return null;
+  return restoredPaths[path] ?? path;
 }

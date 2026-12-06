@@ -620,9 +620,11 @@ class CustomWordInput {
   final String? sentenceOverrideTi;
   final bool isHidden;
 
+  bool get hasAnyLabel =>
+      [labelEn, labelAm, labelOm, labelTi]
+          .any((s) => s != null && s.trim().isNotEmpty);
+
   void validate() {
-    final hasAnyLabel = [labelEn, labelAm, labelOm, labelTi]
-        .any((s) => s != null && s.trim().isNotEmpty);
     if (!hasAnyLabel) {
       throw ArgumentError('At least one language label is required.');
     }
@@ -870,6 +872,8 @@ class AppSettings {
     this.keepScreenAwake = false,
     this.animateSymbols = true,
     this.language = 'am',
+    this.showPredictionStrip = false,
+    this.showAmharicKeyboard = false,
   });
 
   final int gridColumns;
@@ -915,6 +919,12 @@ class AppSettings {
   /// Nullable for hot-reload compatibility with pre-existing AppSettings instances.
   final String? language;
 
+  /// Optional prediction strip toggle in Settings (OFF by default).
+  final bool showPredictionStrip;
+
+  /// Optional in-app Amharic / Ethiopic keyboard toggle in Settings (OFF by default).
+  final bool showAmharicKeyboard;
+
   static const Set<String> supportedLanguages = {'am', 'en', 'om', 'ti'};
 
   String get resolvedLanguage =>
@@ -935,6 +945,8 @@ class AppSettings {
     bool? keepScreenAwake,
     bool? animateSymbols,
     String? language,
+    bool? showPredictionStrip,
+    bool? showAmharicKeyboard,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -954,5 +966,7 @@ class AppSettings {
         keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
         animateSymbols: animateSymbols ?? this.animateSymbols,
         language: language ?? this.language,
+        showPredictionStrip: showPredictionStrip ?? this.showPredictionStrip,
+        showAmharicKeyboard: showAmharicKeyboard ?? this.showAmharicKeyboard,
       );
 }
