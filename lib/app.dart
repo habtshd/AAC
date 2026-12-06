@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
-import 'ui/board_screen.dart';
+import 'ui/communicator_screen.dart';
 import 'ui/onboarding_screen.dart';
 import 'ui/registration_screen.dart';
 
@@ -25,13 +25,13 @@ class AacApp extends ConsumerWidget {
               primary: Colors.white,
               onPrimary: Colors.black,
             ),
-            fontFamily: 'NotoSansEthiopic',
+            fontFamily: 'Menbere',
           )
         : ThemeData(
             useMaterial3: true,
             scaffoldBackgroundColor: const Color(0xFFF8F9FA),
             colorSchemeSeed: const Color(0xFF1565C0),
-            fontFamily: 'NotoSansEthiopic',
+            fontFamily: 'Menbere',
           );
 
     return MaterialApp(
@@ -49,7 +49,7 @@ class AacApp extends ConsumerWidget {
       home: (!trialState.isRegistered || !trialState.isSignedIn)
           ? const RegistrationScreen()
           : (settings.hasCompletedOnboarding
-              ? const BoardScreen()
+              ? const CommunicatorScreen()
               : const OnboardingScreen()),
     );
   }

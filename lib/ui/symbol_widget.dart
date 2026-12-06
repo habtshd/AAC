@@ -11,6 +11,7 @@ class AacSymbol extends StatelessWidget {
     this.categorySlug,
     this.size = 72,
     this.animate = false,
+    this.fallback,
   });
 
   final String? path;
@@ -19,6 +20,7 @@ class AacSymbol extends StatelessWidget {
   final String? categorySlug;
   final double size;
   final bool? animate;
+  final Widget? fallback;
 
   // Kept for hot-reload compatibility with const AacSymbol instances.
   // ignore: unused_field
@@ -48,7 +50,7 @@ class AacSymbol extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+            errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
           );
         }
       }
@@ -103,14 +105,15 @@ class AacSymbol extends StatelessWidget {
               width: size,
               height: size,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => _buildVectorIcon(context),
+              errorBuilder: (_, __, ___) =>
+                  fallback ?? _buildVectorIcon(context),
             );
           }
-          return _buildVectorIcon(context);
+          return fallback ?? _buildVectorIcon(context);
         },
       );
     } catch (_) {
-      return _buildVectorIcon(context);
+      return fallback ?? _buildVectorIcon(context);
     }
   }
 

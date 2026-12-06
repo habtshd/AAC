@@ -178,6 +178,29 @@ class Item {
     this.position = 0,
     this.isCustom = false,
     this.isQuickAccess = false,
+    this.articleEn = '',
+    this.articleAm = '',
+    this.articleOm = '',
+    this.articleTi = '',
+    this.isPluralEn = false,
+    this.isPluralAm = false,
+    this.isPluralOm = false,
+    this.isPluralTi = false,
+    this.sentenceOverrideEn,
+    this.sentenceOverrideAm,
+    this.sentenceOverrideOm,
+    this.sentenceOverrideTi,
+    this.audioEn,
+    this.audioAm,
+    this.audioOm,
+    this.audioTi,
+    this.imagePath,
+    this.communicatorCategory,
+    this.alsoInCategories = const [],
+    this.templateType,
+    this.isHidden = false,
+    this.placeholderSymbol = false,
+    this.needsNativeReview = false,
   });
 
   final int id;
@@ -203,9 +226,89 @@ class Item {
   final int position;
   final bool isCustom;
   final bool isQuickAccess;
+  final String articleEn;
+  final String articleAm;
+  final String articleOm;
+  final String articleTi;
+  final bool isPluralEn;
+  final bool isPluralAm;
+  final bool isPluralOm;
+  final bool isPluralTi;
+  final String? sentenceOverrideEn;
+  final String? sentenceOverrideAm;
+  final String? sentenceOverrideOm;
+  final String? sentenceOverrideTi;
+  final String? audioEn;
+  final String? audioAm;
+  final String? audioOm;
+  final String? audioTi;
+  final String? imagePath;
+  final String? communicatorCategory;
+  final List<String> alsoInCategories;
+  final String? templateType;
+  final bool isHidden;
+  final bool placeholderSymbol;
+  final bool needsNativeReview;
 
-  String? get image => symbolPath;
+  String? get effectiveImagePath => imagePath ?? symbolPath;
+  String? get image => effectiveImagePath;
   String? get audioFile => audioPath;
+
+  String? labelForExact(String language) => switch (language) {
+        'en' => (labelEn?.trim().isNotEmpty ?? false) ? labelEn!.trim() : null,
+        'om' => (labelOm?.trim().isNotEmpty ?? false) ? labelOm!.trim() : null,
+        'ti' => (labelTi?.trim().isNotEmpty ?? false) ? labelTi!.trim() : null,
+        _ => labelAm.trim().isNotEmpty ? labelAm.trim() : null,
+      };
+
+  /// Returns the label for [language] or the first available non-empty label.
+  String displayLabelWithFallback(String language) {
+    final exact = labelForExact(language);
+    if (exact != null) return exact;
+    for (final code in const ['en', 'am', 'om', 'ti']) {
+      final candidate = labelForExact(code);
+      if (candidate != null) return candidate;
+    }
+    return '';
+  }
+
+  bool needsTranslationFor(String language) => labelForExact(language) == null;
+
+  String articleFor(String language) => switch (language) {
+        'en' => articleEn,
+        'om' => articleOm,
+        'ti' => articleTi,
+        _ => articleAm,
+      };
+
+  bool isPluralFor(String language) => switch (language) {
+        'en' => isPluralEn,
+        'om' => isPluralOm,
+        'ti' => isPluralTi,
+        _ => isPluralAm,
+      };
+
+  String? sentenceOverrideFor(String language) {
+    final v = switch (language) {
+      'en' => sentenceOverrideEn,
+      'om' => sentenceOverrideOm,
+      'ti' => sentenceOverrideTi,
+      _ => sentenceOverrideAm,
+    };
+    return (v != null && v.trim().isNotEmpty) ? v.trim() : null;
+  }
+
+  String? audioFor(String language) {
+    final explicit = switch (language) {
+      'en' => audioEn,
+      'om' => audioOm,
+      'ti' => audioTi,
+      _ => audioAm ?? audioPath,
+    };
+    return (explicit != null && explicit.trim().isNotEmpty)
+        ? explicit.trim()
+        : null;
+  }
 
   String primaryLabel(String language) {
     switch (language) {
@@ -219,7 +322,8 @@ class Item {
         if (labelTi != null && labelTi!.trim().isNotEmpty) return labelTi!;
         break;
     }
-    return labelAm;
+    if (labelAm.trim().isNotEmpty) return labelAm;
+    return displayLabelWithFallback(language);
   }
 
   String? secondaryLabel(String language) {
@@ -265,29 +369,60 @@ class Item {
     return const [];
   }
 
-  factory Item.fromMap(Map<String, Object?> m) => Item(
-        id: m['id'] as int,
-        categoryId: m['category_id'] as int,
-        subcategoryId: m['subcategory_id'] as int?,
-        slug: m['slug'] as String?,
-        labelAm: m['label_am'] as String,
-        labelEn: m['label_en'] as String?,
-        labelOm: m['label_om'] as String?,
-        labelTi: m['label_ti'] as String?,
-        symbolPath: (m['symbol_path'] ?? m['image']) as String?,
-        audioPath: (m['audio_path'] ?? m['audio_file']) as String?,
-        ttsText: m['tts_text'] as String?,
-        wordType: m['word_type'] as String?,
-        grammarRole: m['grammar_role'] as String?,
-        personGender: m['person_gender'] as String?,
-        semanticTags: _decodeStringList(m['semantic_tags']),
-        acceptsTags: _decodeStringList(m['accepts_tags']),
-        hasRelated: (m['has_related'] as int?) == 1,
-        relatedJson: m['related_json'] as String?,
-        position: (m['position'] as int?) ?? ((m['sort_order'] as int?) ?? 0),
-        isCustom: (m['is_custom'] as int?) == 1,
-        isQuickAccess: (m['is_quick_access'] as int?) == 1,
-      );
+  static bool _asBool(Object? raw) =>
+      raw == true || raw == 1 || raw == '1' || raw == 'true';
+
+  factory Item.fromMap(Map<String, Object?> m) {
+    final rawSymbol = (m['symbol_path'] ?? m['image']) as String?;
+    final rawImage = (m['image_path'] as String?) ?? rawSymbol;
+    final rawAudio = (m['audio_path'] ?? m['audio_file']) as String?;
+    return Item(
+      id: m['id'] as int,
+      categoryId: m['category_id'] as int,
+      subcategoryId: m['subcategory_id'] as int?,
+      slug: m['slug'] as String?,
+      labelAm: (m['label_am'] as String?) ?? '',
+      labelEn: m['label_en'] as String?,
+      labelOm: m['label_om'] as String?,
+      labelTi: m['label_ti'] as String?,
+      symbolPath: rawSymbol,
+      audioPath: rawAudio,
+      ttsText: m['tts_text'] as String?,
+      wordType: m['word_type'] as String?,
+      grammarRole: m['grammar_role'] as String?,
+      personGender: m['person_gender'] as String?,
+      semanticTags: _decodeStringList(m['semantic_tags']),
+      acceptsTags: _decodeStringList(m['accepts_tags']),
+      hasRelated: _asBool(m['has_related']),
+      relatedJson: m['related_json'] as String?,
+      position: (m['position'] as int?) ?? ((m['sort_order'] as int?) ?? 0),
+      isCustom: _asBool(m['is_custom']),
+      isQuickAccess: _asBool(m['is_quick_access']),
+      articleEn: (m['article_en'] as String?) ?? (m['article'] as String?) ?? '',
+      articleAm: (m['article_am'] as String?) ?? '',
+      articleOm: (m['article_om'] as String?) ?? '',
+      articleTi: (m['article_ti'] as String?) ?? '',
+      isPluralEn: _asBool(m['is_plural_en'] ?? m['is_plural']),
+      isPluralAm: _asBool(m['is_plural_am']),
+      isPluralOm: _asBool(m['is_plural_om']),
+      isPluralTi: _asBool(m['is_plural_ti']),
+      sentenceOverrideEn: m['sentence_override_en'] as String?,
+      sentenceOverrideAm: m['sentence_override_am'] as String?,
+      sentenceOverrideOm: m['sentence_override_om'] as String?,
+      sentenceOverrideTi: m['sentence_override_ti'] as String?,
+      audioEn: m['audio_en'] as String?,
+      audioAm: (m['audio_am'] as String?) ?? rawAudio,
+      audioOm: m['audio_om'] as String?,
+      audioTi: m['audio_ti'] as String?,
+      imagePath: rawImage,
+      communicatorCategory: m['communicator_category'] as String?,
+      alsoInCategories: _decodeStringList(m['also_in_categories']),
+      templateType: m['template_type'] as String?,
+      isHidden: _asBool(m['is_hidden']),
+      placeholderSymbol: _asBool(m['placeholder_symbol']),
+      needsNativeReview: _asBool(m['needs_native_review']),
+    );
+  }
 
   Map<String, Object?> toMap() => {
         'id': id,
@@ -311,6 +446,30 @@ class Item {
         'position': position,
         'is_custom': isCustom ? 1 : 0,
         'is_quick_access': isQuickAccess ? 1 : 0,
+        'article_en': articleEn,
+        'article_am': articleAm,
+        'article_om': articleOm,
+        'article_ti': articleTi,
+        'is_plural_en': isPluralEn ? 1 : 0,
+        'is_plural_am': isPluralAm ? 1 : 0,
+        'is_plural_om': isPluralOm ? 1 : 0,
+        'is_plural_ti': isPluralTi ? 1 : 0,
+        'sentence_override_en': sentenceOverrideEn,
+        'sentence_override_am': sentenceOverrideAm,
+        'sentence_override_om': sentenceOverrideOm,
+        'sentence_override_ti': sentenceOverrideTi,
+        'audio_en': audioEn,
+        'audio_am': audioAm,
+        'audio_om': audioOm,
+        'audio_ti': audioTi,
+        'image_path': imagePath ?? symbolPath,
+        'communicator_category': communicatorCategory,
+        'also_in_categories':
+            alsoInCategories.isEmpty ? null : jsonEncode(alsoInCategories),
+        'template_type': templateType,
+        'is_hidden': isHidden ? 1 : 0,
+        'placeholder_symbol': placeholderSymbol ? 1 : 0,
+        'needs_native_review': needsNativeReview ? 1 : 0,
       };
 
   Item copyWith({
@@ -335,6 +494,29 @@ class Item {
     int? position,
     bool? isCustom,
     bool? isQuickAccess,
+    String? articleEn,
+    String? articleAm,
+    String? articleOm,
+    String? articleTi,
+    bool? isPluralEn,
+    bool? isPluralAm,
+    bool? isPluralOm,
+    bool? isPluralTi,
+    String? sentenceOverrideEn,
+    String? sentenceOverrideAm,
+    String? sentenceOverrideOm,
+    String? sentenceOverrideTi,
+    String? audioEn,
+    String? audioAm,
+    String? audioOm,
+    String? audioTi,
+    String? imagePath,
+    String? communicatorCategory,
+    List<String>? alsoInCategories,
+    String? templateType,
+    bool? isHidden,
+    bool? placeholderSymbol,
+    bool? needsNativeReview,
   }) =>
       Item(
         id: id ?? this.id,
@@ -358,7 +540,156 @@ class Item {
         position: position ?? this.position,
         isCustom: isCustom ?? this.isCustom,
         isQuickAccess: isQuickAccess ?? this.isQuickAccess,
+        articleEn: articleEn ?? this.articleEn,
+        articleAm: articleAm ?? this.articleAm,
+        articleOm: articleOm ?? this.articleOm,
+        articleTi: articleTi ?? this.articleTi,
+        isPluralEn: isPluralEn ?? this.isPluralEn,
+        isPluralAm: isPluralAm ?? this.isPluralAm,
+        isPluralOm: isPluralOm ?? this.isPluralOm,
+        isPluralTi: isPluralTi ?? this.isPluralTi,
+        sentenceOverrideEn: sentenceOverrideEn ?? this.sentenceOverrideEn,
+        sentenceOverrideAm: sentenceOverrideAm ?? this.sentenceOverrideAm,
+        sentenceOverrideOm: sentenceOverrideOm ?? this.sentenceOverrideOm,
+        sentenceOverrideTi: sentenceOverrideTi ?? this.sentenceOverrideTi,
+        audioEn: audioEn ?? this.audioEn,
+        audioAm: audioAm ?? this.audioAm,
+        audioOm: audioOm ?? this.audioOm,
+        audioTi: audioTi ?? this.audioTi,
+        imagePath: imagePath ?? this.imagePath,
+        communicatorCategory:
+            communicatorCategory ?? this.communicatorCategory,
+        alsoInCategories: alsoInCategories ?? this.alsoInCategories,
+        templateType: templateType ?? this.templateType,
+        isHidden: isHidden ?? this.isHidden,
+        placeholderSymbol: placeholderSymbol ?? this.placeholderSymbol,
+        needsNativeReview: needsNativeReview ?? this.needsNativeReview,
       );
+}
+
+class CustomWordInput {
+  const CustomWordInput({
+    this.labelEn,
+    this.labelAm,
+    this.labelOm,
+    this.labelTi,
+    this.imagePath,
+    this.audioEn,
+    this.audioAm,
+    this.audioOm,
+    this.audioTi,
+    required this.communicatorCategory,
+    required this.templateType,
+    this.articleEn = '',
+    this.articleAm = '',
+    this.articleOm = '',
+    this.articleTi = '',
+    this.isPluralEn = false,
+    this.isPluralAm = false,
+    this.isPluralOm = false,
+    this.isPluralTi = false,
+    this.sentenceOverrideEn,
+    this.sentenceOverrideAm,
+    this.sentenceOverrideOm,
+    this.sentenceOverrideTi,
+    this.isHidden = false,
+  });
+
+  final String? labelEn;
+  final String? labelAm;
+  final String? labelOm;
+  final String? labelTi;
+  final String? imagePath;
+  final String? audioEn;
+  final String? audioAm;
+  final String? audioOm;
+  final String? audioTi;
+  final String communicatorCategory;
+  final String templateType;
+  final String articleEn;
+  final String articleAm;
+  final String articleOm;
+  final String articleTi;
+  final bool isPluralEn;
+  final bool isPluralAm;
+  final bool isPluralOm;
+  final bool isPluralTi;
+  final String? sentenceOverrideEn;
+  final String? sentenceOverrideAm;
+  final String? sentenceOverrideOm;
+  final String? sentenceOverrideTi;
+  final bool isHidden;
+
+  void validate() {
+    final hasAnyLabel = [labelEn, labelAm, labelOm, labelTi]
+        .any((s) => s != null && s.trim().isNotEmpty);
+    if (!hasAnyLabel) {
+      throw ArgumentError('At least one language label is required.');
+    }
+    if (communicatorCategory.trim().isEmpty) {
+      throw ArgumentError('Category is required.');
+    }
+    if (templateType.trim().isEmpty) {
+      throw ArgumentError('Template type is required.');
+    }
+  }
+}
+
+class RecentTileEntry {
+  const RecentTileEntry({
+    required this.tileKey,
+    this.spokenText,
+    this.useCount = 1,
+    required this.usedAt,
+  });
+
+  final String tileKey;
+  final String? spokenText;
+  final int useCount;
+  final int usedAt;
+
+  factory RecentTileEntry.fromMap(Map<String, Object?> m) => RecentTileEntry(
+        tileKey: m['tile_key'] as String,
+        spokenText: m['spoken_text'] as String?,
+        useCount: (m['use_count'] as int?) ?? 1,
+        usedAt: (m['used_at'] as int?) ?? 0,
+      );
+
+  Map<String, Object?> toMap() => {
+        'tile_key': tileKey,
+        'spoken_text': spokenText,
+        'use_count': useCount,
+        'used_at': usedAt,
+      };
+}
+
+class CommunicatorTilePref {
+  const CommunicatorTilePref({
+    required this.tileKey,
+    this.communicatorCategory,
+    this.customPosition,
+    this.isHidden = false,
+  });
+
+  final String tileKey;
+  final String? communicatorCategory;
+  final int? customPosition;
+  final bool isHidden;
+
+  factory CommunicatorTilePref.fromMap(Map<String, Object?> m) =>
+      CommunicatorTilePref(
+        tileKey: m['tile_key'] as String,
+        communicatorCategory: m['communicator_category'] as String?,
+        customPosition: m['custom_position'] as int?,
+        isHidden: (m['is_hidden'] as int?) == 1 || m['is_hidden'] == true,
+      );
+
+  Map<String, Object?> toMap() => {
+        'tile_key': tileKey,
+        'communicator_category': communicatorCategory,
+        'custom_position': customPosition,
+        'is_hidden': isHidden ? 1 : 0,
+      };
 }
 
 typedef Tile = Item;

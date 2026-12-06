@@ -1,19 +1,118 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 const _seedAsset = 'assets/seed/vocabulary.json';
+const int kCurrentDatabaseVersion = 10;
 
-Future<Database> openAppDatabase() async {
-  final path = p.join(await getDatabasesPath(), 'aac.db');
-  final db = await openDatabase(
+/// Maps legacy v9 category slug + word_type to a default communicator_category
+/// and grammar template_type when migrating pre-existing caregiver custom items.
+(String category, String template) inferCommunicatorMapping(
+  String? legacyCatSlug, {
+  String? wordType,
+}) {
+  switch (legacyCatSlug) {
+    case 'greetings':
+      return ('responses', 'response');
+    case 'feelings':
+      return ('feelings', 'feeling');
+    case 'food':
+      return ('requests_food', 'request');
+    case 'body':
+      return ('requests_pain', 'pain');
+    case 'people':
+      return ('people', 'request');
+    case 'places':
+      return ('places', 'place');
+    case 'actions':
+      return ('actions', 'action');
+    case 'objects':
+    case 'animals':
+      return ('things', 'request');
+    case 'home':
+      if (wordType == 'verb') return ('actions', 'action');
+      return ('responses', 'response');
+    default:
+      if (wordType == 'verb' || wordType == 'action') return ('actions', 'action');
+      if (wordType == 'feeling') return ('feelings', 'feeling');
+      if (wordType == 'place') return ('places', 'place');
+      if (wordType == 'body') return ('requests_pain', 'pain');
+      if (wordType == 'greeting' || wordType == 'response' || wordType == 'core') {
+        return ('responses', 'response');
+      }
+      return ('things', 'request');
+  }
+}
+
+/// Reads SQLite header bytes 60..63 (`user_version`) and creates a pre-migration
+/// backup (`<dbPath>.v<version>.bak`) before upgrading to [targetVersion].
+Future<String?> backupDatabaseBeforeMigration(
+  String dbPath, {
+  int targetVersion = kCurrentDatabaseVersion,
+}) async {
+  if (kIsWeb || dbPath.isEmpty || dbPath == inMemoryDatabasePath) return null;
+  final dbFile = File(dbPath);
+  if (!dbFile.existsSync()) return null;
+  final length = dbFile.lengthSync();
+  if (length <= 0) return null;
+
+  var userVersion = 0;
+  if (length >= 100) {
+    RandomAccessFile? raf;
+    try {
+      raf = dbFile.openSync(mode: FileMode.read);
+      final header = raf.readSync(64);
+      if (header.length >= 64) {
+        userVersion =
+            ByteData.sublistView(header, 60, 64).getUint32(0, Endian.big);
+      }
+    } catch (_) {
+      userVersion = 0;
+    } finally {
+      raf?.closeSync();
+    }
+  }
+
+  if (userVersion >= targetVersion) return null;
+
+  final versionTag = userVersion > 0 ? userVersion : 9;
+  final bakPath = '$dbPath.v$versionTag.bak';
+  final bakFile = File(bakPath);
+  if (!bakFile.existsSync()) {
+    dbFile.copySync(bakPath);
+    for (final suffix in const ['-wal', '-shm']) {
+      final sidecar = File('$dbPath$suffix');
+      if (sidecar.existsSync()) {
+        sidecar.copySync('$bakPath$suffix');
+      }
+    }
+  }
+  return bakPath;
+}
+
+Future<Database> openAppDatabase({
+  String? dbPathOverride,
+  DatabaseFactory? factoryOverride,
+  AssetBundle? bundleOverride,
+}) async {
+  final path = dbPathOverride ?? p.join(await getDatabasesPath(), 'aac.db');
+  await backupDatabaseBeforeMigration(
     path,
-    version: 9,
-    onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
-    onCreate: (db, version) async {
-      await db.execute('''
+    targetVersion: kCurrentDatabaseVersion,
+  );
+  final factory = factoryOverride ?? databaseFactory;
+  final db = await factory.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: kCurrentDatabaseVersion,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) async {
+        await db.execute('''
         CREATE TABLE categories(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           slug TEXT UNIQUE,
@@ -25,7 +124,7 @@ Future<Database> openAppDatabase() async {
           icon TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE subcategories(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
@@ -37,7 +136,7 @@ Future<Database> openAppDatabase() async {
           icon TEXT,
           sort_order INTEGER NOT NULL DEFAULT 0
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE items(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           slug TEXT UNIQUE,
@@ -60,28 +159,51 @@ Future<Database> openAppDatabase() async {
           is_custom INTEGER NOT NULL DEFAULT 0,
           is_quick_access INTEGER NOT NULL DEFAULT 0,
           sort_order INTEGER NOT NULL DEFAULT 0,
-          position INTEGER NOT NULL DEFAULT 0
+          position INTEGER NOT NULL DEFAULT 0,
+          article_en TEXT NOT NULL DEFAULT '',
+          article_am TEXT NOT NULL DEFAULT '',
+          article_om TEXT NOT NULL DEFAULT '',
+          article_ti TEXT NOT NULL DEFAULT '',
+          is_plural_en INTEGER NOT NULL DEFAULT 0,
+          is_plural_am INTEGER NOT NULL DEFAULT 0,
+          is_plural_om INTEGER NOT NULL DEFAULT 0,
+          is_plural_ti INTEGER NOT NULL DEFAULT 0,
+          sentence_override_en TEXT,
+          sentence_override_am TEXT,
+          sentence_override_om TEXT,
+          sentence_override_ti TEXT,
+          audio_en TEXT,
+          audio_am TEXT,
+          audio_om TEXT,
+          audio_ti TEXT,
+          image_path TEXT,
+          communicator_category TEXT,
+          also_in_categories TEXT,
+          template_type TEXT,
+          is_hidden INTEGER NOT NULL DEFAULT 0,
+          placeholder_symbol INTEGER NOT NULL DEFAULT 0,
+          needs_native_review INTEGER NOT NULL DEFAULT 0
         )''');
-      await db.execute(
-          'CREATE INDEX idx_items_category ON items(category_id, sort_order)');
-      await db.execute('''
+        await db.execute(
+            'CREATE INDEX idx_items_category ON items(category_id, sort_order)');
+        await db.execute('''
         CREATE TABLE user_layouts(
           tile_id INTEGER PRIMARY KEY,
           position INTEGER NOT NULL
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE saved_sentences(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           tile_ids TEXT NOT NULL,
           sentence_text TEXT NOT NULL,
           created_at INTEGER NOT NULL
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE settings(
           name TEXT PRIMARY KEY,
           value TEXT NOT NULL
         )''');
-      await db.execute('''
+        await db.execute('''
         CREATE TABLE word_transitions(
           prev2 TEXT NOT NULL,
           prev1 TEXT NOT NULL,
@@ -89,8 +211,28 @@ Future<Database> openAppDatabase() async {
           count INTEGER NOT NULL DEFAULT 1,
           PRIMARY KEY (prev2, prev1, next_label)
         )''');
-    },
-    onUpgrade: (db, oldVersion, newVersion) async {
+        await db.execute('''
+        CREATE TABLE favorites(
+          tile_key TEXT PRIMARY KEY,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL
+        )''');
+        await db.execute('''
+        CREATE TABLE recent_tiles(
+          tile_key TEXT PRIMARY KEY,
+          spoken_text TEXT,
+          use_count INTEGER NOT NULL DEFAULT 1,
+          used_at INTEGER NOT NULL
+        )''');
+        await db.execute('''
+        CREATE TABLE communicator_tile_prefs(
+          tile_key TEXT PRIMARY KEY,
+          communicator_category TEXT,
+          custom_position INTEGER,
+          is_hidden INTEGER NOT NULL DEFAULT 0
+        )''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) {
         await db.execute('''
           CREATE TABLE IF NOT EXISTS subcategories(
@@ -195,14 +337,150 @@ Future<Database> openAppDatabase() async {
           } catch (_) {}
         }
       }
-    },
+      if (oldVersion < 10) {
+        for (final sql in [
+          "ALTER TABLE items ADD COLUMN article_en TEXT NOT NULL DEFAULT ''",
+          "ALTER TABLE items ADD COLUMN article_am TEXT NOT NULL DEFAULT ''",
+          "ALTER TABLE items ADD COLUMN article_om TEXT NOT NULL DEFAULT ''",
+          "ALTER TABLE items ADD COLUMN article_ti TEXT NOT NULL DEFAULT ''",
+          'ALTER TABLE items ADD COLUMN is_plural_en INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN is_plural_am INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN is_plural_om INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN is_plural_ti INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN sentence_override_en TEXT',
+          'ALTER TABLE items ADD COLUMN sentence_override_am TEXT',
+          'ALTER TABLE items ADD COLUMN sentence_override_om TEXT',
+          'ALTER TABLE items ADD COLUMN sentence_override_ti TEXT',
+          'ALTER TABLE items ADD COLUMN audio_en TEXT',
+          'ALTER TABLE items ADD COLUMN audio_am TEXT',
+          'ALTER TABLE items ADD COLUMN audio_om TEXT',
+          'ALTER TABLE items ADD COLUMN audio_ti TEXT',
+          'ALTER TABLE items ADD COLUMN image_path TEXT',
+          'ALTER TABLE items ADD COLUMN communicator_category TEXT',
+          'ALTER TABLE items ADD COLUMN also_in_categories TEXT',
+          'ALTER TABLE items ADD COLUMN template_type TEXT',
+          'ALTER TABLE items ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN placeholder_symbol INTEGER NOT NULL DEFAULT 0',
+          'ALTER TABLE items ADD COLUMN needs_native_review INTEGER NOT NULL DEFAULT 0',
+        ]) {
+          try {
+            await db.execute(sql);
+          } catch (_) {}
+        }
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS favorites(
+            tile_key TEXT PRIMARY KEY,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+          )''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS recent_tiles(
+            tile_key TEXT PRIMARY KEY,
+            spoken_text TEXT,
+            use_count INTEGER NOT NULL DEFAULT 1,
+            used_at INTEGER NOT NULL
+          )''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS communicator_tile_prefs(
+            tile_key TEXT PRIMARY KEY,
+            communicator_category TEXT,
+            custom_position INTEGER,
+            is_hidden INTEGER NOT NULL DEFAULT 0
+          )''');
+
+        // Migrate every pre-existing v9 custom caregiver item into the v10 structure.
+        final langRows = await db.query(
+          'settings',
+          columns: ['value'],
+          where: 'name = ?',
+          whereArgs: ['app_language'],
+        );
+        final activeLang = langRows.isEmpty
+            ? 'am'
+            : ((langRows.first['value'] as String?) ?? 'am');
+
+        final catRows = await db.query('categories', columns: ['id', 'slug']);
+        final catSlugById = <int, String>{
+          for (final r in catRows)
+            r['id'] as int: (r['slug'] as String?) ?? '',
+        };
+
+        final layoutRows = await db.query('user_layouts');
+        final layoutPosById = <int, int>{
+          for (final r in layoutRows)
+            r['tile_id'] as int: r['position'] as int,
+        };
+
+        final customRows = await db.query('items', where: 'is_custom = 1');
+        for (final row in customRows) {
+          final id = row['id'] as int;
+          final catId = row['category_id'] as int;
+          final wordType = row['word_type'] as String?;
+          final legacySym = row['symbol_path'] as String?;
+          final legacyAud = row['audio_path'] as String?;
+          final pos = layoutPosById[id] ??
+              (row['position'] as int?) ??
+              (row['sort_order'] as int?) ??
+              0;
+
+          final (inferredCat, inferredTpl) = inferCommunicatorMapping(
+            catSlugById[catId],
+            wordType: wordType,
+          );
+
+          final existingCommCat = row['communicator_category'] as String?;
+          final existingTpl = row['template_type'] as String?;
+          final existingImg = row['image_path'] as String?;
+          final existingAudAm = row['audio_am'] as String?;
+          final updates = <String, Object?>{
+            'communicator_category':
+                (existingCommCat != null && existingCommCat.isNotEmpty)
+                    ? existingCommCat
+                    : inferredCat,
+            'template_type': (existingTpl != null && existingTpl.isNotEmpty)
+                ? existingTpl
+                : inferredTpl,
+            'image_path':
+                (existingImg != null && existingImg.isNotEmpty)
+                    ? existingImg
+                    : legacySym,
+            'position': pos,
+            'is_hidden': 0,
+          };
+
+          if (legacyAud != null && legacyAud.trim().isNotEmpty) {
+            if (existingAudAm == null || existingAudAm.isEmpty) {
+              updates['audio_am'] = legacyAud;
+            }
+            if (activeLang == 'en' ||
+                activeLang == 'om' ||
+                activeLang == 'ti') {
+              final col = 'audio_$activeLang';
+              final existingLangAud = row[col] as String?;
+              if (existingLangAud == null || existingLangAud.isEmpty) {
+                updates[col] = legacyAud;
+              }
+            }
+          }
+
+          await db.update(
+            'items',
+            updates,
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+      }
+      },
+    ),
   );
-  await _seedIfNeeded(db);
+  await _seedIfNeeded(db, bundle: bundleOverride);
   return db;
 }
 
-Future<void> _seedIfNeeded(Database db) async {
-  final data = jsonDecode(await rootBundle.loadString(_seedAsset, cache: false))
+Future<void> _seedIfNeeded(Database db, {AssetBundle? bundle}) async {
+  final source = bundle ?? rootBundle;
+  final data = jsonDecode(await source.loadString(_seedAsset, cache: false))
       as Map<String, dynamic>;
   final version = data['version'] as int;
 
@@ -312,6 +590,11 @@ Future<void> _seedIfNeeded(Database db) async {
         final subSlug = item['subcategory'] as String?;
         final subcatId = subSlug != null ? subcatMap[subSlug] : null;
 
+        final ov = item['sentence_override'] as Map<String, dynamic>?;
+        final symPath = (item['symbol'] as String?) ?? 'symbols/$rawSlug.png';
+        final audPath = (item['audio'] as String?) ?? 'audio/am/$rawSlug.mp3';
+        final alsoIn = item['also_in_categories'] as List<dynamic>?;
+
         final itemValues = {
           'slug': slug,
           'category_id': catId,
@@ -320,8 +603,8 @@ Future<void> _seedIfNeeded(Database db) async {
           'label_en': item['en'],
           'label_om': item['om'],
           'label_ti': item['ti'],
-          'symbol_path': item['symbol'] ?? 'symbols/$rawSlug.png',
-          'audio_path': item['audio'] ?? 'audio/am/$rawSlug.mp3',
+          'symbol_path': symPath,
+          'audio_path': audPath,
           'tts_text': item['tts_text'] ?? item['am'],
           'word_type': item['word_type'],
           'grammar_role': item['grammar_role'],
@@ -338,6 +621,29 @@ Future<void> _seedIfNeeded(Database db) async {
           'is_quick_access': (item['quick_access'] == true) ? 1 : 0,
           'sort_order': itemOrder,
           'position': itemOrder,
+          'article_en': (item['article'] as String?) ?? '',
+          'article_am': (item['article_am'] as String?) ?? '',
+          'article_om': (item['article_om'] as String?) ?? '',
+          'article_ti': (item['article_ti'] as String?) ?? '',
+          'is_plural_en': (item['is_plural'] == true) ? 1 : 0,
+          'is_plural_am': (item['is_plural_am'] == true) ? 1 : 0,
+          'is_plural_om': (item['is_plural_om'] == true) ? 1 : 0,
+          'is_plural_ti': (item['is_plural_ti'] == true) ? 1 : 0,
+          'sentence_override_en': ov?['en'],
+          'sentence_override_am': ov?['am'],
+          'sentence_override_om': ov?['om'],
+          'sentence_override_ti': ov?['ti'],
+          'audio_en': 'audio/en/$rawSlug.mp3',
+          'audio_am': audPath,
+          'audio_om': 'audio/om/$rawSlug.mp3',
+          'audio_ti': 'audio/ti/$rawSlug.mp3',
+          'image_path': symPath,
+          'communicator_category': item['communicator_category'],
+          'also_in_categories': alsoIn != null ? jsonEncode(alsoIn) : null,
+          'template_type': item['template_type'],
+          'is_hidden': 0,
+          'placeholder_symbol': (item['placeholder_symbol'] == true) ? 1 : 0,
+          'needs_native_review': (ov?['needs_native_review'] == true) ? 1 : 0,
         };
 
         final existingItem = await txn.query(

@@ -607,9 +607,10 @@ class AudioService {
     return playedAny;
   }
 
-  void _triggerVisualFeedback(String text) {
+  void _triggerVisualFeedback(String text, {String? languageOverride}) {
     if (_isDisposed) return;
-    switch (language) {
+    final lang = languageOverride ?? language;
+    switch (lang) {
       case 'en':
         visualFeedbackNotifier.value =
             'No English voice available for "$text" (Install English TTS in Settings)';
@@ -638,7 +639,9 @@ class AudioService {
 
   /// Resolves a non-Amharic audio source (custom device recording or `assets/audio/<lang>/` clip).
   Future<Source?> _sourceForLanguage(Item item, String lang) async {
-    final path = item.audioPath;
+    final path = item.isCustom
+        ? item.audioFor(lang)
+        : (item.audioFor(lang) ?? item.audioPath);
     if (path != null && _isDeviceFile(path)) {
       try {
         final file = File(path);
@@ -687,6 +690,150 @@ class AudioService {
     if (_isDisposed) return false;
     final source = await _sourceFor(item);
     return source != null;
+  }
+
+  /// Checks whether a bundled asset clip (relative to `assets/`, e.g. `audio/en/sent_123.mp3`) exists and is non-empty.
+  Future<bool> hasAssetClip(String assetPath) async {
+    if (_isDisposed) return false;
+    final norm = assetPath.startsWith('assets/') ? assetPath.substring(7) : assetPath;
+    if (norm.isEmpty) return false;
+    if (_assetExists[norm] == true) return true;
+    final ok = await _checkAsset(norm);
+    if (ok) _assetExists[norm] = true;
+    return ok;
+  }
+
+  /// Checks whether [path] points to a playable device recording or bundled asset clip.
+  Future<bool> canPlayPath(String path, {required String language}) async {
+    if (_isDisposed || path.trim().isEmpty) return false;
+    final trimmed = path.trim();
+    if (_isDeviceFile(trimmed)) {
+      try {
+        final file = File(trimmed);
+        return file.existsSync() && file.lengthSync() > 0;
+      } catch (_) {
+        return false;
+      }
+    }
+    return hasAssetClip(trimmed);
+  }
+
+  /// Plays a single pre-resolved device recording or bundled asset clip without falling back to TTS.
+  Future<bool> playSinglePath(
+    String path, {
+    required String displayLabel,
+    String? languageOverride,
+  }) async {
+    if (_isDisposed || !_hasAudioEnabled || path.trim().isEmpty) return false;
+    final trimmed = path.trim();
+
+    Source? source;
+    if (_isDeviceFile(trimmed)) {
+      try {
+        final file = File(trimmed);
+        if (file.existsSync() && file.lengthSync() > 0) {
+          source = DeviceFileSource(trimmed);
+        }
+      } catch (_) {}
+    } else {
+      final norm = trimmed.startsWith('assets/') ? trimmed.substring(7) : trimmed;
+      if (await hasAssetClip(norm)) {
+        source = AssetSource(norm);
+      }
+    }
+    if (source == null) return false;
+
+    final gen = ++_currentGen;
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
+    speaking.value = true;
+
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
+
+    if (gen != _currentGen || _isDisposed) return false;
+
+    try {
+      final label = displayLabel.trim().isEmpty ? trimmed : displayLabel.trim();
+      final synthetic = Item(
+        id: -1,
+        categoryId: -1,
+        labelAm: label,
+        labelEn: label,
+        labelOm: label,
+        labelTi: label,
+        audioPath: trimmed,
+      );
+      return await _playSequence(
+        [synthetic],
+        gen,
+        gapMs: 0,
+        preResolvedSource: source,
+      );
+    } finally {
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
+  }
+
+  /// Speaks [text] directly via device TTS in [languageOverride] (or active [language]) for all four languages.
+  Future<bool> speakTtsOnly(
+    String text, {
+    String? languageOverride,
+  }) async {
+    if (_isDisposed || !_hasAudioEnabled) return false;
+    final clean = text.trim();
+    if (clean.isEmpty) return false;
+    final targetLang = (languageOverride ?? language).trim().isEmpty
+        ? 'am'
+        : (languageOverride ?? language).trim();
+
+    final gen = ++_currentGen;
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
+    speaking.value = true;
+
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
+
+    if (gen != _currentGen || _isDisposed) return false;
+
+    try {
+      final ttsAvailable = await _ttsService.isLanguageAvailable(targetLang);
+      if (gen != _currentGen || _isDisposed) return false;
+
+      if (ttsAvailable) {
+        final ok = await _ttsService.speak(clean, language: targetLang);
+        if (ok) return true;
+      }
+      _triggerVisualFeedback(clean, languageOverride: targetLang);
+      return false;
+    } catch (e) {
+      if (!_isDisposed) {
+        lastPlaybackError.value = 'TTS failed for $clean: $e';
+        _triggerVisualFeedback(clean, languageOverride: targetLang);
+      }
+      return false;
+    } finally {
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
   }
 
   /// Resolves the playable [Source] for an item.

@@ -66,9 +66,25 @@ class MethodChannelTtsService implements TtsService {
   final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
       ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
 
+  final ValueNotifier<TtsVoiceStatus> _omStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
+  final ValueNotifier<TtsVoiceStatus> _tiStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.notInitialized);
+
   @override
-  ValueNotifier<TtsVoiceStatus> statusFor(String language) =>
-      language == 'en' ? englishStatusNotifier : statusNotifier;
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) {
+    switch (language) {
+      case 'en':
+        return englishStatusNotifier;
+      case 'om':
+        return _omStatusNotifier;
+      case 'ti':
+        return _tiStatusNotifier;
+      default:
+        return statusNotifier;
+    }
+  }
 
   @override
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
@@ -208,25 +224,33 @@ class MethodChannelTtsService implements TtsService {
     String language = 'am',
   }) {
     if (_isDisposed) return;
-    final isEn = language == 'en';
-    String message;
+    final String message;
     switch (status) {
       case TtsVoiceStatus.missingData:
-        message = isEn
-            ? 'English voice pack missing on device: "$text"'
-            : 'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)';
+        message = switch (language) {
+          'en' => 'English voice pack missing on device: "$text"',
+          'om' => 'Sagaleen Afaan Oromoo hin fe\'amne: "$text" (Oromo voice pack missing on device)',
+          'ti' => 'ድምጺ ትግርኛ ኣብ መሳርሒ የለን: "$text" (Tigrigna voice pack missing on device)',
+          _ => 'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)',
+        };
         break;
       case TtsVoiceStatus.networkRequired:
-        message = isEn
-            ? 'Offline English voice required: "$text"'
-            : 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline Amharic voice required)';
+        message = switch (language) {
+          'en' => 'Offline English voice required: "$text"',
+          'om' => 'Sagaleen offline Afaan Oromoo barbaachisa: "$text" (Offline Oromo voice required)',
+          'ti' => 'ናይ ኦፍላይን ድምጺ ትግርኛ የድሊ: "$text" (Offline Tigrigna voice required)',
+          _ => 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline Amharic voice required)',
+        };
         break;
       case TtsVoiceStatus.notSupported:
       case TtsVoiceStatus.unsupportedPlatform:
       case TtsVoiceStatus.notInitialized:
-        message = isEn
-            ? 'English speech not supported on device: "$text"'
-            : 'ድምፅ አይደገፍም: "$text" (Amharic speech not supported on device)';
+        message = switch (language) {
+          'en' => 'English speech not supported on device: "$text"',
+          'om' => 'Dubbiin Afaan Oromoo hin deeggeramu: "$text" (Oromo speech not supported on device)',
+          'ti' => 'ድምጺ ትግርኛ ኣብዚ መሳርሒ ኣይድገፍን: "$text" (Tigrigna speech not supported on device)',
+          _ => 'ድምፅ አይደገፍም: "$text" (Amharic speech not supported on device)',
+        };
         break;
       case TtsVoiceStatus.available:
         return;
@@ -268,6 +292,12 @@ class MethodChannelTtsService implements TtsService {
     } catch (_) {}
     try {
       englishStatusNotifier.dispose();
+    } catch (_) {}
+    try {
+      _omStatusNotifier.dispose();
+    } catch (_) {}
+    try {
+      _tiStatusNotifier.dispose();
     } catch (_) {}
     try {
       isSpeaking.dispose();

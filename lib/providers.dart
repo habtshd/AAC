@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/models.dart';
 import 'data/repository.dart';
+import 'data/tile_repository.dart';
 import 'services/audio_service.dart';
+import 'services/communicator_speech_service.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/device_info_service.dart';
 import 'services/prediction_service.dart';
@@ -15,6 +17,10 @@ import 'services/update_service.dart';
 /// Overridden in main() once the database is open and seeded.
 final repositoryProvider =
     Provider<Repository>((ref) => throw UnimplementedError());
+
+final tileRepositoryProvider = Provider<TileRepository>(
+  (ref) => TileRepository(repository: ref.watch(repositoryProvider)),
+);
 
 final initialSettingsProvider =
     Provider<AppSettings>((ref) => const AppSettings());
@@ -207,6 +213,18 @@ final audioServiceProvider = Provider<AudioService>((ref) {
     (_, next) => service.language = next,
   );
   ref.onDispose(service.dispose);
+  return service;
+});
+
+final communicatorSpeechServiceProvider =
+    Provider<CommunicatorSpeechService>((ref) {
+  final audioService = ref.watch(audioServiceProvider);
+  final service = CommunicatorSpeechService(audioService: audioService);
+  service.language = ref.read(settingsProvider).resolvedLanguage;
+  ref.listen<String>(
+    settingsProvider.select((s) => s.resolvedLanguage),
+    (_, next) => service.language = next,
+  );
   return service;
 });
 

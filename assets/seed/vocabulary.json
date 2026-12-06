@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -62,7 +62,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Eeyyee",
-          "ti": "እወ"
+          "ti": "እወ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "no",
@@ -73,7 +78,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Lakki",
-          "ti": "ኣይፋል"
+          "ti": "ኣይፋል",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "drank",
@@ -115,7 +125,18 @@
             "drinkable"
           ],
           "om": "Dhugeera",
-          "ti": "ሰትየ"
+          "ti": "ሰትየ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I drank.",
+            "am": "ጠጣሁ",
+            "om": "Dhugeera",
+            "ti": "ሰትየ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "what",
@@ -125,7 +146,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Maal",
-          "ti": "ምንታይ"
+          "ti": "ምንታይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "who",
@@ -135,7 +161,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Eenyu",
-          "ti": "መን"
+          "ti": "መን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "where",
@@ -145,7 +176,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Eessa",
-          "ti": "ኣበይ"
+          "ti": "ኣበይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "when",
@@ -155,7 +191,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Yoom",
-          "ti": "መዓስ"
+          "ti": "መዓስ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "want",
@@ -219,7 +260,18 @@
             "person"
           ],
           "om": "Nan barbaada",
-          "ti": "ይደሊ"
+          "ti": "ይደሊ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I want.",
+            "am": "እፈልጋለሁ",
+            "om": "Nan barbaada",
+            "ti": "ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "stopped",
@@ -257,7 +309,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Dhaabeera",
-          "ti": "ኣቋሪጸ"
+          "ti": "ኣቋሪጸ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I stopped.",
+            "am": "ተውኩኝ",
+            "om": "Dhaabeera",
+            "ti": "ኣቋሪጸ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "received",
@@ -300,7 +363,18 @@
             "edible"
           ],
           "om": "Fudhadheera",
-          "ti": "ተቐቢለ"
+          "ti": "ተቐቢለ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I received.",
+            "am": "ተቀበልኩ",
+            "om": "Fudhadheera",
+            "ti": "ተቐቢለ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "gave",
@@ -344,7 +418,18 @@
             "person"
           ],
           "om": "Kenneera",
-          "ti": "ሂበ"
+          "ti": "ሂበ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I gave.",
+            "am": "ሰጠሁ",
+            "om": "Kenneera",
+            "ti": "ሂበ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "helped",
@@ -385,7 +470,18 @@
             "person"
           ],
           "om": "Gargaareera",
-          "ti": "ሓጊዘ"
+          "ti": "ሓጊዘ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I helped.",
+            "am": "ረዳሁ",
+            "om": "Gargaareera",
+            "ti": "ሓጊዘ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "saw",
@@ -429,7 +525,18 @@
             "place"
           ],
           "om": "Argeera",
-          "ti": "ርእየ"
+          "ti": "ርእየ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I saw.",
+            "am": "አየሁ",
+            "om": "Argeera",
+            "ti": "ርእየ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "placed",
@@ -461,7 +568,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Kaa'eera",
-          "ti": "ኣቐሚጠ"
+          "ti": "ኣቐሚጠ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I placed.",
+            "am": "አስቀመጥኩ",
+            "om": "Kaa'eera",
+            "ti": "ኣቐሚጠ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "ate",
@@ -502,7 +620,18 @@
             "edible"
           ],
           "om": "Nyaadheera",
-          "ti": "በሊዐ"
+          "ti": "በሊዐ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I ate.",
+            "am": "በላሁ",
+            "om": "Nyaadheera",
+            "ti": "በሊዐ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "went",
@@ -543,7 +672,18 @@
             "place"
           ],
           "om": "Deemeera",
-          "ti": "ከይደ"
+          "ti": "ከይደ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I went.",
+            "am": "ሄድኩኝ",
+            "om": "Deemeera",
+            "ti": "ከይደ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "played",
@@ -581,7 +721,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Taphadheera",
-          "ti": "ተጻዊተ"
+          "ti": "ተጻዊተ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I played.",
+            "am": "ተጫወትኩ",
+            "om": "Taphadheera",
+            "ti": "ተጻዊተ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "came",
@@ -622,7 +773,18 @@
             "place"
           ],
           "om": "Dhufeera",
-          "ti": "መጺአ"
+          "ti": "መጺአ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I came.",
+            "am": "መጣሁ",
+            "om": "Dhufeera",
+            "ti": "መጺአ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "sitting",
@@ -654,7 +816,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Taa'aan jira",
-          "ti": "ኮፍ ኢለ ኣለኹ"
+          "ti": "ኮፍ ኢለ ኣለኹ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I am sitting.",
+            "am": "ቁጭ ብያለሁ",
+            "om": "Taa'aan jira",
+            "ti": "ኮፍ ኢለ ኣለኹ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "waited",
@@ -686,7 +859,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Eegeera",
-          "ti": "ተጸብየ"
+          "ti": "ተጸብየ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I waited.",
+            "am": "ጠበቅሁ",
+            "om": "Eegeera",
+            "ti": "ተጸብየ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "finished",
@@ -718,7 +902,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Xumureera",
-          "ti": "ወዲአ"
+          "ti": "ወዲአ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": {
+            "en": "I finished.",
+            "am": "ጨረስኩ",
+            "om": "Xumureera",
+            "ti": "ወዲአ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "open",
@@ -766,7 +961,12 @@
             "place"
           ],
           "om": "Bani",
-          "ti": "ክፈት"
+          "ti": "ክፈት",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": null
         },
         {
           "slug": "close",
@@ -814,7 +1014,12 @@
             "place"
           ],
           "om": "Cufi",
-          "ti": "ዕጾ"
+          "ti": "ዕጾ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": null
         },
         {
           "slug": "more",
@@ -824,7 +1029,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Dabalata",
-          "ti": "ተወሳኺ"
+          "ti": "ተወሳኺ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "like",
@@ -871,7 +1081,12 @@
             "animal"
           ],
           "om": "Jaalladheera",
-          "ti": "ፈትየ"
+          "ti": "ፈትየ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "dont_like",
@@ -891,7 +1106,12 @@
             "animal"
           ],
           "om": "Hin jaallanne",
-          "ti": "ኣይፈተኹን"
+          "ti": "ኣይፈተኹን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "again",
@@ -901,7 +1121,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Ammas",
-          "ti": "ከም ብሓድሽ"
+          "ti": "ከም ብሓድሽ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "stop",
@@ -912,7 +1137,12 @@
           "grammar_role": "verb",
           "person_gender": "2m",
           "om": "Dhaabbadhu",
-          "ti": "ጠጠው በል"
+          "ti": "ጠጠው በል",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "go",
@@ -955,7 +1185,12 @@
             "place"
           ],
           "om": "Deemuu",
-          "ti": "ምኻድ"
+          "ti": "ምኻድ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": null
         },
         {
           "slug": "look_core",
@@ -989,7 +1224,12 @@
             "infinitive"
           ],
           "om": "Ilaaluu",
-          "ti": "ምርኣይ"
+          "ti": "ምርኣይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "actions",
+          "template_type": "action",
+          "sentence_override": null
         },
         {
           "slug": "how",
@@ -999,7 +1239,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Akkam",
-          "ti": "ከመይ"
+          "ti": "ከመይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "why",
@@ -1009,7 +1254,12 @@
           "word_type": "question",
           "grammar_role": "question",
           "om": "Maaliif",
-          "ti": "ስለምንታይ"
+          "ti": "ስለምንታይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "all_core",
@@ -1019,7 +1269,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Hunda",
-          "ti": "ኩሉ"
+          "ti": "ኩሉ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "good",
@@ -1029,7 +1284,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Gaarii",
-          "ti": "ጽቡቕ"
+          "ti": "ጽቡቕ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "bad",
@@ -1039,7 +1299,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Badaa",
-          "ti": "ሕማቕ"
+          "ti": "ሕማቕ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "now_core",
@@ -1049,7 +1314,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Amma",
-          "ti": "ሕጂ"
+          "ti": "ሕጂ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "help_me",
@@ -1066,7 +1336,21 @@
             "place"
           ],
           "om": "Na gargaari",
-          "ti": "ሓግዘኒ"
+          "ti": "ሓግዘኒ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "requests_help",
+          "template_type": "need",
+          "sentence_override": {
+            "en": "I need help.",
+            "am": "እርዳኝ!",
+            "om": "Na gargaaraa!",
+            "ti": "ሓግዙኒ!",
+            "needs_native_review": true
+          },
+          "also_in_categories": [
+            "responses"
+          ]
         },
         {
           "slug": "dont_understand",
@@ -1076,7 +1360,12 @@
           "word_type": "core",
           "grammar_role": "core",
           "om": "Naaf hin galle",
-          "ti": "ኣይተረድኣንን"
+          "ti": "ኣይተረድኣንን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "today",
@@ -1086,7 +1375,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Har'a",
-          "ti": "ሎሚ"
+          "ti": "ሎሚ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "earlier",
@@ -1096,7 +1390,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Duraan",
-          "ti": "ቅድም"
+          "ti": "ቅድም",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "yesterday",
@@ -1106,7 +1405,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Kaleessa",
-          "ti": "ትማሊ"
+          "ti": "ትማሊ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "tomorrow",
@@ -1116,7 +1420,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Boru",
-          "ti": "ጽባሕ"
+          "ti": "ጽባሕ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "tonight",
@@ -1126,7 +1435,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Har'a galgala",
-          "ti": "ሎሚ ምሸት"
+          "ti": "ሎሚ ምሸት",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "soon",
@@ -1136,7 +1450,12 @@
           "word_type": "time",
           "grammar_role": "time",
           "om": "Dhiyootti",
-          "ti": "ኣብ ቀረባ"
+          "ti": "ኣብ ቀረባ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         }
       ],
       "name_om": "Mana",
@@ -1183,7 +1502,18 @@
             "feeling"
           ],
           "om": "Gammadeera",
-          "ti": "ተሓጒሰ"
+          "ti": "ተሓጒሰ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I feel happy.",
+            "am": "ደስ አለኝ",
+            "om": "Gammadeera",
+            "ti": "ተሓጒሰ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "shy",
@@ -1196,7 +1526,18 @@
             "feeling"
           ],
           "om": "Qaana'eera",
-          "ti": "ሓፊረ"
+          "ti": "ሓፊረ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I feel shy.",
+            "am": "አፈርኩኝ",
+            "om": "Qaana'eera",
+            "ti": "ሓፊረ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "bored",
@@ -1209,7 +1550,12 @@
             "feeling"
           ],
           "om": "Nuffeera",
-          "ti": "ሰልችዩኒ"
+          "ti": "ሰልችዩኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sleepy",
@@ -1222,7 +1568,12 @@
             "feeling"
           ],
           "om": "Hirribni na qabe",
-          "ti": "ድቃስ መጺኡኒ"
+          "ti": "ድቃስ መጺኡኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "thinking",
@@ -1235,7 +1586,18 @@
             "feeling"
           ],
           "om": "Yaadaan jira",
-          "ti": "ይሓስብ ኣለኹ"
+          "ti": "ይሓስብ ኣለኹ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I am thinking.",
+            "am": "እያሰብኩኝ ነው",
+            "om": "Yaadaan jira",
+            "ti": "ይሓስብ ኣለኹ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "scared",
@@ -1248,7 +1610,12 @@
             "feeling"
           ],
           "om": "Sodaadheera",
-          "ti": "ፈሪሐ"
+          "ti": "ፈሪሐ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "calm",
@@ -1261,7 +1628,12 @@
             "feeling"
           ],
           "om": "Tasgabbaa'eera",
-          "ti": "ረጊአ"
+          "ti": "ረጊአ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sad",
@@ -1274,7 +1646,12 @@
             "feeling"
           ],
           "om": "Gaddeera",
-          "ti": "ሓዚነ"
+          "ti": "ሓዚነ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "angry",
@@ -1287,7 +1664,12 @@
             "feeling"
           ],
           "om": "Aareera",
-          "ti": "ተቖጢዐ"
+          "ti": "ተቖጢዐ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "tired",
@@ -1300,7 +1682,12 @@
             "feeling"
           ],
           "om": "Dadhabbeera",
-          "ti": "ደኺመ"
+          "ti": "ደኺመ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "hungry",
@@ -1313,7 +1700,12 @@
             "feeling"
           ],
           "om": "Beela'eera",
-          "ti": "ጠምዩኒ"
+          "ti": "ጠምዩኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "thirsty",
@@ -1326,7 +1718,12 @@
             "feeling"
           ],
           "om": "Dheebodheera",
-          "ti": "ጸሚኡኒ"
+          "ti": "ጸሚኡኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "surprised",
@@ -1339,7 +1736,12 @@
             "feeling"
           ],
           "om": "Ajaa'ibsiifadheera",
-          "ti": "ተገሪመ"
+          "ti": "ተገሪመ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "proud",
@@ -1352,7 +1754,12 @@
             "feeling"
           ],
           "om": "Booneera",
-          "ti": "ተኾሪዐ"
+          "ti": "ተኾሪዐ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "nervous",
@@ -1365,7 +1772,12 @@
             "feeling"
           ],
           "om": "Yaadda'eera",
-          "ti": "ተጨኒቐ"
+          "ti": "ተጨኒቐ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "brave",
@@ -1378,7 +1790,12 @@
             "feeling"
           ],
           "om": "Goota",
-          "ti": "ተባዕ"
+          "ti": "ተባዕ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "confused",
@@ -1391,7 +1808,12 @@
             "feeling"
           ],
           "om": "Burjaaja'eera",
-          "ti": "ተደናጊረ"
+          "ti": "ተደናጊረ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "lonely",
@@ -1404,7 +1826,12 @@
             "feeling"
           ],
           "om": "Kophaa",
-          "ti": "በይነይ"
+          "ti": "በይነይ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "bandage",
@@ -1417,7 +1844,18 @@
             "feeling"
           ],
           "om": "Faashaa",
-          "ti": "ፋሻ"
+          "ti": "ፋሻ",
+          "communicator_category": "requests_pain",
+          "template_type": "need",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I need a bandage.",
+            "am": "ፋሻ እፈልጋለሁ",
+            "om": "Faashaa nan barbaada",
+            "ti": "ፋሻ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "fever",
@@ -1430,7 +1868,18 @@
             "feeling"
           ],
           "om": "Ho'a qaamaa",
-          "ti": "ረስኒ"
+          "ti": "ረስኒ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I have a fever.",
+            "am": "ትኩሳት አለኝ",
+            "om": "Ho'a qaamaa qaba",
+            "ti": "ረስኒ ኣሕሚሙኒ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "pain",
@@ -1443,7 +1892,18 @@
             "feeling"
           ],
           "om": "Dhukkubbii",
-          "ti": "ቃንዛ"
+          "ti": "ቃንዛ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I have pain.",
+            "am": "ህመም አለኝ",
+            "om": "Dhukkubbii qaba",
+            "ti": "ቃንዛ ኣሕሚሙኒ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "injection",
@@ -1456,7 +1916,18 @@
             "feeling"
           ],
           "om": "Lilmoo",
-          "ti": "መርፍእ"
+          "ti": "መርፍእ",
+          "communicator_category": "requests_pain",
+          "template_type": "need",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I do not want an injection.",
+            "am": "መርፌ አልፈልግም",
+            "om": "Lilmoo hin barbaadu",
+            "ti": "መርፍእ ኣይፈተኹን",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "sick",
@@ -1469,7 +1940,18 @@
             "feeling"
           ],
           "om": "Na dhukkube",
-          "ti": "ኣሕሚሙኒ"
+          "ti": "ኣሕሚሙኒ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I feel sick.",
+            "am": "አመመኝ",
+            "om": "Na dhukkube",
+            "ti": "ኣሕሚሙኒ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "hot",
@@ -1482,7 +1964,12 @@
             "feeling"
           ],
           "om": "Na ho'e",
-          "ti": "ረሲኑኒ"
+          "ti": "ረሲኑኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "cold",
@@ -1495,7 +1982,12 @@
             "feeling"
           ],
           "om": "Na qorre",
-          "ti": "ቆሪሩኒ"
+          "ti": "ቆሪሩኒ",
+          "communicator_category": "feelings",
+          "template_type": "feeling",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         }
       ],
       "name_om": "Miirawwan",
@@ -1563,7 +2055,12 @@
             "drinkable"
           ],
           "om": "Bishaan",
-          "ti": "ማይ"
+          "ti": "ማይ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "injera",
@@ -1576,7 +2073,12 @@
             "edible"
           ],
           "om": "Buddeena",
-          "ti": "እንጀራ"
+          "ti": "እንጀራ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "gomen",
@@ -1589,7 +2091,12 @@
             "edible"
           ],
           "om": "Raafuu",
-          "ti": "ሓምሊ"
+          "ti": "ሓምሊ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "pasta",
@@ -1602,7 +2109,12 @@
             "edible"
           ],
           "om": "Paastaa",
-          "ti": "ፓስታ"
+          "ti": "ፓስታ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "scrambled_eggs",
@@ -1615,7 +2127,12 @@
             "edible"
           ],
           "om": "Killee affeelamaa",
-          "ti": "ፍርፍር እንቋቑሖ"
+          "ti": "ፍርፍር እንቋቑሖ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "shiro",
@@ -1628,7 +2145,12 @@
             "edible"
           ],
           "om": "Shiroo",
-          "ti": "ሽሮ"
+          "ti": "ሽሮ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "potato",
@@ -1641,7 +2163,12 @@
             "edible"
           ],
           "om": "Dinnicha",
-          "ti": "ድንሽ"
+          "ti": "ድንሽ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "rice",
@@ -1654,7 +2181,12 @@
             "edible"
           ],
           "om": "Ruuzii",
-          "ti": "ሩዝ"
+          "ti": "ሩዝ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "meat",
@@ -1667,7 +2199,12 @@
             "edible"
           ],
           "om": "Foon",
-          "ti": "ስጋ"
+          "ti": "ስጋ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "dabo",
@@ -1680,7 +2217,12 @@
             "edible"
           ],
           "om": "Daabboo",
-          "ti": "ባኒ"
+          "ti": "ባኒ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "pizza",
@@ -1693,7 +2235,12 @@
             "edible"
           ],
           "om": "Piizaa",
-          "ti": "ፒዛ"
+          "ti": "ፒዛ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "burger",
@@ -1706,7 +2253,12 @@
             "edible"
           ],
           "om": "Bargaarii",
-          "ti": "በርገር"
+          "ti": "በርገር",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "wat",
@@ -1719,7 +2271,18 @@
             "edible"
           ],
           "om": "Ittoo",
-          "ti": "ጸብሒ"
+          "ti": "ጸብሒ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I want stew.",
+            "am": "ወጥ እፈልጋለሁ",
+            "om": "Ittoo nan barbaada",
+            "ti": "ጸብሒ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "doro_wat",
@@ -1732,7 +2295,12 @@
             "edible"
           ],
           "om": "Ittoo indaaqqoo",
-          "ti": "ጸብሒ ደርሆ"
+          "ti": "ጸብሒ ደርሆ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "tibs",
@@ -1745,7 +2313,12 @@
             "edible"
           ],
           "om": "Waaddii",
-          "ti": "ጥብሲ"
+          "ti": "ጥብሲ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "milk",
@@ -1758,7 +2331,12 @@
             "drinkable"
           ],
           "om": "Aannan",
-          "ti": "ጸባ"
+          "ti": "ጸባ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "juice",
@@ -1771,7 +2349,12 @@
             "drinkable"
           ],
           "om": "Cuunfaa",
-          "ti": "ጽማቕ"
+          "ti": "ጽማቕ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "tea",
@@ -1784,7 +2367,12 @@
             "drinkable"
           ],
           "om": "Shaayii",
-          "ti": "ሻሂ"
+          "ti": "ሻሂ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "coffee",
@@ -1797,7 +2385,12 @@
             "drinkable"
           ],
           "om": "Buna",
-          "ti": "ቡን"
+          "ti": "ቡን",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "firfir",
@@ -1810,7 +2403,12 @@
             "edible"
           ],
           "om": "Firfirii",
-          "ti": "ፍርፍር"
+          "ti": "ፍርፍር",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "kinche",
@@ -1823,7 +2421,12 @@
             "edible"
           ],
           "om": "Qincee",
-          "ti": "ቅንጨ"
+          "ti": "ቅንጨ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "genfo",
@@ -1836,7 +2439,12 @@
             "edible"
           ],
           "om": "Marqaa",
-          "ti": "ጋዓት"
+          "ti": "ጋዓት",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "kolo",
@@ -1849,7 +2457,12 @@
             "edible"
           ],
           "om": "Akaayii",
-          "ti": "ቆሎ"
+          "ti": "ቆሎ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "banana",
@@ -1862,7 +2475,12 @@
             "edible"
           ],
           "om": "Muuzii",
-          "ti": "ባናና"
+          "ti": "ባናና",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "apple",
@@ -1875,7 +2493,12 @@
             "edible"
           ],
           "om": "Appilii",
-          "ti": "ቱፋሕ"
+          "ti": "ቱፋሕ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "egg",
@@ -1888,7 +2511,12 @@
             "edible"
           ],
           "om": "Killee",
-          "ti": "እንቋቑሖ"
+          "ti": "እንቋቑሖ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "kitfo",
@@ -1901,7 +2529,12 @@
             "edible"
           ],
           "om": "Kittifoo",
-          "ti": "ክትፎ"
+          "ti": "ክትፎ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "ayib",
@@ -1914,7 +2547,18 @@
             "edible"
           ],
           "om": "Ayibii",
-          "ti": "ኣይቢ"
+          "ti": "ኣይቢ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I want cheese.",
+            "am": "አይብ እፈልጋለሁ",
+            "om": "Ayibii nan barbaada",
+            "ti": "ኣይቢ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "misir",
@@ -1927,7 +2571,12 @@
             "edible"
           ],
           "om": "Ittoo misiraa",
-          "ti": "ጸብሒ ብርስን"
+          "ti": "ጸብሒ ብርስን",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "kik",
@@ -1940,7 +2589,12 @@
             "edible"
           ],
           "om": "Ittoo kikii",
-          "ti": "ጸብሒ ክኪ"
+          "ti": "ጸብሒ ክኪ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "honey",
@@ -1953,7 +2607,12 @@
             "edible"
           ],
           "om": "Damma",
-          "ti": "መዓር"
+          "ti": "መዓር",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "biscuit",
@@ -1966,7 +2625,12 @@
             "edible"
           ],
           "om": "Biskutii",
-          "ti": "ቢስኩት"
+          "ti": "ቢስኩት",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "soup",
@@ -1979,7 +2643,12 @@
             "edible"
           ],
           "om": "Shoorbaa",
-          "ti": "ሾርባ"
+          "ti": "ሾርባ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "orange",
@@ -1992,7 +2661,12 @@
             "edible"
           ],
           "om": "Burtukaana",
-          "ti": "ኣራንሺ"
+          "ti": "ኣራንሺ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "mango",
@@ -2005,7 +2679,12 @@
             "edible"
           ],
           "om": "Maangoo",
-          "ti": "ማንጎ"
+          "ti": "ማንጎ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "papaya",
@@ -2018,7 +2697,12 @@
             "edible"
           ],
           "om": "Paappayaa",
-          "ti": "ፓፓያ"
+          "ti": "ፓፓያ",
+          "communicator_category": "requests_food",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "soda",
@@ -2031,7 +2715,12 @@
             "drinkable"
           ],
           "om": "Lallaafaa",
-          "ti": "ልስሉስ መስተ"
+          "ti": "ልስሉስ መስተ",
+          "communicator_category": "requests_drink",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         }
       ],
       "name_om": "Nyaata fi Dhugaatii",
@@ -2092,7 +2781,12 @@
             "object"
           ],
           "om": "Shuraabii",
-          "ti": "ሹራብ"
+          "ti": "ሹራብ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "shoes",
@@ -2105,7 +2799,12 @@
             "object"
           ],
           "om": "Kophee",
-          "ti": "ሳእኒ"
+          "ti": "ሳእኒ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "pen",
@@ -2118,7 +2817,12 @@
             "object"
           ],
           "om": "Qalama",
-          "ti": "ቢሮ"
+          "ti": "ቢሮ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "pencil",
@@ -2131,7 +2835,12 @@
             "object"
           ],
           "om": "Irsaasii",
-          "ti": "ርሳስ"
+          "ti": "ርሳስ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "balloon",
@@ -2144,7 +2853,12 @@
             "object"
           ],
           "om": "Fiinyaa",
-          "ti": "ፊኛ"
+          "ti": "ፊኛ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "bag",
@@ -2157,7 +2871,12 @@
             "object"
           ],
           "om": "Boorsaa",
-          "ti": "ቦርሳ"
+          "ti": "ቦርሳ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "toy",
@@ -2170,7 +2889,18 @@
             "object"
           ],
           "om": "Meeshaa taphaa",
-          "ti": "መጻወቲ"
+          "ti": "መጻወቲ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I want a toy.",
+            "am": "አሻንጉሊት እፈልጋለሁ",
+            "om": "Ashaangulliitii nan barbaada",
+            "ti": "ኣሻንጉሊት ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "dress",
@@ -2183,7 +2913,12 @@
             "object"
           ],
           "om": "Qamisii",
-          "ti": "ቀሚሽ"
+          "ti": "ቀሚሽ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "glasses",
@@ -2196,7 +2931,12 @@
             "object"
           ],
           "om": "Fullei ijaa",
-          "ti": "መነጽር"
+          "ti": "መነጽር",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "pants",
@@ -2209,7 +2949,12 @@
             "object"
           ],
           "om": "Surrii",
-          "ti": "ስረ"
+          "ti": "ስረ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "chair",
@@ -2222,7 +2967,12 @@
             "object"
           ],
           "om": "Teessoo",
-          "ti": "መንበር"
+          "ti": "መንበር",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "table",
@@ -2235,7 +2985,12 @@
             "object"
           ],
           "om": "Minjaala",
-          "ti": "ጠረጴዛ"
+          "ti": "ጠረጴዛ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "window",
@@ -2248,7 +3003,12 @@
             "object"
           ],
           "om": "Foddaa",
-          "ti": "መስኮት"
+          "ti": "መስኮት",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "door",
@@ -2261,7 +3021,12 @@
             "object"
           ],
           "om": "Balbala",
-          "ti": "ማዕጾ"
+          "ti": "ማዕጾ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "phone",
@@ -2274,7 +3039,12 @@
             "object"
           ],
           "om": "Bilbila",
-          "ti": "ስልኪ"
+          "ti": "ስልኪ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "socks",
@@ -2287,7 +3057,12 @@
             "object"
           ],
           "om": "Kaalsii",
-          "ti": "ካልሲ"
+          "ti": "ካልሲ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "scarf",
@@ -2300,7 +3075,12 @@
             "object"
           ],
           "om": "Iskaarfii",
-          "ti": "ሻርፕ"
+          "ti": "ሻርፕ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "eraser",
@@ -2313,7 +3093,12 @@
             "object"
           ],
           "om": "Laappisii",
-          "ti": "መደምሰስ"
+          "ti": "መደምሰስ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sharpener",
@@ -2326,7 +3111,12 @@
             "object"
           ],
           "om": "Qartuu",
-          "ti": "መቅረጺ"
+          "ti": "መቅረጺ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "book",
@@ -2339,7 +3129,12 @@
             "object"
           ],
           "om": "Kitaaba",
-          "ti": "መጽሓፍ"
+          "ti": "መጽሓፍ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "bed",
@@ -2352,7 +3147,12 @@
             "object"
           ],
           "om": "Siree",
-          "ti": "ዓራት"
+          "ti": "ዓራት",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "blanket",
@@ -2365,7 +3165,12 @@
             "object"
           ],
           "om": "Uffata qorraa",
-          "ti": "ኮበርታ"
+          "ti": "ኮበርታ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "cup",
@@ -2378,7 +3183,12 @@
             "object"
           ],
           "om": "Kubbaayyaa",
-          "ti": "ኩባያ"
+          "ti": "ኩባያ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "spoon",
@@ -2391,7 +3201,12 @@
             "object"
           ],
           "om": "Fal'aana",
-          "ti": "ማንካ"
+          "ti": "ማንካ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "soap",
@@ -2404,7 +3219,12 @@
             "object"
           ],
           "om": "Saamunaa",
-          "ti": "ሳሙና"
+          "ti": "ሳሙና",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "toothbrush",
@@ -2417,7 +3237,12 @@
             "object"
           ],
           "om": "Burushii ilkaanii",
-          "ti": "ብሩሽ ስኒ"
+          "ti": "ብሩሽ ስኒ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "medicine",
@@ -2430,7 +3255,15 @@
             "object"
           ],
           "om": "Qoricha",
-          "ti": "መድሃኒት"
+          "ti": "መድሃኒት",
+          "communicator_category": "things",
+          "template_type": "need",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_pain"
+          ]
         },
         {
           "slug": "jacket",
@@ -2443,7 +3276,12 @@
             "object"
           ],
           "om": "Jaakkeettii",
-          "ti": "ጃኬት"
+          "ti": "ጃኬት",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "hat",
@@ -2456,7 +3294,12 @@
             "object"
           ],
           "om": "Koophii",
-          "ti": "ቆብዕ"
+          "ti": "ቆብዕ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "scissors",
@@ -2469,7 +3312,12 @@
             "object"
           ],
           "om": "Maqasii",
-          "ti": "መቀስ"
+          "ti": "መቀስ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "ruler",
@@ -2482,7 +3330,12 @@
             "object"
           ],
           "om": "Sarartuu",
-          "ti": "መስመር"
+          "ti": "መስመር",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "clock",
@@ -2495,7 +3348,12 @@
             "object"
           ],
           "om": "Sa'aatii",
-          "ti": "ሰዓት"
+          "ti": "ሰዓት",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "plate",
@@ -2508,7 +3366,12 @@
             "object"
           ],
           "om": "Saahinii",
-          "ti": "ጻሕሊ"
+          "ti": "ጻሕሊ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "fork",
@@ -2521,7 +3384,12 @@
             "object"
           ],
           "om": "Shukkaa",
-          "ti": "ሹካ"
+          "ti": "ሹካ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "towel",
@@ -2534,7 +3402,12 @@
             "object"
           ],
           "om": "Fooxaa",
-          "ti": "ፎጣ"
+          "ti": "ፎጣ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "comb",
@@ -2547,7 +3420,12 @@
             "object"
           ],
           "om": "Filaa",
-          "ti": "መመሸጥ"
+          "ti": "መመሸጥ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "ball",
@@ -2560,7 +3438,12 @@
             "object"
           ],
           "om": "Kubbaa",
-          "ti": "ኩዕሶ"
+          "ti": "ኩዕሶ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "car",
@@ -2573,7 +3456,12 @@
             "object"
           ],
           "om": "Konkolaataa",
-          "ti": "መኪና"
+          "ti": "መኪና",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         }
       ],
       "name_om": "Meeshaalee",
@@ -2620,7 +3508,18 @@
             "person"
           ],
           "om": "Haadha koo",
-          "ti": "ኣደይ"
+          "ti": "ኣደይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my mom.",
+            "am": "እናቴን እፈልጋለሁ",
+            "om": "Haadha koo nan barbaada",
+            "ti": "ኣደይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "dad",
@@ -2633,7 +3532,18 @@
             "person"
           ],
           "om": "Abbaa koo",
-          "ti": "ኣቦይ"
+          "ti": "ኣቦይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my dad.",
+            "am": "አባቴን እፈልጋለሁ",
+            "om": "Abbaa koo nan barbaada",
+            "ti": "ኣቦይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "brother",
@@ -2646,7 +3556,18 @@
             "person"
           ],
           "om": "Obboleessa koo",
-          "ti": "ሓወይ"
+          "ti": "ሓወይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my brother.",
+            "am": "ወንድሜን እፈልጋለሁ",
+            "om": "Obboleessa koo nan barbaada",
+            "ti": "ሓወይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "sister",
@@ -2659,7 +3580,18 @@
             "person"
           ],
           "om": "Obboleettii koo",
-          "ti": "ሓብተይ"
+          "ti": "ሓብተይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my sister.",
+            "am": "እህቴን እፈልጋለሁ",
+            "om": "Obboleettii koo nan barbaada",
+            "ti": "ሓብተይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "uncle",
@@ -2672,7 +3604,18 @@
             "person"
           ],
           "om": "Eessuma koo",
-          "ti": "ኣኮይ"
+          "ti": "ኣኮይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my uncle.",
+            "am": "አጎቴን እፈልጋለሁ",
+            "om": "Eessuma koo nan barbaada",
+            "ti": "ኣኮይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "aunt",
@@ -2685,7 +3628,18 @@
             "person"
           ],
           "om": "Adaadaa koo",
-          "ti": "ሓትነይ"
+          "ti": "ሓትነይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my aunt.",
+            "am": "አክስቴን እፈልጋለሁ",
+            "om": "Adaadaa koo nan barbaada",
+            "ti": "ሓትነይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "grandma",
@@ -2698,7 +3652,18 @@
             "person"
           ],
           "om": "Akkoo koo",
-          "ti": "ዓባየይ"
+          "ti": "ዓባየይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my grandmother.",
+            "am": "ቤት አያቴን እፈልጋለሁ",
+            "om": "Akkoo koo nan barbaada",
+            "ti": "ዓባየይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "grandpa",
@@ -2711,7 +3676,18 @@
             "person"
           ],
           "om": "Akaakayyuu koo",
-          "ti": "ኣቦሓጎይ"
+          "ti": "ኣቦሓጎይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my grandfather.",
+            "am": "ወንድ አያቴን እፈልጋለሁ",
+            "om": "Akaakayyuu koo nan barbaada",
+            "ti": "ኣቦሓጎይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "baby",
@@ -2724,7 +3700,12 @@
             "person"
           ],
           "om": "Daa'ima",
-          "ti": "ዕሸል"
+          "ti": "ዕሸል",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "cousin_uncle",
@@ -2737,7 +3718,18 @@
             "person"
           ],
           "om": "Ilma eessumaa",
-          "ti": "ወዲ ኣኮ"
+          "ti": "ወዲ ኣኮ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my cousin.",
+            "am": "የአክስቴ ልጅን እፈልጋለሁ",
+            "om": "Ilma adaadaa nan barbaada",
+            "ti": "ወዲ ሓትኖ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "cousin_aunt",
@@ -2750,7 +3742,18 @@
             "person"
           ],
           "om": "Ilma adaadaa",
-          "ti": "ወዲ ሓትኖ"
+          "ti": "ወዲ ሓትኖ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my cousin.",
+            "am": "የአክስቴ ልጅን እፈልጋለሁ",
+            "om": "Ilma adaadaa nan barbaada",
+            "ti": "ወዲ ሓትኖ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "family",
@@ -2763,7 +3766,18 @@
             "person"
           ],
           "om": "Maatii koo",
-          "ti": "ስድራቤተይ"
+          "ti": "ስድራቤተይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my family.",
+            "am": "ቤተሰቤን እፈልጋለሁ",
+            "om": "Maatii koo nan barbaada",
+            "ti": "ስድራቤተይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "police",
@@ -2776,7 +3790,12 @@
             "person"
           ],
           "om": "Poolisii",
-          "ti": "ፖሊስ"
+          "ti": "ፖሊስ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "doctor",
@@ -2789,7 +3808,12 @@
             "person"
           ],
           "om": "Doktara",
-          "ti": "ሓኪም"
+          "ti": "ሓኪም",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "neighbor",
@@ -2802,7 +3826,18 @@
             "person"
           ],
           "om": "Ollaa",
-          "ti": "ጎረቤት"
+          "ti": "ጎረቤት",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my neighbor.",
+            "am": "ጎረቤቴን እፈልጋለሁ",
+            "om": "Ollaa koo nan barbaada",
+            "ti": "ጎረቤተይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "teacher",
@@ -2815,7 +3850,18 @@
             "person"
           ],
           "om": "Barsiisaa",
-          "ti": "መምህር"
+          "ti": "መምህር",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my teacher.",
+            "am": "አስተማሪን እፈልጋለሁ",
+            "om": "Barsiisaa nan barbaada",
+            "ti": "መምህር ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "student",
@@ -2828,7 +3874,12 @@
             "person"
           ],
           "om": "Barataa",
-          "ti": "ተምሃራይ"
+          "ti": "ተምሃራይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "friend",
@@ -2841,7 +3892,18 @@
             "person"
           ],
           "om": "Hiriyaa",
-          "ti": "መሓዛ"
+          "ti": "መሓዛ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my friend.",
+            "am": "ጓደኛን እፈልጋለሁ",
+            "om": "Hiriyaa nan barbaada",
+            "ti": "መሓዛ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "nurse",
@@ -2854,7 +3916,12 @@
             "person"
           ],
           "om": "Narsii",
-          "ti": "ነርስ"
+          "ti": "ነርስ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "driver",
@@ -2867,7 +3934,12 @@
             "person"
           ],
           "om": "Konkolaachisaa",
-          "ti": "መራሕ መኪና"
+          "ti": "መራሕ መኪና",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "boy",
@@ -2880,7 +3952,12 @@
             "person"
           ],
           "om": "Muca dhiiraa",
-          "ti": "ወዲ"
+          "ti": "ወዲ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "girl",
@@ -2893,7 +3970,12 @@
             "person"
           ],
           "om": "Intala",
-          "ti": "ጓል"
+          "ti": "ጓል",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "man",
@@ -2906,7 +3988,12 @@
             "person"
           ],
           "om": "Nama dhiiraa",
-          "ti": "ሰብኣይ"
+          "ti": "ሰብኣይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "woman",
@@ -2919,7 +4006,12 @@
             "person"
           ],
           "om": "Dubartii",
-          "ti": "ሰበይቲ"
+          "ti": "ሰበይቲ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "child",
@@ -2932,7 +4024,12 @@
             "person"
           ],
           "om": "Mucaa",
-          "ti": "ቆልዓ"
+          "ti": "ቆልዓ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "classmate",
@@ -2945,7 +4042,18 @@
             "person"
           ],
           "om": "Hiriyaa daree",
-          "ti": "መሓዛ ክፍሊ"
+          "ti": "መሓዛ ክፍሊ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want my classmate.",
+            "am": "የክፍል ጓደኛዬን እፈልጋለሁ",
+            "om": "Hiriyaa daree koo nan barbaada",
+            "ti": "መማህርተይ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "cook_person",
@@ -2958,7 +4066,12 @@
             "person"
           ],
           "om": "Bilcheessaa",
-          "ti": "ሰራሕ መግቢ"
+          "ti": "ሰራሕ መግቢ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "farmer",
@@ -2971,7 +4084,12 @@
             "person"
           ],
           "om": "Qotee bulaa",
-          "ti": "ሓረስታይ"
+          "ti": "ሓረስታይ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "guard",
@@ -2984,7 +4102,12 @@
             "person"
           ],
           "om": "Eegduu",
-          "ti": "ዘበኛ"
+          "ti": "ዘበኛ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "priest",
@@ -2997,7 +4120,12 @@
             "person"
           ],
           "om": "Qeesii",
-          "ti": "ቀሺ"
+          "ti": "ቀሺ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "sheikh",
@@ -3010,7 +4138,12 @@
             "person"
           ],
           "om": "Sheekii",
-          "ti": "ሼኽ"
+          "ti": "ሼኽ",
+          "communicator_category": "people",
+          "template_type": "request",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         }
       ],
       "name_om": "Namoota",
@@ -3054,7 +4187,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Galatoomi",
-          "ti": "የቐንየለይ"
+          "ti": "የቐንየለይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "fine",
@@ -3097,7 +4235,12 @@
           ],
           "grammar_role": "greeting",
           "om": "Nagaa koo dha",
-          "ti": "ደሓን እየ"
+          "ti": "ደሓን እየ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "welcome",
@@ -3128,7 +4271,12 @@
           ],
           "grammar_role": "greeting",
           "om": "Baga nagaan dhufte",
-          "ti": "ብደሓን መጻእካ"
+          "ti": "ብደሓን መጻእካ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "good_morning",
@@ -3159,7 +4307,12 @@
           ],
           "grammar_role": "greeting",
           "om": "Akkam bulte",
-          "ti": "ከመይ ሓዲርካ"
+          "ti": "ከመይ ሓዲርካ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "good_day",
@@ -3190,7 +4343,12 @@
           ],
           "grammar_role": "greeting",
           "om": "Akkam oolte",
-          "ti": "ከመይ ውዒልካ"
+          "ti": "ከመይ ውዒልካ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "are_you_fine",
@@ -3221,7 +4379,12 @@
           ],
           "grammar_role": "greeting",
           "om": "Nagaa jirtuu",
-          "ti": "ደሓን ዲኹም"
+          "ti": "ደሓን ዲኹም",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "hello",
@@ -3231,7 +4394,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Nagaa",
-          "ti": "ሰላም"
+          "ti": "ሰላም",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "sorry",
@@ -3241,7 +4409,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Dhiifama",
-          "ti": "ይቕረታ"
+          "ti": "ይቕረታ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "please",
@@ -3251,7 +4424,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Maaloo",
-          "ti": "በጃኻ"
+          "ti": "በጃኻ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "good_evening",
@@ -3261,7 +4439,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Akkam galgaloofte",
-          "ti": "ከመይ ኣምሲኻ"
+          "ti": "ከመይ ኣምሲኻ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "good_night",
@@ -3271,7 +4454,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Halkan gaarii",
-          "ti": "ደሓን ሕደር"
+          "ti": "ደሓን ሕደር",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "goodbye",
@@ -3281,7 +4469,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Nagaan turi",
-          "ti": "ደሓን ኩን"
+          "ti": "ደሓን ኩን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "see_you",
@@ -3291,7 +4484,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Wal haa arginu",
-          "ti": "ንራኸብ"
+          "ti": "ንራኸብ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "congratulations",
@@ -3301,7 +4499,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Baga gammadde",
-          "ti": "እንቋዕ ሓጎሰካ"
+          "ti": "እንቋዕ ሓጎሰካ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "how_are_you",
@@ -3311,7 +4514,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Akkam jirta",
-          "ti": "ከመይ ኣለኻ"
+          "ti": "ከመይ ኣለኻ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "how_are_you_f",
@@ -3321,7 +4529,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Akkam jirta (dub)",
-          "ti": "ከመይ ኣለኺ"
+          "ti": "ከመይ ኣለኺ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "peace",
@@ -3331,7 +4544,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Nagaa",
-          "ti": "ሰላም"
+          "ti": "ሰላም",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "take_care",
@@ -3341,7 +4559,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Of eeggadhu",
-          "ti": "ተጠንቀቕ"
+          "ti": "ተጠንቀቕ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "excuse_me",
@@ -3351,7 +4574,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Dhiifama naaf godhi",
-          "ti": "ይቕረታ ግበረለይ"
+          "ti": "ይቕረታ ግበረለይ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "no_problem",
@@ -3361,7 +4589,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Rakkoo hin qabu",
-          "ti": "ጸገም የብሉን"
+          "ti": "ጸገም የብሉን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "have_a_nice_day",
@@ -3371,7 +4604,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Guyyaa gaarii",
-          "ti": "ጽቡቕ መዓልቲ"
+          "ti": "ጽቡቕ መዓልቲ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "see_you_tomorrow",
@@ -3381,7 +4619,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Boru wal argina",
-          "ti": "ጽባሕ ንራኸብ"
+          "ti": "ጽባሕ ንራኸብ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "god_bless_you",
@@ -3391,7 +4634,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Waaqayyo si haa eebbisu",
-          "ti": "ኣምላኽ ይባርኽካ"
+          "ti": "ኣምላኽ ይባርኽካ",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "praise_god",
@@ -3401,7 +4649,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Waaqayyoof galanni haa ta'u",
-          "ti": "እግዚኣብሄር ይመስገን"
+          "ti": "እግዚኣብሄር ይመስገን",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         },
         {
           "slug": "happy_holiday",
@@ -3411,7 +4664,12 @@
           "word_type": "greeting",
           "grammar_role": "greeting",
           "om": "Ayyaana gaarii",
-          "ti": "ርሑስ በዓል"
+          "ti": "ርሑስ በዓል",
+          "article": "",
+          "is_plural": false,
+          "communicator_category": "responses",
+          "template_type": "response",
+          "sentence_override": null
         }
       ],
       "name_om": "Nagaa",
@@ -3465,7 +4723,15 @@
             "place"
           ],
           "om": "Mana fincaanii",
-          "ti": "ሽቓቕ"
+          "ti": "ሽቓቕ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_toilet"
+          ]
         },
         {
           "slug": "school",
@@ -3478,7 +4744,12 @@
             "place"
           ],
           "om": "Mana barumsaa",
-          "ti": "ቤት ትምህርቲ"
+          "ti": "ቤት ትምህርቲ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": null
         },
         {
           "slug": "house",
@@ -3491,7 +4762,18 @@
             "place"
           ],
           "om": "Mana",
-          "ti": "ገዛ"
+          "ti": "ገዛ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": {
+            "en": "I want to go home.",
+            "am": "ወደ ቤት መሄድ እፈልጋለሁ",
+            "om": "Mana deemuu nan barbaada",
+            "ti": "ገዛ ምኻድ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "hospital",
@@ -3504,7 +4786,18 @@
             "place"
           ],
           "om": "Hospitaala",
-          "ti": "ሆስፒታል"
+          "ti": "ሆስፒታል",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": {
+            "en": "I want to go to the hospital.",
+            "am": "ወደ ሆስፒታል መሄድ እፈልጋለሁ",
+            "om": "Hospitaala deemuu nan barbaada",
+            "ti": "ሆስፒታል ምኻድ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "church",
@@ -3517,7 +4810,12 @@
             "place"
           ],
           "om": "Mana kiristaanaa",
-          "ti": "ቤተ ክርስትያን"
+          "ti": "ቤተ ክርስትያን",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "",
+          "sentence_override": null
         },
         {
           "slug": "mosque",
@@ -3530,7 +4828,12 @@
             "place"
           ],
           "om": "Masjiida",
-          "ti": "መስጊድ"
+          "ti": "መስጊድ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "market",
@@ -3543,7 +4846,18 @@
             "place"
           ],
           "om": "Gabaa",
-          "ti": "ዕዳጋ"
+          "ti": "ዕዳጋ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": {
+            "en": "I want to go to the market.",
+            "am": "ወደ ገበያ መሄድ እፈልጋለሁ",
+            "om": "Gabaa deemuu nan barbaada",
+            "ti": "ዕዳጋ ምኻድ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "playground",
@@ -3556,7 +4870,12 @@
             "place"
           ],
           "om": "Bakka taphaa",
-          "ti": "መጻወቲ ቦታ"
+          "ti": "መጻወቲ ቦታ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "restroom",
@@ -3569,7 +4888,12 @@
             "place"
           ],
           "om": "Mana qulqullinaa",
-          "ti": "መጸዳጃ ቤት"
+          "ti": "መጸዳጃ ቤት",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "pharmacy",
@@ -3582,7 +4906,12 @@
             "place"
           ],
           "om": "Mana qorichaa",
-          "ti": "ቤት መድሃኒት"
+          "ti": "ቤት መድሃኒት",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "park",
@@ -3595,7 +4924,12 @@
             "place"
           ],
           "om": "Paarkii",
-          "ti": "መናፈሻ"
+          "ti": "መናፈሻ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "shop",
@@ -3608,7 +4942,12 @@
             "place"
           ],
           "om": "Suuqii",
-          "ti": "ድኳን"
+          "ti": "ድኳን",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "restaurant",
@@ -3621,7 +4960,12 @@
             "place"
           ],
           "om": "Mana nyaataa",
-          "ti": "ቤት መግቢ"
+          "ti": "ቤት መግቢ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "room",
@@ -3634,7 +4978,12 @@
             "place"
           ],
           "om": "Kutaa",
-          "ti": "ክፍሊ"
+          "ti": "ክፍሊ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "kitchen",
@@ -3647,7 +4996,12 @@
             "place"
           ],
           "om": "Kushinaa",
-          "ti": "ክሽነ"
+          "ti": "ክሽነ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "bus_stop",
@@ -3660,7 +5014,12 @@
             "place"
           ],
           "om": "Buufata otobusii",
-          "ti": "መዕረፊ ኣውቶቡስ"
+          "ti": "መዕረፊ ኣውቶቡስ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "library",
@@ -3673,7 +5032,12 @@
             "place"
           ],
           "om": "Mana kitaabaa",
-          "ti": "ቤት መጻሕፍቲ"
+          "ti": "ቤት መጻሕፍቲ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "garden",
@@ -3686,7 +5050,12 @@
             "place"
           ],
           "om": "Iddoo biqiltuu",
-          "ti": "ስፍራ ኣታኽልቲ"
+          "ti": "ስፍራ ኣታኽልቲ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "stadium",
@@ -3699,7 +5068,12 @@
             "place"
           ],
           "om": "Istaadiyeemii",
-          "ti": "ስታድየም"
+          "ti": "ስታድየም",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "airport",
@@ -3712,7 +5086,12 @@
             "place"
           ],
           "om": "Buufata xiyyaaraa",
-          "ti": "መዓርፎ ነፈርቲ"
+          "ti": "መዓርፎ ነፈርቲ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "cinema",
@@ -3725,7 +5104,12 @@
             "place"
           ],
           "om": "Siinimaa",
-          "ti": "ሲኒማ"
+          "ti": "ሲኒማ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "bank",
@@ -3738,7 +5122,12 @@
             "place"
           ],
           "om": "Baankii",
-          "ti": "ባንክ"
+          "ti": "ባንክ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "post_office",
@@ -3751,7 +5140,12 @@
             "place"
           ],
           "om": "Mana poostaa",
-          "ti": "ቤት ፖስታ"
+          "ti": "ቤት ፖስታ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "swimming_pool",
@@ -3764,7 +5158,12 @@
             "place"
           ],
           "om": "Iddoo daakaa",
-          "ti": "መሐምበሲ ገንዳ"
+          "ti": "መሐምበሲ ገንዳ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "zoo",
@@ -3777,7 +5176,12 @@
             "place"
           ],
           "om": "Paarkii bineensotaa",
-          "ti": "መካነ እንስሳት"
+          "ti": "መካነ እንስሳት",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "village",
@@ -3790,7 +5194,12 @@
             "place"
           ],
           "om": "Ganda",
-          "ti": "ዓዲ"
+          "ti": "ዓዲ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "city",
@@ -3803,7 +5212,12 @@
             "place"
           ],
           "om": "Magaalaa",
-          "ti": "ከተማ"
+          "ti": "ከተማ",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         },
         {
           "slug": "bridge",
@@ -3816,7 +5230,12 @@
             "place"
           ],
           "om": "Riqicha",
-          "ti": "ድልድል"
+          "ti": "ድልድል",
+          "communicator_category": "places",
+          "template_type": "place",
+          "is_plural": false,
+          "article": "the",
+          "sentence_override": null
         }
       ],
       "name_om": "Iddoowwan",
@@ -3895,7 +5314,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Rafuu",
-          "ti": "ድቃስ"
+          "ti": "ድቃስ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I want to sleep.",
+            "am": "መተኛት እፈልጋለሁ",
+            "om": "Rafuu nan barbaada",
+            "ti": "ክድቅስ ይደሊ",
+            "needs_native_review": true
+          }
         },
         {
           "slug": "play",
@@ -3941,7 +5371,15 @@
             "infinitive"
           ],
           "om": "Taphachuu",
-          "ti": "ምጽዋት"
+          "ti": "ምጽዋት",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_play"
+          ]
         },
         {
           "slug": "run",
@@ -3981,7 +5419,12 @@
             "infinitive"
           ],
           "om": "Fiiguu",
-          "ti": "ምጉያይ"
+          "ti": "ምጉያይ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "walk",
@@ -4015,7 +5458,12 @@
             "infinitive"
           ],
           "om": "Deemuu",
-          "ti": "ምኻድ"
+          "ti": "ምኻድ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "wash",
@@ -4059,7 +5507,12 @@
             "object"
           ],
           "om": "Dhiqachuu",
-          "ti": "ምሕጻብ"
+          "ti": "ምሕጻብ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "read",
@@ -4102,7 +5555,12 @@
             "object"
           ],
           "om": "Dubbisuu",
-          "ti": "ምንባብ"
+          "ti": "ምንባብ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "write",
@@ -4145,7 +5603,12 @@
             "object"
           ],
           "om": "Barreessuu",
-          "ti": "ምጽሓፍ"
+          "ti": "ምጽሓፍ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "listen",
@@ -4185,7 +5648,12 @@
             "infinitive"
           ],
           "om": "Dhaggeeffachuu",
-          "ti": "ምስማዕ"
+          "ti": "ምስማዕ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "draw",
@@ -4219,7 +5687,12 @@
             "infinitive"
           ],
           "om": "Fakkii kaasuu",
-          "ti": "ምስኣል"
+          "ti": "ምስኣል",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "jump",
@@ -4259,7 +5732,12 @@
             "infinitive"
           ],
           "om": "Utaaluu",
-          "ti": "ምዝላል"
+          "ti": "ምዝላል",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sit",
@@ -4293,7 +5771,12 @@
             "infinitive"
           ],
           "om": "Taa'uu",
-          "ti": "ኮፍ ምባል"
+          "ti": "ኮፍ ምባል",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "stand",
@@ -4327,7 +5810,12 @@
             "infinitive"
           ],
           "om": "Dhaabbachuu",
-          "ti": "ጠጠው ምባል"
+          "ti": "ጠጠው ምባል",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sing",
@@ -4367,7 +5855,12 @@
             "infinitive"
           ],
           "om": "Faarfachuu",
-          "ti": "ምዝማር"
+          "ti": "ምዝማር",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "dance",
@@ -4407,7 +5900,12 @@
             "infinitive"
           ],
           "om": "Shubbisuu",
-          "ti": "ምስዕሳዕ"
+          "ti": "ምስዕሳዕ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "cook",
@@ -4444,7 +5942,12 @@
             "edible"
           ],
           "om": "Bilcheessuu",
-          "ti": "ምብሳል"
+          "ti": "ምብሳል",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "clean",
@@ -4478,7 +5981,12 @@
             "infinitive"
           ],
           "om": "Qulqulleessuu",
-          "ti": "ምጽራይ"
+          "ti": "ምጽራይ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "wait_action",
@@ -4512,7 +6020,12 @@
             "infinitive"
           ],
           "om": "Eeguu",
-          "ti": "ምጽባይ"
+          "ti": "ምጽባይ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "eat_action",
@@ -4555,7 +6068,12 @@
             "edible"
           ],
           "om": "Nyaachuu",
-          "ti": "ምብላዕ"
+          "ti": "ምብላዕ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "drink_action",
@@ -4598,7 +6116,12 @@
             "drinkable"
           ],
           "om": "Dhuguu",
-          "ti": "ምስታይ"
+          "ti": "ምስታይ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "help_action",
@@ -4629,7 +6152,12 @@
             "person"
           ],
           "om": "Gargaaruu",
-          "ti": "ምሕጋዝ"
+          "ti": "ምሕጋዝ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "look_action",
@@ -4663,7 +6191,12 @@
             "infinitive"
           ],
           "om": "Ilaaluu",
-          "ti": "ምርኣይ"
+          "ti": "ምርኣይ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "give_action",
@@ -4691,7 +6224,12 @@
             "infinitive"
           ],
           "om": "Kennuu",
-          "ti": "ምሃብ"
+          "ti": "ምሃብ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "take_action",
@@ -4719,7 +6257,12 @@
             "infinitive"
           ],
           "om": "Fudhachuu",
-          "ti": "ምውሳድ"
+          "ti": "ምውሳድ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "open_action",
@@ -4757,7 +6300,12 @@
             "place"
           ],
           "om": "Banuu",
-          "ti": "ምኽፋት"
+          "ti": "ምኽፋት",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "close_action",
@@ -4795,7 +6343,12 @@
             "place"
           ],
           "om": "Cufuu",
-          "ti": "ምዕጻው"
+          "ti": "ምዕጻው",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "swim",
@@ -4823,7 +6376,12 @@
             "infinitive"
           ],
           "om": "Daakuu",
-          "ti": "ምሕምባስ"
+          "ti": "ምሕምባስ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "climb",
@@ -4851,7 +6409,12 @@
             "infinitive"
           ],
           "om": "Kooruu",
-          "ti": "ምድያብ"
+          "ti": "ምድያብ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "push",
@@ -4879,7 +6442,12 @@
             "infinitive"
           ],
           "om": "Dhiibuu",
-          "ti": "ምድፋእ"
+          "ti": "ምድፋእ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "fell",
@@ -4890,7 +6458,18 @@
           "grammar_role": "verb",
           "person_gender": "1sg",
           "om": "Kufeera",
-          "ti": "ወዲቐ"
+          "ti": "ወዲቐ",
+          "communicator_category": "actions",
+          "template_type": "action",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": {
+            "en": "I fell down.",
+            "am": "ወደቅኩኝ",
+            "om": "Kufeera",
+            "ti": "ወዲቐ",
+            "needs_native_review": true
+          }
         }
       ],
       "name_om": "Gochaawwan",
@@ -4937,7 +6516,12 @@
             "body"
           ],
           "om": "Mataa",
-          "ti": "ርእሲ"
+          "ti": "ርእሲ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "eye",
@@ -4950,7 +6534,12 @@
             "body"
           ],
           "om": "Ija",
-          "ti": "ዓይኒ"
+          "ti": "ዓይኒ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "ear",
@@ -4963,7 +6552,12 @@
             "body"
           ],
           "om": "Gurra",
-          "ti": "እዝኒ"
+          "ti": "እዝኒ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "mouth",
@@ -4976,7 +6570,12 @@
             "body"
           ],
           "om": "Afaan",
-          "ti": "ኣፍ"
+          "ti": "ኣፍ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "teeth",
@@ -4989,7 +6588,12 @@
             "body"
           ],
           "om": "Ilkaan",
-          "ti": "ስኒ"
+          "ti": "ስኒ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": true,
+          "sentence_override": null
         },
         {
           "slug": "hand",
@@ -5002,7 +6606,12 @@
             "body"
           ],
           "om": "Harka",
-          "ti": "ኢድ"
+          "ti": "ኢድ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "foot",
@@ -5015,7 +6624,12 @@
             "body"
           ],
           "om": "Miila",
-          "ti": "እግሪ"
+          "ti": "እግሪ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "stomach",
@@ -5028,7 +6642,12 @@
             "body"
           ],
           "om": "Garaa",
-          "ti": "ከብዲ"
+          "ti": "ከብዲ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "nose",
@@ -5041,7 +6660,12 @@
             "body"
           ],
           "om": "Funyaan",
-          "ti": "ኣፍንጫ"
+          "ti": "ኣፍንጫ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "hair",
@@ -5054,7 +6678,12 @@
             "body"
           ],
           "om": "Rifeensa",
-          "ti": "ጸጉሪ"
+          "ti": "ጸጉሪ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "arm",
@@ -5067,7 +6696,12 @@
             "body"
           ],
           "om": "Irree",
-          "ti": "ቅልጽም"
+          "ti": "ቅልጽም",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "leg",
@@ -5080,7 +6714,12 @@
             "body"
           ],
           "om": "Miila",
-          "ti": "እግሪ"
+          "ti": "እግሪ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "finger",
@@ -5093,7 +6732,12 @@
             "body"
           ],
           "om": "Quba",
-          "ti": "ኣጻብዕቲ"
+          "ti": "ኣጻብዕቲ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "knee",
@@ -5106,7 +6750,12 @@
             "body"
           ],
           "om": "Jilba",
-          "ti": "ብርኪ"
+          "ti": "ብርኪ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "face",
@@ -5119,7 +6768,12 @@
             "body"
           ],
           "om": "Fuula",
-          "ti": "ገጽ"
+          "ti": "ገጽ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "shoulder",
@@ -5132,7 +6786,12 @@
             "body"
           ],
           "om": "Gateettii",
-          "ti": "መንኩብ"
+          "ti": "መንኩብ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "back_body",
@@ -5145,7 +6804,12 @@
             "body"
           ],
           "om": "Dugda",
-          "ti": "ሕቖ"
+          "ti": "ሕቖ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "chest",
@@ -5158,7 +6822,12 @@
             "body"
           ],
           "om": "Qoma",
-          "ti": "ኣፍልቢ"
+          "ti": "ኣፍልቢ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "toe",
@@ -5171,7 +6840,12 @@
             "body"
           ],
           "om": "Quba miilaa",
-          "ti": "ኣጻብዕቲ እግሪ"
+          "ti": "ኣጻብዕቲ እግሪ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "tongue",
@@ -5184,7 +6858,12 @@
             "body"
           ],
           "om": "Arraba",
-          "ti": "መልሓስ"
+          "ti": "መልሓስ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "neck",
@@ -5197,7 +6876,12 @@
             "body"
           ],
           "om": "Morma",
-          "ti": "ክሳድ"
+          "ti": "ክሳድ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "elbow",
@@ -5210,7 +6894,12 @@
             "body"
           ],
           "om": "Ciqilee",
-          "ti": "ኩርናዕ"
+          "ti": "ኩርናዕ",
+          "communicator_category": "requests_pain",
+          "template_type": "pain",
+          "article": "",
+          "is_plural": false,
+          "sentence_override": null
         }
       ],
       "name_om": "Qaama",
@@ -5257,7 +6946,12 @@
             "animal"
           ],
           "om": "Saree",
-          "ti": "ከልቢ"
+          "ti": "ከልቢ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "cat",
@@ -5270,7 +6964,12 @@
             "animal"
           ],
           "om": "Adurree",
-          "ti": "ድሙ"
+          "ti": "ድሙ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "cow",
@@ -5283,7 +6982,12 @@
             "animal"
           ],
           "om": "Sa'a",
-          "ti": "ላሕሚ"
+          "ti": "ላሕሚ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "sheep",
@@ -5296,7 +7000,12 @@
             "animal"
           ],
           "om": "Hoolaa",
-          "ti": "በጊዕ"
+          "ti": "በጊዕ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "chicken_animal",
@@ -5309,7 +7018,12 @@
             "animal"
           ],
           "om": "Indaaqqoo",
-          "ti": "ደርሆ"
+          "ti": "ደርሆ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "bird",
@@ -5322,7 +7036,12 @@
             "animal"
           ],
           "om": "Simbirroo",
-          "ti": "ዑፍ"
+          "ti": "ዑፍ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "horse",
@@ -5335,7 +7054,12 @@
             "animal"
           ],
           "om": "Farda",
-          "ti": "ፈረስ"
+          "ti": "ፈረስ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "donkey",
@@ -5348,7 +7072,12 @@
             "animal"
           ],
           "om": "Harree",
-          "ti": "ኣድጊ"
+          "ti": "ኣድጊ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "lion",
@@ -5361,7 +7090,12 @@
             "animal"
           ],
           "om": "Leenca",
-          "ti": "ኣንበሳ"
+          "ti": "ኣንበሳ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "goat",
@@ -5374,7 +7108,12 @@
             "animal"
           ],
           "om": "Re'ee",
-          "ti": "ጤል"
+          "ti": "ጤል",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "rabbit",
@@ -5387,7 +7126,12 @@
             "animal"
           ],
           "om": "Illeettii",
-          "ti": "ማንቲለ"
+          "ti": "ማንቲለ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "fish",
@@ -5400,7 +7144,12 @@
             "animal"
           ],
           "om": "Qurxummii",
-          "ti": "ዓሳ"
+          "ti": "ዓሳ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "duck",
@@ -5413,7 +7162,12 @@
             "animal"
           ],
           "om": "Daakiyyee",
-          "ti": "ደርሆ ማይ"
+          "ti": "ደርሆ ማይ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "elephant",
@@ -5426,7 +7180,12 @@
             "animal"
           ],
           "om": "Arba",
-          "ti": "ሓርማዝ"
+          "ti": "ሓርማዝ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "monkey",
@@ -5439,7 +7198,12 @@
             "animal"
           ],
           "om": "Qamalee",
-          "ti": "ህበይ"
+          "ti": "ህበይ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "bee",
@@ -5452,7 +7216,12 @@
             "animal"
           ],
           "om": "Kanniisa",
-          "ti": "ንህቢ"
+          "ti": "ንህቢ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "camel",
@@ -5465,7 +7234,12 @@
             "animal"
           ],
           "om": "Gaala",
-          "ti": "ገመል"
+          "ti": "ገመል",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "zebra",
@@ -5478,7 +7252,12 @@
             "animal"
           ],
           "om": "Harree diidaa",
-          "ti": "ኣድጊ በረኻ"
+          "ti": "ኣድጊ በረኻ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "giraffe",
@@ -5491,7 +7270,12 @@
             "animal"
           ],
           "om": "Sattawwaa",
-          "ti": "ዘራፍ"
+          "ti": "ዘራፍ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "frog",
@@ -5504,7 +7288,12 @@
             "animal"
           ],
           "om": "Raacha",
-          "ti": "እንቁርዖብ"
+          "ti": "እንቁርዖብ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "butterfly",
@@ -5517,7 +7306,12 @@
             "animal"
           ],
           "om": "Billaacha",
-          "ti": "ጽምብላሊዕ"
+          "ti": "ጽምብላሊዕ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "snake",
@@ -5530,7 +7324,12 @@
             "animal"
           ],
           "om": "Bofa",
-          "ti": "ተመን"
+          "ti": "ተመን",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "turtle",
@@ -5543,7 +7342,12 @@
             "animal"
           ],
           "om": "Qocaa",
-          "ti": "ጎባጕቢ"
+          "ti": "ጎባጕቢ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "ant",
@@ -5556,7 +7360,12 @@
             "animal"
           ],
           "om": "Mixii",
-          "ti": "ጻጸ"
+          "ti": "ጻጸ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "an",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "mouse",
@@ -5569,7 +7378,12 @@
             "animal"
           ],
           "om": "Hantuuta",
-          "ti": "ኣንጭዋ"
+          "ti": "ኣንጭዋ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "pig",
@@ -5582,7 +7396,12 @@
             "animal"
           ],
           "om": "Booyyee",
-          "ti": "ሓሰማ"
+          "ti": "ሓሰማ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         },
         {
           "slug": "leopard",
@@ -5595,7 +7414,12 @@
             "animal"
           ],
           "om": "Qeerransa",
-          "ti": "ነብሪ"
+          "ti": "ነብሪ",
+          "communicator_category": "things",
+          "template_type": "request",
+          "article": "a",
+          "is_plural": false,
+          "sentence_override": null
         }
       ],
       "name_om": "Bineensota",
@@ -5638,6 +7462,765 @@
       "am": "ለምን",
       "en": "Why",
       "icon": "help"
+    }
+  ],
+  "communicator_categories": {
+    "home_grid": [
+      {
+        "slug": "responses",
+        "en": "Responses",
+        "am": "ምላሾች",
+        "om": "Deebii",
+        "ti": "መልስታት",
+        "color": "#1565C0",
+        "color_role": "blue",
+        "symbol": "symbols/greetings.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "requests",
+        "en": "Requests",
+        "am": "ጥያቄዎች",
+        "om": "Gaaffii",
+        "ti": "ሕቶታት",
+        "color": "#6A1B9A",
+        "color_role": "violet",
+        "symbol": null,
+        "expected_symbol": "symbols/requests.png",
+        "placeholder_symbol": true,
+        "needs_native_review": true
+      },
+      {
+        "slug": "feelings",
+        "en": "Feelings",
+        "am": "ስሜቶች",
+        "om": "Miira",
+        "ti": "ስምዒታት",
+        "color": "#F9A825",
+        "color_role": "yellow",
+        "symbol": "symbols/feelings.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "people",
+        "en": "People",
+        "am": "ሰዎች",
+        "om": "Namoota",
+        "ti": "ሰባት",
+        "color": "#C2185B",
+        "color_role": "magenta",
+        "symbol": "symbols/people.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "places",
+        "en": "Places",
+        "am": "ቦታዎች",
+        "om": "Bakkaalee",
+        "ti": "ቦታታት",
+        "color": "#E65100",
+        "color_role": "orange",
+        "symbol": "symbols/places.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "things",
+        "en": "Things",
+        "am": "ነገሮች",
+        "om": "Wantoota",
+        "ti": "ነገራት",
+        "color": "#00838F",
+        "color_role": "aqua",
+        "symbol": "symbols/objects.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "actions",
+        "en": "Actions",
+        "am": "ተግባራት",
+        "om": "Gochaalee",
+        "ti": "ተግባራት",
+        "color": "#2E7D32",
+        "color_role": "green",
+        "symbol": "symbols/actions.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "phrases",
+        "en": "Phrases",
+        "am": "ዓረፍተ ነገሮች",
+        "om": "Himoota",
+        "ti": "ምሉእ ሓሳባት",
+        "color": "#455A64",
+        "color_role": "neutral",
+        "symbol": null,
+        "expected_symbol": "symbols/phrases.png",
+        "placeholder_symbol": true,
+        "needs_native_review": true
+      },
+      {
+        "slug": "favorites",
+        "en": "Favorites",
+        "am": "ተወዳጆች",
+        "om": "Jaallatamoo",
+        "ti": "ዝፍተዉ",
+        "color": "#455A64",
+        "color_role": "neutral",
+        "symbol": null,
+        "expected_symbol": "symbols/favorites.png",
+        "placeholder_symbol": true,
+        "needs_native_review": true
+      }
+    ],
+    "requests_grid": [
+      {
+        "slug": "requests_food",
+        "en": "Food",
+        "am": "ምግብ",
+        "om": "Nyaata",
+        "ti": "መግቢ",
+        "symbol": "symbols/food.png",
+        "placeholder_symbol": false,
+        "one_tap": false,
+        "target_category": "requests_food"
+      },
+      {
+        "slug": "requests_drink",
+        "en": "Drink",
+        "am": "መጠጥ",
+        "om": "Dhugaatii",
+        "ti": "መስተ",
+        "symbol": "symbols/water.png",
+        "placeholder_symbol": false,
+        "one_tap": false,
+        "target_category": "requests_drink"
+      },
+      {
+        "slug": "requests_toilet",
+        "en": "Toilet",
+        "am": "ሽንት ቤት",
+        "om": "Mana fincaanii",
+        "ti": "ሽቓቕ",
+        "symbol": "symbols/toilet.png",
+        "placeholder_symbol": false,
+        "one_tap": true,
+        "target_tile_slug": "places.toilet"
+      },
+      {
+        "slug": "requests_help",
+        "en": "Help",
+        "am": "እርዳኝ",
+        "om": "Na gargaari",
+        "ti": "ሓግዘኒ",
+        "symbol": "symbols/help_me.png",
+        "placeholder_symbol": false,
+        "one_tap": true,
+        "target_tile_slug": "home.help_me"
+      },
+      {
+        "slug": "requests_play",
+        "en": "Play",
+        "am": "መጫወት",
+        "om": "Taphachuu",
+        "ti": "ምጽዋት",
+        "symbol": "symbols/play.png",
+        "placeholder_symbol": false,
+        "one_tap": true,
+        "target_tile_slug": "actions.play"
+      },
+      {
+        "slug": "requests_pain",
+        "en": "Pain",
+        "am": "ህመም",
+        "om": "Dhukkubbii",
+        "ti": "ቃንዛ",
+        "symbol": "symbols/pain.png",
+        "placeholder_symbol": false,
+        "one_tap": false,
+        "target_category": "requests_pain"
+      },
+      {
+        "slug": "requests_break",
+        "en": "Break",
+        "am": "እረፍት",
+        "om": "Boqonnaa",
+        "ti": "ዕረፍቲ",
+        "symbol": null,
+        "expected_symbol": "symbols/break.png",
+        "placeholder_symbol": true,
+        "one_tap": true,
+        "target_tile_slug": "break",
+        "needs_native_review": true
+      }
+    ],
+    "fixed_bottom_bar": [
+      {
+        "slug": "yes",
+        "en": "Yes",
+        "am": "አዎ",
+        "om": "Eeyyee",
+        "ti": "እወ",
+        "symbol": "symbols/yes.png",
+        "audio_am": "audio/am/yes.mp3",
+        "color": "#2E7D32"
+      },
+      {
+        "slug": "no",
+        "en": "No",
+        "am": "አይ",
+        "om": "Lakki",
+        "ti": "ኣይፋል",
+        "symbol": "symbols/no.png",
+        "audio_am": "audio/am/no.mp3",
+        "color": "#C62828"
+      },
+      {
+        "slug": "help",
+        "en": "Help",
+        "am": "እርዳኝ!",
+        "om": "Na gargaaraa!",
+        "ti": "ሓግዙኒ!",
+        "symbol": "symbols/help_me.png",
+        "audio_am": "audio/am/help_me.mp3",
+        "color": "#EF6C00"
+      }
+    ],
+    "grammar_templates": {
+      "needs_native_review": true,
+      "request": {
+        "en": "I want {item}.",
+        "am": "{item} እፈልጋለሁ።",
+        "om": "{item} nan barbaada.",
+        "ti": "{item} ይደሊ።"
+      },
+      "need": {
+        "en": "I need {item}.",
+        "am": "{item} ያስፈልገኛል።",
+        "om": "{item} na barbaachisa.",
+        "ti": "{item} የድልየኒ።"
+      },
+      "action": {
+        "en": "I want to {action}.",
+        "am": "{action} እፈልጋለሁ።",
+        "om": "{action} nan barbaada.",
+        "ti": "{action} ይደሊ።"
+      },
+      "feeling": {
+        "en": "I feel {feeling}.",
+        "am": "{feeling} ተሰማኝ።",
+        "om": "{feeling} natti dhaga'ama.",
+        "ti": "{feeling} ይስምዓኒ።"
+      },
+      "pain": {
+        "en": "My {body_part} hurts.",
+        "en_plural": "My {body_part} hurt.",
+        "am": "{body_part} አመመኝ።",
+        "om": "{body_part} na dhukkube.",
+        "ti": "{body_part} ኣሕሚሙኒ።"
+      },
+      "place": {
+        "en": "I want to go to {place}.",
+        "am": "ወደ {place} መሄድ እፈልጋለሁ።",
+        "om": "Gara {place} deemuu nan barbaada.",
+        "ti": "ናብ {place} ክኸይድ ይደሊ።"
+      },
+      "response": {
+        "en": "{text}",
+        "am": "{text}",
+        "om": "{text}",
+        "ti": "{text}"
+      }
+    }
+  },
+  "communicator_tiles": [
+    {
+      "slug": "maybe",
+      "en": "Maybe",
+      "am": "ምናልባት",
+      "om": "Tarii",
+      "ti": "ምናልባት",
+      "symbol": null,
+      "expected_symbol": "symbols/maybe.png",
+      "placeholder_symbol": true,
+      "audio": null,
+      "expected_audio": {
+        "en": "audio/en/maybe.mp3",
+        "am": "audio/am/maybe.mp3",
+        "om": "audio/om/maybe.mp3",
+        "ti": "audio/ti/maybe.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "sentence_override": {
+        "en": "Maybe.",
+        "am": "ምናልባት",
+        "om": "Tarii",
+        "ti": "ምናልባት",
+        "needs_native_review": true
+      },
+      "is_new_tile": true
+    },
+    {
+      "slug": "i_dont_know",
+      "en": "I don't know",
+      "am": "አላውቅም",
+      "om": "Hin beeku",
+      "ti": "ኣይፈልጥን",
+      "symbol": null,
+      "expected_symbol": "symbols/i_dont_know.png",
+      "placeholder_symbol": true,
+      "audio": null,
+      "expected_audio": {
+        "en": "audio/en/i_dont_know.mp3",
+        "am": "audio/am/i_dont_know.mp3",
+        "om": "audio/om/i_dont_know.mp3",
+        "ti": "audio/ti/i_dont_know.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "sentence_override": {
+        "en": "I don't know.",
+        "am": "አላውቅም",
+        "om": "Hin beeku",
+        "ti": "ኣይፈልጥን",
+        "needs_native_review": true
+      },
+      "is_new_tile": true
+    },
+    {
+      "slug": "break",
+      "en": "Break",
+      "am": "እረፍት",
+      "om": "Boqonnaa",
+      "ti": "ዕረፍቲ",
+      "symbol": null,
+      "expected_symbol": "symbols/break.png",
+      "placeholder_symbol": true,
+      "audio": null,
+      "expected_audio": {
+        "en": "audio/en/break.mp3",
+        "am": "audio/am/break.mp3",
+        "om": "audio/om/break.mp3",
+        "ti": "audio/ti/break.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "a",
+      "is_plural": false,
+      "communicator_category": "requests_break",
+      "also_in_categories": [
+        "responses"
+      ],
+      "template_type": "need",
+      "sentence_override": {
+        "en": "I need a break.",
+        "am": "እረፍት እፈልጋለሁ",
+        "om": "Boqonnaa nan barbaada",
+        "ti": "ዕረፍቲ የድልየኒ",
+        "needs_native_review": true
+      },
+      "is_new_tile": true
+    },
+    {
+      "slug": "general_pain",
+      "en": "General pain",
+      "am": "ሰውነቴን አመመኝ",
+      "om": "Qaama na dhukkube",
+      "ti": "ሰብነተይ ኣሕሚሙኒ",
+      "symbol": null,
+      "expected_symbol": "symbols/general_pain.png",
+      "placeholder_symbol": true,
+      "audio": null,
+      "expected_audio": {
+        "en": "audio/en/general_pain.mp3",
+        "am": "audio/am/general_pain.mp3",
+        "om": "audio/om/general_pain.mp3",
+        "ti": "audio/ti/general_pain.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "requests_pain",
+      "template_type": "pain",
+      "sentence_override": {
+        "en": "I am in pain.",
+        "am": "አመመኝ",
+        "om": "Na dhukkube",
+        "ti": "ኣሕሚሙኒ",
+        "needs_native_review": true
+      },
+      "is_new_tile": true
+    },
+    {
+      "slug": "resp_ok",
+      "en": "OK",
+      "am": "እሺ",
+      "om": "Tole",
+      "ti": "ሕራይ",
+      "symbol": "symbols/resp_ok.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_ok.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_ok.mp3",
+        "am": "audio/am/resp_ok.mp3",
+        "om": "audio/om/resp_ok.mp3",
+        "ti": "audio/ti/resp_ok.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "sentence_override": null
+    },
+    {
+      "slug": "resp_is",
+      "en": "It is",
+      "am": "ነው",
+      "om": "Dha",
+      "ti": "እዩ",
+      "symbol": "symbols/resp_is.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_is.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_is.mp3",
+        "am": "audio/am/resp_is.mp3",
+        "om": "audio/om/resp_is.mp3",
+        "ti": "audio/ti/resp_is.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "sentence_override": null
+    },
+    {
+      "slug": "resp_is_not",
+      "en": "It isn't",
+      "am": "አይደለም",
+      "om": "Miti",
+      "ti": "ኣይኮነን",
+      "symbol": "symbols/resp_is_not.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_is_not.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_is_not.mp3",
+        "am": "audio/am/resp_is_not.mp3",
+        "om": "audio/om/resp_is_not.mp3",
+        "ti": "audio/ti/resp_is_not.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "sentence_override": null
+    },
+    {
+      "slug": "embarrassed",
+      "en": "Embarrassed",
+      "am": "አፈርኩኝ",
+      "om": "Qaana'eera",
+      "ti": "ሓፊረ",
+      "symbol": "symbols/embarrassed.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/embarrassed.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/embarrassed.mp3"
+      },
+      "expected_audio": {
+        "en": "audio/en/embarrassed.mp3",
+        "om": "audio/om/embarrassed.mp3",
+        "ti": "audio/ti/embarrassed.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "feelings",
+      "template_type": "feeling",
+      "sentence_override": null
+    },
+    {
+      "slug": "excited",
+      "en": "Excited",
+      "am": "በጣም ደስ አለኝ",
+      "om": "Baay'ee gammadeera",
+      "ti": "ብጣዕሚ ተሓጒሰ",
+      "symbol": "symbols/excited.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/excited.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/excited.mp3"
+      },
+      "expected_audio": {
+        "en": "audio/en/excited.mp3",
+        "om": "audio/om/excited.mp3",
+        "ti": "audio/ti/excited.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "feelings",
+      "template_type": "feeling",
+      "sentence_override": {
+        "en": "I feel excited.",
+        "am": "በጣም ደስ አለኝ",
+        "om": "Baay'ee gammadeera",
+        "ti": "ብጣዕሚ ተሓጒሰ",
+        "needs_native_review": true
+      }
+    },
+    {
+      "slug": "mother",
+      "en": "Mother",
+      "am": "እናት",
+      "om": "Haadha",
+      "ti": "ኣደ",
+      "symbol": "symbols/mother.png",
+      "placeholder_symbol": false,
+      "audio": null,
+      "expected_audio": {
+        "en": "audio/en/mother.mp3",
+        "am": "audio/am/mother.mp3",
+        "om": "audio/om/mother.mp3",
+        "ti": "audio/ti/mother.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "people",
+      "template_type": "request",
+      "sentence_override": {
+        "en": "I want my mother.",
+        "am": "እናቴን እፈልጋለሁ",
+        "om": "Haadha koo nan barbaada",
+        "ti": "ኣደይ ይደሊ",
+        "needs_native_review": true
+      }
+    },
+    {
+      "slug": "emergency_help",
+      "en": "Urgent Help",
+      "am": "እርዳኝ!",
+      "om": "Na gargaaraa!",
+      "ti": "ሓግዙኒ!",
+      "symbol": "symbols/emergency_help.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/emergency_help.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/emergency_help.mp3"
+      },
+      "expected_audio": {
+        "en": "audio/en/emergency_help.mp3",
+        "om": "audio/om/emergency_help.mp3",
+        "ti": "audio/ti/emergency_help.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": true,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "requests_help",
+      "template_type": "response",
+      "sentence_override": {
+        "en": "I need help!",
+        "am": "እርዳኝ!",
+        "om": "Na gargaaraa!",
+        "ti": "ሓግዙኒ!",
+        "needs_native_review": true
+      }
+    },
+    {
+      "slug": "help",
+      "en": "Help",
+      "am": "እርዳኝ",
+      "om": "Na gargaari",
+      "ti": "ሓግዘኒ",
+      "symbol": "symbols/help_me.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/help.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/help.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "requests_help",
+      "template_type": "need",
+      "deduplicate_with": "home.help_me",
+      "sentence_override": {
+        "en": "I need help.",
+        "am": "እርዳኝ!",
+        "om": "Na gargaaraa!",
+        "ti": "ሓግዙኒ!",
+        "needs_native_review": true
+      }
+    },
+    {
+      "slug": "resp_yes",
+      "en": "Yes",
+      "am": "አዎ",
+      "om": "Eeyyee",
+      "ti": "እወ",
+      "symbol": "symbols/yes.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_yes.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_yes.mp3",
+        "am": "audio/am/resp_yes.mp3",
+        "om": "audio/om/resp_yes.mp3",
+        "ti": "audio/ti/resp_yes.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "deduplicate_with": "home.yes",
+      "sentence_override": null
+    },
+    {
+      "slug": "resp_no",
+      "en": "No",
+      "am": "አይ",
+      "om": "Lakki",
+      "ti": "ኣይፋል",
+      "symbol": "symbols/no.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_no.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_no.mp3",
+        "am": "audio/am/resp_no.mp3",
+        "om": "audio/om/resp_no.mp3",
+        "ti": "audio/ti/resp_no.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "deduplicate_with": "home.no",
+      "sentence_override": null
+    },
+    {
+      "slug": "resp_why",
+      "en": "Why",
+      "am": "ለምን",
+      "om": "Maaliif",
+      "ti": "ስለምንታይ",
+      "symbol": "symbols/resp_why.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/resp_why.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/resp_why.mp3",
+        "am": "audio/am/resp_why.mp3",
+        "om": "audio/om/resp_why.mp3",
+        "ti": "audio/ti/resp_why.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "deduplicate_with": "home.why",
+      "sentence_override": null
+    },
+    {
+      "slug": "pain_shortcut",
+      "en": "I'm in pain",
+      "am": "አመመኝ",
+      "om": "Na dhukkube",
+      "ti": "ኣሕሚሙኒ",
+      "symbol": "symbols/pain.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/pain_shortcut.mp3",
+      "audio_by_lang": {
+        "en": "audio/en/pain_shortcut.mp3",
+        "am": "audio/am/pain_shortcut.mp3",
+        "om": "audio/om/pain_shortcut.mp3",
+        "ti": "audio/ti/pain_shortcut.mp3"
+      },
+      "tts_fallback_only": false,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "requests_pain",
+      "template_type": "pain",
+      "deduplicate_with": "feelings.sick",
+      "sentence_override": {
+        "en": "I am in pain.",
+        "am": "አመመኝ",
+        "om": "Na dhukkube",
+        "ti": "ኣሕሚሙኒ",
+        "needs_native_review": true
+      }
+    },
+    {
+      "slug": "now",
+      "en": "Now",
+      "am": "አሁን",
+      "om": "Amma",
+      "ti": "ሕጂ",
+      "symbol": "symbols/now.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/now.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/now.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "responses",
+      "template_type": "response",
+      "deduplicate_with": "home.now_core",
+      "sentence_override": null
+    },
+    {
+      "slug": "drank_verb",
+      "en": "Drink",
+      "am": "መጠጣት",
+      "om": "Dhuguu",
+      "ti": "ምስታይ",
+      "symbol": "symbols/drank_verb.png",
+      "placeholder_symbol": false,
+      "audio": "audio/am/drank_verb.mp3",
+      "audio_by_lang": {
+        "am": "audio/am/drank_verb.mp3"
+      },
+      "tts_fallback_only": true,
+      "needs_native_review": false,
+      "article": "",
+      "is_plural": false,
+      "communicator_category": "actions",
+      "template_type": "action",
+      "deduplicate_with": "actions.drink_action",
+      "sentence_override": null
     }
   ]
 }
