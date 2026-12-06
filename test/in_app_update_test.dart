@@ -12,11 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ethiopian_aac/app_config.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/trial_service.dart';
 import 'package:ethiopian_aac/services/update_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
-import 'package:ethiopian_aac/ui/dialogs.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/update_dialog.dart';
 
 /// Fake Dio [HttpClientAdapter] for testing all update scenarios offline in unit/widget tests.
@@ -119,6 +119,8 @@ void main() {
         '1. No internet: skips silently on startup, shows no error, and never blocks AAC communication',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final adapter = FakeUpdateHttpAdapter(
         onRequest: (options, _, __) async {
           throw DioException.connectionError(
@@ -140,31 +142,33 @@ void main() {
         ProviderScope(
           overrides: [
             repositoryProvider.overrideWithValue(repo),
+            tileRepositoryProvider.overrideWithValue(tileRepo),
             updateServiceProvider.overrideWithValue(updateService),
             categoriesProvider.overrideWith((ref) => testCategories),
             itemsProvider(1).overrideWith((ref) => testItems),
           ],
-          child: const MaterialApp(home: BoardScreen()),
+          child: const MaterialApp(home: CommunicatorScreen()),
         ),
       );
-      await tester.pump();
       await tester.pumpAndSettle();
 
       // No dialog or error is shown
       expect(find.byType(UpdateDialog), findsNothing);
       expect(find.text(UpdateMessagesAm.dialogTitle), findsNothing);
-      expect(find.byType(BoardScreen), findsOneWidget);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
 
-      // Communication board works 100% normally
-      await tester.tap(find.text('ውሃ').first);
+      // Communication screen works 100% normally
+      await tester.tap(find.byKey(const Key('fixed_bar_yes')));
       await tester.pumpAndSettle();
-      expect(find.text('ውሃ'), findsWidgets);
+      expect(find.text('አዎ'), findsWidgets);
     });
 
     testWidgets(
-        '2. Startup does NOT prompt download dialog on BoardScreen; UpdateDialog is dismissible and checkForUpdateInBackground respects 24h throttle',
+        '2. Startup does NOT prompt download dialog on CommunicatorScreen; UpdateDialog is dismissible and checkForUpdateInBackground respects 24h throttle',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       DateTime fakeClock = DateTime.utc(2026, 11, 14, 12, 0);
 
       final versionJson = jsonEncode({
@@ -195,14 +199,14 @@ void main() {
         ProviderScope(
           overrides: [
             repositoryProvider.overrideWithValue(repo),
+            tileRepositoryProvider.overrideWithValue(tileRepo),
             updateServiceProvider.overrideWithValue(updateService),
             categoriesProvider.overrideWith((ref) => testCategories),
             itemsProvider(1).overrideWith((ref) => testItems),
           ],
-          child: const MaterialApp(home: BoardScreen()),
+          child: const MaterialApp(home: CommunicatorScreen()),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       // Never prompt download dialog automatically when the app opens
@@ -216,9 +220,9 @@ void main() {
       expect(firstResult.hasUpdate, isTrue);
       expect(adapter.requestCount, 1);
 
-      // Show UpdateDialog manually (e.g. from Settings) and verify it's dismissible
+      // Show UpdateDialog manually and verify it's dismissible
       showAppUpdateDialog(
-        tester.element(find.byType(BoardScreen)),
+        tester.element(find.byType(CommunicatorScreen)),
         firstResult.updateInfo!,
       );
       await tester.pumpAndSettle();
@@ -252,9 +256,9 @@ void main() {
       expect(adapter.requestCount, 2);
     });
 
-    testWidgets(
-        '3. Same version: background check is silent and Settings "Check for update" shows "መተግበሪያው ወቅታዊ ነው"',
-        (tester) async {
+    test(
+        '3. Same version: background check reports upToDate with UpdateMessagesAm.upToDate',
+        () async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       final versionJson = jsonEncode({
         'latestVersionCode': 1,
@@ -278,29 +282,10 @@ void main() {
         getTempDirectory: () async => tempDir,
       );
 
-      // Render SettingsSheetContent and tap "Check for update"
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            repositoryProvider.overrideWithValue(repo),
-            updateServiceProvider.overrideWithValue(updateService),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(body: SettingsSheetContent()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final checkBtn = find.byKey(const Key('settings_check_update_button'));
-      await tester.ensureVisible(checkBtn);
-      await tester.tap(checkBtn);
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pumpAndSettle();
-
-      // Shows "መተግበሪያው ወቅታዊ ነው"
-      expect(find.text('መተግበሪያው ወቅታዊ ነው'), findsWidgets);
-      expect(find.byType(UpdateDialog), findsNothing);
+      final result = await updateService.checkForUpdate(isManual: true);
+      expect(result.status, UpdateCheckStatus.upToDate);
+      expect(result.hasUpdate, isFalse);
+      expect(UpdateMessagesAm.upToDate, 'መተግበሪያው ወቅታዊ ነው');
     });
 
     testWidgets(

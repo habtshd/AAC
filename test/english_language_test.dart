@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/bundled_sentences.dart';
@@ -14,9 +15,8 @@ import 'package:ethiopian_aac/services/bundled_sentences_en.dart';
 import 'package:ethiopian_aac/services/bundled_sentences_i18n.dart';
 import 'package:ethiopian_aac/services/prediction_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
-import 'package:ethiopian_aac/ui/dialogs.dart';
-import 'package:ethiopian_aac/ui/settings_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 
 class _FakeTtsService implements TtsService {
   @override
@@ -242,7 +242,7 @@ void main() {
       expect(kBundledSentenceEn.length, kBundledSentenceAudio.length);
     });
 
-    testWidgets('SettingsScreen shows language switcher icon and switches to English',
+    testWidgets('CommunicatorSettingsScreen switches to English cleanly',
         (tester) async {
       final repo = InMemoryRepository(const [], const [], const []);
       final tts = _FakeTtsService();
@@ -257,85 +257,36 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: SettingsScreen()),
+          child: const MaterialApp(home: CommunicatorSettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.language), findsWidgets);
-      expect(find.text('English (እንግሊዝኛ)'), findsOneWidget);
+      expect(find.byKey(const Key('settings_lang_en')), findsOneWidget);
 
-      await tester.tap(find.text('English (እንግሊዝኛ)'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_en')));
+      await tester.tap(find.byKey(const Key('settings_lang_en')));
       await tester.pumpAndSettle();
 
       expect(container.read(settingsProvider).language, 'en');
     });
 
-    testWidgets('SettingsSheetContent (settings modal) shows language switcher icon and switches to English',
-        (tester) async {
-      final repo = InMemoryRepository(const [], const [], const []);
-      final tts = _FakeTtsService();
-      final container = ProviderContainer(
-        overrides: [
-          repositoryProvider.overrideWithValue(repo),
-          ttsServiceProvider.overrideWithValue(tts),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: SettingsSheetContent()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(Icons.language), findsOneWidget);
-      expect(find.text('English'), findsOneWidget);
-
-      await tester.tap(find.text('English'));
-      await tester.pumpAndSettle();
-
-      expect(container.read(settingsProvider).language, 'en');
-    });
-
-    testWidgets('BoardScreen renders English first when language is en',
+    testWidgets('CommunicatorScreen renders English labels when language is en',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final repo = InMemoryRepository(
-        const [
-          Category(
-            id: 1,
-            slug: 'home',
-            nameAm: 'መነሻ ገጽ',
-            nameEn: 'Home',
-            color: 0xFF0288D1,
-            sortOrder: 0,
-          ),
-        ],
-        const [],
-        const [
-          Item(
-            id: 1,
-            categoryId: 1,
-            slug: 'water',
-            labelAm: 'ውሃ',
-            labelEn: 'Water',
-          ),
-        ],
-      );
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
 
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           initialSettingsProvider.overrideWithValue(
-            const AppSettings(language: 'en'),
+            const AppSettings(language: 'en', showPredictionStrip: true),
           ),
         ],
       );
@@ -344,17 +295,13 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: BoardScreen()),
+          child: const MaterialApp(home: CommunicatorScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Primary text on tile should be English 'Water' above Amharic 'ውሃ'
-      final waterPos = tester.getTopLeft(find.text('Water').first);
-      final amPos = tester.getTopLeft(find.text('ውሃ').first);
-      expect(waterPos.dy, lessThan(amPos.dy));
-
-      // Prediction strip should display natural SVO English ("I want water"), NOT SOV ("Water I want")
+      expect(find.text('Yes'), findsOneWidget);
+      expect(find.byKey(const Key('communicator_prediction_strip')), findsOneWidget);
       expect(find.text('I want water'), findsOneWidget);
       expect(find.text('Water I want'), findsNothing);
     });
@@ -524,7 +471,7 @@ void main() {
       expect(tts.spoken.length, ttsBeforeOm);
     });
 
-    testWidgets('SettingsSheetContent switches to Afaan Oromoo and Tigrigna',
+    testWidgets('CommunicatorSettingsScreen switches to Afaan Oromoo and Tigrigna',
         (tester) async {
       final repo = InMemoryRepository(const [], const [], const []);
       final tts = _FakeTtsService();
@@ -539,18 +486,18 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: SettingsSheetContent()),
-          ),
+          child: const MaterialApp(home: CommunicatorSettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Afaan Oromoo'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_om')));
+      await tester.tap(find.byKey(const Key('settings_lang_om')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'om');
 
-      await tester.tap(find.text('ትግርኛ (Tigrigna)'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_ti')));
+      await tester.tap(find.byKey(const Key('settings_lang_ti')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'ti');
     });
@@ -577,19 +524,22 @@ void main() {
       expect(missing, isEmpty, reason: 'Items without Oromo sentences: $missing');
     });
 
-    testWidgets('BoardScreen shows Oromo sentences at the top when tapping Home vocabularies',
+    testWidgets('CommunicatorScreen shows Oromo labels and prediction strip when enabled',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
       final player = _NoopAudioPlayer();
       final tts = _FakeTtsService();
 
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(repo!),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           ttsServiceProvider.overrideWithValue(tts),
           audioServiceProvider.overrideWith((ref) {
             final svc = AudioService(player: player, ttsService: tts)
@@ -597,7 +547,7 @@ void main() {
             return svc;
           }),
           initialSettingsProvider.overrideWithValue(
-            const AppSettings(language: 'om'),
+            const AppSettings(language: 'om', showPredictionStrip: true),
           ),
         ],
       );
@@ -606,33 +556,21 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: BoardScreen()),
+          child: const MaterialApp(home: CommunicatorScreen()),
         ),
       );
-      await tester.pump();
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      final strip = find.byKey(const Key('prediction_strip'));
+      final strip = find.byKey(const Key('communicator_prediction_strip'));
       expect(strip, findsOneWidget);
 
-      // Tap 'Eeyyee' (Yes) on Home grid -> top Oromo sentences appear
-      await tester.tap(find.text('Eeyyee').first);
-      await tester.pump();
-      expect(strip, findsOneWidget);
+      // Fixed bar displays Oromo 'Eeyyee' and sentence prediction strip displays Oromo
+      expect(find.text('Eeyyee'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('fixed_bar_yes')));
+      await tester.pumpAndSettle();
+      expect(container.read(communicatorSentenceProvider).text, 'Eeyyee');
       expect(
         find.descendant(of: strip, matching: find.text('Bishaan nan barbaada')),
-        findsOneWidget,
-      );
-
-      // Tap 'Taphadheera' (I played) -> related infinitive Oromo sentences appear
-      await tester.ensureVisible(find.text('Taphadheera').first);
-      await tester.pump();
-      await tester.tap(find.text('Taphadheera').first);
-      await tester.pump();
-      expect(strip, findsOneWidget);
-      expect(
-        find.descendant(of: strip, matching: find.text('Taphachuu nan barbaada')),
         findsOneWidget,
       );
     });

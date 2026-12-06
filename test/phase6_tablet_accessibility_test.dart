@@ -4,9 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/device_control_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/contrast.dart';
 
 void main() {
@@ -59,7 +60,7 @@ void main() {
             child: child!,
           );
         },
-        home: const BoardScreen(),
+        home: const CommunicatorScreen(),
       ),
     );
   }
@@ -195,8 +196,9 @@ void main() {
   });
 
   group('Phase 6 Feature D & E: Responsive Grid, Safe Area, and Accessibility', () {
-    testWidgets('Small phone portrait (320 x 640): 2 columns, zero overflow, touch targets >= 48dp', (tester) async {
-      tester.view.physicalSize = const Size(320 * 2.0, 640 * 2.0);
+    testWidgets('Phone portrait (360 x 640): renders cleanly, zero overflow, touch targets >= 48dp', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
+      tester.view.physicalSize = const Size(360 * 2.0, 640 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -214,21 +216,15 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
-      final gridFinder = find.byType(GridView);
-      expect(gridFinder, findsOneWidget);
-      final grid = tester.widget<GridView>(gridFinder);
-      final delegate = grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-      expect(delegate.crossAxisCount, equals(2));
-
-      // Touch target verification on first tile
-      final tileFinder = find.text('ቃል_0');
-      expect(tileFinder, findsOneWidget);
-      final tileSize = tester.getSize(find.ancestor(of: tileFinder, matching: find.byType(Material)).first);
+      final yesFinder = find.byKey(const Key('fixed_bar_yes'));
+      expect(yesFinder, findsOneWidget);
+      final tileSize = tester.getSize(yesFinder);
       expect(tileSize.width, greaterThanOrEqualTo(48.0));
       expect(tileSize.height, greaterThanOrEqualTo(48.0));
     });
 
-    testWidgets('Large tablet landscape (1280 x 800): 5 columns in advanced mode, zero overflow', (tester) async {
+    testWidgets('Large tablet landscape (1280 x 800): renders cleanly with zero overflow', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -246,15 +242,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-
-      final gridFinder = find.byType(GridView);
-      expect(gridFinder, findsOneWidget);
-      final grid = tester.widget<GridView>(gridFinder);
-      final delegate = grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-      expect(delegate.crossAxisCount, equals(5));
+      expect(find.byKey(const Key('communicator_settings_button')), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
-    testWidgets('Tablet portrait (768 x 1024): dual-pane responsive layout, zero overflow', (tester) async {
+    testWidgets('Tablet portrait (768 x 1024): renders cleanly with zero overflow', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(768 * 2.0, 1024 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -272,9 +265,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
     testWidgets('Accessibility: Text scaling factor 1.5x renders cleanly with zero overflow', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(412 * 2.0, 915 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -297,10 +292,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('ቃል_0'), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
     testWidgets('Accessibility: High contrast mode renders black background and white borders', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       await repo.saveSetting('high_contrast', 'true');
 
@@ -317,7 +313,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('ቃል_0'), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
   });
 }

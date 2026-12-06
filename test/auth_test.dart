@@ -144,8 +144,9 @@ void main() {
 
     testWidgets('UI Sign-Up -> CommunicatorScreen -> Sign-Out -> Offline Sign-In flow',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final trialService = TrialService(
         repo,
         clock: () => DateTime.utc(2026, 11, 14),
@@ -160,6 +161,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           trialServiceProvider.overrideWithValue(trialService),
           initialTrialStateProvider.overrideWithValue(initialTrial),
           syncServiceProvider.overrideWithValue(syncService),

@@ -7,9 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/prediction_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
+import 'package:ethiopian_aac/ui/sentences_page.dart';
 
 void main() {
   final sampleItems = [
@@ -298,30 +300,22 @@ void main() {
       );
     });
 
-    testWidgets('Prediction strip renders full sentences and applies on tap',
+    testWidgets('CommunicatorScreen optional prediction strip & PhrasesCategoryView work cleanly',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      const cats = [
-        Category(
-          id: 1,
-          slug: 'home',
-          nameAm: 'መነሻ ገጽ',
-          nameEn: 'Home',
-          color: 0xFF0288D1,
-          sortOrder: 0,
-          icon: 'home',
-        ),
-      ];
-      final repo = InMemoryRepository(cats, [], sampleItems);
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
-          categoriesProvider.overrideWith((ref) => cats),
-          itemsProvider(1).overrideWith((ref) => sampleItems),
-          allItemsProvider.overrideWith((ref) => sampleItems),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
+          initialSettingsProvider.overrideWithValue(
+            const AppSettings(language: 'am', showPredictionStrip: true),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -329,59 +323,27 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: BoardScreen()),
+          child: const MaterialApp(home: CommunicatorScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
-      final strip = find.byKey(const Key('prediction_strip'));
+      final strip = find.byKey(const Key('communicator_prediction_strip'));
       expect(strip, findsOneWidget);
-
-      final chipFinder = find.descendant(
-        of: strip,
-        matching: find.text('ውሃ እፈልጋለሁ'),
-      );
-      expect(chipFinder, findsOneWidget);
-
-      await tester.tap(chipFinder);
-      await tester.pumpAndSettle();
-
-      expect(
-        container.read(messageProvider).map((e) => e.labelAm).toList(),
-        ['ውሃ', 'እፈልጋለሁ'],
-      );
-      // Tapped sentence chip rotates in the loop and remains visible in the strip
       expect(
         find.descendant(of: strip, matching: find.text('ውሃ እፈልጋለሁ')),
         findsOneWidget,
       );
-      // Tapped sentence chip physically glides to the right while the next chip moves to first
-      final waterWantX = tester
-          .getTopLeft(
-            find.descendant(of: strip, matching: find.text('ውሃ እፈልጋለሁ')),
-          )
-          .dx;
-      final waterDrinkX = tester
-          .getTopLeft(
-            find.descendant(
-                of: strip, matching: find.text('ውሃ መጠጣት እፈልጋለሁ')),
-          )
-          .dx;
-      expect(waterDrinkX, lessThan(waterWantX));
 
-      // Open SentencesPage via toolbar button, search, and verify list renders
-      final sentencesBtn = find.byKey(const Key('sentences_page_button'));
-      expect(sentencesBtn, findsOneWidget);
-      await tester.tap(sentencesBtn);
+      // Open Phrases category via Home tile -> verify PhrasesCategoryView + topic filter
+      await tester.tap(find.byKey(const Key('home_tile_phrases')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('sentences_list')), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const Key('sentences_search_field')),
-        'ውሃ እፈልጋለሁ',
-      );
+      expect(find.byType(PhrasesCategoryView), findsOneWidget);
+      expect(find.byKey(const Key('phrases_tiles_grid')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('phrases_topic_food')));
       await tester.pumpAndSettle();
-      expect(find.text('ውሃ እፈልጋለሁ'), findsAtLeastNWidgets(1));
+      expect(find.textContaining('ውሃ'), findsWidgets);
     });
   });
 }

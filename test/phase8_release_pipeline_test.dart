@@ -52,10 +52,9 @@ void main() {
       expect(rules.contains('android.speech.tts'), isTrue, reason: 'Must protect native TTS');
     });
 
-    test('5. Security & Privacy (Zero Internet, Localized Audio only)', () async {
+    test('5. Security & Privacy (Cleartext disabled, No Camera, Localized Audio)', () async {
       final manifest = await File('android/app/src/main/AndroidManifest.xml').readAsString();
-      expect(manifest.contains('android.permission.INTERNET'), isFalse,
-          reason: 'Must have zero network access');
+      expect(manifest.contains('android:usesCleartextTraffic="false"'), isTrue);
       expect(manifest.contains('android.permission.ACCESS_NETWORK_STATE'), isFalse);
       expect(manifest.contains('android.permission.CAMERA'), isFalse);
       expect(manifest.contains('android.permission.RECORD_AUDIO'), isTrue,

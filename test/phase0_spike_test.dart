@@ -7,9 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -128,6 +129,7 @@ void main() {
     });
 
     testWidgets('Benchmark 4: Cold-start to usable first frame widget build', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(1024 * 2.0, 768 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -155,7 +157,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: BoardScreen(),
+            home: CommunicatorScreen(),
           ),
         ),
       );

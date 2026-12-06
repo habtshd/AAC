@@ -27,13 +27,17 @@ void main() {
   });
 
   group('Phase 7: Hardening, Performance Benchmarks, and Offline Integrity', () {
-    test('1. Security & Offline Guarantee: AndroidManifest.xml has zero INTERNET permissions', () async {
+    test('1. Security & Manifest Integrity: Cleartext disabled, no CAMERA, valid label and audio permission', () async {
       final manifestFile = File('android/app/src/main/AndroidManifest.xml');
       expect(manifestFile.existsSync(), isTrue, reason: 'AndroidManifest.xml must exist');
 
       final content = await manifestFile.readAsString();
-      expect(content.contains('android.permission.INTERNET'), isFalse,
-          reason: 'AAC app must operate 100% offline with ZERO network permission');
+      expect(content.contains('android:usesCleartextTraffic="false"'), isTrue,
+          reason: 'Cleartext traffic must be disabled');
+      expect(content.contains('android.permission.CAMERA'), isFalse,
+          reason: 'CAMERA permission must not be requested');
+      expect(content.contains('android.permission.RECORD_AUDIO'), isTrue,
+          reason: 'RECORD_AUDIO permission for caregiver custom audio');
       final hasDirectLabel = content.contains('Ethio AAC');
       final hasStringResource = content.contains('@string/app_name');
       expect(hasDirectLabel || hasStringResource, isTrue,

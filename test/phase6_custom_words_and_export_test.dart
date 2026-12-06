@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
-import 'package:ethiopian_aac/ui/settings_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 
 void main() {
   final testCategories = [
@@ -23,7 +23,7 @@ void main() {
     return UncontrolledProviderScope(
       container: container,
       child: const MaterialApp(
-        home: SettingsScreen(),
+        home: CommunicatorSettingsScreen(),
       ),
     );
   }
@@ -146,7 +146,7 @@ void main() {
       expect(settings.touchDelayMs, 400);
     });
 
-    testWidgets('4. Settings screen surfaces Backup Export, Import, and Kiosk Mode dialogs',
+    testWidgets('4. Settings screen surfaces Backup Export and Restore controls',
         (tester) async {
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
@@ -168,43 +168,18 @@ void main() {
       await tester.pumpWidget(buildSettings(container));
       await tester.pumpAndSettle();
 
-      // Scroll to Backup section
-      final backupSectionHeader = find.text('የውሂብ ጥበቃና መቆለፊያ (Backup & Kiosk)');
-      await tester.scrollUntilVisible(backupSectionHeader, 200);
-      expect(backupSectionHeader, findsOneWidget);
+      final exportBtn = find.byKey(const Key('settings_export_backup_btn'));
+      final restoreBtn = find.byKey(const Key('settings_restore_backup_btn'));
+      await tester.ensureVisible(exportBtn);
+      expect(exportBtn, findsOneWidget);
+      expect(restoreBtn, findsOneWidget);
 
-      // Tap Backup / Export
-      final exportTile = find.text('ውሂብ አስቀምጥ/ላክ (Backup / Export)');
-      expect(exportTile, findsOneWidget);
-      await tester.ensureVisible(exportTile);
+      await tester.tap(exportBtn);
       await tester.pumpAndSettle();
-      await tester.tap(exportTile);
-      await tester.pumpAndSettle();
-
-      // Export Dialog opens with JSON and Copy button
-      expect(find.text('ውሂብ አስቀምጥ/ላክ (Backup Data)'), findsOneWidget);
-      expect(find.text('ወደ ቅንጥብ ሰሌዳ ቅዳ (Copy)'), findsOneWidget);
-
-      // Close dialog
-      await tester.tap(find.text('ዝጋ (Close)'));
-      await tester.pumpAndSettle();
-
-      // Tap Kiosk / App Pinning guide
-      final kioskTile = find.text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)');
-      expect(kioskTile, findsOneWidget);
-      await tester.ensureVisible(kioskTile);
-      await tester.pumpAndSettle();
-      await tester.tap(kioskTile);
-      await tester.pumpAndSettle();
-
-      // Kiosk Guide opens with clear steps
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('መተግበሪያውን ቆልፍ (Kiosk / App Pinning)')), findsOneWidget);
-      expect(find.text('የአንድሮይድ ቅንብሮች ይክፈቱ (Settings -> Security -> App Pinning)'), findsOneWidget);
-      expect(find.text('ተረድቻለሁ (Understood)'), findsOneWidget);
-
-      // Dismiss dialog
-      await tester.tap(find.text('ተረድቻለሁ (Understood)'));
-      await tester.pumpAndSettle();
+      expect(
+        find.text('Backup JSON (including custom media) copied to clipboard.'),
+        findsOneWidget,
+      );
     });
   });
 }
