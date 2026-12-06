@@ -7,8 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ethiopian_aac/app.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -135,6 +136,7 @@ void main() {
 
   group('Phase 7 Task 4: Cold Start & Device Form Factor Verification', () {
     testWidgets('Cold start initializes seamlessly without error', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       final container = ProviderContainer(
         overrides: [
@@ -154,11 +156,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(BoardScreen), findsOneWidget);
-      expect(find.text('አዎ'), findsWidgets);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
     testWidgets('Low-resolution simulated phone (320 x 480 mdpi): renders without overflow', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(320.0, 480.0);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -182,11 +185,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(BoardScreen), findsOneWidget);
-      expect(find.text('አዎ'), findsWidgets);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
     testWidgets('High-resolution tablet (2560 x 1600): renders without overflow', (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(2560.0, 1600.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -210,8 +214,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byType(BoardScreen), findsOneWidget);
-      expect(find.text('አዎ'), findsWidgets);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
   });
 }

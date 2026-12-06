@@ -213,9 +213,11 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 Expanded(
-                  child: ListView(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(14),
-                    children: [
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                       sectionCard(
                         title: 'Voice & Language',
                         children: [
@@ -572,6 +574,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
                 ),
               ],
             ),

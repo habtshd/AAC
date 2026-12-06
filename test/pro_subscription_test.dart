@@ -6,8 +6,8 @@ import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/subscription_service.dart';
+import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/pro_subscription_page.dart';
-import 'package:ethiopian_aac/ui/settings_screen.dart';
 
 void main() {
   final testCategories = [
@@ -197,22 +197,25 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: SettingsScreen()),
+          child: const MaterialApp(home: CommunicatorSettingsScreen()),
         ),
       );
       await tester.pumpAndSettle();
 
       // Free user can switch freely between Amharic and English
-      await tester.tap(find.text('English (እንግሊዝኛ)'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_en')));
+      await tester.tap(find.byKey(const Key('settings_lang_en')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'en');
 
-      await tester.tap(find.text('አማርኛ (Amharic)'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_am')));
+      await tester.tap(find.byKey(const Key('settings_lang_am')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'am');
 
       // Tapping Afaan Oromoo while Free opens ProSubscriptionPage without switching
-      await tester.tap(find.text('Afaan Oromoo'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_om')));
+      await tester.tap(find.byKey(const Key('settings_lang_om')));
       await tester.pumpAndSettle();
       expect(find.byType(ProSubscriptionPage), findsOneWidget);
       expect(find.byKey(const Key('pro_free_card')), findsOneWidget);
@@ -256,15 +259,17 @@ void main() {
         findsOneWidget,
       );
 
-      // Navigate back to SettingsScreen and switch to Afaan Oromoo & Tigrigna
+      // Navigate back to CommunicatorSettingsScreen and switch to Afaan Oromoo & Tigrigna
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Afaan Oromoo'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_om')));
+      await tester.tap(find.byKey(const Key('settings_lang_om')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'om');
 
-      await tester.tap(find.text('ትግርኛ (Tigrigna)'));
+      await tester.ensureVisible(find.byKey(const Key('settings_lang_ti')));
+      await tester.tap(find.byKey(const Key('settings_lang_ti')));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'ti');
     });

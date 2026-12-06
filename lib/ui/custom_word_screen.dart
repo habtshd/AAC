@@ -875,9 +875,11 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                     ),
                   ),
                 Expanded(
-                  child: ListView(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(14),
-                    children: [
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                       sectionCard(
                         title: '1. Word Labels (at least one language required)',
                         children: [
@@ -1130,6 +1132,14 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                           DropdownButtonFormField<String>(
                             key: const Key('custom_category_dropdown'),
                             initialValue: _categorySlug,
+                            icon: Text(
+                              'v',
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                color: textColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                             decoration: const InputDecoration(
                               border: OutlineInputBorder(),
                             ),
@@ -1161,6 +1171,14 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                           DropdownButtonFormField<String>(
                             key: const Key('custom_template_dropdown'),
                             initialValue: _templateType,
+                            icon: Text(
+                              'v',
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                color: textColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Template Type',
                               border: OutlineInputBorder(),
@@ -1204,10 +1222,19 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                                         ),
                                       ),
                                       SizedBox(
-                                        width: 110,
+                                        width: 140,
                                         child: DropdownButtonFormField<String>(
                                           key: Key('custom_article_${lang.code}'),
                                           initialValue: _articles[lang.code],
+                                          isExpanded: true,
+                                          icon: Text(
+                                            'v',
+                                            style: TextStyle(
+                                              fontFamily: 'Menbere',
+                                              color: textColor,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                           decoration: const InputDecoration(
                                             labelText: 'Article',
                                             isDense: true,
@@ -1292,6 +1319,7 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                       ),
                     ],
                   ),
+                ),
                 ),
               ],
             ),

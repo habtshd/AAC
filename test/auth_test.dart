@@ -10,7 +10,8 @@ import 'package:ethiopian_aac/services/auth_security.dart';
 import 'package:ethiopian_aac/services/device_info_service.dart';
 import 'package:ethiopian_aac/services/sync_service.dart';
 import 'package:ethiopian_aac/services/trial_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/registration_screen.dart';
 
 void main() {
@@ -141,8 +142,9 @@ void main() {
       expect(ok.trialState!.isSignedIn, isTrue);
     });
 
-    testWidgets('UI Sign-Up -> BoardScreen -> Sign-Out -> Offline Sign-In flow',
+    testWidgets('UI Sign-Up -> CommunicatorScreen -> Sign-Out -> Offline Sign-In flow',
         (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       final trialService = TrialService(
         repo,
@@ -201,7 +203,7 @@ void main() {
       await tester.tap(find.byKey(const Key('registration_submit_button')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(BoardScreen), findsOneWidget);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
       expect(container.read(trialStateProvider).isSignedIn, isTrue);
 
       // Sign out -> returns to RegistrationScreen in Sign-In mode
@@ -218,14 +220,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(RegistrationScreen), findsOneWidget);
 
-      // Correct PIN signs back in offline -> BoardScreen
+      // Correct PIN signs back in offline -> CommunicatorScreen
       await tester.enterText(
         find.byKey(const Key('signin_pin_field')),
         '2468',
       );
       await tester.tap(find.byKey(const Key('signin_submit_button')));
       await tester.pumpAndSettle();
-      expect(find.byType(BoardScreen), findsOneWidget);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
 
     test('DeviceInfoService persists stable deviceId and SyncService records signed-in device',

@@ -33,7 +33,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // Selected values during onboarding
   String _selectedProfileId = 'general';
-  String _selectedLayoutMode = 'advanced';
   int _selectedTextSize = 0;
   bool _selectedHighContrast = false;
   int _selectedTouchDelayMs = 0;
@@ -43,7 +42,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.initState();
     final currentSettings = ref.read(settingsProvider);
     _selectedProfileId = currentSettings.activeProfile;
-    _selectedLayoutMode = currentSettings.layoutMode;
     _selectedTextSize = currentSettings.textSize;
     _selectedHighContrast = currentSettings.highContrast;
     _selectedTouchDelayMs = currentSettings.touchDelayMs;
@@ -59,7 +57,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final preset = ProfilePreset.fromId(profileId);
     setState(() {
       _selectedProfileId = preset.id;
-      _selectedLayoutMode = preset.defaultLayoutMode;
       _selectedTextSize = preset.defaultTextSize;
       _selectedHighContrast = preset.defaultHighContrast;
       _selectedTouchDelayMs = preset.defaultTouchDelayMs;
@@ -75,7 +72,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await notifier.setOnboardingCompleted(true);
     } else {
       await notifier.setActiveProfile(_selectedProfileId);
-      await notifier.setLayoutMode(_selectedLayoutMode);
       await notifier.setTextSize(_selectedTextSize);
       await notifier.setHighContrast(_selectedHighContrast);
       await notifier.setTouchDelay(_selectedTouchDelayMs);
@@ -302,56 +298,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  // STEP 2: Communication Level
-  // ignore: unused_element
-  Widget _buildStep2CommunicationLevel(bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'ደረጃ 2፡ የመግባቢያ ደረጃ',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : _OnboardingColors.textDark,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'የሰሌዳውን የአዝራር ብዛትና የቃላት አደረጃጀት ይምረጡ (Select communication density):',
-            style: TextStyle(
-              fontSize: 13.5,
-              color: isDark ? Colors.grey.shade400 : _OnboardingColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 20),
-          _GenericOptionCard(
-            isSelected: _selectedLayoutMode == 'basic',
-            isDark: isDark,
-            icon: Icons.dashboard_rounded,
-            title: 'መሠረታዊ ደረጃ (Basic Board)',
-            subtitle: 'ትላልቅ አዝራሮች፣ አነስተኛ የንጣፍ ብዛት፤ ለጀማሪዎችና ለቀላል ንክኪ ተስማሚ',
-            badge: '3-4 Columns / Larger Tiles',
-            onTap: () => setState(() => _selectedLayoutMode = 'basic'),
-          ),
-          const SizedBox(height: 12),
-          _GenericOptionCard(
-            isSelected: _selectedLayoutMode == 'advanced',
-            isDark: isDark,
-            icon: Icons.grid_view_rounded,
-            title: 'ከፍተኛ ደረጃ (Advanced Board)',
-            subtitle: 'ሙሉ የቃላት ሰሌዳ፣ ዓረፍተ ነገር መገንቢያና የተሟላ የቃላት ዝርዝር',
-            badge: '5-6 Columns / Full Core',
-            onTap: () => setState(() => _selectedLayoutMode = 'advanced'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // STEP 3: Accessibility & Motor Settings
+  // STEP 2: Accessibility & Motor Settings
   Widget _buildStep3Accessibility(bool isDark) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
@@ -359,7 +306,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ደረጃ 3፡ የማሳያና የንክኪ ተደራሽነት',
+            'ደረጃ 2፡ የማሳያና የንክኪ ተደራሽነት',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -463,7 +410,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  // STEP 4: Review & Start
+  // STEP 3: Review & Start
   Widget _buildStep4ReviewAndStart(bool isDark) {
     final preset = ProfilePreset.fromId(_selectedProfileId);
 
@@ -473,7 +420,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ደረጃ 4፡ ዝግጁ ነው!',
+            'ደረጃ 3፡ ዝግጁ ነው!',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -786,140 +733,6 @@ class _ProfileSelectionCard extends StatelessWidget {
               ),
 
               // Checkmark Circle Indicator (visible on selected)
-              if (isSelected) ...[
-                const SizedBox(width: 10),
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white : _OnboardingColors.primaryPurple,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_rounded,
-                    size: 16,
-                    color: isDark ? Colors.black : Colors.white,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// GENERIC SELECTION CARD (Steps 2-3)
-// ============================================================================
-class _GenericOptionCard extends StatelessWidget {
-  const _GenericOptionCard({
-    required this.isSelected,
-    required this.isDark,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.badge,
-    required this.onTap,
-  });
-
-  final bool isSelected;
-  final bool isDark;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String badge;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = isSelected
-        ? (isDark ? Colors.white : _OnboardingColors.primaryPurple)
-        : (isDark ? Colors.white24 : _OnboardingColors.unselectedCardBorder);
-
-    final cardBg = isSelected
-        ? (isDark ? const Color(0xFF262338) : _OnboardingColors.selectedBg)
-        : (isDark ? const Color(0xFF1F1D2B) : Colors.white);
-
-    return Material(
-      color: cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: borderColor,
-          width: isSelected ? 2.0 : 1.4,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? (isDark ? Colors.white : _OnboardingColors.primaryPurple)
-                      : (isDark ? Colors.white12 : const Color(0xFFEDE9F9)),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: isSelected
-                      ? (isDark ? Colors.black : Colors.white)
-                      : (isDark ? Colors.white70 : _OnboardingColors.primaryPurple),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : _OnboardingColors.textDark,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: isDark ? Colors.grey.shade400 : _OnboardingColors.textMuted,
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? (isDark ? Colors.white12 : _OnboardingColors.badgeSelectedBg)
-                      : (isDark ? Colors.white10 : _OnboardingColors.badgeBg),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected
-                        ? (isDark ? Colors.white : _OnboardingColors.primaryPurpleDark)
-                        : (isDark ? Colors.grey.shade300 : _OnboardingColors.textMuted),
-                  ),
-                ),
-              ),
               if (isSelected) ...[
                 const SizedBox(width: 10),
                 Container(

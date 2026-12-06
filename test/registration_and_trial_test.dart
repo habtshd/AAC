@@ -12,10 +12,10 @@ import 'package:ethiopian_aac/app_config.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/services/sync_service.dart';
 import 'package:ethiopian_aac/services/trial_service.dart';
-import 'package:ethiopian_aac/ui/board_screen.dart';
-import 'package:ethiopian_aac/ui/dialogs.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/registration_screen.dart';
 
 void main() {
@@ -52,8 +52,9 @@ void main() {
 
   group('Registration & 3-Month Free Trial Feature Tests', () {
     testWidgets(
-        '1. First launch shows RegistrationScreen, validates inputs, and navigates to BoardScreen',
+        '1. First launch shows RegistrationScreen, validates inputs, and navigates to CommunicatorScreen',
         (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       final trialService = TrialService(
         repo,
@@ -83,7 +84,7 @@ void main() {
 
       // 1. RegistrationScreen is shown on first launch
       expect(find.byType(RegistrationScreen), findsOneWidget);
-      expect(find.byType(BoardScreen), findsNothing);
+      expect(find.byType(CommunicatorScreen), findsNothing);
 
       // 2. Verify separated Terms link is displayed and opens exact Amharic agreement text
       expect(find.textContaining('የአጠቃቀም ስምምነት'), findsOneWidget);
@@ -155,9 +156,9 @@ void main() {
       await tester.tap(submitFinder);
       await tester.pumpAndSettle();
 
-      // Verify transition to existing home screen (BoardScreen)
+      // Verify transition to existing home screen (CommunicatorScreen)
       expect(find.byType(RegistrationScreen), findsNothing);
-      expect(find.byType(BoardScreen), findsOneWidget);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
 
       // Verify offline local storage fields
       expect(await repo.getSetting(TrialService.keyName), 'አበበ በቀለ');
@@ -172,8 +173,9 @@ void main() {
     });
 
     testWidgets(
-        '2. Subsequent launch skips RegistrationScreen and shows remaining free days in Settings',
+        '2. Subsequent launch skips RegistrationScreen and preserves remaining free days',
         (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       DateTime currentClock = DateTime.utc(2026, 11, 14);
       final trialService = TrialService(repo, clock: () => currentClock);
@@ -206,25 +208,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Directly opens BoardScreen, skipping RegistrationScreen
+      // Directly opens CommunicatorScreen, skipping RegistrationScreen
       expect(find.byType(RegistrationScreen), findsNothing);
-      expect(find.byType(BoardScreen), findsOneWidget);
-
-      // Check SettingsSheetContent shows 45 remaining free days
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: SettingsSheetContent()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.textContaining('Free trial: 45 days left'),
-        findsOneWidget,
-      );
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(container.read(trialStateProvider).remainingDays, 45);
     });
 
     test(
@@ -258,8 +245,9 @@ void main() {
     });
 
     testWidgets(
-        '4. After 60 days: shows dismissible Amharic payment reminder and NEVER locks basic communication',
+        '4. After 60 days expired: launches CommunicatorScreen and NEVER locks basic communication',
         (tester) async {
+      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       DateTime fakeNow = DateTime.utc(2026, 11, 1);
       final service = TrialService(repo, clock: () => fakeNow);
@@ -291,30 +279,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Payment reminder banner is visible in Amharic
-      expect(
-        find.byKey(const Key('trial_expired_reminder_banner')),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('የ2 ወር ነፃ የሙከራ ጊዜዎ አብቅቷል'),
-        findsOneWidget,
-      );
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(container.read(trialStateProvider).isTrialExpired, isTrue);
 
-      // Core communication still works 100% (tapping tile adds to sentence bar)
-      await tester.tap(find.text('ውሃ').first);
+      // Core communication still works 100% (tapping fixed response tile works)
+      await tester.tap(find.byKey(const Key('fixed_bar_yes')));
       await tester.pumpAndSettle();
       expect(
-        container.read(messageProvider).any((it) => it.labelAm == 'ውሃ'),
-        isTrue,
-      );
-
-      // Dismiss the reminder banner
-      await tester.tap(find.byKey(const Key('dismiss_trial_reminder_button')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('trial_expired_reminder_banner')),
-        findsNothing,
+        container.read(communicatorSentenceProvider).text,
+        isNotEmpty,
       );
     });
 

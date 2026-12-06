@@ -40,6 +40,47 @@ Future<String> saveImage(File picked) async {
   return destination.path;
 }
 
+bool _hasValidImageHeader(List<int> bytes) {
+  final len = bytes.length;
+  // PNG
+  if (len >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47) {
+    return true;
+  }
+  // JPEG
+  if (len >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) {
+    return true;
+  }
+  // GIF
+  if (len >= 6 &&
+      bytes[0] == 0x47 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x38) {
+    return true;
+  }
+  // WebP
+  if (len >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50) {
+    return true;
+  }
+  // BMP
+  if (len >= 2 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
+    return true;
+  }
+  return false;
+}
+
 /// Center-crops [sourceFile] to a square, resizes to at most [maxDimension]
 /// (default 512px), re-encodes as PNG, and saves inside `custom_media/` (never `assets/`).
 Future<String> processAndSaveSquareImage(
@@ -76,6 +117,11 @@ Future<String> processAndSaveSquareImage(
   ui.Image? resized;
   try {
     final bytes = sourceFile.readAsBytesSync();
+    if (!_hasValidImageHeader(bytes)) {
+      throw const CustomMediaException(
+        'Image file is corrupt or unsupported.',
+      );
+    }
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     decoded = frame.image;

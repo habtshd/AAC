@@ -199,9 +199,9 @@ void main() {
 
     testWidgets('MediaStore crops square max 512px and validates corrupt/long/full cases',
         (tester) async {
-      final tempDir = await Directory.systemTemp.createTemp('aac_phase5_media_');
-      addTearDown(() async {
-        if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+      final tempDir = Directory.systemTemp.createTempSync('aac_phase5_media_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
       });
 
       final rectPng = await tester.runAsync(
@@ -283,16 +283,20 @@ void main() {
     late TileRepository tileRepo;
 
     setUp(() async {
-      mediaDir = await Directory.systemTemp.createTemp('aac_phase5_custom_');
+      mediaDir = Directory.systemTemp.createTempSync('aac_phase5_custom_');
       repo = await InMemoryRepository.loadFromSeed();
       tileRepo = TileRepository(repository: repo);
       await tileRepo.preload();
     });
 
-    tearDown(() async {
-      if (mediaDir.existsSync()) {
-        await mediaDir.delete(recursive: true);
-      }
+    tearDown(() {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      try {
+        if (mediaDir.existsSync()) {
+          mediaDir.deleteSync(recursive: true);
+        }
+      } catch (_) {}
     });
 
     Widget wrapWithProviders({
@@ -465,9 +469,10 @@ void main() {
       );
       final payload = await syncService.buildCustomVocabularySyncPayload(repo);
       final restoreDir = mediaDir.createTempSync('restored_');
-      final freshRepo = await InMemoryRepository.loadFromSeed();
+      final freshRepo =
+          await tester.runAsync(() => InMemoryRepository.loadFromSeed());
       await syncService.applyCustomVocabularySyncPayload(
-        freshRepo,
+        freshRepo!,
         payload,
         mediaDirOverride: restoreDir,
       );
@@ -501,6 +506,12 @@ void main() {
       // Delete custom word removes ONLY its own local media files
       final origImg = edited.imagePath!;
       final origTi = edited.audioFor('ti')!;
+      await tester.pumpWidget(const SizedBox.shrink());
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tileRepo.deleteCustomWord(edited.customId!);
       expect(File(origImg).existsSync(), isFalse);
       expect(File(origTi).existsSync(), isFalse);
@@ -594,11 +605,19 @@ void main() {
       // Back in Responses in Edit Mode + Tigrigna: both edit badges & keyboard button appear!
       expect(find.byKey(const Key('communicator_edit_mode_bar')), findsOneWidget);
       expect(find.byKey(const Key('communicator_keyboard_button')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Yogurt'),
+        250,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await _pumpSettleSafe(tester);
       expect(find.text('needs translation'), findsOneWidget);
       expect(find.text('no recording'), findsOneWidget);
 
       // Star Yogurt via Edit Mode action sheet
-      await tester.ensureVisible(find.text('Yogurt'));
       await tester.tap(find.text('Yogurt'));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('edit_action_star')));
@@ -668,16 +687,15 @@ void main() {
 
       // Step 1 -> Next -> Step 2 (Accessibility, NOT Communication Level)
       await tester.tap(find.text('ቀጣይ (Next)'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('የንክኪ እና እይታ'), findsOneWidget);
-      expect(find.textContaining('Communication Level'), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Text Size'), findsOneWidget);
+      expect(find.textContaining('የመግባቢያ ደረጃ'), findsNothing);
 
       // Step 2 -> Next -> Step 3 (Review) -> Finish into CommunicatorScreen
       await tester.tap(find.text('ቀጣይ (Next)'));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('ጀምር (Start Communicating)'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await _pumpSettleSafe(tester);
+      await tester.pumpAndSettle();
 
       expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
