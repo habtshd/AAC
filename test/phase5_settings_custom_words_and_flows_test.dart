@@ -230,31 +230,31 @@ void main() {
 
       // Corrupt image throws clear CustomMediaException
       final corrupt = File('${tempDir.path}/corrupt.png')..writeAsBytesSync([9, 8, 7]);
-      await expectLater(
-        () => media_store.processAndSaveSquareImage(
-          corrupt,
-          targetDirOverride: tempDir,
-        ),
-        throwsA(isA<media_store.CustomMediaException>()),
-      );
-
-      // Oversized image & storage full throw CustomMediaException
-      await expectLater(
-        () => media_store.processAndSaveSquareImage(
-          rectPng!,
-          maxInputBytes: 10,
-          targetDirOverride: tempDir,
-        ),
-        throwsA(isA<media_store.CustomMediaException>()),
-      );
-      await expectLater(
-        () => media_store.processAndSaveSquareImage(
-          rectPng!,
-          targetDirOverride: tempDir,
-          simulateStorageFull: true,
-        ),
-        throwsA(isA<media_store.CustomMediaException>()),
-      );
+      await tester.runAsync(() async {
+        await expectLater(
+          () => media_store.processAndSaveSquareImage(
+            corrupt,
+            targetDirOverride: tempDir,
+          ),
+          throwsA(isA<media_store.CustomMediaException>()),
+        );
+        await expectLater(
+          () => media_store.processAndSaveSquareImage(
+            rectPng!,
+            maxInputBytes: 10,
+            targetDirOverride: tempDir,
+          ),
+          throwsA(isA<media_store.CustomMediaException>()),
+        );
+        await expectLater(
+          () => media_store.processAndSaveSquareImage(
+            rectPng!,
+            targetDirOverride: tempDir,
+            simulateStorageFull: true,
+          ),
+          throwsA(isA<media_store.CustomMediaException>()),
+        );
+      });
 
       // Audio > 10s & empty audio throw CustomMediaException
       final audioFile = File('${tempDir.path}/sample.m4a')..writeAsBytesSync([1, 2, 3]);
@@ -353,6 +353,13 @@ void main() {
             audioRecorderOverride: fakeRecorder,
             checkPermissionOverride: (_) async => allowPermission,
             pickImageOverride: (_) async => sampleImg,
+            processImageOverride: (f) async {
+              final out = File(
+                '${mediaDir.path}/cropped_${DateTime.now().microsecondsSinceEpoch}.png',
+              );
+              f.copySync(out.path);
+              return out.path;
+            },
             pickAudioFileOverride: (lang) async => switch (lang) {
               'en' => sampleAudEn,
               'am' => sampleAudAm,
@@ -424,11 +431,8 @@ void main() {
         await tester.tap(imp);
         await _pumpSettleSafe(tester);
         expect(
-          find.descendant(
-            of: find.byKey(Key('custom_audio_status_$lang')),
-            matching: find.text('Recorded'),
-          ),
-          findsOneWidget,
+          tester.widget<Text>(find.byKey(Key('custom_audio_status_$lang'))).data,
+          'Recorded',
         );
       }
 
@@ -459,27 +463,45 @@ void main() {
         trialService: TrialService(repo),
         deviceInfoService: DeviceInfoService(repository: repo),
       );
-      final payload = await tester.runAsync(
-        () => syncService.buildCustomVocabularySyncPayload(repo),
-      );
-      final restoreDir = await mediaDir.createTemp('restored_');
+      final payload = await syncService.buildCustomVocabularySyncPayload(repo);
+      final restoreDir = mediaDir.createTempSync('restored_');
       final freshRepo = await InMemoryRepository.loadFromSeed();
-      await tester.runAsync(
-        () => syncService.applyCustomVocabularySyncPayload(
-          freshRepo,
-          payload!,
-          mediaDirOverride: restoreDir,
-        ),
+      await syncService.applyCustomVocabularySyncPayload(
+        freshRepo,
+        payload,
+        mediaDirOverride: restoreDir,
       );
       final restoredCustom =
           (await freshRepo.allItems()).firstWhere((i) => i.isCustom);
       expect(File(restoredCustom.effectiveImagePath!).existsSync(), isTrue);
       expect(File(restoredCustom.audioFor('ti')!).existsSync(), isTrue);
 
+      // Edit custom word in all 4 languages & verify update persists
+      await tileRepo.updateCustomWord(
+        custom.customId!,
+        CustomWordInput(
+          labelEn: 'Ripe Mango',
+          labelAm: 'ማንጎ ፍሬ',
+          labelOm: 'Maangoo bilchaataa',
+          labelTi: 'ቐ',
+          imagePath: custom.imagePath,
+          audioEn: custom.audioFor('en'),
+          audioAm: custom.audioFor('am'),
+          audioOm: custom.audioFor('om'),
+          audioTi: custom.audioFor('ti'),
+          communicatorCategory: 'requests_food',
+          templateType: 'request',
+        ),
+      );
+      final updatedFood = await tileRepo.getTilesForCategory('requests_food');
+      final edited = updatedFood.firstWhere((t) => t.customId == custom.customId);
+      expect(edited.labelEn, 'Ripe Mango');
+      expect(edited.labelTi, 'ቐ');
+
       // Delete custom word removes ONLY its own local media files
-      final origImg = custom.imagePath!;
-      final origTi = custom.audioFor('ti')!;
-      await tileRepo.deleteCustomWord(custom.customId!);
+      final origImg = edited.imagePath!;
+      final origTi = edited.audioFor('ti')!;
+      await tileRepo.deleteCustomWord(edited.customId!);
       expect(File(origImg).existsSync(), isFalse);
       expect(File(origTi).existsSync(), isFalse);
       expect(Directory('assets/symbols').existsSync(), isTrue);

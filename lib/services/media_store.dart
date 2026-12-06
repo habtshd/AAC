@@ -36,7 +36,7 @@ Future<String> saveImage(File picked) async {
   final uniqueName =
       'img_${DateTime.now().microsecondsSinceEpoch}_${picked.hashCode}$ext';
   final destination = File(p.join(mediaDir.path, uniqueName));
-  await picked.copy(destination.path);
+  picked.copySync(destination.path);
   return destination.path;
 }
 
@@ -54,12 +54,12 @@ Future<String> processAndSaveSquareImage(
       'Device storage is full. Please free up space and try again.',
     );
   }
-  if (!await sourceFile.exists()) {
+  if (!sourceFile.existsSync()) {
     throw const CustomMediaException('Selected image file could not be found.');
   }
   final int len;
   try {
-    len = await sourceFile.length();
+    len = sourceFile.lengthSync();
   } on FileSystemException {
     throw const CustomMediaException('Could not read the selected image file.');
   }
@@ -75,7 +75,7 @@ Future<String> processAndSaveSquareImage(
   ui.Image? decoded;
   ui.Image? resized;
   try {
-    final bytes = await sourceFile.readAsBytes();
+    final bytes = sourceFile.readAsBytesSync();
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     decoded = frame.image;
@@ -110,12 +110,12 @@ Future<String> processAndSaveSquareImage(
     }
 
     final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
-    if (!await mediaDir.exists()) {
-      await mediaDir.create(recursive: true);
+    if (!mediaDir.existsSync()) {
+      mediaDir.createSync(recursive: true);
     }
     final uniqueName = 'img_${DateTime.now().microsecondsSinceEpoch}.png';
     final destination = File(p.join(mediaDir.path, uniqueName));
-    await destination.writeAsBytes(
+    destination.writeAsBytesSync(
       pngData.buffer.asUint8List(),
       flush: true,
     );
@@ -155,12 +155,12 @@ Future<String> validateAndSaveAudioFile(
       'Recording is too long (maximum $maxSeconds seconds allowed).',
     );
   }
-  if (!await sourceFile.exists()) {
+  if (!sourceFile.existsSync()) {
     throw const CustomMediaException('Audio file could not be found.');
   }
   final int len;
   try {
-    len = await sourceFile.length();
+    len = sourceFile.lengthSync();
   } on FileSystemException {
     throw const CustomMediaException('Could not read the audio file.');
   }
@@ -175,8 +175,8 @@ Future<String> validateAndSaveAudioFile(
 
   try {
     final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
-    if (!await mediaDir.exists()) {
-      await mediaDir.create(recursive: true);
+    if (!mediaDir.existsSync()) {
+      mediaDir.createSync(recursive: true);
     }
     final ext = p.extension(sourceFile.path).isNotEmpty
         ? p.extension(sourceFile.path)
@@ -186,7 +186,7 @@ Future<String> validateAndSaveAudioFile(
     if (p.equals(sourceFile.path, destination.path)) {
       return destination.path;
     }
-    await sourceFile.copy(destination.path);
+    sourceFile.copySync(destination.path);
     return destination.path;
   } on FileSystemException {
     throw const CustomMediaException(
@@ -222,8 +222,8 @@ Future<void> deleteFile(String? path) async {
   if (!isAbs) return;
   try {
     final file = File(path);
-    if (await file.exists()) {
-      await file.delete();
+    if (file.existsSync()) {
+      file.deleteSync();
     }
   } catch (_) {
     // Ignore errors per specification

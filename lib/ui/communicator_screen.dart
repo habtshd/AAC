@@ -431,7 +431,9 @@ class CommunicatorScreen extends ConsumerWidget {
                       ),
                   ref.read(tileRepositoryProvider).recordRecent(tile.tileKey),
                 ]);
-                ref.invalidate(communicatorRecentTilesProvider);
+                if (context.mounted) {
+                  ref.invalidate(communicatorRecentTilesProvider);
+                }
               }
 
               Future<void> handleOneTapSubtile(

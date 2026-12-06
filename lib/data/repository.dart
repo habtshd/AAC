@@ -692,7 +692,7 @@ class SqliteRepository implements Repository {
     final mediaFiles = _collectCustomMediaFiles(customItems);
 
     return {
-      'version': 2,
+      'version': 1,
       'exported_at': DateTime.now().toIso8601String(),
       'custom_items': customItems,
       'custom_media_files': mediaFiles,
@@ -1503,7 +1503,7 @@ class InMemoryRepository implements Repository {
 
     final mediaFiles = _collectCustomMediaFiles(customItems);
     return {
-      'version': 2,
+      'version': 1,
       'exported_at': DateTime.now().toIso8601String(),
       'custom_items': customItems,
       'custom_media_files': mediaFiles,
@@ -1725,8 +1725,8 @@ Future<Map<String, String>> _restoreCustomMediaFiles(
   if (rawMedia is! Map || rawMedia.isEmpty) return const <String, String>{};
   final mediaDir =
       mediaDirOverride ?? await media_store.getCustomMediaDirectory();
-  if (!await mediaDir.exists()) {
-    await mediaDir.create(recursive: true);
+  if (!mediaDir.existsSync()) {
+    mediaDir.createSync(recursive: true);
   }
   final restored = <String, String>{};
   int seq = 0;
@@ -1746,7 +1746,7 @@ Future<Map<String, String>> _restoreCustomMediaFiles(
           'restored_${DateTime.now().microsecondsSinceEpoch}_${seq++}$ext',
         ),
       );
-      await dest.writeAsBytes(bytes, flush: true);
+      dest.writeAsBytesSync(bytes, flush: true);
       restored[oldPath] = dest.path;
     } catch (_) {}
   }

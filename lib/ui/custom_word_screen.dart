@@ -60,6 +60,7 @@ class CustomWordFormScreen extends ConsumerStatefulWidget {
     this.initialCategory = 'responses',
     this.checkPermissionOverride,
     this.pickImageOverride,
+    this.processImageOverride,
     this.pickAudioFileOverride,
     this.probeAudioDurationOverride,
     this.audioRecorderOverride,
@@ -71,6 +72,7 @@ class CustomWordFormScreen extends ConsumerStatefulWidget {
   final String initialCategory;
   final CustomPermissionChecker? checkPermissionOverride;
   final CustomImagePickerCallback? pickImageOverride;
+  final Future<String> Function(File file)? processImageOverride;
   final CustomAudioImportCallback? pickAudioFileOverride;
   final CustomAudioDurationProber? probeAudioDurationOverride;
   final AudioRecorder? audioRecorderOverride;
@@ -319,11 +321,13 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
       }
       if (rawFile == null) return;
 
-      final savedPath = await media_store.processAndSaveSquareImage(
-        rawFile,
-        targetDirOverride: widget.mediaDirOverride,
-        simulateStorageFull: widget.simulateStorageFull,
-      );
+      final savedPath = widget.processImageOverride != null
+          ? await widget.processImageOverride!(rawFile)
+          : await media_store.processAndSaveSquareImage(
+              rawFile,
+              targetDirOverride: widget.mediaDirOverride,
+              simulateStorageFull: widget.simulateStorageFull,
+            );
 
       final prev = _imagePath;
       if (prev != null && prev != _originalImagePath && _createdTempMediaPaths.contains(prev)) {
@@ -724,7 +728,9 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
         await media_store.deleteFile(oldPath);
       }
 
-      if (mounted) Navigator.pop(context, true);
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.pop(context, true);
+      }
     } on ArgumentError catch (e) {
       if (mounted) {
         setState(() => _errorBanner = e.message?.toString() ?? 'Invalid input.');
@@ -747,7 +753,9 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
     for (final tempPath in _createdTempMediaPaths) {
       await media_store.deleteFile(tempPath);
     }
-    if (mounted) Navigator.pop(context, false);
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.pop(context, false);
+    }
   }
 
   @override

@@ -37,29 +37,34 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final borderColor = hc ? Colors.white54 : const Color(0xFFD5DCE6);
 
     Widget sectionCard({required String title, required List<Widget> children}) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Material(
           color: surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderColor, width: hc ? 2 : 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontFamily: 'Menbere',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: textColor,
-              ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: borderColor, width: hc ? 2 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ...children,
+              ],
             ),
-            const SizedBox(height: 10),
-            ...children,
-          ],
+          ),
         ),
       );
     }
