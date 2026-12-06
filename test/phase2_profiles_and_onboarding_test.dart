@@ -62,11 +62,13 @@ void main() {
 
     testWidgets('2. Always-visible Skip button finishes onboarding immediately',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),
@@ -91,11 +93,13 @@ void main() {
 
     testWidgets('3. Step-by-step Onboarding flow selects Child profile and completes',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),

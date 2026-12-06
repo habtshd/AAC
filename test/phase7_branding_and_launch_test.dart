@@ -136,11 +136,13 @@ void main() {
 
   group('Phase 7 Task 4: Cold Start & Device Form Factor Verification', () {
     testWidgets('Cold start initializes seamlessly without error', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -161,15 +163,17 @@ void main() {
     });
 
     testWidgets('Low-resolution simulated phone (320 x 480 mdpi): renders without overflow', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(320.0, 480.0);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -190,15 +194,17 @@ void main() {
     });
 
     testWidgets('High-resolution tablet (2560 x 1600): renders without overflow', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(2560.0, 1600.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],

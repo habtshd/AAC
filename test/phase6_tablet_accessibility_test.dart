@@ -197,14 +197,17 @@ void main() {
 
   group('Phase 6 Feature D & E: Responsive Grid, Safe Area, and Accessibility', () {
     testWidgets('Phone portrait (360 x 640): renders cleanly, zero overflow, touch targets >= 48dp', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(360 * 2.0, 640 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(InMemoryRepository(testCategories, [], testItems)),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -224,14 +227,17 @@ void main() {
     });
 
     testWidgets('Large tablet landscape (1280 x 800): renders cleanly with zero overflow', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(1280 * 2.0, 800 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(InMemoryRepository(testCategories, [], testItems)),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -247,14 +253,17 @@ void main() {
     });
 
     testWidgets('Tablet portrait (768 x 1024): renders cleanly with zero overflow', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(768 * 2.0, 1024 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(InMemoryRepository(testCategories, [], testItems)),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -269,14 +278,17 @@ void main() {
     });
 
     testWidgets('Accessibility: Text scaling factor 1.5x renders cleanly with zero overflow', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(412 * 2.0, 915 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(InMemoryRepository(testCategories, [], testItems)),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],
@@ -296,13 +308,15 @@ void main() {
     });
 
     testWidgets('Accessibility: High contrast mode renders black background and white borders', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
       await repo.saveSetting('high_contrast', 'true');
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
 
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],

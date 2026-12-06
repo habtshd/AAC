@@ -129,7 +129,6 @@ void main() {
     });
 
     testWidgets('Benchmark 4: Cold-start to usable first frame widget build', (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       tester.view.physicalSize = const Size(1024 * 2.0, 768 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -144,9 +143,13 @@ void main() {
         (i) => Item(id: i + 1, categoryId: 1, slug: 'core.item_$i', labelAm: 'ቃል_$i', labelEn: 'Word $i', position: i),
       );
 
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
-          repositoryProvider.overrideWithValue(InMemoryRepository(testCategories, [], testItems)),
+          repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           categoriesProvider.overrideWith((ref) => testCategories),
           itemsProvider(1).overrideWith((ref) => testItems),
         ],

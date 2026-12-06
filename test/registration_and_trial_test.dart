@@ -54,8 +54,9 @@ void main() {
     testWidgets(
         '1. First launch shows RegistrationScreen, validates inputs, and navigates to CommunicatorScreen',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final trialService = TrialService(
         repo,
         clock: () => DateTime.utc(2026, 11, 14, 10, 0),
@@ -66,6 +67,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           trialServiceProvider.overrideWithValue(trialService),
           initialTrialStateProvider.overrideWithValue(initialTrial),
           categoriesProvider.overrideWith((ref) => testCategories),
@@ -175,8 +177,9 @@ void main() {
     testWidgets(
         '2. Subsequent launch skips RegistrationScreen and preserves remaining free days',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       DateTime currentClock = DateTime.utc(2026, 11, 14);
       final trialService = TrialService(repo, clock: () => currentClock);
 
@@ -192,6 +195,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           trialServiceProvider.overrideWithValue(trialService),
           initialTrialStateProvider.overrideWithValue(reopenTrialState),
           categoriesProvider.overrideWith((ref) => testCategories),
@@ -247,8 +251,9 @@ void main() {
     testWidgets(
         '4. After 60 days expired: launches CommunicatorScreen and NEVER locks basic communication',
         (tester) async {
-      await tester.runAsync(() => TileRepository.preload());
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       DateTime fakeNow = DateTime.utc(2026, 11, 1);
       final service = TrialService(repo, clock: () => fakeNow);
 
@@ -263,6 +268,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           trialServiceProvider.overrideWithValue(service),
           initialTrialStateProvider.overrideWithValue(expiredState),
           categoriesProvider.overrideWith((ref) => testCategories),
