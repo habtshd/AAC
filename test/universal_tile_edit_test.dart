@@ -312,7 +312,27 @@ void main() {
 
       // Edit home category tile
       await tileRepo.saveTileOverride(
-        'home_cat:responses',
+        'home_cat:sent_requests',
+        const CustomWordInput(
+          labelEn: 'Quick Requests',
+          labelAm: 'ፈጣን ፍላጎቶች',
+          labelOm: 'Gaaffii Ariifataa',
+          labelTi: 'ቅልጡፍ ድሌታት',
+          imagePath: 'symbols/ok.png',
+          communicatorCategory: 'phrases',
+          templateType: 'response',
+        ),
+      );
+      final homeCats = await tileRepo.getHomeCategories();
+      final reqHubCat = homeCats.firstWhere((c) => c.slug == 'sent_requests');
+      expect(reqHubCat.hasOverride, isTrue);
+      expect(reqHubCat.en, 'Quick Requests');
+      expect(reqHubCat.ti, 'ቅልጡፍ ድሌታት');
+      expect(reqHubCat.imagePath, 'symbols/ok.png');
+
+      // Edit words category tile
+      await tileRepo.saveTileOverride(
+        'word_cat:responses',
         const CustomWordInput(
           labelEn: 'Quick Replies',
           labelAm: 'ፈጣን መልሶች',
@@ -323,8 +343,8 @@ void main() {
           templateType: 'response',
         ),
       );
-      final homeCats = await tileRepo.getHomeCategories();
-      final respCat = homeCats.firstWhere((c) => c.slug == 'responses');
+      final wordsCats = await tileRepo.getWordsCategories();
+      final respCat = wordsCats.firstWhere((c) => c.slug == 'responses');
       expect(respCat.hasOverride, isTrue);
       expect(respCat.en, 'Quick Replies');
       expect(respCat.ti, 'ቅልጡፍ መልስታት');
@@ -422,10 +442,10 @@ void main() {
 
       // Zero icons anywhere in Edit Mode Home
       expect(find.byType(Icon), findsNothing);
-      expect(find.byKey(const Key('edit_category_btn_responses')), findsOneWidget);
+      expect(find.byKey(const Key('edit_category_btn_sent_requests')), findsOneWidget);
 
-      // 1. Edit Home Category 'Responses' via its corner Edit badge
-      await tester.tap(find.byKey(const Key('edit_category_btn_responses')));
+      // 1. Edit Home Category 'Requests' via its corner Edit badge
+      await tester.tap(find.byKey(const Key('edit_category_btn_sent_requests')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CustomWordFormScreen), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
@@ -460,7 +480,7 @@ void main() {
       expect(find.text('My Replies'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const Key('home_tile_responses')),
+          of: find.byKey(const Key('home_tile_sent_requests')),
           matching: find.text('Edited'),
         ),
         findsOneWidget,
@@ -502,6 +522,7 @@ void main() {
       );
 
       // 3. Navigate into Phrases while in Edit Mode & edit phrase_0
+      await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
       await tester.tap(find.byKey(const Key('home_tile_phrases')));
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
@@ -522,11 +543,14 @@ void main() {
       await _pumpSettleSafe(tester);
       expect(find.text('I need rest'), findsOneWidget);
 
-      // 4. Navigate back Home -> open Requests hub -> edit folder subtile,
+      // 4. Navigate back Home -> open Words -> Requests hub -> edit folder subtile,
       // one-tap subtile, and built-in vocabulary item (`food.water`)
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('home_tile_requests')));
+      await tester.ensureVisible(find.byKey(const Key('home_tile_words')));
+      await tester.tap(find.byKey(const Key('home_tile_words')));
+      await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('words_tile_requests')));
       await _pumpSettleSafe(tester);
 
       // Edit Requests > Food folder subtile via its corner Edit badge

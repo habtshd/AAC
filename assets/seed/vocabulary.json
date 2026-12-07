@@ -7660,6 +7660,164 @@
   "communicator_categories": {
     "home_grid": [
       {
+        "slug": "sent_requests",
+        "en": "Requests",
+        "am": "ፍላጎቶች",
+        "om": "Barbaachisoo",
+        "ti": "ድሌታት",
+        "color": "#6A1B9A",
+        "color_role": "violet",
+        "symbol": "symbols/please.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_action_place_requests",
+        "en": "Action & Place",
+        "am": "ተግባር እና ቦታ",
+        "om": "Gochaafi Bakka",
+        "ti": "ተግባርን ቦታን",
+        "color": "#00695C",
+        "color_role": "teal",
+        "symbol": "symbols/go.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_questions",
+        "en": "Questions",
+        "am": "ጥያቄዎች",
+        "om": "Gaaffilee",
+        "ti": "ሕቶታት",
+        "color": "#1565C0",
+        "color_role": "blue",
+        "symbol": "symbols/what.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_pain_help",
+        "en": "Pain & Help",
+        "am": "ህመም እና እርዳታ",
+        "om": "Dhukkubbii fi Gargaarsa",
+        "ti": "ቃንዛን ሓገዝን",
+        "color": "#C62828",
+        "color_role": "red",
+        "symbol": "symbols/pain.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_feelings",
+        "en": "Feelings & States",
+        "am": "ስሜቶች",
+        "om": "Miira",
+        "ti": "ስምዒታት",
+        "color": "#F9A825",
+        "color_role": "yellow",
+        "symbol": "symbols/happy.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_likes",
+        "en": "Likes",
+        "am": "የምወዳቸው",
+        "om": "Kan Jaalladhu",
+        "ti": "ዝፈትዎም",
+        "color": "#C2185B",
+        "color_role": "magenta",
+        "symbol": "symbols/excited.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_observations",
+        "en": "Observations",
+        "am": "ያየሁት",
+        "om": "Kan Arge",
+        "ti": "ዝረኣኹዎ",
+        "color": "#00838F",
+        "color_role": "aqua",
+        "symbol": "symbols/saw.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_past_actions",
+        "en": "Past Actions",
+        "am": "ያደረግኩት",
+        "om": "Kan Godhe",
+        "ti": "ዝገበርኩዎ",
+        "color": "#E65100",
+        "color_role": "orange",
+        "symbol": "symbols/went.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "sent_greetings_responses",
+        "en": "Greetings",
+        "am": "ሰላምታ እና ምላሽ",
+        "om": "Nagaa fi Deebii",
+        "ti": "ሰላምታን መልስን",
+        "color": "#283593",
+        "color_role": "indigo",
+        "symbol": "symbols/hello.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "words",
+        "en": "Words",
+        "am": "ቃላት",
+        "om": "Jechoota",
+        "ti": "ቃላት",
+        "color": "#37474F",
+        "color_role": "neutral",
+        "symbol": "symbols/all_core.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "actions",
+        "en": "Actions",
+        "am": "ተግባራት",
+        "om": "Gochaalee",
+        "ti": "ተግባራት",
+        "color": "#2E7D32",
+        "color_role": "green",
+        "symbol": "symbols/run.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "phrases",
+        "en": "Phrases",
+        "am": "ዓረፍተ ነገሮች",
+        "om": "Himoota",
+        "ti": "ምሉእ ሓሳባት",
+        "color": "#455A64",
+        "color_role": "neutral",
+        "symbol": "symbols/how_are_you.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      },
+      {
+        "slug": "favorites",
+        "en": "Favorites",
+        "am": "ተወዳጆች",
+        "om": "Jaallatamoo",
+        "ti": "ዝፍተዉ",
+        "color": "#455A64",
+        "color_role": "neutral",
+        "symbol": "symbols/like.png",
+        "placeholder_symbol": false,
+        "needs_native_review": true
+      }
+    ],
+    "words_grid": [
+      {
         "slug": "responses",
         "en": "Responses",
         "am": "ምላሾች",
@@ -7740,30 +7898,6 @@
         "color": "#2E7D32",
         "color_role": "green",
         "symbol": "symbols/run.png",
-        "placeholder_symbol": false,
-        "needs_native_review": true
-      },
-      {
-        "slug": "phrases",
-        "en": "Phrases",
-        "am": "ዓረፍተ ነገሮች",
-        "om": "Himoota",
-        "ti": "ምሉእ ሓሳባት",
-        "color": "#455A64",
-        "color_role": "neutral",
-        "symbol": "symbols/how_are_you.png",
-        "placeholder_symbol": false,
-        "needs_native_review": true
-      },
-      {
-        "slug": "favorites",
-        "en": "Favorites",
-        "am": "ተወዳጆች",
-        "om": "Jaallatamoo",
-        "ti": "ዝፍተዉ",
-        "color": "#455A64",
-        "color_role": "neutral",
-        "symbol": "symbols/like.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       }

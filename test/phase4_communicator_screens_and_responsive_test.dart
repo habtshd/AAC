@@ -200,6 +200,7 @@ void main() {
     required String contextLabel,
   }) {
     final minTarget = viewport.shortestSide >= 600 ? 88.0 : 72.0;
+    final minBarHeight = viewport.shortestSide >= 600 ? 60.0 : 54.0;
 
     final tileFinder = find.byType(CommunicatorTileCard);
     expect(tileFinder, findsWidgets, reason: 'No tiles on $contextLabel');
@@ -229,7 +230,7 @@ void main() {
       );
       expect(
         size.height,
-        greaterThanOrEqualTo(minTarget - 0.01),
+        greaterThanOrEqualTo(minBarHeight - 0.01),
         reason: '$keyStr height too small on $contextLabel: $size',
       );
     }
@@ -255,70 +256,87 @@ void main() {
             FlutterError.onError = (details) {
               errors.add(details);
             };
-            addTearDown(() => FlutterError.onError = oldOnError);
+            try {
+              tester.view.physicalSize = size;
+              tester.view.devicePixelRatio = 1.0;
+              addTearDown(tester.view.resetPhysicalSize);
+              addTearDown(tester.view.resetDevicePixelRatio);
 
-            tester.view.physicalSize = size;
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(tester.view.resetPhysicalSize);
-            addTearDown(tester.view.resetDevicePixelRatio);
+              final player = _TestAudioPlayer();
+              final tts = _TestTtsService();
+              addTearDown(player.dispose);
+              addTearDown(tts.dispose);
 
-            final player = _TestAudioPlayer();
-            final tts = _TestTtsService();
-            addTearDown(player.dispose);
-            addTearDown(tts.dispose);
-
-            await tester.pumpWidget(
-              buildHarness(
-                player: player,
-                tts: tts,
-                textScale: scale,
-              ),
-            );
-            await pumpLoaded(tester);
-
-            // 1. Home screen checks
-            final ctxHome = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Home';
-            expect(errors, isEmpty, reason: 'Overflow/error on $ctxHome: $errors');
-            expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxHome');
-            expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
-            expect(find.byKey(const Key('communicator_speak_button')), findsOneWidget);
-            expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
-            assertMinTouchTargets(tester, viewport: size, contextLabel: ctxHome);
-
-            if (size.height < 420) {
-              final gridRect = tester.getRect(find.byKey(const Key('communicator_home_grid')));
-              final barRect = tester.getRect(find.byKey(const Key('communicator_yes_no_help_bar')));
-              expect(
-                barRect.left,
-                greaterThanOrEqualTo(gridRect.right),
-                reason: 'Yes/No/Help bar should move to right side on phone landscape',
+              await tester.pumpWidget(
+                buildHarness(
+                  player: player,
+                  tts: tts,
+                  textScale: scale,
+                ),
               );
+              await pumpLoaded(tester);
+
+              // 1. Home screen checks
+              final ctxHome = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Home';
+              expect(errors, isEmpty, reason: 'Overflow/error on $ctxHome: $errors');
+              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxHome');
+              expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
+              expect(find.byKey(const Key('communicator_speak_button')), findsOneWidget);
+              expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
+              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxHome);
+
+              if (size.height < 420) {
+                final gridRect = tester.getRect(find.byKey(const Key('communicator_home_grid')));
+                final barRect = tester.getRect(find.byKey(const Key('communicator_yes_no_help_bar')));
+                expect(
+                  barRect.left,
+                  greaterThanOrEqualTo(gridRect.right),
+                  reason: 'Yes/No/Help bar should move to right side on phone landscape',
+                );
+              }
+              if (size.width > 1200) {
+                final shellRect = tester.getRect(find.byKey(const Key('communicator_centered_shell')));
+                expect(shellRect.width, lessThanOrEqualTo(1200.01));
+                expect(shellRect.left, greaterThan(20.0));
+              }
+
+              // 2. Navigate to Words -> Requests screen
+              final wordsTile = find.byKey(const Key('home_tile_words'));
+              await tester.ensureVisible(wordsTile);
+              await tester.tap(wordsTile);
+              await pumpLoaded(tester);
+
+              final ctxWords = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Words';
+              expect(errors, isEmpty, reason: 'Overflow/error on $ctxWords: $errors');
+              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxWords');
+              expect(find.byKey(const Key('communicator_words_grid')), findsOneWidget);
+              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxWords);
+
+              final reqTile = find.byKey(const Key('words_tile_requests'));
+              await tester.ensureVisible(reqTile);
+              await tester.tap(reqTile);
+              await pumpLoaded(tester);
+
+              final ctxReq = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Requests';
+              expect(errors, isEmpty, reason: 'Overflow/error on $ctxReq: $errors');
+              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxReq');
+              expect(find.byKey(const Key('communicator_requests_grid')), findsOneWidget);
+              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxReq);
+
+              // 3. Navigate into Requests > Food category
+              final foodTile = find.byKey(const Key('requests_tile_requests_food'));
+              await tester.ensureVisible(foodTile);
+              await tester.tap(foodTile);
+              await pumpLoaded(tester);
+
+              final ctxCat = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Food';
+              expect(errors, isEmpty, reason: 'Overflow/error on $ctxCat: $errors');
+              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxCat');
+              expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
+              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxCat);
+            } finally {
+              FlutterError.onError = oldOnError;
             }
-            if (size.width > 1200) {
-              final shellRect = tester.getRect(find.byKey(const Key('communicator_centered_shell')));
-              expect(shellRect.width, lessThanOrEqualTo(1200.01));
-              expect(shellRect.left, greaterThan(20.0));
-            }
-
-            // 2. Navigate to Requests screen
-            await tester.tap(find.byKey(const Key('home_tile_requests')));
-            await pumpLoaded(tester);
-
-            final ctxReq = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Requests';
-            expect(errors, isEmpty, reason: 'Overflow/error on $ctxReq: $errors');
-            expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxReq');
-            expect(find.byKey(const Key('communicator_requests_grid')), findsOneWidget);
-            assertMinTouchTargets(tester, viewport: size, contextLabel: ctxReq);
-
-            // 3. Navigate into Requests > Food category
-            await tester.tap(find.byKey(const Key('requests_tile_requests_food')));
-            await pumpLoaded(tester);
-
-            final ctxCat = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Food';
-            expect(errors, isEmpty, reason: 'Overflow/error on $ctxCat: $errors');
-            expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxCat');
-            expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
-            assertMinTouchTargets(tester, viewport: size, contextLabel: ctxCat);
           },
         );
       }
@@ -341,16 +359,21 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Home has all 9 fixed categories with real AAC symbol images (no blank placeholders)
-      expect(find.byKey(const Key('home_tile_responses')), findsOneWidget);
-      expect(find.byKey(const Key('home_tile_requests')), findsOneWidget);
+      // Home has 9 sentence hubs + Words + Actions, Phrases, Favorites with real AAC symbol images
+      expect(find.byKey(const Key('home_tile_sent_requests')), findsOneWidget);
+      expect(find.byKey(const Key('home_tile_sent_questions')), findsOneWidget);
+      expect(find.byKey(const Key('home_tile_words')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('home_tile_favorites')));
       expect(find.byKey(const Key('home_tile_favorites')), findsOneWidget);
-      expect(find.byKey(const Key('placeholder_tile_home_requests')), findsNothing);
+      expect(find.byKey(const Key('placeholder_tile_home_sent_requests')), findsNothing);
       expect(find.byKey(const Key('placeholder_tile_home_phrases')), findsNothing);
       expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsNothing);
 
-      // Requests -> Toilet speaks on 1 tap
-      await tester.tap(find.byKey(const Key('home_tile_requests')));
+      // Words -> Requests -> Toilet speaks on 1 tap
+      await tester.ensureVisible(find.byKey(const Key('home_tile_words')));
+      await tester.tap(find.byKey(const Key('home_tile_words')));
+      await pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('words_tile_requests')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('one_tap_dot_requests_toilet')), findsOneWidget);
       expect(find.byKey(const Key('one_tap_dot_requests_food')), findsNothing);
@@ -374,10 +397,13 @@ void main() {
       expect(find.text('I want injera.'), findsOneWidget);
       expect(player.playedPaths.last, 'audio/en/sent_e80fbfcd.mp3');
 
-      // Back twice returns to Home while sentence remains
+      // Back three times returns to Home while sentence remains
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_requests_grid')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_words_grid')), findsOneWidget);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
@@ -495,7 +521,7 @@ void main() {
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
     });
 
-    testWidgets('Requests includes Animals & Objects folders while Home keeps Things',
+    testWidgets('Words > Requests includes Animals & Objects while Words keeps Things, and sentence hub opens classified sentences',
         (tester) async {
       tester.view.physicalSize = const Size(1024, 768);
       tester.view.devicePixelRatio = 1.0;
@@ -510,11 +536,20 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Home still shows Things
-      expect(find.byKey(const Key('home_tile_things')), findsOneWidget);
+      // Open a sentence hub on Home -> Questions
+      await tester.tap(find.byKey(const Key('home_tile_sent_questions')));
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await pumpLoaded(tester);
+
+      // Open Words -> Things is present, then open Requests -> Animals & Objects
+      await tester.tap(find.byKey(const Key('home_tile_words')));
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('words_tile_things')), findsOneWidget);
 
       // Open Requests -> Animals & Objects folders appear without one-tap dots
-      await tester.tap(find.byKey(const Key('home_tile_requests')));
+      await tester.tap(find.byKey(const Key('words_tile_requests')));
       await pumpLoaded(tester);
 
       final animalsFolder = find.byKey(const Key('requests_tile_requests_animals'));

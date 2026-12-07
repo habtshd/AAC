@@ -275,11 +275,13 @@ class CommunicationTile {
 class _SeedCommunicatorData {
   const _SeedCommunicatorData({
     required this.homeCategories,
+    required this.wordsCategories,
     required this.requestsSubtiles,
     required this.extraTiles,
   });
 
   final List<CommunicatorCategoryTile> homeCategories;
+  final List<CommunicatorCategoryTile> wordsCategories;
   final List<CommunicatorCategoryTile> requestsSubtiles;
   final List<CommunicationTile> extraTiles;
 }
@@ -296,6 +298,69 @@ class TileRepository {
   _SeedCommunicatorData? _seedCache;
 
   static const String _seedPath = 'assets/seed/vocabulary.json';
+
+  static const Set<String> sentenceHubSlugs = {
+    'sent_requests',
+    'sent_action_place_requests',
+    'sent_questions',
+    'sent_pain_help',
+    'sent_feelings',
+    'sent_likes',
+    'sent_observations',
+    'sent_past_actions',
+    'sent_greetings_responses',
+  };
+
+  /// Classifies a bundled sentence (keyed by Amharic text) into one of the
+  /// 9 sentence hubs using its English template.
+  static String classifyBundledSentenceCategory(String am) {
+    final e = kBundledSentenceEn[am] ?? '';
+    final lower = e.toLowerCase();
+    if (e.startsWith('Hello') ||
+        lower.contains('thank you') ||
+        lower.contains('goodbye')) {
+      return 'sent_greetings_responses';
+    }
+    if (e.endsWith('?')) {
+      return 'sent_questions';
+    }
+    if (e.contains('hurts') ||
+        e.contains('hurt') ||
+        lower.contains('please help me') ||
+        e.contains('have pain') ||
+        e.contains('in pain') ||
+        e.contains('in a lot of pain') ||
+        e.contains('have a fever')) {
+      return 'sent_pain_help';
+    }
+    if (e.startsWith('I ate ') ||
+        e.startsWith('I drank ') ||
+        e.startsWith('I went to ') ||
+        e == 'I went home') {
+      return 'sent_past_actions';
+    }
+    if (e.startsWith('I love ') || e.startsWith('I like to ')) {
+      return 'sent_likes';
+    }
+    if (e.startsWith('I saw ') ||
+        e.endsWith(' is cute') ||
+        e.endsWith(' came')) {
+      return 'sent_observations';
+    }
+    if (e.startsWith("Let's go ") || e.contains('I want to ')) {
+      return 'sent_action_place_requests';
+    }
+    if (e.startsWith('Please give me ') ||
+        e.contains('I want ') ||
+        e.contains('I need ') ||
+        e.contains('I do not want ')) {
+      return 'sent_requests';
+    }
+    if (e.startsWith('I am ') || e.startsWith('I feel ')) {
+      return 'sent_feelings';
+    }
+    return 'sent_observations';
+  }
 
   static const List<String> _responsesPriorityOrder = [
     'home.yes',
@@ -348,11 +413,16 @@ class TileRepository {
             const {};
 
     final homeRaw = (commCats['home_grid'] as List<dynamic>?) ?? const [];
+    final wordsRaw = (commCats['words_grid'] as List<dynamic>?) ?? const [];
     final reqRaw = (commCats['requests_grid'] as List<dynamic>?) ?? const [];
     final extrasRaw =
         (decoded['communicator_tiles'] as List<dynamic>?) ?? const [];
 
     final homeCategories = homeRaw
+        .map((e) => CommunicatorCategoryTile.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+    final wordsCategories = wordsRaw
         .map((e) => CommunicatorCategoryTile.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
 
@@ -430,6 +500,7 @@ class TileRepository {
 
     _seedCache = _SeedCommunicatorData(
       homeCategories: homeCategories,
+      wordsCategories: wordsCategories,
       requestsSubtiles: requestsSubtiles,
       extraTiles: extraTiles,
     );
@@ -706,6 +777,15 @@ class TileRepository {
         .toList(growable: false);
   }
 
+  Future<List<CommunicatorCategoryTile>> getWordsCategories() async {
+    final seed = await _loadSeedData();
+    final overrides = await getTileOverrides();
+    if (overrides.isEmpty) return seed.wordsCategories;
+    return seed.wordsCategories
+        .map((cat) => _applyOverrideToCategoryTile(cat, overrides['word_cat:${cat.slug}']))
+        .toList(growable: false);
+  }
+
   Future<List<CommunicatorCategoryTile>> getRequestsSubtiles() async {
     final seed = await _loadSeedData();
     final overrides = await getTileOverrides();
@@ -909,6 +989,9 @@ class TileRepository {
     List<Item> allItems,
   ) {
     if (topic == 'all') return true;
+    if (sentenceHubSlugs.contains(topic)) {
+      return classifyBundledSentenceCategory(sentenceAm) == topic;
+    }
     if (topic == 'question') {
       return sentenceAm.startsWith('የት') ||
           sentenceAm.startsWith('ምን') ||
@@ -1071,6 +1154,9 @@ class TileRepository {
       addCandidate(extra.imagePath, extra.slug, extra.displayLabel(language));
     }
     for (final cat in seed.homeCategories) {
+      addCandidate(cat.imagePath, cat.slug, cat.primaryName(language));
+    }
+    for (final cat in seed.wordsCategories) {
       addCandidate(cat.imagePath, cat.slug, cat.primaryName(language));
     }
     for (final sub in seed.requestsSubtiles) {

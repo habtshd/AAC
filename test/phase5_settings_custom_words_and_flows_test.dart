@@ -639,8 +639,10 @@ void main() {
       );
       await _pumpSettleSafe(tester);
 
-      // Normal mode: navigate into Responses -> Yogurt is visible with fallback label and NO edit badges
-      await tester.tap(find.byKey(const Key('home_tile_responses')));
+      // Normal mode: navigate into Words -> Responses -> Yogurt is visible with fallback label and NO edit badges
+      await tester.tap(find.byKey(const Key('home_tile_words')));
+      await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('words_tile_responses')));
       await _pumpSettleSafe(tester);
       expect(find.text('needs translation'), findsNothing);
       expect(find.text('no recording'), findsNothing);
@@ -709,6 +711,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpSettleSafe(tester);
+      await tester.ensureVisible(find.byKey(const Key('home_tile_favorites')));
       await tester.tap(find.byKey(const Key('home_tile_favorites')));
       await _pumpSettleSafe(tester);
       expect(find.text('Yogurt'), findsOneWidget);
@@ -720,6 +725,7 @@ void main() {
       // Open Phrases category -> verify PhrasesCategoryView + topic filter
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
+      await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
       await tester.tap(find.byKey(const Key('home_tile_phrases')));
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);

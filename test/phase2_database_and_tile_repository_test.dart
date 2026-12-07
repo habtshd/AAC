@@ -635,10 +635,31 @@ conn.close()
       final tileRepo = TileRepository(repository: repo);
 
       final homeCats = await tileRepo.getHomeCategories();
-      expect(homeCats.length, 9);
+      expect(homeCats.length, 13);
       expect(
         homeCats.map((c) => c.slug).toList(),
-        ['responses', 'requests', 'feelings', 'people', 'places', 'things', 'actions', 'phrases', 'favorites'],
+        [
+          'sent_requests',
+          'sent_action_place_requests',
+          'sent_questions',
+          'sent_pain_help',
+          'sent_feelings',
+          'sent_likes',
+          'sent_observations',
+          'sent_past_actions',
+          'sent_greetings_responses',
+          'words',
+          'actions',
+          'phrases',
+          'favorites',
+        ],
+      );
+
+      final wordsCats = await tileRepo.getWordsCategories();
+      expect(wordsCats.length, 7);
+      expect(
+        wordsCats.map((c) => c.slug).toList(),
+        ['responses', 'requests', 'feelings', 'people', 'places', 'things', 'actions'],
       );
 
       final reqSubs = await tileRepo.getRequestsSubtiles();
@@ -711,6 +732,22 @@ conn.close()
       final restoredTileRepo = TileRepository(repository: restoredRepo);
       expect((await restoredTileRepo.getFavoriteTiles()).single.tileKey, 'food.water');
       expect((await restoredTileRepo.getRecentTiles()).single.tileKey, 'food.water');
+    });
+
+    test('4. Sentence hubs partition all bundled sentences across the 9 categories', () async {
+      final repo = await InMemoryRepository.loadFromSeed();
+      final tileRepo = TileRepository(repository: repo);
+
+      final allPhrases = await tileRepo.getBundledPhraseTiles();
+      expect(allPhrases.length, greaterThan(800));
+
+      int totalClassified = 0;
+      for (final slug in TileRepository.sentenceHubSlugs) {
+        final hubTiles = await tileRepo.getBundledPhraseTiles(topic: slug);
+        expect(hubTiles, isNotEmpty, reason: 'Sentence hub $slug should be non-empty');
+        totalClassified += hubTiles.length;
+      }
+      expect(totalClassified, allPhrases.length);
     });
   });
 }

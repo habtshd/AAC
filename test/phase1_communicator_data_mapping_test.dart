@@ -103,11 +103,21 @@ void main() {
     // Verify communicator_categories & communicator_tiles
     final commCats = data['communicator_categories'] as Map<String, dynamic>;
     final homeGrid = commCats['home_grid'] as List<dynamic>;
-    expect(homeGrid.length, 9);
+    expect(homeGrid.length, 13);
     for (final h in homeGrid) {
       final hm = h as Map<String, dynamic>;
       if (hm['placeholder_symbol'] != true) {
         final sym = hm['symbol'] as String;
+        expect(File('assets/$sym').existsSync(), isTrue, reason: 'Missing $sym');
+      }
+    }
+
+    final wordsGrid = commCats['words_grid'] as List<dynamic>;
+    expect(wordsGrid.length, 7);
+    for (final w in wordsGrid) {
+      final wm = w as Map<String, dynamic>;
+      if (wm['placeholder_symbol'] != true) {
+        final sym = wm['symbol'] as String;
         expect(File('assets/$sym').existsSync(), isTrue, reason: 'Missing $sym');
       }
     }
