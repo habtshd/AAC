@@ -341,13 +341,13 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Home has all 9 fixed categories and placeholders on Requests/Phrases/Favorites
+      // Home has all 9 fixed categories with real AAC symbol images (no blank placeholders)
       expect(find.byKey(const Key('home_tile_responses')), findsOneWidget);
       expect(find.byKey(const Key('home_tile_requests')), findsOneWidget);
       expect(find.byKey(const Key('home_tile_favorites')), findsOneWidget);
-      expect(find.byKey(const Key('placeholder_tile_home_requests')), findsOneWidget);
-      expect(find.byKey(const Key('placeholder_tile_home_phrases')), findsOneWidget);
-      expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsOneWidget);
+      expect(find.byKey(const Key('placeholder_tile_home_requests')), findsNothing);
+      expect(find.byKey(const Key('placeholder_tile_home_phrases')), findsNothing);
+      expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsNothing);
 
       // Requests -> Toilet speaks on 1 tap
       await tester.tap(find.byKey(const Key('home_tile_requests')));
@@ -493,6 +493,55 @@ void main() {
 
       expect(find.byType(CommunicatorScreen), findsOneWidget);
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
+    });
+
+    testWidgets('Requests includes Animals & Objects folders while Home keeps Things',
+        (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final player = _TestAudioPlayer();
+      final tts = _TestTtsService();
+      addTearDown(player.dispose);
+      addTearDown(tts.dispose);
+
+      await tester.pumpWidget(buildHarness(player: player, tts: tts));
+      await pumpLoaded(tester);
+
+      // Home still shows Things
+      expect(find.byKey(const Key('home_tile_things')), findsOneWidget);
+
+      // Open Requests -> Animals & Objects folders appear without one-tap dots
+      await tester.tap(find.byKey(const Key('home_tile_requests')));
+      await pumpLoaded(tester);
+
+      final animalsFolder = find.byKey(const Key('requests_tile_requests_animals'));
+      final objectsFolder = find.byKey(const Key('requests_tile_requests_objects'));
+      await tester.ensureVisible(animalsFolder);
+      expect(animalsFolder, findsOneWidget);
+      expect(find.byKey(const Key('one_tap_dot_requests_animals')), findsNothing);
+      await tester.ensureVisible(objectsFolder);
+      expect(objectsFolder, findsOneWidget);
+      expect(find.byKey(const Key('one_tap_dot_requests_objects')), findsNothing);
+
+      // Open Animals -> tap Dog builds & speaks "I want a dog."
+      await tester.ensureVisible(animalsFolder);
+      await tester.tap(animalsFolder);
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_animals.dog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
+      await pumpLoaded(tester);
+      expect(find.text('I want a dog.'), findsOneWidget);
+
+      // Back to Requests -> open Objects -> Sweater tile is visible
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await pumpLoaded(tester);
+      await tester.ensureVisible(objectsFolder);
+      await tester.tap(objectsFolder);
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_objects.sweater')), findsOneWidget);
     });
   });
 }

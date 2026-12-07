@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 22,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -2786,7 +2786,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "shoes",
@@ -2804,7 +2807,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": true,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "pen",
@@ -2822,7 +2828,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "pencil",
@@ -2840,7 +2849,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "balloon",
@@ -2858,7 +2870,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "bag",
@@ -2876,7 +2891,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "toy",
@@ -2900,7 +2918,10 @@
             "om": "Ashaangulliitii nan barbaada",
             "ti": "ኣሻንጉሊት ይደሊ",
             "needs_native_review": true
-          }
+          },
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "dress",
@@ -2918,7 +2939,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "glasses",
@@ -2936,7 +2960,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": true,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "pants",
@@ -2954,7 +2981,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": true,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "chair",
@@ -2972,7 +3002,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "table",
@@ -2990,7 +3023,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "window",
@@ -3008,7 +3044,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "door",
@@ -3026,7 +3065,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "phone",
@@ -3044,7 +3086,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "socks",
@@ -3062,7 +3107,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": true,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "scarf",
@@ -3080,7 +3128,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "eraser",
@@ -3098,7 +3149,10 @@
           "template_type": "request",
           "article": "an",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "sharpener",
@@ -3116,7 +3170,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "book",
@@ -3134,7 +3191,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "bed",
@@ -3152,7 +3212,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "blanket",
@@ -3170,7 +3233,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "cup",
@@ -3188,7 +3254,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "spoon",
@@ -3206,7 +3275,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "soap",
@@ -3224,7 +3296,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "toothbrush",
@@ -3242,7 +3317,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "medicine",
@@ -3262,7 +3340,8 @@
           "is_plural": false,
           "sentence_override": null,
           "also_in_categories": [
-            "requests_pain"
+            "requests_pain",
+            "requests_objects"
           ]
         },
         {
@@ -3281,7 +3360,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "hat",
@@ -3299,7 +3381,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "scissors",
@@ -3317,7 +3402,10 @@
           "template_type": "request",
           "article": "",
           "is_plural": true,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "ruler",
@@ -3335,7 +3423,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "clock",
@@ -3353,7 +3444,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "plate",
@@ -3371,7 +3465,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "fork",
@@ -3389,7 +3486,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "towel",
@@ -3407,7 +3507,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "comb",
@@ -3425,7 +3528,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "ball",
@@ -3443,7 +3549,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         },
         {
           "slug": "car",
@@ -3461,7 +3570,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_objects"
+          ]
         }
       ],
       "name_om": "Meeshaalee",
@@ -6951,7 +7063,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "cat",
@@ -6969,7 +7084,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "cow",
@@ -6987,7 +7105,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "sheep",
@@ -7005,7 +7126,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "chicken_animal",
@@ -7023,7 +7147,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "bird",
@@ -7041,7 +7168,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "horse",
@@ -7059,7 +7189,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "donkey",
@@ -7077,7 +7210,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "lion",
@@ -7095,7 +7231,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "goat",
@@ -7113,7 +7252,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "rabbit",
@@ -7131,7 +7273,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "fish",
@@ -7149,7 +7294,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "duck",
@@ -7167,7 +7315,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "elephant",
@@ -7185,7 +7336,10 @@
           "template_type": "request",
           "article": "an",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "monkey",
@@ -7203,7 +7357,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "bee",
@@ -7221,7 +7378,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "camel",
@@ -7239,7 +7399,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "zebra",
@@ -7257,7 +7420,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "giraffe",
@@ -7275,7 +7441,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "frog",
@@ -7293,7 +7462,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "butterfly",
@@ -7311,7 +7483,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "snake",
@@ -7329,7 +7504,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "turtle",
@@ -7347,7 +7525,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "ant",
@@ -7365,7 +7546,10 @@
           "template_type": "request",
           "article": "an",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "mouse",
@@ -7383,7 +7567,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "pig",
@@ -7401,7 +7588,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         },
         {
           "slug": "leopard",
@@ -7419,7 +7609,10 @@
           "template_type": "request",
           "article": "a",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": null,
+          "also_in_categories": [
+            "requests_animals"
+          ]
         }
       ],
       "name_om": "Bineensota",
@@ -7474,7 +7667,7 @@
         "ti": "መልስታት",
         "color": "#1565C0",
         "color_role": "blue",
-        "symbol": "symbols/greetings.png",
+        "symbol": "symbols/hello.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7486,9 +7679,8 @@
         "ti": "ሕቶታት",
         "color": "#6A1B9A",
         "color_role": "violet",
-        "symbol": null,
-        "expected_symbol": "symbols/requests.png",
-        "placeholder_symbol": true,
+        "symbol": "symbols/please.png",
+        "placeholder_symbol": false,
         "needs_native_review": true
       },
       {
@@ -7499,7 +7691,7 @@
         "ti": "ስምዒታት",
         "color": "#F9A825",
         "color_role": "yellow",
-        "symbol": "symbols/feelings.png",
+        "symbol": "symbols/happy.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7511,7 +7703,7 @@
         "ti": "ሰባት",
         "color": "#C2185B",
         "color_role": "magenta",
-        "symbol": "symbols/people.png",
+        "symbol": "symbols/family.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7523,7 +7715,7 @@
         "ti": "ቦታታት",
         "color": "#E65100",
         "color_role": "orange",
-        "symbol": "symbols/places.png",
+        "symbol": "symbols/house.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7535,7 +7727,7 @@
         "ti": "ነገራት",
         "color": "#00838F",
         "color_role": "aqua",
-        "symbol": "symbols/objects.png",
+        "symbol": "symbols/toy.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7547,7 +7739,7 @@
         "ti": "ተግባራት",
         "color": "#2E7D32",
         "color_role": "green",
-        "symbol": "symbols/actions.png",
+        "symbol": "symbols/run.png",
         "placeholder_symbol": false,
         "needs_native_review": true
       },
@@ -7559,9 +7751,8 @@
         "ti": "ምሉእ ሓሳባት",
         "color": "#455A64",
         "color_role": "neutral",
-        "symbol": null,
-        "expected_symbol": "symbols/phrases.png",
-        "placeholder_symbol": true,
+        "symbol": "symbols/how_are_you.png",
+        "placeholder_symbol": false,
         "needs_native_review": true
       },
       {
@@ -7572,9 +7763,8 @@
         "ti": "ዝፍተዉ",
         "color": "#455A64",
         "color_role": "neutral",
-        "symbol": null,
-        "expected_symbol": "symbols/favorites.png",
-        "placeholder_symbol": true,
+        "symbol": "symbols/like.png",
+        "placeholder_symbol": false,
         "needs_native_review": true
       }
     ],
@@ -7585,7 +7775,7 @@
         "am": "ምግብ",
         "om": "Nyaata",
         "ti": "መግቢ",
-        "symbol": "symbols/food.png",
+        "symbol": "symbols/injera.png",
         "placeholder_symbol": false,
         "one_tap": false,
         "target_category": "requests_food"
@@ -7651,12 +7841,33 @@
         "am": "እረፍት",
         "om": "Boqonnaa",
         "ti": "ዕረፍቲ",
-        "symbol": null,
-        "expected_symbol": "symbols/break.png",
-        "placeholder_symbol": true,
+        "symbol": "symbols/calm.png",
+        "placeholder_symbol": false,
         "one_tap": true,
         "target_tile_slug": "break",
         "needs_native_review": true
+      },
+      {
+        "slug": "requests_animals",
+        "en": "Animals",
+        "am": "እንስሳት",
+        "om": "Bineensota",
+        "ti": "እንስሳት",
+        "symbol": "symbols/animals.png",
+        "placeholder_symbol": false,
+        "one_tap": false,
+        "target_category": "requests_animals"
+      },
+      {
+        "slug": "requests_objects",
+        "en": "Objects",
+        "am": "እቃዎች",
+        "om": "Meeshaalee",
+        "ti": "ኣቕሑት",
+        "symbol": "symbols/objects.png",
+        "placeholder_symbol": false,
+        "one_tap": false,
+        "target_category": "requests_objects"
       }
     ],
     "fixed_bottom_bar": [
@@ -7745,9 +7956,8 @@
       "am": "ምናልባት",
       "om": "Tarii",
       "ti": "ምናልባት",
-      "symbol": null,
-      "expected_symbol": "symbols/maybe.png",
-      "placeholder_symbol": true,
+      "symbol": "symbols/thinking.png",
+      "placeholder_symbol": false,
       "audio": null,
       "expected_audio": {
         "en": "audio/en/maybe.mp3",
@@ -7776,9 +7986,8 @@
       "am": "አላውቅም",
       "om": "Hin beeku",
       "ti": "ኣይፈልጥን",
-      "symbol": null,
-      "expected_symbol": "symbols/i_dont_know.png",
-      "placeholder_symbol": true,
+      "symbol": "symbols/confused.png",
+      "placeholder_symbol": false,
       "audio": null,
       "expected_audio": {
         "en": "audio/en/i_dont_know.mp3",
@@ -7807,9 +8016,8 @@
       "am": "እረፍት",
       "om": "Boqonnaa",
       "ti": "ዕረፍቲ",
-      "symbol": null,
-      "expected_symbol": "symbols/break.png",
-      "placeholder_symbol": true,
+      "symbol": "symbols/calm.png",
+      "placeholder_symbol": false,
       "audio": null,
       "expected_audio": {
         "en": "audio/en/break.mp3",
@@ -7841,9 +8049,8 @@
       "am": "ሰውነቴን አመመኝ",
       "om": "Qaama na dhukkube",
       "ti": "ሰብነተይ ኣሕሚሙኒ",
-      "symbol": null,
-      "expected_symbol": "symbols/general_pain.png",
-      "placeholder_symbol": true,
+      "symbol": "symbols/pain.png",
+      "placeholder_symbol": false,
       "audio": null,
       "expected_audio": {
         "en": "audio/en/general_pain.mp3",

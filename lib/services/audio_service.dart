@@ -171,6 +171,9 @@ class AudioService {
     }
   }
 
+  bool _isInlineOrBlobAudio(String path) =>
+      path.startsWith('blob:') || path.startsWith('data:audio/');
+
   /// Determines if a path refers to a local file on the device filesystem.
   bool _isDeviceFile(String path) {
     if (kIsWeb || path.isEmpty) return false;
@@ -642,6 +645,9 @@ class AudioService {
     final path = item.isCustom
         ? item.audioFor(lang)
         : (item.audioFor(lang) ?? item.audioPath);
+    if (path != null && _isInlineOrBlobAudio(path)) {
+      return UrlSource(path);
+    }
     if (path != null && _isDeviceFile(path)) {
       try {
         final file = File(path);
@@ -707,6 +713,7 @@ class AudioService {
   Future<bool> canPlayPath(String path, {required String language}) async {
     if (_isDisposed || path.trim().isEmpty) return false;
     final trimmed = path.trim();
+    if (_isInlineOrBlobAudio(trimmed)) return true;
     if (_isDeviceFile(trimmed)) {
       try {
         final file = File(trimmed);
@@ -728,7 +735,9 @@ class AudioService {
     final trimmed = path.trim();
 
     Source? source;
-    if (_isDeviceFile(trimmed)) {
+    if (_isInlineOrBlobAudio(trimmed)) {
+      source = UrlSource(trimmed);
+    } else if (_isDeviceFile(trimmed)) {
       try {
         final file = File(trimmed);
         if (file.existsSync() && file.lengthSync() > 0) {
@@ -842,6 +851,10 @@ class AudioService {
   /// and bundle existence for asset audio clips.
   Future<Source?> _sourceFor(Item item) async {
     final path = item.audioPath;
+
+    if (path != null && _isInlineOrBlobAudio(path)) {
+      return UrlSource(path);
+    }
 
     // 1. Device file (e.g. custom recorded voice clip from MediaStore)
     if (path != null && _isDeviceFile(path)) {

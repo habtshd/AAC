@@ -10,7 +10,7 @@ import '../data/repository.dart';
 
 /// Configurable PRO subscription pricing (in Ethiopian Birr).
 const int kProMonthlyPriceBirr = 499;
-const int kProYearlyPriceBirr = 2000;
+const int kProYearlyPriceBirr = 5329;
 const int kProTrialDays = 30;
 const int kProMonthlyDays = 30;
 const int kProYearlyDays = 365;

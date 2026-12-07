@@ -97,6 +97,9 @@ String _legacySlugForCommunicatorCategory(String commCat) {
       return 'feelings';
     case 'people':
       return 'people';
+    case 'requests_animals':
+      return 'animals';
+    case 'requests_objects':
     case 'things':
     default:
       return 'objects';
@@ -689,7 +692,10 @@ class SqliteRepository implements Repository {
     final favRows = await _db.query('favorites', orderBy: 'sort_order ASC, created_at ASC');
     final recentRows = await _db.query('recent_tiles', orderBy: 'used_at DESC');
     final prefRows = await _db.query('communicator_tile_prefs');
-    final mediaFiles = _collectCustomMediaFiles(customItems);
+    final mediaFiles = _collectCustomMediaFiles(
+      customItems,
+      tileOverridesJson: settings[kCommunicatorTileOverridesSettingKey],
+    );
 
     return {
       'version': 1,
@@ -795,9 +801,14 @@ class SqliteRepository implements Repository {
       if (data['settings'] is Map) {
         final settings = data['settings'] as Map;
         for (final entry in settings.entries) {
+          final key = entry.key.toString();
+          var val = entry.value.toString();
+          if (key == kCommunicatorTileOverridesSettingKey) {
+            val = _remapTileOverridesJson(val, restoredPaths);
+          }
           await txn.insert(
             'settings',
-            {'name': entry.key.toString(), 'value': entry.value.toString()},
+            {'name': key, 'value': val},
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }
@@ -1501,7 +1512,10 @@ class InMemoryRepository implements Repository {
       'position': it.position,
     }).toList();
 
-    final mediaFiles = _collectCustomMediaFiles(customItems);
+    final mediaFiles = _collectCustomMediaFiles(
+      customItems,
+      tileOverridesJson: _settings[kCommunicatorTileOverridesSettingKey],
+    );
     return {
       'version': 1,
       'exported_at': DateTime.now().toIso8601String(),
@@ -1617,7 +1631,12 @@ class InMemoryRepository implements Repository {
     if (data['settings'] is Map) {
       final settings = data['settings'] as Map;
       for (final entry in settings.entries) {
-        _settings[entry.key.toString()] = entry.value.toString();
+        final key = entry.key.toString();
+        var val = entry.value.toString();
+        if (key == kCommunicatorTileOverridesSettingKey) {
+          val = _remapTileOverridesJson(val, restoredPaths);
+        }
+        _settings[key] = val;
       }
     }
 
@@ -1685,9 +1704,26 @@ class InMemoryRepository implements Repository {
 }
 
 Map<String, Object?> _collectCustomMediaFiles(
-  List<Map<String, Object?>> customItems,
-) {
+  List<Map<String, Object?>> customItems, {
+  String? tileOverridesJson,
+}) {
   final out = <String, Object?>{};
+  void tryCollectPath(String? raw) {
+    if (raw == null || raw.isEmpty || out.containsKey(raw)) return;
+    final bool isAbs =
+        raw.startsWith('/') || (raw.length > 2 && raw[1] == ':');
+    if (!isAbs) return;
+    try {
+      final file = File(raw);
+      if (file.existsSync() && file.lengthSync() > 0) {
+        out[raw] = <String, String>{
+          'ext': p.extension(raw),
+          'base64': base64Encode(file.readAsBytesSync()),
+        };
+      }
+    } catch (_) {}
+  }
+
   const mediaColumns = <String>[
     'image_path',
     'symbol_path',
@@ -1699,23 +1735,34 @@ Map<String, Object?> _collectCustomMediaFiles(
   ];
   for (final row in customItems) {
     for (final col in mediaColumns) {
-      final raw = row[col] as String?;
-      if (raw == null || raw.isEmpty || out.containsKey(raw)) continue;
-      final bool isAbs =
-          raw.startsWith('/') || (raw.length > 2 && raw[1] == ':');
-      if (!isAbs) continue;
-      try {
-        final file = File(raw);
-        if (file.existsSync() && file.lengthSync() > 0) {
-          out[raw] = <String, String>{
-            'ext': p.extension(raw),
-            'base64': base64Encode(file.readAsBytesSync()),
-          };
-        }
-      } catch (_) {}
+      tryCollectPath(row[col] as String?);
+    }
+  }
+  if (tileOverridesJson != null && tileOverridesJson.trim().isNotEmpty) {
+    final overrides = TileOverride.decodeMap(tileOverridesJson);
+    for (final ov in overrides.values) {
+      for (final path in ov.mediaPaths) {
+        tryCollectPath(path);
+      }
     }
   }
   return out;
+}
+
+String _remapTileOverridesJson(
+  String rawJson,
+  Map<String, String> restoredPaths,
+) {
+  if (restoredPaths.isEmpty) return rawJson;
+  final decoded = TileOverride.decodeMap(rawJson);
+  if (decoded.isEmpty) return rawJson;
+  final remapped = <String, TileOverride>{
+    for (final entry in decoded.entries)
+      entry.key: entry.value.copyWithRemappedPaths(
+        (path) => _remapPath(path, restoredPaths),
+      ),
+  };
+  return TileOverride.encodeMap(remapped);
 }
 
 Future<Map<String, String>> _restoreCustomMediaFiles(

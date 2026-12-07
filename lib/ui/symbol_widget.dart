@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -37,6 +38,30 @@ class AacSymbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     try {
+      if (path != null && path!.startsWith('data:image/')) {
+        final commaIdx = path!.indexOf(',');
+        if (commaIdx != -1 && commaIdx + 1 < path!.length) {
+          final bytes = base64Decode(path!.substring(commaIdx + 1));
+          return Image.memory(
+            bytes,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
+          );
+        }
+      }
+
+      if (kIsWeb && path != null && path!.startsWith('blob:')) {
+        return Image.network(
+          path!,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
+        );
+      }
+
       final bool isAbs = !kIsWeb &&
           path != null &&
           path!.isNotEmpty &&

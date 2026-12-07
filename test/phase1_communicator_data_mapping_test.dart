@@ -94,6 +94,8 @@ void main() {
     expect(countsByCommCat['people'], 31);
     expect(countsByCommCat['places'], 28);
     expect(countsByCommCat['things'], 65);
+    expect(countsByCommCat['requests_animals'], 27);
+    expect(countsByCommCat['requests_objects'], 38);
     expect(countsByCommCat['actions'], 48); // 29 actions + 19 home verbs
     // 22 body + 5 pain/medical in feelings + 1 medicine (also_in) = 28 seeded in requests_pain
     expect(countsByCommCat['requests_pain'], 28);
@@ -111,7 +113,7 @@ void main() {
     }
 
     final reqGrid = commCats['requests_grid'] as List<dynamic>;
-    expect(reqGrid.length, 7);
+    expect(reqGrid.length, 9);
     for (final r in reqGrid) {
       final rm = r as Map<String, dynamic>;
       if (rm['placeholder_symbol'] != true) {

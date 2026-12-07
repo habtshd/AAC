@@ -275,9 +275,9 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                   final proCard = _DetailedPlanCard(
                     key: const Key('pro_paid_card'),
                     title: 'PRO',
-                    priceLabel: '$kProMonthlyPriceBirr ETB / mo',
+                    priceLabel: 'Not decided',
                     subtitle:
-                        'Or $kProYearlyPriceBirr ETB / yr (Save $_yearlySavePercent%)',
+                        'Yearly: Not decided (Save $_yearlySavePercent%)',
                     accentColor: const Color(0xFF7B1FA2),
                     backgroundColor: hc ? null : const Color(0xFFFAF5FF),
                     elevation: 3,
@@ -341,7 +341,7 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                             child: _PlanTile(
                               key: const Key('pro_plan_monthly'),
                               title: 'Monthly',
-                              price: '$kProMonthlyPriceBirr ETB',
+                              price: 'Not decided',
                               subtitle: '30 days',
                               selected:
                                   _selectedPlan == SubscriptionPlan.monthly,
@@ -354,7 +354,7 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                             child: _PlanTile(
                               key: const Key('pro_plan_yearly'),
                               title: 'Yearly',
-                              price: '$kProYearlyPriceBirr ETB',
+                              price: 'Not decided',
                               subtitle: '365 days',
                               badge: 'SAVE $_yearlySavePercent%',
                               selected:

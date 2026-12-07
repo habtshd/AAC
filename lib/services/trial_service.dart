@@ -345,6 +345,15 @@ class TrialService {
     return AuthSecurity.verifySecret(pin, storedHash);
   }
 
+  /// Returns `true` if a locally cached account with a PIN exists for [phone].
+  Future<bool> hasLocalAccountForPhone(String phone) async {
+    final storedPhone = (await _repo.getSetting(keyPhone))?.trim() ?? '';
+    final storedHash = await getStoredPinHash();
+    return storedPhone.isNotEmpty &&
+        storedPhone == phone.trim() &&
+        storedHash != null;
+  }
+
   /// Attempts offline sign-in using the locally cached account & salted PIN hash.
   Future<TrialState?> signInOffline({
     required String phone,

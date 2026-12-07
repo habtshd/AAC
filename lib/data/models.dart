@@ -970,3 +970,174 @@ class AppSettings {
         showAmharicKeyboard: showAmharicKeyboard ?? this.showAmharicKeyboard,
       );
 }
+
+/// Settings table key storing caregiver customizations for built-in tiles,
+/// category folder tiles, fixed bottom-bar buttons, and bundled phrases.
+const String kCommunicatorTileOverridesSettingKey =
+    'communicator_tile_overrides_v1';
+
+/// Per-tile caregiver overrides for built-in tiles, category tiles, fixed bar
+/// tiles, and bundled phrases, persisted locally without altering seed assets.
+class TileOverride {
+  const TileOverride({
+    required this.tileKey,
+    this.labelEn,
+    this.labelAm,
+    this.labelOm,
+    this.labelTi,
+    this.imagePath,
+    this.clearImage = false,
+    this.audioByLang = const <String, String>{},
+    this.templateType,
+    this.articleByLang = const <String, String>{},
+    this.isPluralByLang = const <String, bool>{},
+    this.sentenceOverrideByLang = const <String, String>{},
+  });
+
+  final String tileKey;
+  final String? labelEn;
+  final String? labelAm;
+  final String? labelOm;
+  final String? labelTi;
+  final String? imagePath;
+  final bool clearImage;
+  final Map<String, String> audioByLang;
+  final String? templateType;
+  final Map<String, String> articleByLang;
+  final Map<String, bool> isPluralByLang;
+  final Map<String, String> sentenceOverrideByLang;
+
+  Iterable<String> get mediaPaths sync* {
+    final img = imagePath?.trim();
+    if (img != null && img.isNotEmpty) yield img;
+    for (final v in audioByLang.values) {
+      final clean = v.trim();
+      if (clean.isNotEmpty) yield clean;
+    }
+  }
+
+  TileOverride copyWithRemappedPaths(String? Function(String?) remap) {
+    final nextImage = imagePath == null ? null : remap(imagePath);
+    final nextAudio = <String, String>{};
+    for (final entry in audioByLang.entries) {
+      final val = entry.value.trim();
+      nextAudio[entry.key] = val.isEmpty ? '' : (remap(val) ?? val);
+    }
+    return TileOverride(
+      tileKey: tileKey,
+      labelEn: labelEn,
+      labelAm: labelAm,
+      labelOm: labelOm,
+      labelTi: labelTi,
+      imagePath: nextImage,
+      clearImage: clearImage,
+      audioByLang: nextAudio,
+      templateType: templateType,
+      articleByLang: articleByLang,
+      isPluralByLang: isPluralByLang,
+      sentenceOverrideByLang: sentenceOverrideByLang,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (labelEn != null) 'en': labelEn,
+        if (labelAm != null) 'am': labelAm,
+        if (labelOm != null) 'om': labelOm,
+        if (labelTi != null) 'ti': labelTi,
+        if (imagePath != null) 'image_path': imagePath,
+        if (clearImage) 'clear_image': true,
+        if (audioByLang.isNotEmpty) 'audio_by_lang': audioByLang,
+        if (templateType != null) 'template_type': templateType,
+        if (articleByLang.isNotEmpty) 'article_by_lang': articleByLang,
+        if (isPluralByLang.isNotEmpty) 'is_plural_by_lang': isPluralByLang,
+        if (sentenceOverrideByLang.isNotEmpty)
+          'sentence_override_by_lang': sentenceOverrideByLang,
+      };
+
+  factory TileOverride.fromJson(String tileKey, Map<String, dynamic> m) {
+    String? optStr(Object? raw) {
+      if (raw == null) return null;
+      final s = raw.toString().trim();
+      return s.isEmpty ? null : s;
+    }
+
+    final audio = <String, String>{};
+    if (m['audio_by_lang'] is Map) {
+      for (final entry in (m['audio_by_lang'] as Map).entries) {
+        audio[entry.key.toString()] = (entry.value ?? '').toString().trim();
+      }
+    }
+
+    final articles = <String, String>{};
+    if (m['article_by_lang'] is Map) {
+      for (final entry in (m['article_by_lang'] as Map).entries) {
+        articles[entry.key.toString()] = (entry.value ?? '').toString().trim();
+      }
+    }
+
+    final plurals = <String, bool>{};
+    if (m['is_plural_by_lang'] is Map) {
+      for (final entry in (m['is_plural_by_lang'] as Map).entries) {
+        final v = entry.value;
+        plurals[entry.key.toString()] =
+            v == true || v == 1 || v == '1' || v == 'true';
+      }
+    }
+
+    final overrides = <String, String>{};
+    if (m['sentence_override_by_lang'] is Map) {
+      for (final entry
+          in (m['sentence_override_by_lang'] as Map).entries) {
+        final v = (entry.value ?? '').toString().trim();
+        if (v.isNotEmpty) {
+          overrides[entry.key.toString()] = v;
+        }
+      }
+    }
+
+    final clearImg = m['clear_image'] == true || m['clear_image'] == 1;
+    final img = clearImg ? null : optStr(m['image_path']);
+    return TileOverride(
+      tileKey: tileKey,
+      labelEn: optStr(m['en']),
+      labelAm: optStr(m['am']),
+      labelOm: optStr(m['om']),
+      labelTi: optStr(m['ti']),
+      imagePath: img,
+      clearImage: clearImg,
+      audioByLang: audio,
+      templateType: optStr(m['template_type']),
+      articleByLang: articles,
+      isPluralByLang: plurals,
+      sentenceOverrideByLang: overrides,
+    );
+  }
+
+  static Map<String, TileOverride> decodeMap(String? rawJson) {
+    if (rawJson == null || rawJson.trim().isEmpty) {
+      return <String, TileOverride>{};
+    }
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map) return <String, TileOverride>{};
+      final result = <String, TileOverride>{};
+      for (final entry in decoded.entries) {
+        final key = entry.key.toString();
+        final value = entry.value;
+        if (value is Map) {
+          result[key] = TileOverride.fromJson(
+            key,
+            Map<String, dynamic>.from(value),
+          );
+        }
+      }
+      return result;
+    } catch (_) {
+      return <String, TileOverride>{};
+    }
+  }
+
+  static String encodeMap(Map<String, TileOverride> map) => jsonEncode(<String, dynamic>{
+        for (final entry in map.entries) entry.key: entry.value.toJson(),
+      });
+}

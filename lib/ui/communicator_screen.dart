@@ -64,6 +64,12 @@ class CommunicatorNavNotifier extends Notifier<List<CommunicatorRoute>> {
   void resetHome() {
     state = const <CommunicatorRoute>[CommunicatorRoute.home()];
   }
+
+  void setStack(List<CommunicatorRoute> routes) {
+    state = routes.isEmpty
+        ? const <CommunicatorRoute>[CommunicatorRoute.home()]
+        : List<CommunicatorRoute>.unmodifiable(routes);
+  }
 }
 
 final communicatorNavProvider =
@@ -160,6 +166,11 @@ final communicatorRecentTilesProvider =
       .getRecentTiles(includeHidden: editMode);
 });
 
+final communicatorSearchTilesProvider =
+    FutureProvider<List<CommunicationTile>>((ref) {
+  return ref.watch(tileRepositoryProvider).getSearchableTiles();
+});
+
 /// Phase 4–5 response/request-oriented communicator shell:
 /// 3 zones (Sentence Bar top, Grid middle, fixed Yes/No/Help bar) plus
 /// caregiver edit mode, custom words, Favorites + Recent, Phrases, and Settings.
@@ -187,12 +198,20 @@ class CommunicatorScreen extends ConsumerWidget {
     final mediaQuery = MediaQuery.of(context);
     final textScale = mediaQuery.textScaler.scale(1.0);
     final fixedBarAsync = ref.watch(communicatorFixedBarTilesProvider);
+    final searchTilesAsync = ref.watch(communicatorSearchTilesProvider);
+    final searchTiles =
+        searchTilesAsync.valueOrNull ?? const <CommunicationTile>[];
 
     void invalidateTileProviders() {
+      ref.invalidate(communicatorHomeCategoriesProvider);
+      ref.invalidate(communicatorRequestsSubtilesProvider);
+      ref.invalidate(communicatorFixedBarTilesProvider);
+      ref.invalidate(communicatorBundledPhrasesProvider);
       ref.invalidate(communicatorCategoryTilesProvider);
       ref.invalidate(communicatorCategoryTilesEditProvider);
       ref.invalidate(communicatorFavoritesProvider);
       ref.invalidate(communicatorRecentTilesProvider);
+      ref.invalidate(communicatorSearchTilesProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -223,92 +242,26 @@ class CommunicatorScreen extends ConsumerWidget {
     Future<void> openTileEditActions(
       CommunicationTile tile,
       List<CommunicationTile> categoryTiles,
-      String? activeCategorySlug,
-    ) async {
+      String? activeCategorySlug, {
+      bool allowHide = true,
+    }) async {
+      final tileIdx = categoryTiles.indexWhere((t) => t.tileKey == tile.tileKey);
+      final canMoveEarlier = activeCategorySlug != null && tileIdx > 0;
+      final canMoveLater = activeCategorySlug != null &&
+          tileIdx >= 0 &&
+          tileIdx < categoryTiles.length - 1;
       final action = await showModalBottomSheet<String>(
         context: context,
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tile.displayLabel(lang),
-                  style: const TextStyle(
-                    fontFamily: 'Menbere',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  key: const Key('edit_action_star'),
-                  onPressed: () => Navigator.pop(ctx, 'star'),
-                  child: Text(
-                    tile.isFavorite ? 'Unstar Favorite' : 'Star as Favorite',
-                    style: const TextStyle(fontFamily: 'Menbere'),
-                  ),
-                ),
-                OutlinedButton(
-                  key: const Key('edit_action_hide'),
-                  onPressed: () => Navigator.pop(ctx, 'hide'),
-                  child: Text(
-                    tile.isHidden ? 'Show Tile' : 'Hide Tile',
-                    style: const TextStyle(fontFamily: 'Menbere'),
-                  ),
-                ),
-                if (activeCategorySlug != null &&
-                    categoryTiles.indexWhere((t) => t.tileKey == tile.tileKey) > 0)
-                  OutlinedButton(
-                    key: const Key('edit_action_move_earlier'),
-                    onPressed: () => Navigator.pop(ctx, 'move_earlier'),
-                    child: const Text(
-                      'Move Earlier',
-                      style: TextStyle(fontFamily: 'Menbere'),
-                    ),
-                  ),
-                if (activeCategorySlug != null &&
-                    categoryTiles.indexWhere((t) => t.tileKey == tile.tileKey) <
-                        categoryTiles.length - 1)
-                  OutlinedButton(
-                    key: const Key('edit_action_move_later'),
-                    onPressed: () => Navigator.pop(ctx, 'move_later'),
-                    child: const Text(
-                      'Move Later',
-                      style: TextStyle(fontFamily: 'Menbere'),
-                    ),
-                  ),
-                if (tile.isCustom) ...[
-                  OutlinedButton(
-                    key: const Key('edit_action_edit_custom'),
-                    onPressed: () => Navigator.pop(ctx, 'edit'),
-                    child: const Text(
-                      'Edit Custom Word',
-                      style: TextStyle(fontFamily: 'Menbere'),
-                    ),
-                  ),
-                  OutlinedButton(
-                    key: const Key('edit_action_delete_custom'),
-                    onPressed: () => Navigator.pop(ctx, 'delete'),
-                    child: const Text(
-                      'Delete Custom Word',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        color: Color(0xFFC62828),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel', style: TextStyle(fontFamily: 'Menbere')),
-                ),
-              ],
-            ),
-          ),
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        constraints: const BoxConstraints(maxWidth: 420),
+        builder: (ctx) => _TileEditActionSheet(
+          label: tile.displayLabel(lang),
+          tile: tile,
+          allowHide: allowHide,
+          canMoveEarlier: canMoveEarlier,
+          canMoveLater: canMoveLater,
+          highContrast: hc,
         ),
       );
 
@@ -352,6 +305,10 @@ class CommunicatorScreen extends ConsumerWidget {
           );
           if (changed == true) invalidateTileProviders();
           break;
+        case 'reset':
+          await tileRepo.resetTileOverride(tile.tileKey);
+          invalidateTileProviders();
+          break;
         case 'delete':
           final confirm = await showDialog<bool>(
             context: context,
@@ -382,6 +339,56 @@ class CommunicatorScreen extends ConsumerWidget {
             invalidateTileProviders();
           }
           break;
+      }
+    }
+
+    Future<void> openCategoryFolderEditor(
+      CommunicatorCategoryTile cat, {
+      required String overridePrefix,
+    }) async {
+      final folderTile = CommunicationTile(
+        tileKey: '$overridePrefix:${cat.slug}',
+        slug: cat.slug,
+        labelEn: cat.en,
+        labelAm: cat.am,
+        labelOm: cat.om,
+        labelTi: cat.ti,
+        imagePath: cat.imagePath,
+        placeholderSymbol: cat.placeholderSymbol,
+        communicatorCategory: 'responses',
+        templateType: 'response',
+        hasOverride: cat.hasOverride,
+      );
+      final changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => CustomWordFormScreen(
+            existingTile: folderTile,
+            isCategoryFolder: true,
+          ),
+        ),
+      );
+      if (changed == true) {
+        invalidateTileProviders();
+      }
+    }
+
+    Future<void> openRequestsSubtileEdit(CommunicatorCategoryTile sub) async {
+      if (sub.oneTap && (sub.targetTileSlug?.isNotEmpty ?? false)) {
+        final repo = ref.read(tileRepositoryProvider);
+        final targetTile = await repo.getTileBySlug(sub.targetTileSlug!) ??
+            await repo.getTileByKey(sub.targetTileSlug!);
+        if (targetTile != null && context.mounted) {
+          await openTileEditActions(
+            targetTile,
+            const <CommunicationTile>[],
+            null,
+            allowHide: false,
+          );
+          return;
+        }
+      }
+      if (context.mounted) {
+        await openCategoryFolderEditor(sub, overridePrefix: 'req_sub');
       }
     }
 
@@ -550,8 +557,156 @@ class CommunicatorScreen extends ConsumerWidget {
                   );
                 },
                 onTapOneTapSubtile: handleOneTapSubtile,
+                onEditHomeCategory: (cat) =>
+                    openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
+                onEditRequestsSubtile: openRequestsSubtileEdit,
                 onInvalidate: invalidateTileProviders,
               );
+
+              Future<String> navigateToTileLocation(
+                CommunicationTile tile,
+              ) async {
+                final repo = ref.read(tileRepositoryProvider);
+                final homeCategories = await repo.getHomeCategories();
+                final requestsSubtiles = await repo.getRequestsSubtiles();
+
+                Map<String, String> titlesOf(CommunicatorCategoryTile c) =>
+                    <String, String>{
+                      'en': c.en,
+                      'am': c.am,
+                      'om': c.om,
+                      'ti': c.ti,
+                    };
+
+                CommunicatorCategoryTile? findHome(String slug) {
+                  for (final c in homeCategories) {
+                    if (c.slug == slug) return c;
+                  }
+                  return null;
+                }
+
+                CommunicatorRoute buildRequestsRoute() {
+                  final reqCat = findHome('requests');
+                  return CommunicatorRoute(
+                    kind: CommunicatorPageKind.requests,
+                    slug: 'requests',
+                    colorValue:
+                        reqCat?.color ?? CommunicatorPalette.requestsColor,
+                    titlesByLang: reqCat != null
+                        ? titlesOf(reqCat)
+                        : const <String, String>{'en': 'Requests'},
+                  );
+                }
+
+                List<CommunicatorRoute>? resolveCategoryStack(String slug) {
+                  if (slug == 'phrases') {
+                    final cat = findHome('phrases');
+                    return <CommunicatorRoute>[
+                      const CommunicatorRoute.home(),
+                      CommunicatorRoute(
+                        kind: CommunicatorPageKind.phrases,
+                        slug: 'phrases',
+                        colorValue:
+                            cat?.color ?? CommunicatorPalette.neutralColor,
+                        titlesByLang: cat != null
+                            ? titlesOf(cat)
+                            : const <String, String>{'en': 'Phrases'},
+                      ),
+                    ];
+                  }
+                  if (slug == 'favorites') {
+                    final cat = findHome('favorites');
+                    return <CommunicatorRoute>[
+                      const CommunicatorRoute.home(),
+                      CommunicatorRoute(
+                        kind: CommunicatorPageKind.favorites,
+                        slug: 'favorites',
+                        colorValue:
+                            cat?.color ?? CommunicatorPalette.neutralColor,
+                        titlesByLang: cat != null
+                            ? titlesOf(cat)
+                            : const <String, String>{'en': 'Favorites'},
+                      ),
+                    ];
+                  }
+                  for (final sub in requestsSubtiles) {
+                    if (!sub.oneTap && (sub.targetCategory ?? sub.slug) == slug) {
+                      return <CommunicatorRoute>[
+                        const CommunicatorRoute.home(),
+                        buildRequestsRoute(),
+                        CommunicatorRoute(
+                          kind: CommunicatorPageKind.category,
+                          slug: sub.targetCategory ?? sub.slug,
+                          colorValue: sub.color,
+                          titlesByLang: titlesOf(sub),
+                        ),
+                      ];
+                    }
+                  }
+                  final homeCat = findHome(slug);
+                  if (homeCat != null &&
+                      homeCat.slug != 'requests' &&
+                      homeCat.slug != 'phrases' &&
+                      homeCat.slug != 'favorites') {
+                    return <CommunicatorRoute>[
+                      const CommunicatorRoute.home(),
+                      CommunicatorRoute(
+                        kind: CommunicatorPageKind.category,
+                        slug: homeCat.slug,
+                        colorValue: homeCat.color,
+                        titlesByLang: titlesOf(homeCat),
+                      ),
+                    ];
+                  }
+                  return null;
+                }
+
+                List<CommunicatorRoute>? stack;
+                var selectedKeyOverride = tile.tileKey;
+
+                if (tile.tileKey.startsWith('phrase_') ||
+                    tile.communicatorCategory == 'phrases') {
+                  stack = resolveCategoryStack('phrases');
+                } else if (tile.communicatorCategory == 'favorites') {
+                  ref.read(favoritesTabProvider.notifier).state = 'starred';
+                  stack = resolveCategoryStack('favorites');
+                } else {
+                  stack = resolveCategoryStack(tile.communicatorCategory);
+                  if (stack == null) {
+                    for (final sub in requestsSubtiles) {
+                      if (sub.oneTap &&
+                          (sub.slug == tile.communicatorCategory ||
+                              sub.targetTileSlug == tile.tileKey ||
+                              sub.targetTileSlug == tile.slug)) {
+                        stack = <CommunicatorRoute>[
+                          const CommunicatorRoute.home(),
+                          buildRequestsRoute(),
+                        ];
+                        selectedKeyOverride = sub.slug;
+                        break;
+                      }
+                    }
+                  }
+                  if (stack == null) {
+                    for (final altSlug in tile.alsoInCategories) {
+                      stack = resolveCategoryStack(altSlug);
+                      if (stack != null) break;
+                    }
+                  }
+                }
+
+                stack ??= <CommunicatorRoute>[
+                  const CommunicatorRoute.home(),
+                  CommunicatorRoute(
+                    kind: CommunicatorPageKind.category,
+                    slug: tile.communicatorCategory,
+                    colorValue: CommunicatorPalette.neutralColor,
+                  ),
+                ];
+
+                ref.read(communicatorNavProvider.notifier).setStack(stack);
+                return selectedKeyOverride;
+              }
 
               final header = CommunicatorSentenceBar(
                 spec: spec,
@@ -560,9 +715,43 @@ class CommunicatorScreen extends ConsumerWidget {
                 canPop: canPop,
                 isSpeaking: isSpeaking,
                 highContrast: hc,
+                language: lang,
+                searchableTiles: searchTiles,
                 screenTitle: canPop ? currentRoute.titleFor(lang) : null,
                 showKeyboardButton: settings.showAmharicKeyboard,
                 onOpenKeyboard: handleOpenKeyboard,
+                onSelectSuggestion: (tile) async {
+                  final targetKey = await navigateToTileLocation(tile);
+                  if (!context.mounted) return;
+                  if (editMode) {
+                    ref.read(communicatorSentenceProvider.notifier).setSentence(
+                          text: tile.displayLabel(lang),
+                          builtSentence: null,
+                          activeTile: tile,
+                          selectedKey: targetKey,
+                        );
+                    return;
+                  }
+                  await handleSpeakTile(tile, selectedKeyOverride: targetKey);
+                },
+                onSpeakCustomText: (typedText) async {
+                  final clean = typedText.trim();
+                  if (clean.isEmpty) return;
+                  final built = BuiltSentence(
+                    language: lang,
+                    text: clean,
+                    templateType: 'response',
+                  );
+                  ref.read(communicatorSentenceProvider.notifier).setSentence(
+                        text: clean,
+                        builtSentence: built,
+                        activeTile: null,
+                        selectedKey: null,
+                      );
+                  await ref
+                      .read(communicatorSpeechServiceProvider)
+                      .speakSentence(built);
+                },
                 onBack: () =>
                     ref.read(communicatorNavProvider.notifier).popRoute(),
                 onSpeak: handleSpeakSentenceBar,
@@ -580,23 +769,54 @@ class CommunicatorScreen extends ConsumerWidget {
                       (lang == 'en' ? 'No' : 'አይ'),
                   helpLabel: helpTile?.displayLabel(lang) ??
                       (lang == 'en' ? 'Help' : 'እርዳኝ!'),
-                  minButtonSize: spec.minTileSize,
+                  yesImagePath: yesTile?.imagePath ?? 'symbols/yes.png',
+                  yesIsPlaceholder: yesTile?.placeholderSymbol ?? false,
+                  noImagePath: noTile?.imagePath ?? 'symbols/no.png',
+                  noIsPlaceholder: noTile?.placeholderSymbol ?? false,
+                  helpImagePath: helpTile?.imagePath ?? 'symbols/help_me.png',
+                  helpIsPlaceholder: helpTile?.placeholderSymbol ?? false,
+                  editMode: editMode,
+                  minButtonSize: spec.yesNoHelpHeight,
                   labelFontSize: spec.baseLabelFontSize,
                   selectedSlug: sentenceState.selectedKey,
                   highContrast: hc,
                   touchDelayMs: settings.touchDelayMs,
                   onTapYes: () {
-                    if (yesTile != null) {
+                    if (yesTile == null) return;
+                    if (editMode) {
+                      openTileEditActions(
+                        yesTile,
+                        const <CommunicationTile>[],
+                        null,
+                        allowHide: false,
+                      );
+                    } else {
                       handleSpeakTile(yesTile);
                     }
                   },
                   onTapNo: () {
-                    if (noTile != null) {
+                    if (noTile == null) return;
+                    if (editMode) {
+                      openTileEditActions(
+                        noTile,
+                        const <CommunicationTile>[],
+                        null,
+                        allowHide: false,
+                      );
+                    } else {
                       handleSpeakTile(noTile);
                     }
                   },
                   onTapHelp: () {
-                    if (helpTile != null) {
+                    if (helpTile == null) return;
+                    if (editMode) {
+                      openTileEditActions(
+                        helpTile,
+                        const <CommunicationTile>[],
+                        null,
+                        allowHide: false,
+                      );
+                    } else {
                       handleSpeakTile(helpTile);
                     }
                   },
@@ -623,7 +843,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Caregiver Edit Mode: tap any tile to star, hide, reorder, or edit.',
+                          'Caregiver Edit Mode: tap any tile or Edit badge to change picture, audio & labels.',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -799,6 +1019,10 @@ class CommunicatorScreen extends ConsumerWidget {
     }) onTapTile,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
+    required Future<void> Function(CommunicatorCategoryTile cat)
+        onEditHomeCategory,
+    required Future<void> Function(CommunicatorCategoryTile sub)
+        onEditRequestsSubtile,
     required VoidCallback onInvalidate,
   }) {
     switch (route.kind) {
@@ -813,7 +1037,9 @@ class CommunicatorScreen extends ConsumerWidget {
             spec: spec,
             language: language,
             highContrast: highContrast,
+            editMode: editMode,
             touchDelayMs: touchDelayMs,
+            onEditCategory: onEditHomeCategory,
           ),
         );
 
@@ -829,8 +1055,10 @@ class CommunicatorScreen extends ConsumerWidget {
             language: language,
             selectedKey: selectedKey,
             highContrast: highContrast,
+            editMode: editMode,
             touchDelayMs: touchDelayMs,
             onTapOneTapSubtile: onTapOneTapSubtile,
+            onEditSubtile: onEditRequestsSubtile,
           ),
         );
 
@@ -873,7 +1101,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   selected: activeTab == 'starred',
                   selectedColor: highContrast
                       ? Colors.white
-                      : Color(CommunicatorPalette.neutralColor),
+                      : const Color(CommunicatorPalette.neutralColor),
                   label: Text(
                     'Favorites',
                     style: TextStyle(
@@ -895,7 +1123,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   selected: activeTab == 'recent',
                   selectedColor: highContrast
                       ? Colors.white
-                      : Color(CommunicatorPalette.neutralColor),
+                      : const Color(CommunicatorPalette.neutralColor),
                   label: Text(
                     'Recent',
                     style: TextStyle(
@@ -981,7 +1209,9 @@ class CommunicatorScreen extends ConsumerWidget {
     required CommunicatorLayoutSpec spec,
     required String language,
     required bool highContrast,
+    required bool editMode,
     required int touchDelayMs,
+    required Future<void> Function(CommunicatorCategoryTile cat) onEditCategory,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1064,6 +1294,11 @@ class CommunicatorScreen extends ConsumerWidget {
                               labelFontSize: spec.baseLabelFontSize,
                               minTouchTarget: spec.minTileSize,
                               touchDelayMs: touchDelayMs,
+                              editMode: editMode,
+                              isEditedTile: editMode && cat.hasOverride,
+                              editBadgeKey: Key('edit_category_btn_${cat.slug}'),
+                              onEditBadgeTap:
+                                  editMode ? () => onEditCategory(cat) : null,
                               onActivate: () => openHomeCategory(cat),
                             );
                           },
@@ -1112,9 +1347,11 @@ class CommunicatorScreen extends ConsumerWidget {
     required String language,
     required String? selectedKey,
     required bool highContrast,
+    required bool editMode,
     required int touchDelayMs,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
+    required Future<void> Function(CommunicatorCategoryTile sub) onEditSubtile,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1149,9 +1386,17 @@ class CommunicatorScreen extends ConsumerWidget {
               labelFontSize: spec.baseLabelFontSize,
               minTouchTarget: spec.minTileSize,
               touchDelayMs: touchDelayMs,
+              editMode: editMode,
+              isEditedTile: editMode && sub.hasOverride,
+              editBadgeKey: Key('edit_category_btn_${sub.slug}'),
+              onEditBadgeTap: editMode ? () => onEditSubtile(sub) : null,
               onActivate: () {
                 if (sub.oneTap) {
-                  onTapOneTapSubtile(sub);
+                  if (editMode) {
+                    onEditSubtile(sub);
+                  } else {
+                    onTapOneTapSubtile(sub);
+                  }
                 } else {
                   final targetCat = sub.targetCategory ?? sub.slug;
                   ref.read(communicatorNavProvider.notifier).pushRoute(
@@ -1191,18 +1436,107 @@ class CommunicatorScreen extends ConsumerWidget {
       String? selectedKeyOverride,
     }) onTapTile,
   }) {
-    if (tiles.isEmpty) {
+    return _CategoryItemGrid(
+      tiles: tiles,
+      colorValue: colorValue,
+      spec: spec,
+      language: language,
+      emptyMessage: emptyMessage,
+      selectedKey: selectedKey,
+      highContrast: highContrast,
+      editMode: editMode,
+      touchDelayMs: touchDelayMs,
+      onTapTile: onTapTile,
+    );
+  }
+}
+
+class _CategoryItemGrid extends StatefulWidget {
+  const _CategoryItemGrid({
+    required this.tiles,
+    required this.colorValue,
+    required this.spec,
+    required this.language,
+    required this.emptyMessage,
+    required this.selectedKey,
+    required this.highContrast,
+    required this.editMode,
+    required this.touchDelayMs,
+    required this.onTapTile,
+  });
+
+  final List<CommunicationTile> tiles;
+  final int colorValue;
+  final CommunicatorLayoutSpec spec;
+  final String language;
+  final String emptyMessage;
+  final String? selectedKey;
+  final bool highContrast;
+  final bool editMode;
+  final int touchDelayMs;
+  final Future<void> Function(
+    CommunicationTile tile, {
+    String? selectedKeyOverride,
+  }) onTapTile;
+
+  @override
+  State<_CategoryItemGrid> createState() => _CategoryItemGridState();
+}
+
+class _CategoryItemGridState extends State<_CategoryItemGrid> {
+  final ScrollController _scrollController = ScrollController();
+  String? _lastScrolledKey;
+  int _lastCols = 1;
+  double _lastRowExtent = 100.0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrollToSelected() {
+    final targetKey = widget.selectedKey;
+    if (targetKey == null) {
+      _lastScrolledKey = null;
+      return;
+    }
+    if (targetKey == _lastScrolledKey) return;
+    final idx = widget.tiles.indexWhere((t) => t.tileKey == targetKey);
+    if (idx < 0) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final cols = _lastCols < 1 ? 1 : _lastCols;
+      final row = idx ~/ cols;
+      final rawOffset = row * _lastRowExtent - _lastRowExtent * 0.5;
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final targetOffset = rawOffset.clamp(0.0, maxScroll);
+      _lastScrolledKey = targetKey;
+      _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.tiles.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            emptyMessage,
+            widget.emptyMessage,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Menbere',
-              fontSize: spec.baseLabelFontSize + 2,
+              fontSize: widget.spec.baseLabelFontSize + 2,
               fontWeight: FontWeight.w600,
-              color: CommunicatorPalette.mutedText(highContrast: highContrast),
+              color: CommunicatorPalette.mutedText(
+                highContrast: widget.highContrast,
+              ),
             ),
           ),
         ),
@@ -1211,49 +1545,340 @@ class CommunicatorScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = spec.computeCategoryColumns(constraints.maxWidth);
+        final cols = widget.spec.computeCategoryColumns(constraints.maxWidth);
         final tileW =
-            (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(tileW);
+            (constraints.maxWidth - (cols - 1) * widget.spec.gridSpacing) /
+                cols;
+        final tileH = widget.spec.computeTileHeight(tileW);
+        _lastCols = cols;
+        _lastRowExtent = tileH + widget.spec.gridSpacing;
+        _scheduleScrollToSelected();
 
         return GridView.builder(
           key: const Key('communicator_category_grid'),
-          itemCount: tiles.length,
+          controller: _scrollController,
+          itemCount: widget.tiles.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
-            crossAxisSpacing: spec.gridSpacing,
-            mainAxisSpacing: spec.gridSpacing,
+            crossAxisSpacing: widget.spec.gridSpacing,
+            mainAxisSpacing: widget.spec.gridSpacing,
             mainAxisExtent: tileH,
           ),
           itemBuilder: (context, index) {
-            final tile = tiles[index];
-            final needsTranslation = tile.isCustom && tile.needsTranslation(language);
-            final noRecording = tile.isCustom && !tile.hasRecordingFor(language);
+            final tile = widget.tiles[index];
+            final needsTranslation = (tile.isCustom || tile.hasOverride) &&
+                tile.needsTranslation(widget.language);
+            final noRecording = (tile.isCustom || tile.hasOverride) &&
+                !tile.hasRecordingFor(widget.language);
             return CommunicatorTileCard(
               key: Key('item_tile_${tile.tileKey}'),
               tileKey: tile.tileKey,
               slug: tile.slug,
-              label: tile.displayLabel(language),
+              label: tile.displayLabel(widget.language),
               imagePath: tile.imagePath,
               isPlaceholder: tile.placeholderSymbol ||
                   (tile.imagePath?.isEmpty ?? true),
               showOneTapDot: true,
-              isSelected: selectedKey == tile.tileKey,
-              categoryColorValue: colorValue,
-              highContrast: highContrast,
-              labelFontSize: spec.baseLabelFontSize,
-              minTouchTarget: spec.minTileSize,
-              touchDelayMs: touchDelayMs,
-              editMode: editMode,
-              needsTranslationBadge: editMode && needsTranslation,
-              noRecordingBadge: editMode && noRecording,
+              isSelected: widget.selectedKey == tile.tileKey,
+              categoryColorValue: widget.colorValue,
+              highContrast: widget.highContrast,
+              labelFontSize: widget.spec.baseLabelFontSize,
+              minTouchTarget: widget.spec.minTileSize,
+              touchDelayMs: widget.touchDelayMs,
+              editMode: widget.editMode,
+              needsTranslationBadge: widget.editMode && needsTranslation,
+              noRecordingBadge: widget.editMode && noRecording,
               isHiddenTile: tile.isHidden,
               isFavoriteTile: tile.isFavorite,
-              onActivate: () => onTapTile(tile),
+              isEditedTile: widget.editMode && tile.hasOverride,
+              onActivate: () => widget.onTapTile(tile),
             );
           },
         );
       },
+    );
+  }
+}
+
+/// Compact, modern action sheet for caregiver tile editing.
+class _TileEditActionSheet extends StatelessWidget {
+  const _TileEditActionSheet({
+    required this.label,
+    required this.tile,
+    required this.allowHide,
+    required this.canMoveEarlier,
+    required this.canMoveLater,
+    required this.highContrast,
+  });
+
+  final String label;
+  final CommunicationTile tile;
+  final bool allowHide;
+  final bool canMoveEarlier;
+  final bool canMoveLater;
+  final bool highContrast;
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaceColor = highContrast ? const Color(0xFF141414) : Colors.white;
+    final borderColor =
+        highContrast ? Colors.white54 : const Color(0xFFE2E8F0);
+    final handleColor =
+        highContrast ? Colors.white38 : const Color(0xFFCBD5E1);
+    final primaryTextColor =
+        highContrast ? Colors.white : const Color(0xFF0F172A);
+    final closeBg =
+        highContrast ? const Color(0xFF262626) : const Color(0xFFF1F5F9);
+    final closeFg = highContrast ? Colors.white : const Color(0xFF475569);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Material(
+          color: surfaceColor,
+          elevation: highContrast ? 0 : 8,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: borderColor),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: handleColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: primaryTextColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 36,
+                        height: 36,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: closeBg,
+                        foregroundColor: closeFg,
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  key: Key(
+                    tile.isCustom
+                        ? 'edit_action_edit_custom'
+                        : 'edit_action_edit_tile',
+                  ),
+                  onPressed: () => Navigator.pop(context, 'edit'),
+                  icon: const Icon(Icons.edit_rounded, size: 20),
+                  label: Text(
+                    tile.isCustom ? 'Edit Word' : 'Edit Tile',
+                    style: const TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor:
+                        highContrast ? Colors.white : const Color(0xFF1565C0),
+                    foregroundColor:
+                        highContrast ? Colors.black : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SheetActionButton(
+                        key: const Key('edit_action_star'),
+                        icon: tile.isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        iconColor: tile.isFavorite
+                            ? (highContrast
+                                ? const Color(0xFFFFD54F)
+                                : const Color(0xFFD97706))
+                            : null,
+                        label: tile.isFavorite ? 'Unstar' : 'Favorite',
+                        highContrast: highContrast,
+                        onPressed: () => Navigator.pop(context, 'star'),
+                      ),
+                    ),
+                    if (allowHide) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _SheetActionButton(
+                          key: const Key('edit_action_hide'),
+                          icon: tile.isHidden
+                              ? Icons.visibility_rounded
+                              : Icons.visibility_off_rounded,
+                          label: tile.isHidden ? 'Show' : 'Hide',
+                          highContrast: highContrast,
+                          onPressed: () => Navigator.pop(context, 'hide'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (canMoveEarlier || canMoveLater) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (canMoveEarlier)
+                        Expanded(
+                          child: _SheetActionButton(
+                            key: const Key('edit_action_move_earlier'),
+                            icon: Icons.arrow_back_rounded,
+                            label: 'Earlier',
+                            highContrast: highContrast,
+                            onPressed: () =>
+                                Navigator.pop(context, 'move_earlier'),
+                          ),
+                        ),
+                      if (canMoveEarlier && canMoveLater)
+                        const SizedBox(width: 10),
+                      if (canMoveLater)
+                        Expanded(
+                          child: _SheetActionButton(
+                            key: const Key('edit_action_move_later'),
+                            icon: Icons.arrow_forward_rounded,
+                            label: 'Later',
+                            highContrast: highContrast,
+                            onPressed: () =>
+                                Navigator.pop(context, 'move_later'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                if (!tile.isCustom && tile.hasOverride) ...[
+                  const SizedBox(height: 10),
+                  _SheetActionButton(
+                    key: const Key('edit_action_reset_default'),
+                    icon: Icons.restart_alt_rounded,
+                    label: 'Reset to Default',
+                    highContrast: highContrast,
+                    onPressed: () => Navigator.pop(context, 'reset'),
+                  ),
+                ],
+                if (tile.isCustom) ...[
+                  const SizedBox(height: 10),
+                  _SheetActionButton(
+                    key: const Key('edit_action_delete_custom'),
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Delete Word',
+                    highContrast: highContrast,
+                    destructive: true,
+                    onPressed: () => Navigator.pop(context, 'delete'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tonal rounded action button used inside [_TileEditActionSheet].
+class _SheetActionButton extends StatelessWidget {
+  const _SheetActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.highContrast,
+    required this.onPressed,
+    this.iconColor,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool highContrast;
+  final VoidCallback onPressed;
+  final Color? iconColor;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = destructive
+        ? (highContrast ? const Color(0xFF3A1212) : const Color(0xFFFEF2F2))
+        : (highContrast ? const Color(0xFF242424) : const Color(0xFFF1F5F9));
+    final fg = destructive
+        ? (highContrast ? const Color(0xFFFF8A80) : const Color(0xFFC62828))
+        : (highContrast ? Colors.white : const Color(0xFF1E293B));
+    final sideColor = destructive
+        ? (highContrast ? const Color(0xFFFF8A80) : const Color(0xFFFECACA))
+        : (highContrast ? Colors.white38 : const Color(0xFFE2E8F0));
+
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        backgroundColor: bg,
+        foregroundColor: fg,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: sideColor),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: iconColor ?? fg),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

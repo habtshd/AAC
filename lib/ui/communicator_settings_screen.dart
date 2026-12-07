@@ -6,16 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/tts_service.dart';
-import 'communicator_responsive.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'pro_subscription_page.dart';
 
-/// Phase 5 Settings screen (Section 7): Voice & language, grid size (3..6),
-/// text size, high contrast, touch hold delay (0, 0.3s, 0.5s), caregiver edit
-/// mode (PIN protected) + custom word & backup tools, PRO/subscription, and
-/// two optional toggles (OFF by default: prediction strip, Ethiopic keyboard).
-/// Uses text labels only (zero icons).
+/// Simplified, modern Settings screen (icon-free, WCAG AA, localized in 4 languages).
+/// Covers Language & Voice, Display & Touch (grid 3..6, text size, touch hold,
+/// high contrast), Caregiver & Words (edit mode, PIN, custom words, backup),
+/// and Optional Features & PRO plan.
 class CommunicatorSettingsScreen extends ConsumerWidget {
   const CommunicatorSettingsScreen({super.key});
 
@@ -30,44 +28,207 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final tts = ref.watch(ttsServiceProvider);
     final strings = CommunicatorStrings(lang);
 
-    final bg = CommunicatorPalette.scaffoldBackground(highContrast: hc);
-    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
-    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
-    final muted = CommunicatorPalette.mutedText(highContrast: hc);
-    final borderColor = hc ? Colors.white54 : const Color(0xFFD5DCE6);
+    final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
+    final surface = hc ? const Color(0xFF121212) : Colors.white;
+    final trackBg = hc ? const Color(0xFF1F1F1F) : const Color(0xFFF1F5F9);
+    final textColor = hc ? Colors.white : const Color(0xFF0F172A);
+    final muted = hc ? Colors.white70 : const Color(0xFF64748B);
+    final accent = hc ? Colors.white : const Color(0xFF2563EB);
+    final onAccent = hc ? Colors.black : Colors.white;
+    final borderColor = hc ? Colors.white54 : const Color(0xFFE2E8F0);
+    final dividerColor = hc ? Colors.white24 : const Color(0xFFF1F5F9);
 
-    Widget sectionCard({required String title, required List<Widget> children}) {
+    String t(String en, String am, String om, String ti) => switch (lang) {
+          'en' => en,
+          'om' => om,
+          'ti' => ti,
+          _ => am,
+        };
+
+    String voiceStatusLabel(TtsVoiceStatus status) => switch (status) {
+          TtsVoiceStatus.available => t(
+              'Voice ready',
+              'ድምፅ ዝግጁ ነው',
+              'Sagaleen qophiidha',
+              'ድምፂ ድሉው እዩ',
+            ),
+          TtsVoiceStatus.notInitialized => t(
+              'Checking voice...',
+              'ድምፅ በመፈተሽ ላይ...',
+              'Sagalee sakatta\'aa jira...',
+              'ድምፂ ይምርመር ኣሎ...',
+            ),
+          TtsVoiceStatus.missingData ||
+          TtsVoiceStatus.notSupported ||
+          TtsVoiceStatus.networkRequired ||
+          TtsVoiceStatus.unsupportedPlatform =>
+            t(
+              'Built-in audio active',
+              'የተቀረፀ ድምፅ ዝግጁ ነው',
+              'Sagaleen waraabame qophiidha',
+              'ዝተቐድሐ ድምፂ ድሉው እዩ',
+            ),
+        };
+
+    Widget sectionGroup({
+      required String title,
+      required List<Widget> children,
+    }) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Material(
-          color: surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: borderColor, width: hc ? 2 : 1),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Menbere',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 6, bottom: 8),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                  color: muted,
+                ),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: borderColor, width: hc ? 2 : 1),
+                boxShadow: hc
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
                   ),
                 ),
-                const SizedBox(height: 10),
-                ...children,
-              ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget segmentTrack({
+      required List<Widget> items,
+    }) {
+      return Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: trackBg,
+          borderRadius: BorderRadius.circular(14),
+          border: hc ? Border.all(color: Colors.white38) : null,
+        ),
+        child: Row(
+          children: [
+            for (int i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(child: items[i]),
+            ],
+          ],
+        ),
+      );
+    }
+
+    Widget segmentButton({
+      required Key buttonKey,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Material(
+        key: buttonKey,
+        color: selected ? accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 42),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? onAccent : textColor,
+                ),
+              ),
             ),
           ),
         ),
       );
     }
+
+    Widget actionPill({
+      required Key buttonKey,
+      required String label,
+      required VoidCallback onTap,
+      bool primary = false,
+    }) {
+      return Material(
+        key: buttonKey,
+        color: primary ? accent : trackBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: primary ? accent : borderColor,
+            width: hc ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 42),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: primary ? onAccent : textColor,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget settingLabel(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        );
 
     Future<void> toggleEditMode(bool next) async {
       if (next && currentPin != null && currentPin.isNotEmpty) {
@@ -102,21 +263,30 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(
-            'Caregiver PIN',
+            t('Caregiver PIN', 'የአሳዳጊ PIN', 'PIN Kunuunsaa', 'PIN ኣላዪ'),
             style: TextStyle(fontFamily: 'Menbere', color: textColor),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'change'),
-              child: const Text('Change PIN', style: TextStyle(fontFamily: 'Menbere')),
+              child: Text(
+                t('Change PIN', 'PIN ቀይር', 'PIN Jijjiiri', 'PIN ቀይር'),
+                style: const TextStyle(fontFamily: 'Menbere'),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'remove'),
-              child: const Text('Remove PIN', style: TextStyle(fontFamily: 'Menbere')),
+              child: Text(
+                t('Remove PIN', 'PIN አጥፋ', 'PIN Haqi', 'PIN ኣጥፍእ'),
+                style: const TextStyle(fontFamily: 'Menbere'),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(fontFamily: 'Menbere')),
+              child: Text(
+                strings.cancel,
+                style: const TextStyle(fontFamily: 'Menbere'),
+              ),
             ),
           ],
         ),
@@ -142,7 +312,9 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             const SnackBar(
-              content: Text('Backup JSON (including custom media) copied to clipboard.'),
+              content: Text(
+                'Backup JSON (including custom media) copied to clipboard.',
+              ),
             ),
           );
       }
@@ -178,33 +350,28 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
+            constraints: const BoxConstraints(maxWidth: 720),
             child: Column(
               children: [
+                // Clean, compact top header bar
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: Row(
                     children: [
-                      OutlinedButton(
-                        key: const Key('settings_back_button'),
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(
-                          strings.back,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight: FontWeight.w700,
-                            color: textColor,
-                          ),
-                        ),
+                      actionPill(
+                        buttonKey: const Key('settings_back_button'),
+                        label: strings.back,
+                        onTap: () => Navigator.pop(context),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Text(
                           strings.settings,
                           style: TextStyle(
                             fontFamily: 'Menbere',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
                             color: textColor,
                           ),
                         ),
@@ -212,369 +379,560 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                      sectionCard(
-                        title: 'Voice & Language',
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final opt in const [
-                                (code: 'am', label: 'አማርኛ (Amharic)', pro: false),
-                                (code: 'en', label: 'English', pro: false),
-                                (code: 'om', label: 'Afaan Oromoo', pro: true),
-                                (code: 'ti', label: 'ትግርኛ (Tigrigna)', pro: true),
-                              ])
-                                ChoiceChip(
-                                  key: Key('settings_lang_${opt.code}'),
-                                  showCheckmark: false,
-                                  selected: lang == opt.code,
-                                  selectedColor: hc
-                                      ? Colors.white
-                                      : const Color(0xFF1565C0),
-                                  label: Text(
-                                    opt.pro && !sub.isPro
-                                        ? '${opt.label} (PRO)'
-                                        : opt.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Menbere',
-                                      fontWeight: FontWeight.w700,
-                                      color: lang == opt.code
-                                          ? (hc ? Colors.black : Colors.white)
-                                          : textColor,
+                        // 1. Language & Voice
+                        sectionGroup(
+                          title: t(
+                            'LANGUAGE & VOICE',
+                            'ቋንቋ እና ድምፅ',
+                            'AFAAN FI SAGALEE',
+                            'ቋንቋን ድምፅን',
+                          ),
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final opt in const [
+                                  (code: 'am', label: 'አማርኛ', pro: false),
+                                  (code: 'en', label: 'English', pro: false),
+                                  (code: 'om', label: 'Afaan Oromoo', pro: true),
+                                  (code: 'ti', label: 'ትግርኛ', pro: true),
+                                ])
+                                  Material(
+                                    key: Key('settings_lang_${opt.code}'),
+                                    color: lang == opt.code ? accent : trackBg,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      side: BorderSide(
+                                        color: lang == opt.code
+                                            ? accent
+                                            : borderColor,
+                                        width: hc ? 1.5 : 1,
+                                      ),
                                     ),
-                                  ),
-                                  onSelected: (_) {
-                                    if (opt.pro && !sub.isPro) {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => ProSubscriptionPage(
-                                            requestedFeature: opt.label,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () {
+                                        if (opt.pro && !sub.isPro) {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  ProSubscriptionPage(
+                                                requestedFeature: opt.label,
+                                              ),
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        notifier.setLanguage(opt.code);
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 11,
+                                        ),
+                                        child: Text(
+                                          opt.pro && !sub.isPro
+                                              ? '${opt.label} · PRO'
+                                              : opt.label,
+                                          style: TextStyle(
+                                            fontFamily: 'Menbere',
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: lang == opt.code
+                                                ? onAccent
+                                                : textColor,
                                           ),
                                         ),
-                                      );
-                                      return;
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              child: Divider(height: 1, color: dividerColor),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 10,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              alignment: WrapAlignment.spaceBetween,
+                              children: [
+                                ValueListenableBuilder<TtsVoiceStatus>(
+                                  valueListenable: tts.statusFor(lang),
+                                  builder: (_, status, __) => Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: trackBg,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      voiceStatusLabel(status),
+                                      key: Key('settings_tts_status_$lang'),
+                                      style: TextStyle(
+                                        fontFamily: 'Menbere',
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    actionPill(
+                                      buttonKey:
+                                          Key('settings_test_voice_$lang'),
+                                      label: t(
+                                        'Test Voice',
+                                        'ድምፅ ሞክር',
+                                        'Sagalee Yaali',
+                                        'ድምፂ ፈትን',
+                                      ),
+                                      onTap: () => ref
+                                          .read(audioServiceProvider)
+                                          .speakTtsOnly(
+                                            switch (lang) {
+                                              'en' =>
+                                                'Hello, I am ready to speak.',
+                                              'om' =>
+                                                'Akkam, dubbachuuf qophiidha.',
+                                              'ti' => 'ሰላም፣ ንምዝራብ ድሉው እየ።',
+                                              _ => 'ሰላም፣ ለመናገር ዝግጁ ነኝ።',
+                                            },
+                                            languageOverride: lang,
+                                          ),
+                                    ),
+                                    actionPill(
+                                      buttonKey:
+                                          const Key('settings_open_tts_btn'),
+                                      label: t(
+                                        'Voice Settings',
+                                        'የድምፅ ቅንብር',
+                                        'Qindaa\'ina Sagalee',
+                                        'ቅንብር ድምፂ',
+                                      ),
+                                      onTap: () => tts.openTtsSettings(),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+
+                        // 2. Display & Touch (Grid Size + Text + Touch Hold + High Contrast)
+                        sectionGroup(
+                          title: t(
+                            'DISPLAY & TOUCH',
+                            'ማሳያ እና ንክኪ',
+                            'MUL\'ATA FI TUQAA',
+                            'መርኣዪን ምትንኻፍን',
+                          ),
+                          children: [
+                            settingLabel(
+                              t(
+                                'Grid Columns',
+                                'የሰሌዳ አምዶች',
+                                'Tarree Gabatee',
+                                'ዓምድታት ሰሌዳ',
+                              ),
+                            ),
+                            segmentTrack(
+                              items: [
+                                for (final cols in const [3, 4, 5, 6])
+                                  segmentButton(
+                                    buttonKey: Key('settings_grid_cols_$cols'),
+                                    label: '$cols',
+                                    selected: settings.gridColumns == cols,
+                                    onTap: () => notifier.setGridColumns(cols),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            settingLabel(
+                              t(
+                                'Text Size',
+                                'የጽሁፍ መጠን',
+                                'Hanga Barreeffamaa',
+                                'ዓቐን ጽሑፍ',
+                              ),
+                            ),
+                            segmentTrack(
+                              items: [
+                                for (final opt in [
+                                  (
+                                    value: 0,
+                                    label: t('Normal', 'መደበኛ', 'Idilee', 'ንቡር'),
+                                  ),
+                                  (
+                                    value: 1,
+                                    label: t('Large', 'ትልቅ', 'Guddaa', 'ዓቢ'),
+                                  ),
+                                  (
+                                    value: 2,
+                                    label: t(
+                                      'Extra Large',
+                                      'በጣም ትልቅ',
+                                      'Baay\'ee Guddaa',
+                                      'ኣዝዩ ዓቢ',
+                                    ),
+                                  ),
+                                ])
+                                  segmentButton(
+                                    buttonKey:
+                                        Key('settings_text_size_${opt.value}'),
+                                    label: opt.label,
+                                    selected: settings.textSize == opt.value,
+                                    onTap: () =>
+                                        notifier.setTextSize(opt.value),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            settingLabel(
+                              t(
+                                'Touch Hold Delay',
+                                'የንክኪ መቆያ ጊዜ',
+                                'Turmaata Tuqaa',
+                                'ግዜ ምፅናሕ ምትንኻፍ',
+                              ),
+                            ),
+                            segmentTrack(
+                              items: [
+                                for (final d in [
+                                  (
+                                    ms: 0,
+                                    label: t('Instant', 'ፈጣን', 'Battala', 'ቅልጡፍ'),
+                                  ),
+                                  (ms: 300, label: '0.3s'),
+                                  (ms: 500, label: '0.5s'),
+                                ])
+                                  segmentButton(
+                                    buttonKey:
+                                        Key('settings_touch_delay_${d.ms}'),
+                                    label: d.label,
+                                    selected: settings.touchDelayMs == d.ms,
+                                    onTap: () => notifier.setTouchDelay(d.ms),
+                                  ),
+                              ],
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 14, bottom: 4),
+                              child: Divider(height: 1, color: dividerColor),
+                            ),
+                            SwitchListTile(
+                              key: const Key('settings_high_contrast_switch'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: onAccent,
+                              activeTrackColor: accent,
+                              title: Text(
+                                t(
+                                  'High Contrast',
+                                  'ከፍተኛ ንፅፅር',
+                                  'Ifa Ol\'aanaa',
+                                  'ልዑል ንፅፅር',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                              subtitle: Text(
+                                t(
+                                  'Dark background with bold outlines',
+                                  'ጥቁር ጀርባና ደማቅ መስመሮች',
+                                  'Duubee gurraacha fi sarara ifaa',
+                                  'ጸሊም ድሕረ ባይታን ድሙቕ መስመራትን',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 12.5,
+                                  color: muted,
+                                ),
+                              ),
+                              value: settings.highContrast,
+                              onChanged: (v) => notifier.setHighContrast(v),
+                            ),
+                          ],
+                        ),
+
+                        // 3. Caregiver & Custom Words
+                        sectionGroup(
+                          title: t(
+                            'CAREGIVER & WORDS',
+                            'አሳዳጊ እና ቃላት',
+                            'KUNUUNSAA FI JECHOOTA',
+                            'ኣላዪን ቃላትን',
+                          ),
+                          children: [
+                            SwitchListTile(
+                              key: const Key('settings_edit_mode_switch'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: onAccent,
+                              activeTrackColor: accent,
+                              title: Text(
+                                t(
+                                  'Edit Mode',
+                                  'የማስተካከያ ሁነታ',
+                                  'Haala Gulaallii',
+                                  'ኩነታት ምምሕያሽ',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                              subtitle: Text(
+                                t(
+                                  'Add, edit, hide, star, or reorder tiles',
+                                  'ቃላትን ይጨምሩ፣ ያስተካክሉ፣ ይደብቁ ወይም ያደራጁ',
+                                  'Jechoota dabali, gulaali, dhoksi ykn qindeessi',
+                                  'ቃላት ወስኽ፣ ኣመሓይሽ፣ ሕባእ ወይ ሰርዕ',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 12.5,
+                                  color: muted,
+                                ),
+                              ),
+                              value: settings.editMode,
+                              onChanged: toggleEditMode,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, bottom: 12),
+                              child: Divider(height: 1, color: dividerColor),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                actionPill(
+                                  buttonKey:
+                                      const Key('settings_add_custom_word_btn'),
+                                  label: t(
+                                    '+ Add Word',
+                                    '+ አዲስ ቃል',
+                                    '+ Jecha Haaraa',
+                                    '+ ሓድሽ ቃል',
+                                  ),
+                                  primary: true,
+                                  onTap: () async {
+                                    final changed =
+                                        await Navigator.of(context).push<bool>(
+                                      MaterialPageRoute<bool>(
+                                        builder: (_) =>
+                                            const CustomWordFormScreen(),
+                                      ),
+                                    );
+                                    if (changed == true) {
+                                      ref.invalidate(allItemsProvider);
+                                      ref.invalidate(tileRepositoryProvider);
                                     }
-                                    notifier.setLanguage(opt.code);
                                   },
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          ValueListenableBuilder<TtsVoiceStatus>(
-                            valueListenable: tts.statusFor(lang),
-                            builder: (_, status, __) => Text(
-                              'Voice status ($lang): ${status.name}',
-                              key: Key('settings_tts_status_$lang'),
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                color: muted,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              OutlinedButton(
-                                key: Key('settings_test_voice_$lang'),
-                                onPressed: () =>
-                                    ref.read(audioServiceProvider).speakTtsOnly(
-                                          switch (lang) {
-                                            'en' => 'Hello, I am ready to speak.',
-                                            'om' => 'Akkam, dubbachuuf qophiidha.',
-                                            'ti' => 'ሰላም፣ ንምዝራብ ድሉው እየ።',
-                                            _ => 'ሰላም፣ ለመናገር ዝግጁ ነኝ።',
-                                          },
-                                          languageOverride: lang,
+                                actionPill(
+                                  buttonKey:
+                                      const Key('settings_pin_action_btn'),
+                                  label: (currentPin == null ||
+                                          currentPin.isEmpty)
+                                      ? t(
+                                          'Set PIN',
+                                          'PIN አዘጋጅ',
+                                          'PIN Kaa\'i',
+                                          'PIN ኣዳሉ',
+                                        )
+                                      : t(
+                                          'Manage PIN',
+                                          'PIN አስተካክል',
+                                          'PIN Bulchi',
+                                          'PIN ኣመሓድር',
                                         ),
-                                child: Text('Test Voice',
-                                    style: TextStyle(
-                                        fontFamily: 'Menbere', color: textColor)),
-                              ),
-                              OutlinedButton(
-                                key: const Key('settings_open_tts_btn'),
-                                onPressed: () => tts.openTtsSettings(),
-                                child: Text('Device Voice Settings',
-                                    style: TextStyle(
-                                        fontFamily: 'Menbere', color: textColor)),
-                              ),
-                            ],
+                                  onTap: managePin,
+                                ),
+                                actionPill(
+                                  buttonKey:
+                                      const Key('settings_export_backup_btn'),
+                                  label: t(
+                                    'Backup',
+                                    'ቅጂ አስቀምጥ',
+                                    'Kuusaa Olkaa\'i',
+                                    'ቅዳሕ ዓቅብ',
+                                  ),
+                                  onTap: exportBackupToClipboard,
+                                ),
+                                actionPill(
+                                  buttonKey:
+                                      const Key('settings_restore_backup_btn'),
+                                  label: t(
+                                    'Restore',
+                                    'ቅጂ መልስ',
+                                    'Deebisi',
+                                    'ቅዳሕ ምለስ',
+                                  ),
+                                  onTap: restoreBackupFromClipboard,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+
+                        // 4. More Options & Plan
+                        sectionGroup(
+                          title: t(
+                            'MORE & PLAN',
+                            'ተጨማሪ እና ዕቅድ',
+                            'DABALATAA FI KAROORA',
+                            'ተወሳኽን መደብን',
                           ),
-                        ],
-                      ),
-                      sectionCard(
-                        title: 'Grid Size (3 to 6 columns in categories)',
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final cols in const [3, 4, 5, 6])
-                                ChoiceChip(
-                                  key: Key('settings_grid_cols_$cols'),
-                                  showCheckmark: false,
-                                  selected: settings.gridColumns == cols,
-                                  selectedColor: hc
-                                      ? Colors.white
-                                      : const Color(0xFF1565C0),
-                                  label: Text(
-                                    '$cols Columns',
-                                    style: TextStyle(
-                                      fontFamily: 'Menbere',
-                                      fontWeight: FontWeight.w700,
-                                      color: settings.gridColumns == cols
-                                          ? (hc ? Colors.black : Colors.white)
-                                          : textColor,
+                          children: [
+                            SwitchListTile(
+                              key:
+                                  const Key('settings_prediction_strip_switch'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: onAccent,
+                              activeTrackColor: accent,
+                              title: Text(
+                                t(
+                                  'Word Suggestions',
+                                  'የቃላት ጥቆማ',
+                                  'Yaada Jechootaa',
+                                  'ሓሳብ ቃላት',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                              value: settings.showPredictionStrip,
+                              onChanged: (v) =>
+                                  notifier.setShowPredictionStrip(v),
+                            ),
+                            Divider(height: 1, color: dividerColor),
+                            SwitchListTile(
+                              key:
+                                  const Key('settings_ethiopic_keyboard_switch'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: onAccent,
+                              activeTrackColor: accent,
+                              title: Text(
+                                t(
+                                  'Ethiopic Keyboard',
+                                  'የግዕዝ ቁልፍ ሰሌዳ',
+                                  'Kiiboordii Ge\'ez',
+                                  'ቁልፊ ሰሌዳ ግዕዝ',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                              value: settings.showAmharicKeyboard,
+                              onChanged: (v) =>
+                                  notifier.setShowAmharicKeyboard(v),
+                            ),
+                            Divider(height: 1, color: dividerColor),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          sub.isTrial
+                                              ? t(
+                                                  'PRO Trial (${sub.daysRemaining}d left)',
+                                                  'የPRO ሙከራ (${sub.daysRemaining} ቀን)',
+                                                  'Yaalii PRO (${sub.daysRemaining}g)',
+                                                  'ፈተነ PRO (${sub.daysRemaining} መዓልቲ)',
+                                                )
+                                              : sub.isPro
+                                                  ? 'Ethio AAC PRO'
+                                                  : t(
+                                                      'Free Plan',
+                                                      'ነፃ ዕቅድ',
+                                                      'Karoora Bilisaa',
+                                                      'ናጻ መደብ',
+                                                    ),
+                                          style: TextStyle(
+                                            fontFamily: 'Menbere',
+                                            fontSize: 14.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          sub.isPro
+                                              ? t(
+                                                  'All 4 languages unlocked',
+                                                  'ሁሉም 4 ቋንቋዎች ተከፍተዋል',
+                                                  'Afaanota 4n hundi banamaniiru',
+                                                  'ኩሎም 4 ቋንቋታት ተኸፊቶም',
+                                                )
+                                              : t(
+                                                  'Amharic & English included',
+                                                  'አማርኛ እና እንግሊዝኛ ነፃ ናቸው',
+                                                  'Amaariffaa fi Ingiliffaa bilisa',
+                                                  'ኣምሓርኛን እንግሊዝኛን ብናጻ',
+                                                ),
+                                          style: TextStyle(
+                                            fontFamily: 'Menbere',
+                                            fontSize: 12.5,
+                                            color: muted,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  onSelected: (_) => notifier.setGridColumns(cols),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      sectionCard(
-                        title: 'Display & Touch Accessibility',
-                        children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final opt in const [
-                                (value: 0, label: 'Text: Normal'),
-                                (value: 1, label: 'Text: Large'),
-                                (value: 2, label: 'Text: Extra Large'),
-                              ])
-                                ChoiceChip(
-                                  key: Key('settings_text_size_${opt.value}'),
-                                  showCheckmark: false,
-                                  selected: settings.textSize == opt.value,
-                                  selectedColor: hc
-                                      ? Colors.white
-                                      : const Color(0xFF1565C0),
-                                  label: Text(
-                                    opt.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Menbere',
-                                      fontWeight: FontWeight.w700,
-                                      color: settings.textSize == opt.value
-                                          ? (hc ? Colors.black : Colors.white)
-                                          : textColor,
-                                    ),
+                                  const SizedBox(width: 10),
+                                  actionPill(
+                                    buttonKey: const Key(
+                                        'communicator_settings_pro_btn'),
+                                    label: sub.isPro
+                                        ? t('Manage', 'አስተዳድር', 'Bulchi', 'ኣመሓድር')
+                                        : t('Upgrade', 'አሻሽል', 'Olkaasi', 'ኣዕቢ'),
+                                    primary: !sub.isPro,
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const ProSubscriptionPage(),
+                                        ),
+                                      );
+                                    },
                                   ),
-                                  onSelected: (_) =>
-                                      notifier.setTextSize(opt.value),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          SwitchListTile(
-                            key: const Key('settings_high_contrast_switch'),
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'High Contrast Mode',
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
+                                ],
                               ),
                             ),
-                            value: settings.highContrast,
-                            onChanged: (v) => notifier.setHighContrast(v),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Touch Hold Delay (tremor support)',
-                            style: TextStyle(
-                              fontFamily: 'Menbere',
-                              fontWeight: FontWeight.w700,
-                              color: textColor,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final d in const [
-                                (ms: 0, label: '0s (Tap)'),
-                                (ms: 300, label: '0.3s Hold'),
-                                (ms: 500, label: '0.5s Hold'),
-                              ])
-                                ChoiceChip(
-                                  key: Key('settings_touch_delay_${d.ms}'),
-                                  showCheckmark: false,
-                                  selected: settings.touchDelayMs == d.ms,
-                                  selectedColor: hc
-                                      ? Colors.white
-                                      : const Color(0xFF1565C0),
-                                  label: Text(
-                                    d.label,
-                                    style: TextStyle(
-                                      fontFamily: 'Menbere',
-                                      fontWeight: FontWeight.w700,
-                                      color: settings.touchDelayMs == d.ms
-                                          ? (hc ? Colors.black : Colors.white)
-                                          : textColor,
-                                    ),
-                                  ),
-                                  onSelected: (_) => notifier.setTouchDelay(d.ms),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      sectionCard(
-                        title: 'Caregiver Edit Mode & Custom Words',
-                        children: [
-                          SwitchListTile(
-                            key: const Key('settings_edit_mode_switch'),
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'Caregiver Edit Mode',
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                            subtitle: Text(
-                              'Add, edit, hide, reorder, or star tiles.',
-                              style: TextStyle(fontFamily: 'Menbere', color: muted),
-                            ),
-                            value: settings.editMode,
-                            onChanged: toggleEditMode,
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              OutlinedButton(
-                                key: const Key('settings_add_custom_word_btn'),
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const CustomWordFormScreen(),
-                                    ),
-                                  );
-                                },
-                                child: Text('+ Add Custom Word',
-                                    style: TextStyle(
-                                        fontFamily: 'Menbere', color: textColor)),
-                              ),
-                              OutlinedButton(
-                                key: const Key('settings_pin_action_btn'),
-                                onPressed: managePin,
-                                child: Text(
-                                  (currentPin == null || currentPin.isEmpty)
-                                      ? 'Set Caregiver PIN'
-                                      : 'Change / Remove PIN',
-                                  style: TextStyle(
-                                      fontFamily: 'Menbere', color: textColor),
-                                ),
-                              ),
-                              OutlinedButton(
-                                key: const Key('settings_export_backup_btn'),
-                                onPressed: exportBackupToClipboard,
-                                child: Text('Backup (Copy)',
-                                    style: TextStyle(
-                                        fontFamily: 'Menbere', color: textColor)),
-                              ),
-                              OutlinedButton(
-                                key: const Key('settings_restore_backup_btn'),
-                                onPressed: restoreBackupFromClipboard,
-                                child: Text('Restore (Paste)',
-                                    style: TextStyle(
-                                        fontFamily: 'Menbere', color: textColor)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      sectionCard(
-                        title: 'PRO / Subscription',
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  sub.isTrial
-                                      ? 'PRO Free Trial (${sub.daysRemaining} days left)'
-                                      : sub.isPro
-                                          ? 'Ethio AAC PRO Active'
-                                          : 'Free Plan (Amharic & English)',
-                                  style: TextStyle(
-                                    fontFamily: 'Menbere',
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ),
-                              OutlinedButton(
-                                key: const Key('communicator_settings_pro_btn'),
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const ProSubscriptionPage(),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  sub.isPro ? 'Manage' : 'Upgrade',
-                                  style: TextStyle(
-                                      fontFamily: 'Menbere', color: textColor),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      sectionCard(
-                        title: 'Optional Features (OFF by default)',
-                        children: [
-                          SwitchListTile(
-                            key: const Key('settings_prediction_strip_switch'),
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'Prediction Strip',
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                            value: settings.showPredictionStrip,
-                            onChanged: (v) => notifier.setShowPredictionStrip(v),
-                          ),
-                          SwitchListTile(
-                            key: const Key('settings_ethiopic_keyboard_switch'),
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'Ethiopic / Amharic Keyboard',
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
-                              ),
-                            ),
-                            value: settings.showAmharicKeyboard,
-                            onChanged: (v) =>
-                                notifier.setShowAmharicKeyboard(v),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 ),
               ],
             ),

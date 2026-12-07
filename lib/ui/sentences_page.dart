@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/models.dart';
 import '../data/tile_repository.dart';
 import '../providers.dart';
-import '../services/bundled_sentences.dart';
-import '../services/bundled_sentences_en.dart';
-import '../services/bundled_sentences_i18n.dart';
 import 'communicator_responsive.dart';
 import 'communicator_widgets.dart';
+
+final communicatorBundledPhrasesProvider = FutureProvider.family<
+    List<CommunicationTile>,
+    ({String topic, bool includeHidden})>((ref, args) {
+  return ref.watch(tileRepositoryProvider).getBundledPhraseTiles(
+        topic: args.topic,
+        includeHidden: args.includeHidden,
+      );
+});
 
 /// Communicator-mode Phrases view (icon-free, responsive grid, combines
 /// custom phrases and bundled `sent_*` phrases).
@@ -40,7 +45,43 @@ class PhrasesCategoryView extends ConsumerStatefulWidget {
 }
 
 class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
+  final ScrollController _scrollController = ScrollController();
   String _selectedTopic = 'all';
+  String? _lastScrolledKey;
+  int _lastCols = 1;
+  double _lastRowExtent = 100.0;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrollToSelected(List<CommunicationTile> combinedTiles) {
+    final targetKey = widget.selectedKey;
+    if (targetKey == null) {
+      _lastScrolledKey = null;
+      return;
+    }
+    if (targetKey == _lastScrolledKey) return;
+    final idx = combinedTiles.indexWhere((t) => t.tileKey == targetKey);
+    if (idx < 0) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final cols = _lastCols < 1 ? 1 : _lastCols;
+      final row = idx ~/ cols;
+      final rawOffset = row * _lastRowExtent - _lastRowExtent * 0.5;
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final targetOffset = rawOffset.clamp(0.0, maxScroll);
+      _lastScrolledKey = targetKey;
+      _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
 
   static const List<({String id, String en, String am, String om, String ti})>
       _topics = [
@@ -56,37 +97,6 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
     (id: 'question', en: 'Questions', am: 'ጥያቄዎች', om: 'Gaaffii', ti: 'ሕቶታት'),
   ];
 
-  bool _matchesTopic(String sentenceAm, List<Item> allItems) {
-    if (_selectedTopic == 'all') return true;
-    if (_selectedTopic == 'question') {
-      return sentenceAm.startsWith('የት') ||
-          sentenceAm.startsWith('ምን') ||
-          sentenceAm.startsWith('መቼ') ||
-          sentenceAm.startsWith('ማን') ||
-          sentenceAm.startsWith('ለምን') ||
-          sentenceAm.startsWith('እንዴት') ||
-          sentenceAm.contains(' የት ');
-    }
-    if (_selectedTopic == 'place' && sentenceAm.startsWith('ወደ ')) {
-      return true;
-    }
-    if (_selectedTopic == 'body' &&
-        (sentenceAm.contains('አመመኝ') ||
-            sentenceAm.contains('ትኩሳት') ||
-            sentenceAm.contains('ህመም') ||
-            sentenceAm.contains('መርፌ') ||
-            sentenceAm.contains('ፋሻ'))) {
-      return true;
-    }
-    for (final item in allItems) {
-      if (item.wordType == _selectedTopic &&
-          sentenceAm.contains(item.labelAm.trim())) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   String _topicLabel(({String id, String en, String am, String om, String ti}) t) =>
       switch (widget.language) {
         'en' => t.en,
@@ -97,45 +107,14 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final allItems = ref.watch(allItemsProvider).valueOrNull ?? const <Item>[];
+    final bundledAsync = ref.watch(
+      communicatorBundledPhrasesProvider((
+        topic: _selectedTopic,
+        includeHidden: widget.editMode,
+      )),
+    );
     final lang = widget.language;
     final hc = widget.highContrast;
-
-    final bundledTiles = <CommunicationTile>[];
-    if (_selectedTopic == 'all') {
-      bundledTiles.addAll(widget.customPhraseTiles);
-    }
-
-    int idx = 0;
-    for (final entry in kBundledSentenceAudio.entries) {
-      final am = entry.key;
-      if (_matchesTopic(am, allItems)) {
-        final rel = entry.value;
-        bundledTiles.add(
-          CommunicationTile(
-            tileKey: 'phrase_$idx',
-            slug: 'phrase_$idx',
-            labelEn: kBundledSentenceEn[am] ?? am,
-            labelAm: am,
-            labelOm: kBundledSentenceOm[am] ?? am,
-            labelTi: kBundledSentenceTi[am] ?? am,
-            placeholderSymbol: true,
-            audioByLang: <String, String>{
-              'am': rel,
-              if (rel.startsWith('audio/am/')) ...<String, String>{
-                'en': 'audio/en/${rel.substring(9)}',
-                'om': 'audio/om/${rel.substring(9)}',
-                'ti': 'audio/ti/${rel.substring(9)}',
-              },
-            },
-            communicatorCategory: 'phrases',
-            templateType: 'response',
-            oneTap: true,
-          ),
-        );
-      }
-      idx++;
-    }
 
     final chipSurface = hc ? const Color(0xFF1A1A1A) : Colors.white;
     final chipBorder = hc ? Colors.white54 : const Color(0xFFD5DCE6);
@@ -158,7 +137,7 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
                 selected: selected,
                 selectedColor: hc
                     ? Colors.white
-                    : Color(CommunicatorPalette.neutralColor),
+                    : const Color(CommunicatorPalette.neutralColor),
                 backgroundColor: chipSurface,
                 side: BorderSide(color: selected ? Colors.transparent : chipBorder),
                 label: Text(
@@ -178,8 +157,25 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
         ),
         SizedBox(height: widget.spec.gridSpacing),
         Expanded(
-          child: bundledTiles.isEmpty
-              ? Center(
+          child: bundledAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('$err')),
+            data: (bundled) {
+              final combinedTiles = <CommunicationTile>[
+                if (_selectedTopic == 'all') ...widget.customPhraseTiles,
+                ...bundled,
+              ];
+              if (widget.selectedKey != null &&
+                  _selectedTopic != 'all' &&
+                  !combinedTiles.any((t) => t.tileKey == widget.selectedKey)) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && _selectedTopic != 'all') {
+                    setState(() => _selectedTopic = 'all');
+                  }
+                });
+              }
+              if (combinedTiles.isEmpty) {
+                return Center(
                   child: Text(
                     CommunicatorStrings(lang).emptyCategory,
                     style: TextStyle(
@@ -188,58 +184,67 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
                       color: CommunicatorPalette.mutedText(highContrast: hc),
                     ),
                   ),
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cols =
-                        widget.spec.computeCategoryColumns(constraints.maxWidth);
-                    final tileW = (constraints.maxWidth -
-                            (cols - 1) * widget.spec.gridSpacing) /
-                        cols;
-                    final tileH = widget.spec.computeTileHeight(tileW);
+                );
+              }
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols =
+                      widget.spec.computeCategoryColumns(constraints.maxWidth);
+                  final tileW = (constraints.maxWidth -
+                          (cols - 1) * widget.spec.gridSpacing) /
+                      cols;
+                  final tileH = widget.spec.computeTileHeight(tileW);
+                  _lastCols = cols;
+                  _lastRowExtent = tileH + widget.spec.gridSpacing;
+                  _scheduleScrollToSelected(combinedTiles);
 
-                    return GridView.builder(
-                      key: const Key('phrases_tiles_grid'),
-                      itemCount: bundledTiles.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: widget.spec.gridSpacing,
-                        mainAxisSpacing: widget.spec.gridSpacing,
-                        mainAxisExtent: tileH,
-                      ),
-                      itemBuilder: (context, i) {
-                        final tile = bundledTiles[i];
-                        final missingTranslation =
-                            tile.isCustom && tile.needsTranslation(lang);
-                        final missingRec =
-                            tile.isCustom && !tile.hasRecordingFor(lang);
-                        return CommunicatorTileCard(
-                          key: Key('item_tile_${tile.tileKey}'),
-                          tileKey: tile.tileKey,
-                          slug: tile.slug,
-                          label: tile.displayLabel(lang),
-                          imagePath: tile.imagePath,
-                          isPlaceholder: tile.placeholderSymbol ||
-                              (tile.imagePath?.isEmpty ?? true),
-                          showOneTapDot: true,
-                          isSelected: widget.selectedKey == tile.tileKey,
-                          categoryColorValue: CommunicatorPalette.neutralColor,
-                          highContrast: hc,
-                          labelFontSize: widget.spec.baseLabelFontSize,
-                          minTouchTarget: widget.spec.minTileSize,
-                          touchDelayMs: widget.touchDelayMs,
-                          editMode: widget.editMode,
-                          needsTranslationBadge:
-                              widget.editMode && missingTranslation,
-                          noRecordingBadge: widget.editMode && missingRec,
-                          isHiddenTile: tile.isHidden,
-                          isFavoriteTile: tile.isFavorite,
-                          onActivate: () => widget.onTapTile(tile),
-                        );
-                      },
-                    );
-                  },
-                ),
+                  return GridView.builder(
+                    key: const Key('phrases_tiles_grid'),
+                    controller: _scrollController,
+                    itemCount: combinedTiles.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: cols,
+                      crossAxisSpacing: widget.spec.gridSpacing,
+                      mainAxisSpacing: widget.spec.gridSpacing,
+                      mainAxisExtent: tileH,
+                    ),
+                    itemBuilder: (context, i) {
+                      final tile = combinedTiles[i];
+                      final missingTranslation =
+                          (tile.isCustom || tile.hasOverride) &&
+                              tile.needsTranslation(lang);
+                      final missingRec = (tile.isCustom || tile.hasOverride) &&
+                          !tile.hasRecordingFor(lang);
+                      return CommunicatorTileCard(
+                        key: Key('item_tile_${tile.tileKey}'),
+                        tileKey: tile.tileKey,
+                        slug: tile.slug,
+                        label: tile.displayLabel(lang),
+                        imagePath: tile.imagePath,
+                        isPlaceholder: tile.placeholderSymbol ||
+                            (tile.imagePath?.isEmpty ?? true),
+                        showOneTapDot: true,
+                        isSelected: widget.selectedKey == tile.tileKey,
+                        categoryColorValue: CommunicatorPalette.neutralColor,
+                        highContrast: hc,
+                        labelFontSize: widget.spec.baseLabelFontSize,
+                        minTouchTarget: widget.spec.minTileSize,
+                        touchDelayMs: widget.touchDelayMs,
+                        editMode: widget.editMode,
+                        needsTranslationBadge:
+                            widget.editMode && missingTranslation,
+                        noRecordingBadge: widget.editMode && missingRec,
+                        isHiddenTile: tile.isHidden,
+                        isFavoriteTile: tile.isFavorite,
+                        isEditedTile: widget.editMode && tile.hasOverride,
+                        onActivate: () => widget.onTapTile(tile),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
         ),
       ],
     );

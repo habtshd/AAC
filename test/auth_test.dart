@@ -274,5 +274,45 @@ void main() {
       expect(saved.lastDeviceName, first.deviceName);
       expect(saved.lastPlatform, first.platform);
     });
+
+    test('Offline Sign-In works on a fresh device without internet and preserves local PIN checks',
+        () async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final trialService = TrialService(
+        repo,
+        clock: () => DateTime.utc(2026, 12, 7),
+      );
+      final offlineBackend = InMemorySyncBackend(isAvailable: false);
+      final syncService = SyncService(
+        trialService: trialService,
+        backend: offlineBackend,
+      );
+      addTearDown(syncService.dispose);
+
+      // Fresh device with no internet: Sign-In creates a local offline session cleanly
+      final firstSignIn = await syncService.signIn(
+        phone: '0987654321',
+        pin: '1234',
+      );
+      expect(firstSignIn.isSuccess, isTrue);
+      expect(firstSignIn.isOffline, isTrue);
+      expect(firstSignIn.trialState?.phone, '0987654321');
+      expect(firstSignIn.trialState?.isSignedIn, isTrue);
+
+      // After signing out, wrong PIN is rejected offline while correct PIN succeeds
+      await trialService.signOut();
+      final badPin = await syncService.signIn(
+        phone: '0987654321',
+        pin: '0000',
+      );
+      expect(badPin.status, AuthSignInStatus.invalidCredentials);
+
+      final goodPin = await syncService.signIn(
+        phone: '0987654321',
+        pin: '1234',
+      );
+      expect(goodPin.isSuccess, isTrue);
+      expect(goodPin.isOffline, isTrue);
+    });
   });
 }

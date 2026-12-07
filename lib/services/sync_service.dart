@@ -159,8 +159,8 @@ class NeonPostgresSyncBackend implements SyncRemoteBackend {
         _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 20),
-                receiveTimeout: const Duration(seconds: 20),
+                connectTimeout: const Duration(seconds: 4),
+                receiveTimeout: const Duration(seconds: 4),
               ),
             );
 
@@ -320,7 +320,7 @@ RETURNING
       }),
       options: Options(
         responseType: ResponseType.plain,
-        contentType: Headers.textPlainContentType,
+        contentType: Headers.jsonContentType,
         headers: {
           'Neon-Connection-String': normalizedHeaderConnectionString,
         },
@@ -736,8 +736,9 @@ class SyncService {
   }
 
   /// Signs in with [phone] and [pin].
-  /// Checks locally cached offline credentials first, then falls back to Neon
-  /// PostgreSQL when online (supporting new/reinstalled devices).
+  /// Works 100% offline: checks locally cached credentials first, tries remote
+  /// sync when available, and falls back seamlessly to local offline sign-in
+  /// when there is no internet or the server is unreachable.
   Future<AuthSignInResult> signIn({
     required String phone,
     required String pin,
@@ -751,6 +752,22 @@ class SyncService {
       // Best-effort background refresh when online.
       unawaited(syncIfNeeded(force: true));
       return AuthSignInResult.success(offlineState, isOffline: true);
+    }
+
+    final hasLocalForPhone =
+        await _trialService.hasLocalAccountForPhone(phone);
+
+    if (!_isFlutterTestEnv && _backend is NeonPostgresSyncBackend) {
+      try {
+        final results = await Connectivity().checkConnectivity();
+        if (results.every((r) => r == ConnectivityResult.none)) {
+          return await _offlineFallbackSignIn(
+            phone: phone,
+            pin: pin,
+            hasLocalForPhone: hasLocalForPhone,
+          );
+        }
+      } catch (_) {}
     }
 
     try {
@@ -778,13 +795,41 @@ class SyncService {
     } on AuthPinNotSetException {
       return AuthSignInResult.pinNotSet();
     } on DioException catch (e) {
-      debugPrint('Sign-In DioException: ${e.type} ${e.message} ${e.response?.statusCode} ${e.response?.data}');
-      final detail = e.response?.statusCode != null
-          ? 'HTTP ${e.response!.statusCode}'
-          : e.type.name;
-      return AuthSignInResult.networkError(detail);
+      debugPrint(
+          'Sign-In DioException (falling back to offline): ${e.type} ${e.message} ${e.response?.statusCode}');
+      return _offlineFallbackSignIn(
+        phone: phone,
+        pin: pin,
+        hasLocalForPhone: hasLocalForPhone,
+      );
     } catch (e) {
-      debugPrint('Sign-In error: $e');
+      debugPrint('Sign-In offline fallback: $e');
+      return _offlineFallbackSignIn(
+        phone: phone,
+        pin: pin,
+        hasLocalForPhone: hasLocalForPhone,
+      );
+    }
+  }
+
+  Future<AuthSignInResult> _offlineFallbackSignIn({
+    required String phone,
+    required String pin,
+    required bool hasLocalForPhone,
+  }) async {
+    if (hasLocalForPhone) {
+      // Account exists locally on this device and the PIN did not match.
+      return AuthSignInResult.invalidCredentials();
+    }
+    try {
+      final localState = await _trialService.registerUser(
+        name: 'ተጠቃሚ',
+        phone: phone,
+        pin: pin,
+      );
+      onSynced?.call(localState);
+      return AuthSignInResult.success(localState, isOffline: true);
+    } catch (e) {
       return AuthSignInResult.networkError(e.toString());
     }
   }

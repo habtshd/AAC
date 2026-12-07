@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -22,6 +24,7 @@ import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/custom_word_screen.dart';
 import 'package:ethiopian_aac/ui/onboarding_screen.dart';
 import 'package:ethiopian_aac/ui/sentences_page.dart';
+import 'package:ethiopian_aac/ui/symbol_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,11 +60,12 @@ class _TestAudioPlayer extends Fake implements AudioPlayer {
     Duration? position,
     PlayerMode? mode,
   }) async {
-    final path = switch (source) {
-      AssetSource(:final path) => path,
-      DeviceFileSource(:final path) => path,
-      _ => source.toString(),
-    };
+      final path = switch (source) {
+        AssetSource(:final path) => path,
+        DeviceFileSource(:final path) => path,
+        UrlSource(:final url) => url,
+        _ => source.toString(),
+      };
     playedPaths.add(path);
     _stateCtrl.add(PlayerState.playing);
     scheduleMicrotask(() {
@@ -274,6 +278,77 @@ void main() {
         ),
         throwsA(isA<media_store.CustomMediaException>()),
       );
+
+      // processAndSaveSquareImageBytes crops raw bytes & rejects corrupt/empty bytes
+      final rawBytes = rectPng!.readAsBytesSync();
+      final savedFromBytes = await tester.runAsync(
+        () => media_store.processAndSaveSquareImageBytes(
+          rawBytes,
+          maxDimension: 512,
+          targetDirOverride: tempDir,
+        ),
+      );
+      expect(savedFromBytes, isNotNull);
+      expect(File(savedFromBytes!).existsSync(), isTrue);
+
+      await tester.runAsync(() async {
+        await expectLater(
+          () => media_store.processAndSaveSquareImageBytes(
+            Uint8List(0),
+            targetDirOverride: tempDir,
+          ),
+          throwsA(isA<media_store.CustomMediaException>()),
+        );
+        await expectLater(
+          () => media_store.processAndSaveSquareImageBytes(
+            Uint8List.fromList([9, 8, 7]),
+            targetDirOverride: tempDir,
+          ),
+          throwsA(isA<media_store.CustomMediaException>()),
+        );
+      });
+
+      // AacSymbol renders inline data:image/png;base64 URIs via Image.memory
+      final dataImgUri =
+          'data:image/png;base64,${base64Encode(File(savedFromBytes).readAsBytesSync())}';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AacSymbol(
+              path: dataImgUri,
+              slug: 'custom_data',
+              size: 64,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // AudioService recognizes & plays blob: and data:audio/ URIs via UrlSource
+      await tester.runAsync(() async {
+        final player = _TestAudioPlayer();
+        final tts = _TestTtsService();
+        final audioSvc = AudioService(player: player, ttsService: tts);
+        try {
+          const blobUrl = 'blob:http://localhost:3581/sample-clip';
+          const dataAudioUri = 'data:audio/wav;base64,UklGRiQAAABXQVZF';
+          expect(await audioSvc.canPlayPath(blobUrl, language: 'en'), isTrue);
+          expect(await audioSvc.canPlayPath(dataAudioUri, language: 'am'), isTrue);
+          expect(
+            await audioSvc.playSinglePath(blobUrl, displayLabel: 'Test'),
+            isTrue,
+          );
+          expect(
+            await audioSvc.playSinglePath(dataAudioUri, displayLabel: 'Test'),
+            isTrue,
+          );
+          expect(player.playedPaths, containsAll([blobUrl, dataAudioUri]));
+        } finally {
+          audioSvc.dispose();
+        }
+      });
     });
   });
 

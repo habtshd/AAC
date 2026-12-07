@@ -58,8 +58,8 @@ class CommunicatorLayoutSpec {
       minTileSize: minTileSize,
       gridSpacing: gridSpacing,
       outerPadding: outerPadding,
-      yesNoHelpHeight: minTileSize,
-      yesNoHelpSideWidth: 104.0,
+      yesNoHelpHeight: isTablet ? 60.0 : 54.0,
+      yesNoHelpSideWidth: 88.0,
       slimHeaderHeight: 54.0,
       baseLabelFontSize: baseLabelFontSize,
       sentenceFontSize: sentenceFontSize,
@@ -108,7 +108,7 @@ class CommunicatorLayoutSpec {
     return math.min(math.min(preferredColumns, sizeClassMax), fitMax).clamp(1, 6);
   }
 
-  /// Computes Requests hub column count (7 large tiles).
+  /// Computes Requests hub column count (9 large tiles).
   int computeRequestsColumns(double availableWidth) {
     final int target;
     if (isPhoneLandscape) {
@@ -221,8 +221,7 @@ class CommunicatorPalette {
   static Color mutedText({required bool highContrast}) =>
       highContrast ? Colors.white70 : const Color(0xFF64748B);
 
-  static Color yesButtonColor() => const Color(0xFF2E7D32);
-  static Color noButtonColor() => const Color(0xFFC62828);
-  static Color helpButtonColor() =>
-      AccessibleAacColors.ensureAccessible(const Color(0xFFEF6C00));
+  static Color yesButtonColor() => const Color(0xFF059669);
+  static Color noButtonColor() => const Color(0xFFE11D48);
+  static Color helpButtonColor() => const Color(0xFFEA580C);
 }

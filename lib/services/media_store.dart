@@ -1,11 +1,19 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import 'web_media_picker.dart';
+
+/// Returns true when [path] is an in-memory `data:` URI or browser `blob:` URI.
+bool isInlineOrBlobMedia(String? path) =>
+    path != null && (path.startsWith('data:') || path.startsWith('blob:'));
 
 /// User-facing media validation / storage exception with clear messages.
 class CustomMediaException implements Exception {
@@ -40,7 +48,7 @@ Future<String> saveImage(File picked) async {
   return destination.path;
 }
 
-bool _hasValidImageHeader(List<int> bytes) {
+String? _detectImageMimeType(List<int> bytes) {
   final len = bytes.length;
   // PNG
   if (len >= 8 &&
@@ -48,11 +56,11 @@ bool _hasValidImageHeader(List<int> bytes) {
       bytes[1] == 0x50 &&
       bytes[2] == 0x4E &&
       bytes[3] == 0x47) {
-    return true;
+    return 'image/png';
   }
   // JPEG
   if (len >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) {
-    return true;
+    return 'image/jpeg';
   }
   // GIF
   if (len >= 6 &&
@@ -60,7 +68,7 @@ bool _hasValidImageHeader(List<int> bytes) {
       bytes[1] == 0x49 &&
       bytes[2] == 0x46 &&
       bytes[3] == 0x38) {
-    return true;
+    return 'image/gif';
   }
   // WebP
   if (len >= 12 &&
@@ -72,13 +80,114 @@ bool _hasValidImageHeader(List<int> bytes) {
       bytes[9] == 0x45 &&
       bytes[10] == 0x42 &&
       bytes[11] == 0x50) {
-    return true;
+    return 'image/webp';
   }
   // BMP
   if (len >= 2 && bytes[0] == 0x42 && bytes[1] == 0x4D) {
-    return true;
+    return 'image/bmp';
   }
-  return false;
+  return null;
+}
+
+/// Center-crops raw image [bytes] to a square, resizes to at most [maxDimension]
+/// (default 512px), re-encodes as PNG, and saves to app storage (or returns a
+/// `data:image/...;base64,...` URI on Web).
+Future<String> processAndSaveSquareImageBytes(
+  Uint8List bytes, {
+  int maxDimension = 512,
+  int maxInputBytes = 15 * 1024 * 1024,
+  Directory? targetDirOverride,
+  bool simulateStorageFull = false,
+}) async {
+  if (simulateStorageFull) {
+    throw const CustomMediaException(
+      'Device storage is full. Please free up space and try again.',
+    );
+  }
+  if (bytes.isEmpty) {
+    throw const CustomMediaException('Image file is empty or corrupt.');
+  }
+  if (bytes.length > maxInputBytes) {
+    throw const CustomMediaException(
+      'Image is too large (maximum 15 MB allowed).',
+    );
+  }
+  final mime = _detectImageMimeType(bytes);
+  if (mime == null) {
+    throw const CustomMediaException(
+      'Image file is corrupt or unsupported.',
+    );
+  }
+
+  ui.Image? decoded;
+  ui.Image? resized;
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    decoded = frame.image;
+    codec.dispose();
+
+    final srcW = decoded.width.toDouble();
+    final srcH = decoded.height.toDouble();
+    final srcSide = math.min(srcW, srcH);
+    if (srcSide <= 0) {
+      throw const CustomMediaException('Image dimensions are invalid.');
+    }
+
+    final cropX = (srcW - srcSide) / 2.0;
+    final cropY = (srcH - srcSide) / 2.0;
+    final dstSide = math.min(srcSide.toInt(), maxDimension).clamp(1, maxDimension);
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawImageRect(
+      decoded,
+      ui.Rect.fromLTWH(cropX, cropY, srcSide, srcSide),
+      ui.Rect.fromLTWH(0, 0, dstSide.toDouble(), dstSide.toDouble()),
+      ui.Paint()..filterQuality = ui.FilterQuality.high,
+    );
+    final picture = recorder.endRecording();
+    resized = await picture.toImage(dstSide, dstSide);
+    picture.dispose();
+
+    final pngData = await resized.toByteData(format: ui.ImageByteFormat.png);
+    if (pngData == null || pngData.lengthInBytes == 0) {
+      if (kIsWeb && targetDirOverride == null) {
+        return 'data:$mime;base64,${base64Encode(bytes)}';
+      }
+      throw const CustomMediaException('Could not compress the selected image.');
+    }
+    final pngBytes = pngData.buffer.asUint8List();
+
+    if (kIsWeb && targetDirOverride == null) {
+      return 'data:image/png;base64,${base64Encode(pngBytes)}';
+    }
+
+    final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
+    if (!mediaDir.existsSync()) {
+      mediaDir.createSync(recursive: true);
+    }
+    final uniqueName = 'img_${DateTime.now().microsecondsSinceEpoch}.png';
+    final destination = File(p.join(mediaDir.path, uniqueName));
+    destination.writeAsBytesSync(pngBytes, flush: true);
+    return destination.path;
+  } on CustomMediaException {
+    rethrow;
+  } on FileSystemException {
+    throw const CustomMediaException(
+      'Device storage is full. Please free up space and try again.',
+    );
+  } catch (_) {
+    if (kIsWeb && targetDirOverride == null) {
+      return 'data:$mime;base64,${base64Encode(bytes)}';
+    }
+    throw const CustomMediaException(
+      'Image file is corrupt or unsupported.',
+    );
+  } finally {
+    decoded?.dispose();
+    resized?.dispose();
+  }
 }
 
 /// Center-crops [sourceFile] to a square, resizes to at most [maxDimension]
@@ -113,73 +222,19 @@ Future<String> processAndSaveSquareImage(
     );
   }
 
-  ui.Image? decoded;
-  ui.Image? resized;
+  final Uint8List bytes;
   try {
-    final bytes = sourceFile.readAsBytesSync();
-    if (!_hasValidImageHeader(bytes)) {
-      throw const CustomMediaException(
-        'Image file is corrupt or unsupported.',
-      );
-    }
-    final codec = await ui.instantiateImageCodec(bytes);
-    final frame = await codec.getNextFrame();
-    decoded = frame.image;
-    codec.dispose();
-
-    final srcW = decoded.width.toDouble();
-    final srcH = decoded.height.toDouble();
-    final srcSide = math.min(srcW, srcH);
-    if (srcSide <= 0) {
-      throw const CustomMediaException('Image dimensions are invalid.');
-    }
-
-    final cropX = (srcW - srcSide) / 2.0;
-    final cropY = (srcH - srcSide) / 2.0;
-    final dstSide = math.min(srcSide.toInt(), maxDimension).clamp(1, maxDimension);
-
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    canvas.drawImageRect(
-      decoded,
-      ui.Rect.fromLTWH(cropX, cropY, srcSide, srcSide),
-      ui.Rect.fromLTWH(0, 0, dstSide.toDouble(), dstSide.toDouble()),
-      ui.Paint()..filterQuality = ui.FilterQuality.high,
-    );
-    final picture = recorder.endRecording();
-    resized = await picture.toImage(dstSide, dstSide);
-    picture.dispose();
-
-    final pngData = await resized.toByteData(format: ui.ImageByteFormat.png);
-    if (pngData == null || pngData.lengthInBytes == 0) {
-      throw const CustomMediaException('Could not compress the selected image.');
-    }
-
-    final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
-    if (!mediaDir.existsSync()) {
-      mediaDir.createSync(recursive: true);
-    }
-    final uniqueName = 'img_${DateTime.now().microsecondsSinceEpoch}.png';
-    final destination = File(p.join(mediaDir.path, uniqueName));
-    destination.writeAsBytesSync(
-      pngData.buffer.asUint8List(),
-      flush: true,
-    );
-    return destination.path;
-  } on CustomMediaException {
-    rethrow;
+    bytes = sourceFile.readAsBytesSync();
   } on FileSystemException {
-    throw const CustomMediaException(
-      'Device storage is full. Please free up space and try again.',
-    );
-  } catch (_) {
-    throw const CustomMediaException(
-      'Image file is corrupt or unsupported.',
-    );
-  } finally {
-    decoded?.dispose();
-    resized?.dispose();
+    throw const CustomMediaException('Could not read the selected image file.');
   }
+  return processAndSaveSquareImageBytes(
+    bytes,
+    maxDimension: maxDimension,
+    maxInputBytes: maxInputBytes,
+    targetDirOverride: targetDirOverride,
+    simulateStorageFull: simulateStorageFull,
+  );
 }
 
 /// Validates recording duration/size/integrity and saves the audio file into app storage.
@@ -243,10 +298,33 @@ Future<String> validateAndSaveAudioFile(
   }
 }
 
-/// Opens the native device audio file picker via MethodChannel (`et.aac/device`).
-/// Returns null if cancelled or unavailable.
+/// Opens an audio file picker across Web, Windows Desktop, and Android.
+/// Returns a file path or `data:audio/...;base64,...` URI, or `null` if cancelled.
 Future<String?> pickDeviceAudioFile() async {
-  if (kIsWeb) return null;
+  if (kIsWeb) {
+    final result = await pickWebAudioDataUrl();
+    if (result.error != null) {
+      throw CustomMediaException(result.error!);
+    }
+    return result.dataUrl;
+  }
+  if (Platform.isWindows) {
+    try {
+      final res = await Process.run('powershell', [
+        '-NoProfile',
+        '-STA',
+        '-Command',
+        "Add-Type -AssemblyName System.Windows.Forms; "
+            r"$d = New-Object System.Windows.Forms.OpenFileDialog; "
+            r"$d.Filter = 'Audio Files|*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.flac;*.webm'; "
+            r"if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.FileName) }",
+      ]);
+      final path = res.stdout.toString().trim();
+      return path.isEmpty ? null : path;
+    } catch (_) {
+      return null;
+    }
+  }
   try {
     return await _deviceMediaChannel.invokeMethod<String>('pickAudioFile');
   } catch (_) {
@@ -255,15 +333,21 @@ Future<String?> pickDeviceAudioFile() async {
 }
 
 /// Returns a unique absolute path for a new recording.
-Future<String> newAudioPath({Directory? targetDirOverride}) async {
+Future<String> newAudioPath({
+  Directory? targetDirOverride,
+  String ext = '.m4a',
+}) async {
   final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
-  final uniqueName = 'rec_${DateTime.now().microsecondsSinceEpoch}.m4a';
+  final cleanExt = ext.startsWith('.') ? ext : '.$ext';
+  final uniqueName = 'rec_${DateTime.now().microsecondsSinceEpoch}$cleanExt';
   return p.join(mediaDir.path, uniqueName);
 }
 
 /// Deletes the file at [path] in app storage, ignoring errors and never touching `assets/`.
 Future<void> deleteFile(String? path) async {
-  if (kIsWeb || path == null || path.isEmpty) return;
+  if (kIsWeb || path == null || path.isEmpty || isInlineOrBlobMedia(path)) {
+    return;
+  }
   final bool isAbs = path.startsWith('/') || (path.length > 2 && path[1] == ':');
   if (!isAbs) return;
   try {

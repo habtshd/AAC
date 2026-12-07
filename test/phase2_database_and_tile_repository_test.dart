@@ -489,12 +489,12 @@ conn.close()
       bakHeader.closeSync();
       expect(bakVersion, 9);
 
-      // 2) Migrated database has version 10 and updated seed_version 21.
+      // 2) Migrated database has version 10 and updated seed_version 22.
       final uvRows = await db.rawQuery('PRAGMA user_version');
       expect((uvRows.first['user_version'] as num).toInt(), 10);
 
       final repo = SqliteRepository(db);
-      expect(await repo.getSetting('seed_version'), '21');
+      expect(await repo.getSetting('seed_version'), '22');
       expect(await repo.getSetting('edit_pin'), '1357');
 
       // 3) Custom caregiver tiles survived intact with migrated communicator metadata.
@@ -642,10 +642,20 @@ conn.close()
       );
 
       final reqSubs = await tileRepo.getRequestsSubtiles();
-      expect(reqSubs.length, 7);
+      expect(reqSubs.length, 9);
       expect(
         reqSubs.map((c) => c.slug).toList(),
-        ['requests_food', 'requests_drink', 'requests_toilet', 'requests_help', 'requests_play', 'requests_pain', 'requests_break'],
+        [
+          'requests_food',
+          'requests_drink',
+          'requests_toilet',
+          'requests_help',
+          'requests_play',
+          'requests_pain',
+          'requests_break',
+          'requests_animals',
+          'requests_objects',
+        ],
       );
 
       final barTiles = await tileRepo.getFixedBottomBarTiles();
@@ -667,6 +677,8 @@ conn.close()
       expect((await tileRepo.getTilesForCategory('people')).length, 32);
       expect((await tileRepo.getTilesForCategory('places')).length, 28);
       expect((await tileRepo.getTilesForCategory('things')).length, 65);
+      expect((await tileRepo.getTilesForCategory('requests_animals')).length, 27);
+      expect((await tileRepo.getTilesForCategory('requests_objects')).length, 38);
       expect((await tileRepo.getTilesForCategory('actions')).length, 48);
       expect((await tileRepo.getTilesForCategory('requests_pain')).length, 29);
 
@@ -680,6 +692,13 @@ conn.close()
       final drinks = await tileRepo.getTilesForCategory('requests_drink');
       expect(drinks[0].tileKey, 'food.tea');
       expect(drinks[1].tileKey, 'food.water');
+
+      // Reordering inside a secondary Requests folder keeps Home > Things intact
+      await tileRepo.reorderCategoryTiles('requests_animals', ['animals.cat', 'animals.dog']);
+      final animals = await tileRepo.getTilesForCategory('requests_animals');
+      expect(animals[0].tileKey, 'animals.cat');
+      expect(animals[1].tileKey, 'animals.dog');
+      expect((await tileRepo.getTilesForCategory('things')).length, 65);
 
       // Favorites + Recent + Backup round-trip
       await tileRepo.toggleFavorite('food.water');

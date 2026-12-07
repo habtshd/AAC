@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
+import '../services/bundled_sentences.dart';
+import '../services/bundled_sentences_en.dart';
+import '../services/bundled_sentences_i18n.dart';
+import '../services/media_store.dart' as media_store;
 import 'models.dart';
 import 'repository.dart';
 
@@ -22,6 +26,7 @@ class CommunicatorCategoryTile {
     this.targetCategory,
     this.targetTileSlug,
     this.needsNativeReview = false,
+    this.hasOverride = false,
   });
 
   final String slug;
@@ -38,6 +43,7 @@ class CommunicatorCategoryTile {
   final String? targetCategory;
   final String? targetTileSlug;
   final bool needsNativeReview;
+  final bool hasOverride;
 
   String primaryName(String language) => switch (language) {
         'en' => en.isNotEmpty ? en : am,
@@ -45,6 +51,34 @@ class CommunicatorCategoryTile {
         'ti' => ti.isNotEmpty ? ti : am,
         _ => am.isNotEmpty ? am : en,
       };
+
+  CommunicatorCategoryTile copyWith({
+    String? en,
+    String? am,
+    String? om,
+    String? ti,
+    String? imagePath,
+    bool clearImagePath = false,
+    bool? placeholderSymbol,
+    bool? hasOverride,
+  }) =>
+      CommunicatorCategoryTile(
+        slug: slug,
+        en: en ?? this.en,
+        am: am ?? this.am,
+        om: om ?? this.om,
+        ti: ti ?? this.ti,
+        color: color,
+        colorRole: colorRole,
+        imagePath: clearImagePath ? null : (imagePath ?? this.imagePath),
+        expectedSymbol: expectedSymbol,
+        placeholderSymbol: placeholderSymbol ?? this.placeholderSymbol,
+        oneTap: oneTap,
+        targetCategory: targetCategory,
+        targetTileSlug: targetTileSlug,
+        needsNativeReview: needsNativeReview,
+        hasOverride: hasOverride ?? this.hasOverride,
+      );
 
   static int _parseColor(String? hex, {int fallback = 0xFF455A64}) {
     if (hex == null || hex.trim().isEmpty) return fallback;
@@ -102,6 +136,7 @@ class CommunicationTile {
     this.oneTap = false,
     this.wordType,
     this.categoryId = 1,
+    this.hasOverride = false,
   });
 
   final String tileKey;
@@ -127,6 +162,7 @@ class CommunicationTile {
   final bool oneTap;
   final String? wordType;
   final int categoryId;
+  final bool hasOverride;
 
   String? labelForExact(String language) => switch (language) {
         'en' => (labelEn?.trim().isNotEmpty ?? false) ? labelEn!.trim() : null,
@@ -206,6 +242,7 @@ class CommunicationTile {
     bool? isHidden,
     bool? isFavorite,
     int? position,
+    bool? hasOverride,
   }) =>
       CommunicationTile(
         tileKey: tileKey,
@@ -231,6 +268,7 @@ class CommunicationTile {
         oneTap: oneTap,
         wordType: wordType,
         categoryId: categoryId,
+        hasOverride: hasOverride ?? this.hasOverride,
       );
 }
 
@@ -431,6 +469,11 @@ class TileRepository {
       if (ov != null) overrides[lang] = ov;
     }
 
+    final effectiveCommCat = (pref?.communicatorCategory != null &&
+            !item.alsoInCategories.contains(pref!.communicatorCategory))
+        ? pref.communicatorCategory!
+        : commCat;
+
     return CommunicationTile(
       tileKey: key,
       customId: item.isCustom ? item.id : null,
@@ -442,7 +485,7 @@ class TileRepository {
       imagePath: item.effectiveImagePath,
       placeholderSymbol: item.placeholderSymbol,
       audioByLang: audioByLang,
-      communicatorCategory: pref?.communicatorCategory ?? commCat,
+      communicatorCategory: effectiveCommCat,
       alsoInCategories: item.alsoInCategories,
       templateType: tplType,
       articleByLang: {
@@ -468,77 +511,286 @@ class TileRepository {
     );
   }
 
+  /// Reads all stored per-tile overrides (built-in tiles, category folders,
+  /// fixed bottom bar, and bundled phrases).
+  Future<Map<String, TileOverride>> getTileOverrides() async {
+    final raw = await _repo.getSetting(kCommunicatorTileOverridesSettingKey);
+    return TileOverride.decodeMap(raw);
+  }
+
+  Future<bool> hasTileOverride(String tileKey) async {
+    final overrides = await getTileOverrides();
+    return overrides.containsKey(tileKey);
+  }
+
+  /// Persists edits to a built-in tile, category folder tile, fixed bar tile,
+  /// or bundled phrase without modifying seed JSON assets.
+  Future<void> saveTileOverride(String tileKey, CustomWordInput input) async {
+    if (!input.hasAnyLabel) {
+      throw ArgumentError('At least one language label is required.');
+    }
+    final overrides = Map<String, TileOverride>.from(await getTileOverrides());
+    final previous = overrides[tileKey];
+    final cleanImg = input.imagePath?.trim();
+    final hasImage = cleanImg != null && cleanImg.isNotEmpty;
+
+    final next = TileOverride(
+      tileKey: tileKey,
+      labelEn: input.labelEn?.trim().isNotEmpty == true ? input.labelEn!.trim() : null,
+      labelAm: input.labelAm?.trim().isNotEmpty == true ? input.labelAm!.trim() : null,
+      labelOm: input.labelOm?.trim().isNotEmpty == true ? input.labelOm!.trim() : null,
+      labelTi: input.labelTi?.trim().isNotEmpty == true ? input.labelTi!.trim() : null,
+      imagePath: hasImage ? cleanImg : null,
+      clearImage: !hasImage,
+      audioByLang: <String, String>{
+        'en': input.audioEn?.trim() ?? '',
+        'am': input.audioAm?.trim() ?? '',
+        'om': input.audioOm?.trim() ?? '',
+        'ti': input.audioTi?.trim() ?? '',
+      },
+      templateType: input.templateType.trim().isNotEmpty ? input.templateType.trim() : null,
+      articleByLang: <String, String>{
+        'en': input.articleEn.trim(),
+        'am': input.articleAm.trim(),
+        'om': input.articleOm.trim(),
+        'ti': input.articleTi.trim(),
+      },
+      isPluralByLang: <String, bool>{
+        'en': input.isPluralEn,
+        'am': input.isPluralAm,
+        'om': input.isPluralOm,
+        'ti': input.isPluralTi,
+      },
+      sentenceOverrideByLang: <String, String>{
+        if (input.sentenceOverrideEn?.trim().isNotEmpty == true)
+          'en': input.sentenceOverrideEn!.trim(),
+        if (input.sentenceOverrideAm?.trim().isNotEmpty == true)
+          'am': input.sentenceOverrideAm!.trim(),
+        if (input.sentenceOverrideOm?.trim().isNotEmpty == true)
+          'om': input.sentenceOverrideOm!.trim(),
+        if (input.sentenceOverrideTi?.trim().isNotEmpty == true)
+          'ti': input.sentenceOverrideTi!.trim(),
+      },
+    );
+
+    overrides[tileKey] = next;
+    await _repo.saveSetting(
+      kCommunicatorTileOverridesSettingKey,
+      TileOverride.encodeMap(overrides),
+    );
+
+    if (previous != null) {
+      final stillReferenced = <String>{
+        for (final ov in overrides.values) ...ov.mediaPaths,
+      };
+      for (final oldPath in previous.mediaPaths) {
+        if (!stillReferenced.contains(oldPath)) {
+          await media_store.deleteFile(oldPath);
+        }
+      }
+    }
+  }
+
+  /// Removes a built-in tile override and restores its original seed values.
+  Future<void> resetTileOverride(
+    String tileKey, {
+    bool deleteMediaFiles = true,
+  }) async {
+    final overrides = Map<String, TileOverride>.from(await getTileOverrides());
+    final removed = overrides.remove(tileKey);
+    if (removed == null) return;
+    await _repo.saveSetting(
+      kCommunicatorTileOverridesSettingKey,
+      TileOverride.encodeMap(overrides),
+    );
+    if (deleteMediaFiles) {
+      final stillReferenced = <String>{
+        for (final ov in overrides.values) ...ov.mediaPaths,
+      };
+      for (final oldPath in removed.mediaPaths) {
+        if (!stillReferenced.contains(oldPath)) {
+          await media_store.deleteFile(oldPath);
+        }
+      }
+    }
+  }
+
+  CommunicationTile _applyOverrideToTile(
+    CommunicationTile base,
+    TileOverride? ov,
+  ) {
+    if (ov == null || base.isCustom) return base;
+    final nextAudio = Map<String, String>.from(base.audioByLang);
+    for (final lang in const ['en', 'am', 'om', 'ti']) {
+      if (ov.audioByLang.containsKey(lang)) {
+        final v = ov.audioByLang[lang]!.trim();
+        if (v.isEmpty) {
+          nextAudio.remove(lang);
+        } else {
+          nextAudio[lang] = v;
+        }
+      }
+    }
+    final nextTemplate = (ov.templateType?.trim().isNotEmpty ?? false)
+        ? ov.templateType!.trim()
+        : base.templateType;
+    final nextImage = ov.clearImage
+        ? null
+        : (ov.imagePath ?? base.imagePath);
+    final nextPlaceholder = ov.clearImage
+        ? true
+        : ((ov.imagePath != null && ov.imagePath!.isNotEmpty)
+            ? false
+            : base.placeholderSymbol);
+
+    return CommunicationTile(
+      tileKey: base.tileKey,
+      customId: base.customId,
+      slug: base.slug,
+      labelEn: ov.labelEn,
+      labelAm: ov.labelAm,
+      labelOm: ov.labelOm,
+      labelTi: ov.labelTi,
+      imagePath: nextImage,
+      placeholderSymbol: nextPlaceholder,
+      audioByLang: nextAudio,
+      communicatorCategory: base.communicatorCategory,
+      alsoInCategories: base.alsoInCategories,
+      templateType: nextTemplate,
+      articleByLang: ov.articleByLang.isNotEmpty
+          ? ov.articleByLang
+          : base.articleByLang,
+      isPluralByLang: ov.isPluralByLang.isNotEmpty
+          ? ov.isPluralByLang
+          : base.isPluralByLang,
+      sentenceOverrideByLang: ov.sentenceOverrideByLang,
+      isCustom: base.isCustom,
+      isHidden: base.isHidden,
+      isFavorite: base.isFavorite,
+      position: base.position,
+      oneTap: nextTemplate == 'response' ||
+          base.communicatorCategory == 'requests_break',
+      wordType: base.wordType,
+      categoryId: base.categoryId,
+      hasOverride: true,
+    );
+  }
+
+  CommunicatorCategoryTile _applyOverrideToCategoryTile(
+    CommunicatorCategoryTile base,
+    TileOverride? ov,
+  ) {
+    if (ov == null) return base;
+    return base.copyWith(
+      en: ov.labelEn ?? '',
+      am: ov.labelAm ?? '',
+      om: ov.labelOm ?? '',
+      ti: ov.labelTi ?? '',
+      imagePath: ov.clearImage ? null : (ov.imagePath ?? base.imagePath),
+      clearImagePath: ov.clearImage,
+      placeholderSymbol: ov.clearImage
+          ? true
+          : ((ov.imagePath != null && ov.imagePath!.isNotEmpty)
+              ? false
+              : base.placeholderSymbol),
+      hasOverride: true,
+    );
+  }
+
   Future<List<CommunicatorCategoryTile>> getHomeCategories() async {
     final seed = await _loadSeedData();
-    return seed.homeCategories;
+    final overrides = await getTileOverrides();
+    if (overrides.isEmpty) return seed.homeCategories;
+    return seed.homeCategories
+        .map((cat) => _applyOverrideToCategoryTile(cat, overrides['home_cat:${cat.slug}']))
+        .toList(growable: false);
   }
 
   Future<List<CommunicatorCategoryTile>> getRequestsSubtiles() async {
     final seed = await _loadSeedData();
-    return seed.requestsSubtiles;
+    final overrides = await getTileOverrides();
+    if (overrides.isEmpty) return seed.requestsSubtiles;
+    return seed.requestsSubtiles.map((sub) {
+      TileOverride? ov = overrides['req_sub:${sub.slug}'];
+      if (ov == null && sub.oneTap && (sub.targetTileSlug?.isNotEmpty ?? false)) {
+        final target = sub.targetTileSlug!;
+        ov = overrides[target] ?? overrides['extra:$target'];
+      }
+      return _applyOverrideToCategoryTile(sub, ov);
+    }).toList(growable: false);
   }
 
   Future<List<CommunicationTile>> getFixedBottomBarTiles() async {
+    final overrides = await getTileOverrides();
     final yes = await getTileByKey('home.yes');
     final no = await getTileByKey('home.no');
     final help = await getTileByKey('home.help_me');
     return [
       yes ??
-          const CommunicationTile(
-            tileKey: 'home.yes',
-            slug: 'yes',
-            labelEn: 'Yes',
-            labelAm: 'አዎ',
-            labelOm: 'Eeyyee',
-            labelTi: 'እወ',
-            imagePath: 'symbols/yes.png',
-            audioByLang: {
-              'en': 'audio/en/yes.mp3',
-              'am': 'audio/am/yes.mp3',
-              'om': 'audio/om/yes.mp3',
-              'ti': 'audio/ti/yes.mp3',
-            },
-            communicatorCategory: 'responses',
-            templateType: 'response',
-            oneTap: true,
+          _applyOverrideToTile(
+            const CommunicationTile(
+              tileKey: 'home.yes',
+              slug: 'yes',
+              labelEn: 'Yes',
+              labelAm: 'አዎ',
+              labelOm: 'Eeyyee',
+              labelTi: 'እወ',
+              imagePath: 'symbols/yes.png',
+              audioByLang: {
+                'en': 'audio/en/yes.mp3',
+                'am': 'audio/am/yes.mp3',
+                'om': 'audio/om/yes.mp3',
+                'ti': 'audio/ti/yes.mp3',
+              },
+              communicatorCategory: 'responses',
+              templateType: 'response',
+              oneTap: true,
+            ),
+            overrides['home.yes'],
           ),
       no ??
-          const CommunicationTile(
-            tileKey: 'home.no',
-            slug: 'no',
-            labelEn: 'No',
-            labelAm: 'አይ',
-            labelOm: 'Lakki',
-            labelTi: 'ኣይፋል',
-            imagePath: 'symbols/no.png',
-            audioByLang: {
-              'en': 'audio/en/no.mp3',
-              'am': 'audio/am/no.mp3',
-              'om': 'audio/om/no.mp3',
-              'ti': 'audio/ti/no.mp3',
-            },
-            communicatorCategory: 'responses',
-            templateType: 'response',
-            oneTap: true,
+          _applyOverrideToTile(
+            const CommunicationTile(
+              tileKey: 'home.no',
+              slug: 'no',
+              labelEn: 'No',
+              labelAm: 'አይ',
+              labelOm: 'Lakki',
+              labelTi: 'ኣይፋል',
+              imagePath: 'symbols/no.png',
+              audioByLang: {
+                'en': 'audio/en/no.mp3',
+                'am': 'audio/am/no.mp3',
+                'om': 'audio/om/no.mp3',
+                'ti': 'audio/ti/no.mp3',
+              },
+              communicatorCategory: 'responses',
+              templateType: 'response',
+              oneTap: true,
+            ),
+            overrides['home.no'],
           ),
       help ??
-          const CommunicationTile(
-            tileKey: 'home.help_me',
-            slug: 'help_me',
-            labelEn: 'Help',
-            labelAm: 'እርዳኝ!',
-            labelOm: 'Na gargaaraa!',
-            labelTi: 'ሓግዙኒ!',
-            imagePath: 'symbols/help_me.png',
-            audioByLang: {
-              'en': 'audio/en/help_me.mp3',
-              'am': 'audio/am/help_me.mp3',
-              'om': 'audio/om/help_me.mp3',
-              'ti': 'audio/ti/help_me.mp3',
-            },
-            communicatorCategory: 'requests_help',
-            templateType: 'response',
-            oneTap: true,
+          _applyOverrideToTile(
+            const CommunicationTile(
+              tileKey: 'home.help_me',
+              slug: 'help_me',
+              labelEn: 'Help',
+              labelAm: 'እርዳኝ!',
+              labelOm: 'Na gargaaraa!',
+              labelTi: 'ሓግዙኒ!',
+              imagePath: 'symbols/help_me.png',
+              audioByLang: {
+                'en': 'audio/en/help_me.mp3',
+                'am': 'audio/am/help_me.mp3',
+                'om': 'audio/om/help_me.mp3',
+                'ti': 'audio/ti/help_me.mp3',
+              },
+              communicatorCategory: 'requests_help',
+              templateType: 'response',
+              oneTap: true,
+            ),
+            overrides['home.help_me'],
           ),
     ];
   }
@@ -548,23 +800,45 @@ class TileRepository {
     final items = await _repo.allItems();
     final favKeys = (await _repo.getFavoriteKeys()).toSet();
     final prefs = await _repo.getCommunicatorTilePrefs();
+    final overrides = await getTileOverrides();
 
     final tiles = <CommunicationTile>[];
     for (final item in items) {
-      final t = _tileFromItem(item, favorites: favKeys, prefs: prefs);
+      var t = _tileFromItem(item, favorites: favKeys, prefs: prefs);
+      if (!t.isCustom) {
+        t = _applyOverrideToTile(t, overrides[t.tileKey]);
+      }
       if (includeHidden || !t.isHidden) tiles.add(t);
     }
 
     for (final extra in seed.extraTiles) {
       final pref = prefs[extra.tileKey];
-      final t = extra.copyWith(
+      var t = extra.copyWith(
         isFavorite: favKeys.contains(extra.tileKey),
         isHidden: pref?.isHidden ?? false,
         position: pref?.customPosition ?? extra.position,
       );
+      t = _applyOverrideToTile(t, overrides[t.tileKey]);
       if (includeHidden || !t.isHidden) tiles.add(t);
     }
     return tiles;
+  }
+
+  /// Returns all visible vocabulary tiles, custom words, and bundled phrases
+  /// with caregiver overrides applied for live search suggestions.
+  Future<List<CommunicationTile>> getSearchableTiles({
+    bool includeHidden = false,
+  }) async {
+    final tiles = await _allTiles(includeHidden: includeHidden);
+    final phrases = await getBundledPhraseTiles(includeHidden: includeHidden);
+    final byKey = <String, CommunicationTile>{};
+    for (final t in tiles) {
+      byKey[t.tileKey] = t;
+    }
+    for (final p in phrases) {
+      byKey.putIfAbsent(p.tileKey, () => p);
+    }
+    return byKey.values.toList(growable: false);
   }
 
   Future<List<CommunicationTile>> getTilesForCategory(
@@ -591,8 +865,18 @@ class TileRepository {
     }
 
     matching.sort((a, b) {
-      final aCustomPref = prefs[a.tileKey]?.customPosition;
-      final bCustomPref = prefs[b.tileKey]?.customPosition;
+      final aPref = prefs[a.tileKey];
+      final bPref = prefs[b.tileKey];
+      final aCustomPref = (aPref != null &&
+              (aPref.communicatorCategory == null ||
+                  aPref.communicatorCategory == categorySlug))
+          ? aPref.customPosition
+          : null;
+      final bCustomPref = (bPref != null &&
+              (bPref.communicatorCategory == null ||
+                  bPref.communicatorCategory == categorySlug))
+          ? bPref.customPosition
+          : null;
       if (aCustomPref != null && bCustomPref != null) {
         return aCustomPref.compareTo(bCustomPref);
       }
@@ -619,7 +903,269 @@ class TileRepository {
     return matching;
   }
 
+  static bool _matchesPhraseTopic(
+    String topic,
+    String sentenceAm,
+    List<Item> allItems,
+  ) {
+    if (topic == 'all') return true;
+    if (topic == 'question') {
+      return sentenceAm.startsWith('የት') ||
+          sentenceAm.startsWith('ምን') ||
+          sentenceAm.startsWith('መቼ') ||
+          sentenceAm.startsWith('ማን') ||
+          sentenceAm.startsWith('ለምን') ||
+          sentenceAm.startsWith('እንዴት') ||
+          sentenceAm.contains(' የት ');
+    }
+    if (topic == 'place' && sentenceAm.startsWith('ወደ ')) {
+      return true;
+    }
+    if (topic == 'body' &&
+        (sentenceAm.contains('አመመኝ') ||
+            sentenceAm.contains('ትኩሳት') ||
+            sentenceAm.contains('ህመም') ||
+            sentenceAm.contains('መርፌ') ||
+            sentenceAm.contains('ፋሻ'))) {
+      return true;
+    }
+    for (final item in allItems) {
+      if (item.wordType == topic &&
+          sentenceAm.contains(item.labelAm.trim())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static String _defaultSymbolForPhrase(
+    String sentenceAm,
+    List<Item> allItems,
+  ) {
+    String? bestPath;
+    int bestLen = 1;
+    for (final item in allItems) {
+      final label = item.labelAm.trim();
+      final sym = item.symbolPath?.trim() ?? item.imagePath?.trim();
+      if (label.length > bestLen &&
+          sym != null &&
+          sym.isNotEmpty &&
+          !item.placeholderSymbol &&
+          sentenceAm.contains(label)) {
+        bestLen = label.length;
+        bestPath = sym;
+      }
+    }
+    if (bestPath != null) return bestPath;
+    if (sentenceAm.startsWith('የት') ||
+        sentenceAm.startsWith('ምን') ||
+        sentenceAm.startsWith('መቼ') ||
+        sentenceAm.startsWith('ማን') ||
+        sentenceAm.startsWith('ለምን') ||
+        sentenceAm.startsWith('እንዴት') ||
+        sentenceAm.contains(' የት ')) {
+      return 'symbols/how_are_you.png';
+    }
+    if (sentenceAm.contains('አመመኝ') || sentenceAm.contains('ህመም')) {
+      return 'symbols/pain.png';
+    }
+    if (sentenceAm.startsWith('ወደ ')) {
+      return 'symbols/house.png';
+    }
+    return 'symbols/hello.png';
+  }
+
+  /// Returns bundled sentence tiles (`phrase_0`..`phrase_N`) with matched default
+  /// pictograms, favorite/hidden prefs, and caregiver overrides applied.
+  Future<List<CommunicationTile>> getBundledPhraseTiles({
+    bool includeHidden = false,
+    String topic = 'all',
+  }) async {
+    final allItems = await _repo.allItems();
+    final favKeys = (await _repo.getFavoriteKeys()).toSet();
+    final prefs = await _repo.getCommunicatorTilePrefs();
+    final overrides = await getTileOverrides();
+
+    final tiles = <CommunicationTile>[];
+    int idx = 0;
+    for (final entry in kBundledSentenceAudio.entries) {
+      final am = entry.key;
+      if (_matchesPhraseTopic(topic, am, allItems)) {
+        final key = 'phrase_$idx';
+        final rel = entry.value;
+        final pref = prefs[key];
+        final baseTile = CommunicationTile(
+          tileKey: key,
+          slug: key,
+          labelEn: kBundledSentenceEn[am] ?? am,
+          labelAm: am,
+          labelOm: kBundledSentenceOm[am] ?? am,
+          labelTi: kBundledSentenceTi[am] ?? am,
+          imagePath: _defaultSymbolForPhrase(am, allItems),
+          placeholderSymbol: false,
+          audioByLang: <String, String>{
+            'am': rel,
+            if (rel.startsWith('audio/am/')) ...<String, String>{
+              'en': 'audio/en/${rel.substring(9)}',
+              'om': 'audio/om/${rel.substring(9)}',
+              'ti': 'audio/ti/${rel.substring(9)}',
+            },
+          },
+          communicatorCategory: 'phrases',
+          templateType: 'response',
+          isHidden: pref?.isHidden ?? false,
+          isFavorite: favKeys.contains(key),
+          position: pref?.customPosition ?? idx,
+          oneTap: true,
+        );
+        final resolved = _applyOverrideToTile(baseTile, overrides[key]);
+        if (includeHidden || !resolved.isHidden) {
+          tiles.add(resolved);
+        }
+      }
+      idx++;
+    }
+    return tiles;
+  }
+
+  /// Collects all built-in `symbols/...` assets from seed categories and items
+  /// so the symbol picker always shows the full built-in pictogram library.
+  Future<List<({String path, String slug, String label})>>
+      getBuiltInSymbolCatalog(String language) async {
+    final seed = await _loadSeedData();
+    final items = await _repo.allItems();
+    final seen = <String>{};
+    final catalog = <({String path, String slug, String label})>[];
+
+    void addCandidate(String? rawPath, String slug, String label) {
+      final path = rawPath?.trim();
+      if (path != null &&
+          path.isNotEmpty &&
+          path.startsWith('symbols/') &&
+          seen.add(path)) {
+        catalog.add((path: path, slug: slug, label: label));
+      }
+    }
+
+    for (final item in items) {
+      if (item.isCustom) continue;
+      final label = switch (language) {
+        'en' => (item.labelEn?.trim().isNotEmpty ?? false)
+            ? item.labelEn!.trim()
+            : item.labelAm,
+        'om' => (item.labelOm?.trim().isNotEmpty ?? false)
+            ? item.labelOm!.trim()
+            : item.labelAm,
+        'ti' => (item.labelTi?.trim().isNotEmpty ?? false)
+            ? item.labelTi!.trim()
+            : item.labelAm,
+        _ => item.labelAm,
+      };
+      addCandidate(
+        item.symbolPath ?? item.imagePath,
+        item.slug ?? 'item_${item.id}',
+        label,
+      );
+    }
+    for (final extra in seed.extraTiles) {
+      addCandidate(extra.imagePath, extra.slug, extra.displayLabel(language));
+    }
+    for (final cat in seed.homeCategories) {
+      addCandidate(cat.imagePath, cat.slug, cat.primaryName(language));
+    }
+    for (final sub in seed.requestsSubtiles) {
+      addCandidate(sub.imagePath, sub.slug, sub.primaryName(language));
+    }
+    return catalog;
+  }
+
+  /// Returns all items with caregiver overrides applied for predictions and search.
+  Future<List<Item>> allItemsWithOverrides() async {
+    final items = await _repo.allItems();
+    final overrides = await getTileOverrides();
+    if (overrides.isEmpty) return items;
+    return items.map((item) {
+      if (item.isCustom) return item;
+      final ov = overrides[canonicalKeyForItem(item)];
+      if (ov == null) return item;
+      final bareSlug = item.slug != null && item.slug!.contains('.')
+          ? item.slug!.split('.').last
+          : (item.slug ?? 'seed_${item.id}');
+      String? pickAudio(String lang, String? base) {
+        if (ov.audioByLang.containsKey(lang)) {
+          final v = ov.audioByLang[lang]!.trim();
+          return v.isEmpty ? null : v;
+        }
+        return base ?? 'audio/$lang/$bareSlug.mp3';
+      }
+
+      final nextAudioAm = pickAudio('am', item.audioAm ?? item.audioPath);
+      final nextAudioEn = pickAudio('en', item.audioEn);
+      final nextAudioOm = pickAudio('om', item.audioOm);
+      final nextAudioTi = pickAudio('ti', item.audioTi);
+      final nextImg = ov.clearImage
+          ? null
+          : (ov.imagePath ?? item.effectiveImagePath);
+      final nextPlaceholder = ov.clearImage
+          ? true
+          : ((ov.imagePath?.isNotEmpty ?? false) ? false : item.placeholderSymbol);
+
+      return Item(
+        id: item.id,
+        categoryId: item.categoryId,
+        subcategoryId: item.subcategoryId,
+        slug: item.slug,
+        labelAm: ov.labelAm ?? ov.labelEn ?? ov.labelOm ?? ov.labelTi ?? item.labelAm,
+        labelEn: ov.labelEn,
+        labelOm: ov.labelOm,
+        labelTi: ov.labelTi,
+        symbolPath: nextImg,
+        audioPath: nextAudioAm ?? nextAudioEn,
+        ttsText: item.ttsText,
+        wordType: item.wordType,
+        grammarRole: item.grammarRole,
+        personGender: item.personGender,
+        semanticTags: item.semanticTags,
+        acceptsTags: item.acceptsTags,
+        hasRelated: item.hasRelated,
+        relatedJson: item.relatedJson,
+        position: item.position,
+        isCustom: item.isCustom,
+        isQuickAccess: item.isQuickAccess,
+        articleEn: ov.articleByLang['en'] ?? item.articleEn,
+        articleAm: ov.articleByLang['am'] ?? item.articleAm,
+        articleOm: ov.articleByLang['om'] ?? item.articleOm,
+        articleTi: ov.articleByLang['ti'] ?? item.articleTi,
+        isPluralEn: ov.isPluralByLang['en'] ?? item.isPluralEn,
+        isPluralAm: ov.isPluralByLang['am'] ?? item.isPluralAm,
+        isPluralOm: ov.isPluralByLang['om'] ?? item.isPluralOm,
+        isPluralTi: ov.isPluralByLang['ti'] ?? item.isPluralTi,
+        sentenceOverrideEn: ov.sentenceOverrideByLang['en'],
+        sentenceOverrideAm: ov.sentenceOverrideByLang['am'],
+        sentenceOverrideOm: ov.sentenceOverrideByLang['om'],
+        sentenceOverrideTi: ov.sentenceOverrideByLang['ti'],
+        audioEn: nextAudioEn,
+        audioAm: nextAudioAm,
+        audioOm: nextAudioOm,
+        audioTi: nextAudioTi,
+        imagePath: nextImg,
+        communicatorCategory: item.communicatorCategory,
+        alsoInCategories: item.alsoInCategories,
+        templateType: ov.templateType ?? item.templateType,
+        isHidden: item.isHidden,
+        placeholderSymbol: nextPlaceholder,
+        needsNativeReview: item.needsNativeReview,
+      );
+    }).toList(growable: false);
+  }
+
   Future<CommunicationTile?> getTileByKey(String tileKey) async {
+    if (tileKey.startsWith('phrase_')) {
+      final phrases = await getBundledPhraseTiles(includeHidden: true);
+      for (final p in phrases) {
+        if (p.tileKey == tileKey) return p;
+      }
+    }
     final all = await _allTiles(includeHidden: true);
     for (final t in all) {
       if (t.tileKey == tileKey || t.slug == tileKey) return t;
@@ -635,6 +1181,12 @@ class TileRepository {
     final favKeys = await _repo.getFavoriteKeys();
     final all = await _allTiles(includeHidden: includeHidden);
     final byKey = {for (final t in all) t.tileKey: t};
+    if (favKeys.any((k) => k.startsWith('phrase_'))) {
+      final phrases = await getBundledPhraseTiles(includeHidden: includeHidden);
+      for (final p in phrases) {
+        byKey[p.tileKey] = p;
+      }
+    }
     final result = <CommunicationTile>[];
     final seen = <String>{};
 
@@ -662,6 +1214,12 @@ class TileRepository {
     if (entries.isEmpty) return const [];
     final all = await _allTiles(includeHidden: includeHidden);
     final byKey = {for (final t in all) t.tileKey: t};
+    if (entries.any((e) => e.tileKey.startsWith('phrase_'))) {
+      final phrases = await getBundledPhraseTiles(includeHidden: includeHidden);
+      for (final p in phrases) {
+        byKey[p.tileKey] = p;
+      }
+    }
     return [
       for (final entry in entries)
         if (byKey.containsKey(entry.tileKey)) byKey[entry.tileKey]!,
