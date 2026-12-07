@@ -31,15 +31,21 @@ class _TestTtsService extends Fake implements TtsService {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late InMemoryRepository seedRepo;
+  late TileRepository tileRepo;
+
+  setUpAll(() async {
+    seedRepo = await InMemoryRepository.loadFromSeed();
+    tileRepo = TileRepository(repository: seedRepo);
+    await tileRepo.preload();
+  });
+
   testWidgets('diagnose 360x640', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    final seedRepo = await InMemoryRepository.loadFromSeed();
-    final tileRepo = TileRepository(repository: seedRepo);
-    await tileRepo.preload();
 
     final player = _TestAudioPlayer();
     final tts = _TestTtsService();
