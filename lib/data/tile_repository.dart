@@ -311,6 +311,80 @@ class TileRepository {
     'sent_greetings_responses',
   };
 
+  static const Set<String> hubWithSubCategoriesSlugs = {
+    'sent_requests',
+    'sent_questions',
+    'sent_likes',
+    'sent_observations',
+    'sent_past_actions',
+    'words',
+    'phrases',
+    'favorites',
+  };
+
+  static const List<CommunicatorCategoryTile> hubSubCategories = [
+    CommunicatorCategoryTile(
+      slug: 'food_drink',
+      en: 'Food & Drink',
+      am: 'ምግብ እና መጠጥ',
+      om: 'Nyaataa fi Dhugaatii',
+      ti: 'መግብን መስተን',
+      color: 0xFF2E7D32,
+      colorRole: 'green',
+      imagePath: 'symbols/injera.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'object',
+      en: 'Objects',
+      am: 'ነገሮች',
+      om: 'Meeshaalee',
+      ti: 'ኣቕሑት',
+      color: 0xFF00838F,
+      colorRole: 'aqua',
+      imagePath: 'symbols/objects.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'animal',
+      en: 'Animals',
+      am: 'እንስሳት',
+      om: 'Bineensota',
+      ti: 'እንስሳት',
+      color: 0xFFE65100,
+      colorRole: 'orange',
+      imagePath: 'symbols/animals.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'people',
+      en: 'Family & People',
+      am: 'ቤተሰብ እና ሰዎች',
+      om: 'Maatii fi Namoota',
+      ti: 'ስድራቤትን ሰባትን',
+      color: 0xFFC2185B,
+      colorRole: 'magenta',
+      imagePath: 'symbols/family.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'body',
+      en: 'Body Parts',
+      am: 'የሰውነት ክፍሎች',
+      om: 'Qaama',
+      ti: 'ኣካላት',
+      color: 0xFFC62828,
+      colorRole: 'red',
+      imagePath: 'symbols/body.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'all',
+      en: 'All',
+      am: 'ሁሉም',
+      om: 'Hunda',
+      ti: 'ኩሉ',
+      color: 0xFF455A64,
+      colorRole: 'neutral',
+      imagePath: 'symbols/all_core.png',
+    ),
+  ];
+
   /// Classifies a bundled sentence (keyed by Amharic text) into one of the
   /// 9 sentence hubs using its English template.
   static String classifyBundledSentenceCategory(String am) {
@@ -1058,11 +1132,59 @@ class TileRepository {
     return 'symbols/hello.png';
   }
 
+  static bool matchesPhraseSubCategory(
+    String subSlug,
+    String sentenceAm,
+    List<Item> allItems,
+  ) {
+    if (subSlug == 'all') return true;
+    if (subSlug == 'food_drink') {
+      return _matchesPhraseTopic('food', sentenceAm, allItems) ||
+          sentenceAm.contains('ምሳ');
+    }
+    if (subSlug == 'people') {
+      return _matchesPhraseTopic('person', sentenceAm, allItems);
+    }
+    return _matchesPhraseTopic(subSlug, sentenceAm, allItems);
+  }
+
+  static bool _matchesWordTileSubCategory(String subSlug, CommunicationTile t) {
+    switch (subSlug) {
+      case 'all':
+        return true;
+      case 'food_drink':
+        return t.wordType == 'food' ||
+            t.communicatorCategory == 'requests_food' ||
+            t.communicatorCategory == 'requests_drink' ||
+            t.alsoInCategories.contains('requests_food') ||
+            t.alsoInCategories.contains('requests_drink');
+      case 'object':
+        return t.wordType == 'object' ||
+            t.communicatorCategory == 'requests_objects' ||
+            t.alsoInCategories.contains('requests_objects');
+      case 'animal':
+        return t.wordType == 'animal' ||
+            t.communicatorCategory == 'requests_animals' ||
+            t.alsoInCategories.contains('requests_animals');
+      case 'people':
+        return t.wordType == 'person' ||
+            t.communicatorCategory == 'people' ||
+            t.alsoInCategories.contains('people');
+      case 'body':
+        return t.wordType == 'body' ||
+            t.communicatorCategory == 'requests_pain' ||
+            t.alsoInCategories.contains('requests_pain');
+      default:
+        return true;
+    }
+  }
+
   /// Returns bundled sentence tiles (`phrase_0`..`phrase_N`) with matched default
   /// pictograms, favorite/hidden prefs, and caregiver overrides applied.
   Future<List<CommunicationTile>> getBundledPhraseTiles({
     bool includeHidden = false,
     String topic = 'all',
+    String subTopic = 'all',
   }) async {
     final allItems = await _repo.allItems();
     final favKeys = (await _repo.getFavoriteKeys()).toSet();
@@ -1073,7 +1195,8 @@ class TileRepository {
     int idx = 0;
     for (final entry in kBundledSentenceAudio.entries) {
       final am = entry.key;
-      if (_matchesPhraseTopic(topic, am, allItems)) {
+      if (_matchesPhraseTopic(topic, am, allItems) &&
+          matchesPhraseSubCategory(subTopic, am, allItems)) {
         final key = 'phrase_$idx';
         final rel = entry.value;
         final pref = prefs[key];
@@ -1290,6 +1413,40 @@ class TileRepository {
       }
     }
     return result;
+  }
+
+  Future<List<CommunicationTile>> getWordTilesForSubCategory(
+    String subSlug, {
+    bool includeHidden = false,
+  }) async {
+    final all = await _allTiles(includeHidden: includeHidden);
+    final byKey = <String, CommunicationTile>{};
+    for (final t in all) {
+      if (_matchesWordTileSubCategory(subSlug, t)) {
+        byKey.putIfAbsent(t.tileKey, () => t);
+      }
+    }
+    final result = byKey.values.toList();
+    result.sort((a, b) {
+      final cmp = a.position.compareTo(b.position);
+      return cmp != 0 ? cmp : a.tileKey.compareTo(b.tileKey);
+    });
+    return result;
+  }
+
+  Future<List<CommunicationTile>> getFavoriteTilesForSubCategory(
+    String subSlug, {
+    bool includeHidden = false,
+  }) async {
+    final favs = await getFavoriteTiles(includeHidden: includeHidden);
+    if (subSlug == 'all') return favs;
+    final allItems = await _repo.allItems();
+    return favs.where((t) {
+      if (t.tileKey.startsWith('phrase_')) {
+        return matchesPhraseSubCategory(subSlug, t.labelAm ?? '', allItems);
+      }
+      return _matchesWordTileSubCategory(subSlug, t);
+    }).toList(growable: false);
   }
 
   Future<List<CommunicationTile>> getRecentTiles({

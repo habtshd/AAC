@@ -335,8 +335,10 @@ void main() {
         findsAtLeastNWidgets(1),
       );
 
-      // Open Phrases category via Home tile -> verify PhrasesCategoryView + topic filter
+      // Open Phrases category via Home tile -> Sub-categories -> All -> verify PhrasesCategoryView + topic filter
       await tester.tap(find.byKey(const Key('home_tile_phrases')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('subcat_tile_all')));
       await tester.pumpAndSettle();
 
       expect(find.byType(PhrasesCategoryView), findsOneWidget);

@@ -639,10 +639,10 @@ void main() {
       );
       await _pumpSettleSafe(tester);
 
-      // Normal mode: navigate into Words -> Responses -> Yogurt is visible with fallback label and NO edit badges
+      // Normal mode: navigate into Words -> All -> Yogurt is visible with fallback label and NO edit badges
       await tester.tap(find.byKey(const Key('home_tile_words')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('words_tile_responses')));
+      await tester.tap(find.byKey(const Key('subcat_tile_all')));
       await _pumpSettleSafe(tester);
       expect(find.text('needs translation'), findsNothing);
       expect(find.text('no recording'), findsNothing);
@@ -678,13 +678,16 @@ void main() {
 
       await tester.tap(find.byKey(const Key('settings_back_button')));
       await _pumpSettleSafe(tester);
+      await _pumpSettleSafe(tester);
 
-      // Back in Responses in Edit Mode + Tigrigna: both edit badges & keyboard button appear!
+      // Back in Words > All in Edit Mode + Tigrigna: both edit badges & keyboard button appear!
       expect(find.byKey(const Key('communicator_edit_mode_bar')), findsOneWidget);
       expect(find.byKey(const Key('communicator_keyboard_button')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('Yogurt'),
-        250,
+        500,
+        maxScrolls: 100,
         scrollable: find.descendant(
           of: find.byKey(const Key('communicator_category_grid')),
           matching: find.byType(Scrollable),
@@ -716,17 +719,23 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('home_tile_favorites')));
       await tester.tap(find.byKey(const Key('home_tile_favorites')));
       await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      await _pumpSettleSafe(tester);
       expect(find.text('Yogurt'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('favorites_tab_recent')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CommunicatorScreen), findsOneWidget);
 
-      // Open Phrases category -> verify PhrasesCategoryView + topic filter
+      // Open Phrases category -> Sub-categories -> All -> verify PhrasesCategoryView + topic filter
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
       await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
       await tester.tap(find.byKey(const Key('home_tile_phrases')));
+      await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('subcat_tile_all')));
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
       expect(find.byType(Icon), findsNothing);

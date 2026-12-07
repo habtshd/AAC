@@ -521,9 +521,11 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. Navigate into Phrases while in Edit Mode & edit phrase_0
+      // 3. Navigate into Phrases -> All while in Edit Mode & edit phrase_0
       await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
       await tester.tap(find.byKey(const Key('home_tile_phrases')));
+      await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('subcat_tile_all')));
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
@@ -543,48 +545,15 @@ void main() {
       await _pumpSettleSafe(tester);
       expect(find.text('I need rest'), findsOneWidget);
 
-      // 4. Navigate back Home -> open Words -> Requests hub -> edit folder subtile,
-      // one-tap subtile, and built-in vocabulary item (`food.water`)
+      // 4. Navigate back Home -> open Words -> Food & Drink -> edit built-in vocabulary item (`food.water`)
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
       await tester.ensureVisible(find.byKey(const Key('home_tile_words')));
       await tester.tap(find.byKey(const Key('home_tile_words')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('words_tile_requests')));
-      await _pumpSettleSafe(tester);
-
-      // Edit Requests > Food folder subtile via its corner Edit badge
-      expect(
-        find.byKey(const Key('edit_category_btn_requests_food')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('edit_category_btn_requests_food')));
-      await _pumpSettleSafe(tester);
-      expect(find.byType(CustomWordFormScreen), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const Key('custom_label_en')),
-        'Meals & Snacks',
-      );
-      await tester.tap(find.byKey(const Key('custom_word_save_button')));
-      await _pumpSettleSafe(tester);
-      expect(find.text('Meals & Snacks'), findsOneWidget);
-
-      // Tap Requests one-tap subtile (`requests_toilet`) -> opens target `places.toilet` edit sheet
-      await tester.tap(find.byKey(const Key('requests_tile_requests_toilet')));
-      await _pumpSettleSafe(tester);
-      expect(find.byKey(const Key('edit_action_edit_tile')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('edit_action_edit_tile')));
-      await _pumpSettleSafe(tester);
-      await tester.enterText(
-        find.byKey(const Key('custom_label_en')),
-        'Bathroom',
-      );
-      await tester.tap(find.byKey(const Key('custom_word_save_button')));
-      await _pumpSettleSafe(tester);
-      expect(find.text('Bathroom'), findsOneWidget);
-
-      // Open Drink category (`requests_tile_requests_drink`) and edit built-in `food.water`
-      await tester.tap(find.byKey(const Key('requests_tile_requests_drink')));
+      await tester.tap(find.byKey(const Key('subcat_tile_food_drink')));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpSettleSafe(tester);

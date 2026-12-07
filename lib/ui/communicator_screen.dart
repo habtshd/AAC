@@ -15,6 +15,7 @@ import 'sentences_page.dart';
 
 enum CommunicatorPageKind {
   home,
+  hubSubCategories,
   words,
   sentenceHub,
   requests,
@@ -29,6 +30,7 @@ class CommunicatorRoute {
     required this.kind,
     required this.slug,
     required this.colorValue,
+    this.subCategorySlug,
     this.titlesByLang = const <String, String>{},
   });
 
@@ -36,11 +38,13 @@ class CommunicatorRoute {
       : kind = CommunicatorPageKind.home,
         slug = 'home',
         colorValue = CommunicatorPalette.neutralColor,
+        subCategorySlug = null,
         titlesByLang = const <String, String>{};
 
   final CommunicatorPageKind kind;
   final String slug;
   final int colorValue;
+  final String? subCategorySlug;
   final Map<String, String> titlesByLang;
 
   String titleFor(String language) =>
@@ -178,6 +182,34 @@ final communicatorSearchTilesProvider =
   return ref.watch(tileRepositoryProvider).getSearchableTiles();
 });
 
+final communicatorHubSentenceTilesProvider = FutureProvider.family<
+    List<CommunicationTile>,
+    ({String hubSlug, String subSlug, bool includeHidden})>((ref, args) {
+  return ref.watch(tileRepositoryProvider).getBundledPhraseTiles(
+        topic: args.hubSlug,
+        subTopic: args.subSlug,
+        includeHidden: args.includeHidden,
+      );
+});
+
+final communicatorWordSubCategoryTilesProvider = FutureProvider.family<
+    List<CommunicationTile>,
+    ({String subSlug, bool includeHidden})>((ref, args) {
+  return ref.watch(tileRepositoryProvider).getWordTilesForSubCategory(
+        args.subSlug,
+        includeHidden: args.includeHidden,
+      );
+});
+
+final communicatorFavoriteSubCategoryTilesProvider = FutureProvider.family<
+    List<CommunicationTile>,
+    ({String subSlug, bool includeHidden})>((ref, args) {
+  return ref.watch(tileRepositoryProvider).getFavoriteTilesForSubCategory(
+        args.subSlug,
+        includeHidden: args.includeHidden,
+      );
+});
+
 /// Phase 4–5 response/request-oriented communicator shell:
 /// 3 zones (Sentence Bar top, Grid middle, fixed Yes/No/Help bar) plus
 /// caregiver edit mode, custom words, Favorites + Recent, Phrases, and Settings.
@@ -220,6 +252,9 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorFavoritesProvider);
       ref.invalidate(communicatorRecentTilesProvider);
       ref.invalidate(communicatorSearchTilesProvider);
+      ref.invalidate(communicatorHubSentenceTilesProvider);
+      ref.invalidate(communicatorWordSubCategoryTilesProvider);
+      ref.invalidate(communicatorFavoriteSubCategoryTilesProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -548,8 +583,35 @@ class CommunicatorScreen extends ConsumerWidget {
                   if (editMode) {
                     if (currentRoute.kind == CommunicatorPageKind.sentenceHub) {
                       final catList = ref
-                              .read(communicatorBundledPhrasesProvider((
-                                topic: currentRoute.slug,
+                              .read(communicatorHubSentenceTilesProvider((
+                                hubSlug: currentRoute.slug,
+                                subSlug: currentRoute.subCategorySlug ?? 'all',
+                                includeHidden: true,
+                              )))
+                              .valueOrNull ??
+                          <CommunicationTile>[tile];
+                      await openTileEditActions(tile, catList, null);
+                      return;
+                    }
+                    if (currentRoute.kind == CommunicatorPageKind.category &&
+                        currentRoute.slug.startsWith('word_sub:')) {
+                      final catList = ref
+                              .read(communicatorWordSubCategoryTilesProvider((
+                                subSlug: currentRoute.subCategorySlug ?? 'all',
+                                includeHidden: true,
+                              )))
+                              .valueOrNull ??
+                          <CommunicationTile>[tile];
+                      await openTileEditActions(tile, catList, null);
+                      return;
+                    }
+                    if (currentRoute.kind == CommunicatorPageKind.phrases &&
+                        currentRoute.subCategorySlug != null &&
+                        currentRoute.subCategorySlug != 'all') {
+                      final catList = ref
+                              .read(communicatorHubSentenceTilesProvider((
+                                hubSlug: 'all',
+                                subSlug: currentRoute.subCategorySlug!,
                                 includeHidden: true,
                               )))
                               .valueOrNull ??
@@ -1132,6 +1194,17 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
         );
 
+      case CommunicatorPageKind.hubSubCategories:
+        return _buildHubSubCategoriesGrid(
+          parentRoute: route,
+          ref: ref,
+          spec: spec,
+          language: language,
+          highContrast: highContrast,
+          editMode: editMode,
+          touchDelayMs: touchDelayMs,
+        );
+
       case CommunicatorPageKind.words:
         final wordsAsync = ref.watch(communicatorWordsCategoriesProvider);
         return wordsAsync.when(
@@ -1151,8 +1224,9 @@ class CommunicatorScreen extends ConsumerWidget {
 
       case CommunicatorPageKind.sentenceHub:
         final sentencesAsync = ref.watch(
-          communicatorBundledPhrasesProvider((
-            topic: route.slug,
+          communicatorHubSentenceTilesProvider((
+            hubSlug: route.slug,
+            subSlug: route.subCategorySlug ?? 'all',
             includeHidden: editMode,
           )),
         );
@@ -1193,11 +1267,18 @@ class CommunicatorScreen extends ConsumerWidget {
         );
 
       case CommunicatorPageKind.category:
-        final tilesAsync = ref.watch(
-          editMode
-              ? communicatorCategoryTilesEditProvider(route.slug)
-              : communicatorCategoryTilesProvider(route.slug),
-        );
+        final tilesAsync = route.slug.startsWith('word_sub:')
+            ? ref.watch(
+                communicatorWordSubCategoryTilesProvider((
+                  subSlug: route.subCategorySlug ?? 'all',
+                  includeHidden: editMode,
+                )),
+              )
+            : ref.watch(
+                editMode
+                    ? communicatorCategoryTilesEditProvider(route.slug)
+                    : communicatorCategoryTilesProvider(route.slug),
+              );
         return tilesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, _) => Center(child: Text('$err')),
@@ -1217,7 +1298,15 @@ class CommunicatorScreen extends ConsumerWidget {
 
       case CommunicatorPageKind.favorites:
         final activeTab = ref.watch(favoritesTabProvider);
-        final favAsync = ref.watch(communicatorFavoritesProvider);
+        final subSlug = route.subCategorySlug;
+        final favAsync = (subSlug != null && subSlug != 'all')
+            ? ref.watch(
+                communicatorFavoriteSubCategoryTilesProvider((
+                  subSlug: subSlug,
+                  includeHidden: editMode,
+                )),
+              )
+            : ref.watch(communicatorFavoritesProvider);
         final recentAsync = ref.watch(communicatorRecentTilesProvider);
 
         return Column(
@@ -1312,6 +1401,32 @@ class CommunicatorScreen extends ConsumerWidget {
         );
 
       case CommunicatorPageKind.phrases:
+        final subSlug = route.subCategorySlug;
+        if (subSlug != null && subSlug != 'all') {
+          final filteredAsync = ref.watch(
+            communicatorHubSentenceTilesProvider((
+              hubSlug: 'all',
+              subSlug: subSlug,
+              includeHidden: editMode,
+            )),
+          );
+          return filteredAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('$err')),
+            data: (tiles) => _buildItemGrid(
+              tiles: tiles,
+              colorValue: route.colorValue,
+              spec: spec,
+              language: language,
+              emptyMessage: strings.emptyCategory,
+              selectedKey: selectedKey,
+              highContrast: highContrast,
+              editMode: editMode,
+              touchDelayMs: touchDelayMs,
+              onTapTile: onTapTile,
+            ),
+          );
+        }
         final customPhrases = ref
                 .watch(
                   editMode
@@ -1359,11 +1474,11 @@ class CommunicatorScreen extends ConsumerWidget {
             'om': cat.om,
             'ti': cat.ti,
           };
-          if (cat.slug == 'words') {
+          if (TileRepository.hubWithSubCategoriesSlugs.contains(cat.slug)) {
             nav.pushRoute(
               CommunicatorRoute(
-                kind: CommunicatorPageKind.words,
-                slug: 'words',
+                kind: CommunicatorPageKind.hubSubCategories,
+                slug: cat.slug,
                 colorValue: cat.color,
                 titlesByLang: titles,
               ),
@@ -1382,24 +1497,6 @@ class CommunicatorScreen extends ConsumerWidget {
               CommunicatorRoute(
                 kind: CommunicatorPageKind.requests,
                 slug: 'requests',
-                colorValue: cat.color,
-                titlesByLang: titles,
-              ),
-            );
-          } else if (cat.slug == 'phrases') {
-            nav.pushRoute(
-              CommunicatorRoute(
-                kind: CommunicatorPageKind.phrases,
-                slug: 'phrases',
-                colorValue: cat.color,
-                titlesByLang: titles,
-              ),
-            );
-          } else if (cat.slug == 'favorites') {
-            nav.pushRoute(
-              CommunicatorRoute(
-                kind: CommunicatorPageKind.favorites,
-                slug: 'favorites',
                 colorValue: cat.color,
                 titlesByLang: titles,
               ),
@@ -1486,6 +1583,106 @@ class CommunicatorScreen extends ConsumerWidget {
               ],
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHubSubCategoriesGrid({
+    required CommunicatorRoute parentRoute,
+    required WidgetRef ref,
+    required CommunicatorLayoutSpec spec,
+    required String language,
+    required bool highContrast,
+    required bool editMode,
+    required int touchDelayMs,
+  }) {
+    const subCats = TileRepository.hubSubCategories;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = spec.computeRequestsColumns(constraints.maxWidth);
+        final tileW =
+            (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
+        final tileH = spec.computeTileHeight(tileW, isRequestsHub: true);
+
+        return GridView.builder(
+          key: const Key('communicator_hub_subcategories_grid'),
+          itemCount: subCats.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: spec.gridSpacing,
+            mainAxisSpacing: spec.gridSpacing,
+            mainAxisExtent: tileH,
+          ),
+          itemBuilder: (context, index) {
+            final sub = subCats[index];
+            return CommunicatorTileCard(
+              key: Key('subcat_tile_${sub.slug}'),
+              tileKey: 'subcat_${sub.slug}',
+              slug: sub.slug,
+              label: sub.primaryName(language),
+              imagePath: sub.imagePath,
+              isPlaceholder:
+                  sub.placeholderSymbol || (sub.imagePath?.isEmpty ?? true),
+              showOneTapDot: false,
+              categoryColorValue: sub.color,
+              highContrast: highContrast,
+              labelFontSize: spec.baseLabelFontSize,
+              minTouchTarget: spec.minTileSize,
+              touchDelayMs: touchDelayMs,
+              editMode: false,
+              onActivate: () {
+                final nav = ref.read(communicatorNavProvider.notifier);
+                final subTitles = <String, String>{
+                  'en': sub.en,
+                  'am': sub.am,
+                  'om': sub.om,
+                  'ti': sub.ti,
+                };
+                if (parentRoute.slug == 'words') {
+                  nav.pushRoute(
+                    CommunicatorRoute(
+                      kind: CommunicatorPageKind.category,
+                      slug: 'word_sub:${sub.slug}',
+                      subCategorySlug: sub.slug,
+                      colorValue: sub.color,
+                      titlesByLang: subTitles,
+                    ),
+                  );
+                } else if (parentRoute.slug == 'phrases') {
+                  nav.pushRoute(
+                    CommunicatorRoute(
+                      kind: CommunicatorPageKind.phrases,
+                      slug: 'phrases',
+                      subCategorySlug: sub.slug,
+                      colorValue: sub.color,
+                      titlesByLang: subTitles,
+                    ),
+                  );
+                } else if (parentRoute.slug == 'favorites') {
+                  nav.pushRoute(
+                    CommunicatorRoute(
+                      kind: CommunicatorPageKind.favorites,
+                      slug: 'favorites',
+                      subCategorySlug: sub.slug,
+                      colorValue: sub.color,
+                      titlesByLang: subTitles,
+                    ),
+                  );
+                } else {
+                  nav.pushRoute(
+                    CommunicatorRoute(
+                      kind: CommunicatorPageKind.sentenceHub,
+                      slug: parentRoute.slug,
+                      subCategorySlug: sub.slug,
+                      colorValue: sub.color,
+                      titlesByLang: subTitles,
+                    ),
+                  );
+                }
+              },
+            );
+          },
         );
       },
     );
