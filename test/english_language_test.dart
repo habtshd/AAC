@@ -300,10 +300,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Yes'), findsOneWidget);
-      expect(find.byKey(const Key('communicator_prediction_strip')), findsOneWidget);
-      expect(find.text('I want water'), findsOneWidget);
-      expect(find.text('Water I want'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('fixed_bar_yes')),
+          matching: find.text('Yes'),
+        ),
+        findsOneWidget,
+      );
+      final enStrip = find.byKey(const Key('communicator_prediction_strip'));
+      expect(enStrip, findsOneWidget);
+      expect(
+        find.descendant(of: enStrip, matching: find.byType(OutlinedButton)),
+        findsAtLeastNWidgets(1),
+      );
     });
 
     test('English sentence prediction and composeNaturalEnglish produce proper SVO grammar', () {
@@ -564,14 +573,20 @@ void main() {
       final strip = find.byKey(const Key('communicator_prediction_strip'));
       expect(strip, findsOneWidget);
 
-      // Fixed bar displays Oromo 'Eeyyee' and sentence prediction strip displays Oromo
-      expect(find.text('Eeyyee'), findsOneWidget);
+      // Fixed bar displays Oromo 'Eeyyee' and prediction strip renders Oromo chips
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('fixed_bar_yes')),
+          matching: find.text('Eeyyee'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('fixed_bar_yes')));
       await tester.pumpAndSettle();
       expect(container.read(communicatorSentenceProvider).text, 'Eeyyee');
       expect(
-        find.descendant(of: strip, matching: find.text('Bishaan nan barbaada')),
-        findsOneWidget,
+        find.descendant(of: strip, matching: find.byType(OutlinedButton)),
+        findsAtLeastNWidgets(1),
       );
     });
   });

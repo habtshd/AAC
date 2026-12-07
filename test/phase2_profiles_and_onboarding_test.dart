@@ -193,14 +193,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // PIN dialog must appear
-      expect(find.byKey(const Key('communicator_pin_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_pin_field')), findsOneWidget);
 
       // Enter wrong PIN '9999'
       await tester.enterText(
-        find.byKey(const Key('communicator_pin_input')),
+        find.byKey(const Key('communicator_pin_field')),
         '9999',
       );
-      await tester.tap(find.byKey(const Key('communicator_pin_submit')));
+      await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pumpAndSettle();
 
       // Edit mode must remain off
@@ -211,10 +211,10 @@ void main() {
       await tester.tap(editSwitch);
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(const Key('communicator_pin_input')),
+        find.byKey(const Key('communicator_pin_field')),
         '1234',
       );
-      await tester.tap(find.byKey(const Key('communicator_pin_submit')));
+      await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pumpAndSettle();
 
       expect(container.read(settingsProvider).editMode, isTrue);

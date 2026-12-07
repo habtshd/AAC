@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -152,6 +153,20 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      String? copiedClipboardText;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments as Map?;
+          copiedClipboardText = args?['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
       final repo = InMemoryRepository(testCategories, [], List.from(testItems));
       await repo.addCustomItem(categoryId: 1, labelAm: 'ብጁ ቃል');
 
@@ -171,11 +186,15 @@ void main() {
       final exportBtn = find.byKey(const Key('settings_export_backup_btn'));
       final restoreBtn = find.byKey(const Key('settings_restore_backup_btn'));
       await tester.ensureVisible(exportBtn);
+      await tester.pumpAndSettle();
       expect(exportBtn, findsOneWidget);
       expect(restoreBtn, findsOneWidget);
 
       await tester.tap(exportBtn);
       await tester.pumpAndSettle();
+      expect(copiedClipboardText, isNotNull);
+      final decoded = jsonDecode(copiedClipboardText!) as Map<String, dynamic>;
+      expect(decoded['custom_items'], isNotEmpty);
       expect(
         find.text('Backup JSON (including custom media) copied to clipboard.'),
         findsOneWidget,

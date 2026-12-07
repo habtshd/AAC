@@ -34,7 +34,9 @@ void main() {
         overrides: [
           repositoryProvider.overrideWithValue(repo),
           tileRepositoryProvider.overrideWithValue(tileRepo),
-          initialSettingsProvider.overrideWithValue(settings),
+          initialSettingsProvider.overrideWithValue(
+            settings.copyWith(hasCompletedOnboarding: true),
+          ),
           editPinProvider.overrideWith((ref) => pin),
         ],
         child: const AacApp(),

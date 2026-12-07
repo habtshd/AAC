@@ -391,7 +391,7 @@ void main() {
       expect(audioService.speaking.value, isTrue);
 
       // Simulate AppLifecycleState.paused / inactive / hidden
-      // (as performed by _BoardScreenState.didChangeAppLifecycleState)
+      // (as performed by CommunicatorScreen app lifecycle handling)
       await audioService.stop();
 
       await speechFuture;

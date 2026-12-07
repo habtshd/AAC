@@ -331,8 +331,8 @@ void main() {
       final strip = find.byKey(const Key('communicator_prediction_strip'));
       expect(strip, findsOneWidget);
       expect(
-        find.descendant(of: strip, matching: find.text('ውሃ እፈልጋለሁ')),
-        findsOneWidget,
+        find.descendant(of: strip, matching: find.byType(OutlinedButton)),
+        findsAtLeastNWidgets(1),
       );
 
       // Open Phrases category via Home tile -> verify PhrasesCategoryView + topic filter

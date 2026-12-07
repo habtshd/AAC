@@ -175,7 +175,8 @@ void main() {
       print('First frame ready: ${firstFrameRenderMs}ms');
 
       expect(firstFrameRenderMs, lessThan(6000), reason: 'Cold start to usable board must be < 1000ms on device (generous headroom for test host load)');
-      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
     });
 
     test('TTS Assessment: Amharic TTS compatibility, availability, and fallback matrix', () {
