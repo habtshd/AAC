@@ -792,10 +792,13 @@ class TileRepository {
       tileKey: base.tileKey,
       customId: base.customId,
       slug: base.slug,
-      labelEn: ov.labelEn,
-      labelAm: ov.labelAm,
-      labelOm: ov.labelOm,
-      labelTi: ov.labelTi,
+      // Fall back to the base tile's label for any language the caregiver
+      // didn't touch (null in the override), so partial edits don't wipe out
+      // the other language labels.
+      labelEn: ov.labelEn ?? base.labelEn,
+      labelAm: ov.labelAm ?? base.labelAm,
+      labelOm: ov.labelOm ?? base.labelOm,
+      labelTi: ov.labelTi ?? base.labelTi,
       imagePath: nextImage,
       placeholderSymbol: nextPlaceholder,
       audioByLang: nextAudio,
