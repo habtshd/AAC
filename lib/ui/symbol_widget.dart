@@ -23,18 +23,6 @@ class AacSymbol extends StatelessWidget {
   final bool? animate;
   final Widget? fallback;
 
-  // Kept for hot-reload compatibility with const AacSymbol instances.
-  // ignore: unused_field
-  static const Set<String> _animatedVerbSlugs = {
-    'sleep',
-    'open',
-    'open_action',
-    'finished',
-    'want',
-    'drank',
-    'ate',
-  };
-
   @override
   Widget build(BuildContext context) {
     try {
