@@ -379,4 +379,3 @@ class _EthiopicInputModalState extends State<_EthiopicInputModal> {
     );
   }
 }
-
