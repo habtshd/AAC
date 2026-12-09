@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../services/asset_registry.dart';
+
 class AacSymbol extends StatelessWidget {
   const AacSymbol({
     super.key,
@@ -38,6 +40,9 @@ class AacSymbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     try {
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+      final cacheDim = (size * dpr).round().clamp(64, 512);
+
       if (path != null && path!.startsWith('data:image/')) {
         final commaIdx = path!.indexOf(',');
         if (commaIdx != -1 && commaIdx + 1 < path!.length) {
@@ -69,22 +74,12 @@ class AacSymbol extends StatelessWidget {
 
       if (isAbs) {
         final f = File(path!);
-        if (f.existsSync()) {
-          final len = f.lengthSync();
-          if (len > 0 && len <= 2 * 1024 * 1024) {
-            return Image.memory(
-              f.readAsBytesSync(),
-              width: size,
-              height: size,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  fallback ?? _buildVectorIcon(context),
-            );
-          }
+        if (f.existsSync() && f.lengthSync() > 0) {
           return Image.file(
             f,
             width: size,
             height: size,
+            cacheWidth: cacheDim,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
           );
@@ -102,23 +97,25 @@ class AacSymbol extends StatelessWidget {
 
       String? resolvedPath = path;
       if (resolvedPath != null && resolvedPath.isNotEmpty && !isAbs) {
-        if (!resolvedPath.startsWith('assets/')) {
-          resolvedPath = 'assets/$resolvedPath';
-        }
-        if (resolvedPath.startsWith('assets/symbols/')) {
-          final fileName = resolvedPath.substring('assets/symbols/'.length);
-          if (fileName.contains('.')) {
-            final parts = fileName.split('.');
-            final rawBase =
-                parts.length > 2 ? parts[parts.length - 2] : parts.first;
-            final mapped = switch (rawBase) {
-              'resp_yes' => 'yes',
-              'resp_no' => 'no',
-              'pain_shortcut' => 'pain',
-              'emergency' => 'emergency_help',
-              final s => s,
-            };
-            resolvedPath = 'assets/symbols/$mapped.${parts.last}';
+        if (!AssetRegistry.isValidRelativeAssetPath(resolvedPath)) {
+          resolvedPath = null;
+        } else {
+          resolvedPath = 'assets/${AssetRegistry.normalizeAssetPath(resolvedPath)}';
+          if (resolvedPath.startsWith('assets/symbols/')) {
+            final fileName = resolvedPath.substring('assets/symbols/'.length);
+            if (fileName.contains('.')) {
+              final parts = fileName.split('.');
+              final rawBase =
+                  parts.length > 2 ? parts[parts.length - 2] : parts.first;
+              final mapped = switch (rawBase) {
+                'resp_yes' => 'yes',
+                'resp_no' => 'no',
+                'pain_shortcut' => 'pain',
+                'emergency' => 'emergency_help',
+                final s => s,
+              };
+              resolvedPath = 'assets/symbols/$mapped.${parts.last}';
+            }
           }
         }
       }
@@ -133,6 +130,7 @@ class AacSymbol extends StatelessWidget {
         primaryPath,
         width: size,
         height: size,
+        cacheWidth: cacheDim,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) {
           if (primaryPath != fallbackAssetPath) {
@@ -140,6 +138,7 @@ class AacSymbol extends StatelessWidget {
               fallbackAssetPath,
               width: size,
               height: size,
+              cacheWidth: cacheDim,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) =>
                   fallback ?? _buildVectorIcon(context),

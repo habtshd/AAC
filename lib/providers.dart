@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'data/tile_repository.dart';
+import 'services/asset_registry.dart';
 import 'services/audio_service.dart';
 import 'services/communicator_speech_service.dart';
 import 'services/dedicated_mode_service.dart';
@@ -212,6 +213,10 @@ final activeProfilePresetProvider = Provider<ProfilePreset>((ref) {
   return ProfilePreset.fromId(profileId);
 });
 
+final assetRegistryProvider = Provider<AssetRegistry>((ref) {
+  return AssetRegistry();
+});
+
 final ttsServiceProvider = Provider<TtsService>((ref) {
   final service = MethodChannelTtsService();
   ref.onDispose(service.dispose);
@@ -220,7 +225,8 @@ final ttsServiceProvider = Provider<TtsService>((ref) {
 
 final audioServiceProvider = Provider<AudioService>((ref) {
   final tts = ref.watch(ttsServiceProvider);
-  final service = AudioService(ttsService: tts);
+  final registry = ref.watch(assetRegistryProvider);
+  final service = AudioService(ttsService: tts, assetRegistry: registry);
   service.language = ref.read(settingsProvider).resolvedLanguage;
   ref.listen<String>(
     settingsProvider.select((s) => s.resolvedLanguage),

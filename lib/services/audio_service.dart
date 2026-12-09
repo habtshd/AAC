@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../data/models.dart';
+import 'asset_registry.dart';
 import 'tts_service.dart';
 
 /// State of emergency phrase playback.
@@ -86,14 +87,19 @@ Uint8List generateAlertChime() {
 /// - Returns a [Future<bool>] from [speak] indicating whether any audio actually played,
 ///   preventing silent failures from being mistaken for successful speech.
 class AudioService {
-  AudioService({AudioPlayer? player, TtsService? ttsService})
-      : _player = player ?? AudioPlayer(),
-        _ttsService = ttsService ?? MethodChannelTtsService() {
+  AudioService({
+    AudioPlayer? player,
+    TtsService? ttsService,
+    AssetRegistry? assetRegistry,
+  })  : _player = player ?? AudioPlayer(),
+        _ttsService = ttsService ?? MethodChannelTtsService(),
+        _assetRegistry = assetRegistry {
     _initFuture = _initPlayer();
   }
 
   final AudioPlayer _player;
   final TtsService _ttsService;
+  final AssetRegistry? _assetRegistry;
   final Map<String, bool> _assetExists = {};
   late final Future<void> _initFuture;
   int _currentGen = 0;
@@ -660,10 +666,12 @@ class AudioService {
     if (path != null && path.isNotEmpty) {
       var norm = path.startsWith('assets/') ? path.substring(7) : path;
       if (norm.startsWith('audio/$lang/')) {
-        if (_assetExists[norm] == true) return AssetSource(norm);
-        if (await _checkAsset(norm)) {
-          _assetExists[norm] = true;
-          return AssetSource(norm);
+        final cached = _assetExists[norm];
+        if (cached == true) return AssetSource(norm);
+        if (cached == null) {
+          final ok = await _checkAsset(norm);
+          _assetExists[norm] = ok;
+          if (ok) return AssetSource(norm);
         }
       }
     }
@@ -680,10 +688,12 @@ class AudioService {
       for (final slugCand in slugCandidates) {
         for (final ext in const ['mp3', 'wav']) {
           final candidate = 'audio/$lang/$slugCand.$ext';
-          if (_assetExists[candidate] == true) return AssetSource(candidate);
-          if (await _checkAsset(candidate)) {
-            _assetExists[candidate] = true;
-            return AssetSource(candidate);
+          final cached = _assetExists[candidate];
+          if (cached == true) return AssetSource(candidate);
+          if (cached == null) {
+            final ok = await _checkAsset(candidate);
+            _assetExists[candidate] = ok;
+            if (ok) return AssetSource(candidate);
           }
         }
       }
@@ -701,11 +711,12 @@ class AudioService {
   /// Checks whether a bundled asset clip (relative to `assets/`, e.g. `audio/en/sent_123.mp3`) exists and is non-empty.
   Future<bool> hasAssetClip(String assetPath) async {
     if (_isDisposed) return false;
-    final norm = assetPath.startsWith('assets/') ? assetPath.substring(7) : assetPath;
-    if (norm.isEmpty) return false;
-    if (_assetExists[norm] == true) return true;
+    final norm = AssetRegistry.normalizeAssetPath(assetPath);
+    if (!AssetRegistry.isValidRelativeAssetPath(norm)) return false;
+    final cached = _assetExists[norm];
+    if (cached != null) return cached;
     final ok = await _checkAsset(norm);
-    if (ok) _assetExists[norm] = true;
+    _assetExists[norm] = ok;
     return ok;
   }
 
@@ -948,10 +959,12 @@ class AudioService {
     }
 
     for (final c in candidates) {
-      if (_assetExists[c] == true) return c;
-      if (await _checkAsset(c)) {
-        _assetExists[c] = true;
-        return c;
+      final cached = _assetExists[c];
+      if (cached == true) return c;
+      if (cached == null) {
+        final ok = await _checkAsset(c);
+        _assetExists[c] = ok;
+        if (ok) return c;
       }
     }
     return null;
@@ -959,13 +972,17 @@ class AudioService {
 
   /// Verifies that the asset exists and is non-empty.
   Future<bool> _checkAsset(String path) async {
+    if (!AssetRegistry.isValidRelativeAssetPath(path)) return false;
+    final norm = AssetRegistry.normalizeAssetPath(path);
+    final registryHit = _assetRegistry?.hasBundledAssetSync(norm);
+    if (registryHit != null) return registryHit;
     try {
-      final byteData = await rootBundle.load('assets/$path');
+      final byteData = await rootBundle.load('assets/$norm');
       return byteData.lengthInBytes > 0;
     } catch (_) {
       try {
         if (!kIsWeb) {
-          final f = File('assets/$path');
+          final f = File('assets/$norm');
           return f.existsSync() && f.lengthSync() > 0;
         }
       } catch (_) {}

@@ -222,7 +222,8 @@ class CommunicatorSpeechService {
     if (bare == 'help' ||
         bare == 'requests_help' ||
         bare == 'emergency_help' ||
-        bare == 'pain_shortcut') {
+        bare == 'pain_shortcut' ||
+        bare == 'general_pain') {
       return true;
     }
     return built.text.trim().toLowerCase() ==
@@ -264,6 +265,7 @@ class CommunicatorSpeechService {
         if (!bare.startsWith('resp_') &&
             (bare == 'yes' || bare == 'no' || bare == 'ok' || bare == 'is' || bare == 'is_not' || bare == 'why'))
           'resp_$bare',
+        if (bare == 'pain_shortcut' || bare == 'general_pain') 'pain_shortcut',
         if (bare == 'pain_shortcut' || bare == 'general_pain') 'sick',
         if (bare == 'resp_ok') 'good',
         if (bare == 'emergency_help' || bare == 'help' || bare == 'requests_help')
