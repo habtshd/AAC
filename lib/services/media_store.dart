@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -163,14 +164,18 @@ Future<String> processAndSaveSquareImageBytes(
       return 'data:image/png;base64,${base64Encode(pngBytes)}';
     }
 
-    final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
-    if (!mediaDir.existsSync()) {
-      mediaDir.createSync(recursive: true);
+    try {
+      final mediaDir = targetDirOverride ?? await getCustomMediaDirectory();
+      if (!mediaDir.existsSync()) {
+        mediaDir.createSync(recursive: true);
+      }
+      final uniqueName = 'img_${DateTime.now().microsecondsSinceEpoch}.png';
+      final destination = File(p.join(mediaDir.path, uniqueName));
+      destination.writeAsBytesSync(pngBytes, flush: true);
+      return destination.path;
+    } on MissingPluginException {
+      return 'data:image/png;base64,${base64Encode(pngBytes)}';
     }
-    final uniqueName = 'img_${DateTime.now().microsecondsSinceEpoch}.png';
-    final destination = File(p.join(mediaDir.path, uniqueName));
-    destination.writeAsBytesSync(pngBytes, flush: true);
-    return destination.path;
   } on CustomMediaException {
     rethrow;
   } on FileSystemException {

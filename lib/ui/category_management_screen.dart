@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,7 +12,8 @@ import 'symbol_widget.dart';
 Future<String?> _pickAndSaveCustomImage() async {
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
   if (picked == null) return null;
-  return media_store.saveImage(File(picked.path));
+  final bytes = await picked.readAsBytes();
+  return media_store.processAndSaveSquareImageBytes(bytes);
 }
 
 /// Caregiver Category CRUD (Request/Question/Preference) and Folder Content
