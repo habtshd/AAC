@@ -186,6 +186,7 @@ class CommunicatorSentenceBar extends StatefulWidget {
     this.hasDeletableToken = false,
     this.onDeleteLast,
     this.onOpenSearch,
+    this.onQuickAdd,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -209,6 +210,7 @@ class CommunicatorSentenceBar extends StatefulWidget {
   final bool hasDeletableToken;
   final VoidCallback? onDeleteLast;
   final VoidCallback? onOpenSearch;
+  final VoidCallback? onQuickAdd;
 
   @override
   State<CommunicatorSentenceBar> createState() =>
@@ -796,6 +798,13 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 onPressed: widget.onOpenKeyboard!,
               )
             : null;
+    final quickAddBtn = widget.onQuickAdd != null
+        ? buildTextControl(
+            buttonKey: const Key('communicator_quick_add_button'),
+            label: '+',
+            onPressed: widget.onQuickAdd!,
+          )
+        : null;
 
     if (widget.spec.isPhoneLandscape) {
       return SizedBox(
@@ -822,6 +831,10 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 label: widget.strings.searchButton,
                 onPressed: widget.onOpenSearch!,
               ),
+            ],
+            if (quickAddBtn != null) ...[
+              const SizedBox(width: 8),
+              quickAddBtn,
             ],
             const SizedBox(width: 8),
             buildTextControl(
@@ -853,6 +866,7 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                       label: widget.strings.searchButton,
                       onPressed: widget.onOpenSearch!,
                     ),
+                  if (quickAddBtn != null) quickAddBtn,
                   buildTextControl(
                     buttonKey: const Key('communicator_settings_button'),
                     label: widget.strings.settings,
@@ -891,6 +905,10 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                   keyboardBtn,
                   const SizedBox(width: 8),
                 ],
+                if (quickAddBtn != null) ...[
+                  quickAddBtn,
+                  const SizedBox(width: 8),
+                ],
                 buildTextControl(
                   buttonKey: const Key('communicator_settings_button'),
                   label: widget.strings.settings,
@@ -926,6 +944,10 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
             label: widget.strings.searchButton,
             onPressed: widget.onOpenSearch!,
           ),
+        ],
+        if (quickAddBtn != null) ...[
+          const SizedBox(width: 10),
+          quickAddBtn,
         ],
         const SizedBox(width: 10),
         buildTextControl(

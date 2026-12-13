@@ -1,11 +1,21 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
+import '../services/media_store.dart' as media_store;
 import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
+
+Future<String?> _pickAndSaveCustomImage() async {
+  final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+  if (picked == null) return null;
+  return media_store.saveImage(File(picked.path));
+}
 
 /// Caregiver Category CRUD (Request/Question/Preference) and Folder Content
 /// Organization screen using existing SQLite structures and bundled assets.
@@ -13,9 +23,11 @@ class CategoryManagementScreen extends ConsumerStatefulWidget {
   const CategoryManagementScreen({
     super.key,
     this.initialTab = 'categories',
+    this.initialIntention,
   });
 
   final String initialTab;
+  final CommunicationIntention? initialIntention;
 
   @override
   ConsumerState<CategoryManagementScreen> createState() =>
@@ -47,6 +59,10 @@ class _CategoryManagementScreenState
   void initState() {
     super.initState();
     _activeTab = widget.initialTab == 'folders' ? 'folders' : 'categories';
+    if (widget.initialIntention != null &&
+        _categoryIntentions.contains(widget.initialIntention)) {
+      _selectedIntention = widget.initialIntention!;
+    }
     _reload();
   }
 
@@ -107,7 +123,12 @@ class _CategoryManagementScreenState
 
   String _symbolForCategory(Category c) {
     final icon = c.icon?.trim();
-    if (icon != null && (icon.startsWith('symbols/') || icon.startsWith('/'))) {
+    if (icon != null &&
+        (icon.startsWith('symbols/') ||
+            icon.startsWith('/') ||
+            (icon.length >= 3 && icon[1] == ':') ||
+            icon.startsWith('data:') ||
+            icon.startsWith('blob:'))) {
       return icon;
     }
     return switch (c.slug) {
@@ -659,6 +680,28 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
                   },
                   child: const Text('Choose Image'),
                 ),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  key: const Key('category_upload_image_btn'),
+                  onPressed: () async {
+                    try {
+                      final savedPath = await _pickAndSaveCustomImage();
+                      if (savedPath != null && mounted) {
+                        setState(() {
+                          _chosenImage = savedPath;
+                          _validationError = null;
+                        });
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        setState(
+                          () => _validationError = 'Image upload failed: $e',
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Upload'),
+                ),
               ],
             ),
             if (_validationError != null) ...[
@@ -825,6 +868,28 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
                     }
                   },
                   child: const Text('Choose Image'),
+                ),
+                const SizedBox(width: 6),
+                OutlinedButton(
+                  key: const Key('folder_upload_image_btn'),
+                  onPressed: () async {
+                    try {
+                      final savedPath = await _pickAndSaveCustomImage();
+                      if (savedPath != null && mounted) {
+                        setState(() {
+                          _chosenImage = savedPath;
+                          _validationError = null;
+                        });
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        setState(
+                          () => _validationError = 'Image upload failed: $e',
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Upload'),
                 ),
               ],
             ),

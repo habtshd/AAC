@@ -436,6 +436,23 @@ class CommunicatorScreen extends ConsumerWidget {
           route.kind == CommunicatorPageKind.sentenceHub) {
         return 'phrases';
       }
+      if (route.kind == CommunicatorPageKind.intentionDirect) {
+        return route.intention == CommunicationIntention.greeting
+            ? 'phrases'
+            : 'responses';
+      }
+      if (route.kind == CommunicatorPageKind.intentionItems) {
+        return switch (route.slug) {
+          'food' => 'requests_food',
+          'animals' => 'requests_animals',
+          'objects' => 'requests_objects',
+          'body' => 'requests_pain',
+          'feelings' => 'feelings',
+          'people' => 'people',
+          'places' => 'places',
+          _ => 'responses',
+        };
+      }
       if (route.kind == CommunicatorPageKind.favorites) return 'favorites';
       if (route.kind == CommunicatorPageKind.words) return 'responses';
       if (route.kind == CommunicatorPageKind.category) {
@@ -768,6 +785,133 @@ class CommunicatorScreen extends ConsumerWidget {
                       selectedKey: null,
                     );
                 await ref.read(communicatorSpeechServiceProvider).speakSentence(built);
+              }
+
+              Future<void> handleQuickAdd() async {
+                final sheetBg =
+                    hc ? const Color(0xFF111827) : Colors.white;
+                final sheetFg =
+                    CommunicatorPalette.primaryText(highContrast: hc);
+                final sheetBorder =
+                    hc ? Colors.white54 : const Color(0xFFD5DCE6);
+
+                final choice = await showModalBottomSheet<String>(
+                  context: context,
+                  backgroundColor: sheetBg,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(20)),
+                  ),
+                  builder: (ctx) => SafeArea(
+                    child: Padding(
+                      key: const Key('quick_add_sheet'),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            lang == 'am' ? '+ አዲስ ጨምር' : '+ Add Content',
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: sheetFg,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            key: const Key('quick_add_sentence_btn'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(54),
+                              side: BorderSide(color: sheetBorder),
+                              foregroundColor: sheetFg,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop('sentence'),
+                            child: Text(
+                              lang == 'am'
+                                  ? '+ ቃል / ዓረፍተ ነገር ጨምር (ምስል እና ድምፅ)'
+                                  : '+ Add Word / Sentence (Image & Audio)',
+                              style: const TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            key: const Key('quick_add_category_btn'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(54),
+                              side: BorderSide(color: sheetBorder),
+                              foregroundColor: sheetFg,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop('category'),
+                            child: Text(
+                              lang == 'am'
+                                  ? '+ ምድብ ጨምር (ምስል)'
+                                  : '+ Add Category (Image)',
+                              style: const TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            key: const Key('quick_add_hub_btn'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(54),
+                              side: BorderSide(color: sheetBorder),
+                              foregroundColor: sheetFg,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop('hub'),
+                            child: Text(
+                              lang == 'am'
+                                  ? '+ ማህደር / ክፍል ጨምር (ምስል)'
+                                  : '+ Add Hub / Folder (Image)',
+                              style: const TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+                if (choice == null || !context.mounted) return;
+                if (choice == 'sentence') {
+                  await openAddCustomWord(
+                    defaultAddCategoryForRoute(currentRoute),
+                  );
+                } else if (choice == 'category' || choice == 'hub') {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CategoryManagementScreen(
+                        initialTab:
+                            choice == 'hub' ? 'folders' : 'categories',
+                        initialIntention: currentRoute.intention,
+                      ),
+                    ),
+                  );
+                  if (mounted) {
+                    invalidateTileProviders();
+                  }
+                }
               }
 
               Future<void> handleOpenSettings() async {
@@ -1159,6 +1303,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 onSpeak: handleSpeakSentenceBar,
                 onStop: () => ref.read(communicatorSpeechServiceProvider).stop(),
                 onClear: handleClearSentenceBar,
+                onQuickAdd: handleQuickAdd,
                 onSettings: handleOpenSettings,
               );
 
@@ -2205,7 +2350,10 @@ class CommunicatorScreen extends ConsumerWidget {
             final customIcon = cat.icon?.trim();
             final symPath = (customIcon != null &&
                     (customIcon.startsWith('symbols/') ||
-                        customIcon.startsWith('/')))
+                        customIcon.startsWith('/') ||
+                        (customIcon.length >= 3 && customIcon[1] == ':') ||
+                        customIcon.startsWith('data:') ||
+                        customIcon.startsWith('blob:')))
                 ? customIcon
                 : _categorySymbolPath(cat.slug);
             return CommunicatorTileCard(

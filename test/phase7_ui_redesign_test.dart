@@ -523,5 +523,55 @@ void main() {
       expect(find.byKey(const Key('item_tile_feelings.happy')), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('10. Persistent + quick-add button works across Hub, Categories, Items, and Favorites', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
+
+      await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      // 1. Visible on Main Hub
+      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
+
+      // 2. Visible on Intention Categories (Request)
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
+
+      // 3. Visible on Intention Items (Request -> Objects)
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
+
+      // 4. Visible on Favorites
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('hub_tile_favorites')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
+
+      // 5. Tapping + opens sheet with Sentence (Image & Audio), Category, and Hub/Folder options
+      await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('quick_add_sheet')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_sentence_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_category_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_hub_btn')), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+
+      // 6. Tapping Add Word / Sentence opens CustomWordFormScreen with Image & Audio compatibility
+      await tester.tap(find.byKey(const Key('quick_add_sentence_btn')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('custom_word_save_button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
