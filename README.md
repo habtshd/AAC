@@ -49,9 +49,18 @@ A production-grade, offline-first, tablet-first Amharic Augmentative and Alterna
 - **Adjustable Text Size**: 3 levels of typography scaling.
 - **Target Size Compliance**: All primary touch targets exceed the $48\times 48\text{ dp}$ accessibility minimum.
 
-### 8. 100% Offline & Private
-- **Zero Network Calls**: No `android.permission.INTERNET`, no cloud services, no telemetry, no tracking.
+### 8. Offline-First & Private
+- **The board works offline**: symbols, recordings, search, next-word prediction, TTS fallback and SQLite storage need no network. There is no telemetry and no tracking.
+- **Optional online features**: the update check (`lib/services/update_service.dart`), the Pro subscription and the account sync (`lib/services/subscription_service.dart`, `lib/services/sync_service.dart`) use HTTPS. The Android manifest declares `android.permission.INTERNET` for these features.
 - **Local Data Backup & Restore**: One-click JSON backup export and restore stored completely on-device.
+
+### 9. Asset Registry & Asset Audit
+- **One manifest load**: `lib/services/asset_registry.dart` reads the Flutter `AssetManifest` one time and caches every `symbols/`, `audio/`, `logo/` and `seed/` path.
+- **Safe path checks**: `isValidRelativeAssetPath` rejects path traversal (`..`), control characters, URL schemes and absolute paths before the app opens a file.
+- **Image resolution order**: inline `data:` URI or local device file, then the tile's own `imagePath`, then a verified alias (`resp_yes` → `yes`, `resp_no` → `no`, `pain_shortcut` → `pain`, `emergency` → `emergency_help`), then the stable bare slug (`symbols/<slug>.png`).
+- **Strict language audio**: `resolveAudioPath` returns a clip only from the selected language (`am`, `en`, `om`, `ti`) and never borrows a clip from another language. A missing clip falls back to device TTS.
+- **Cached probes**: `AudioService` caches hits and misses, so a missing clip costs one check.
+- **Offline audit**: `auditVocabulary()` returns valid, missing and invalid assets, the tiles that share one symbol, and a manual-review queue for the clips and images that are still needed.
 
 ---
 
@@ -60,22 +69,38 @@ A production-grade, offline-first, tablet-first Amharic Augmentative and Alterna
 ```
 lib/
 ├── data/
-│   ├── models.dart         # Immutable data models (Category, Subcategory, Item, Settings, SavedSentence)
-│   └── repository.dart     # Repository pattern: SQLite (sqflite) with resilient InMemoryRepository fallback
-├── providers.dart          # Riverpod state management (settings, message, selection, search, prediction)
+│   ├── models.dart          # Immutable data models (tiles, categories, settings, saved sentences)
+│   ├── database.dart        # SQLite (sqflite) schema and helpers
+│   ├── repository.dart      # Repository pattern with resilient InMemoryRepository fallback
+│   └── tile_repository.dart # Tile, home hub, request and fixed-bar queries
 ├── services/
-│   ├── audio_service.dart  # Multi-platform audio playback, TTS fallback, and zero-latency interrupt
-│   ├── media_store.dart    # Local sandboxed storage for custom photos and voice recordings
-│   └── prediction_service.dart # AAC Amharic bigram collocation next-word predictor (< 5ms)
-├── ui/
-│   ├── amharic_keyboard_dialog.dart # 33-base consonant Ge'ez Fidel on-screen keyboard
-│   ├── board_screen.dart   # Main AAC communication board with responsive grid, rail, and message bar
-│   ├── dialogs.dart        # Related forms, PIN authentication, item editor, backup/restore dialogs
-│   ├── message_bar.dart    # Sentence building bar, speak, backspace, clear, prediction strip
-│   ├── onboarding_screen.dart # 4-step profile onboarding wizard with skip
-│   ├── settings_screen.dart # Settings, Edit Mode, Kiosk guide, backup/restore, accessibility options
-│   └── vocabulary_search_dialog.dart # Real-time incremental search dialog
-└── main.dart               # Multiplatform bootloader with fallback resilience
+│   ├── asset_registry.dart  # Asset manifest cache, safe path checks, image/audio resolution, vocabulary audit
+│   ├── audio_service.dart   # Multi-platform audio playback, TTS fallback, zero-latency interrupt
+│   ├── bundled_sentences*.dart # Bundled sentence text and audio index (am, en, om, ti)
+│   ├── communicator_speech_service.dart # Tile-to-sentence speech and language handling
+│   ├── prediction_service.dart # Amharic bigram collocation next-word predictor (< 5ms)
+│   ├── sentence_builder.dart # Grammar templates and natural sentence composition
+│   ├── media_store.dart     # Local sandboxed storage for custom photos and voice recordings
+│   ├── tts_service.dart     # Native offline TTS channel and voice guardrails
+│   ├── auth_security.dart   # Phone + PIN hashing and session checks
+│   ├── trial_service.dart, subscription_service.dart # 3-month trial and Pro subscription
+│   ├── sync_service.dart    # Account and device sync over HTTPS (Neon Postgres)
+│   ├── update_service.dart  # In-app update check against version.json
+│   ├── dedicated_mode_service.dart, device_control_service.dart # Kiosk / dedicated device controls
+│   └── device_info_service.dart, web_media_picker*.dart # Device identity and platform file picker
+├── providers.dart           # Riverpod state management (settings, message, selection, search, prediction)
+├── app.dart, app_config.dart, main.dart # Bootloader, app shell and remote config endpoints
+└── ui/
+    ├── communicator_screen.dart  # Main AAC board: responsive grid, rail and message bar
+    ├── communicator_widgets.dart, communicator_responsive.dart # Tiles, bars and layout rules
+    ├── communicator_settings_screen.dart # Settings, Edit Mode, kiosk guide, backup/restore, access options
+    ├── custom_word_screen.dart   # Caregiver word editor with photo and voice recording
+    ├── sentences_page.dart       # Saved and bundled sentence list
+    ├── amharic_keyboard_dialog.dart # 33-base consonant Ge'ez Fidel on-screen keyboard
+    ├── symbol_widget.dart        # Symbol image loading, aliases and vector fallback painter
+    ├── onboarding_screen.dart, registration_screen.dart # Profile wizard, phone + PIN sign-up
+    ├── pro_subscription_page.dart, update_dialog.dart    # Pro plan and in-app update dialogs
+    └── contrast.dart             # WCAG contrast helpers
 ```
 
 ---
@@ -95,14 +120,14 @@ lib/
 
 ## 🧪 Automated Test Suite
 
-Run the full automated test suite (148 passing tests across 28 test suites):
+Run the test suite in `test/` (33 test files):
 
 ```bash
 flutter test
 ```
 
 ### Key Test Suites:
-- `test/phase9_production_audit_test.dart`: End-to-end production readiness audit across communication, personalization, accessibility, and stability.
+- `test/phase2_asset_intelligence_test.dart`: Image and audio integrity (all 326 PNGs and 5,279 MP3s), path-traversal rejection, per-language audio resolution, symbol aliases, and the vocabulary asset audit.
 - `test/phase8_release_pipeline_test.dart`: Android SDK targets, release signing security, Proguard keep rules, and zero-network verification.
 - `test/phase7_branding_and_launch_test.dart`: Launcher icons (all 5 mipmap densities), adaptive vector layers, and native splash screens.
 - `test/phase7_hardening_and_performance_test.dart`: Security audits, zero internet verification, latency benchmarks.
@@ -110,10 +135,21 @@ flutter test
 - `test/emergency_audio_test.dart`: Transient audio focus, alert chimes, volume limits, and rapid interrupt safety.
 - `test/audio_validation_test.dart`: AudioService sequential FIFO playback, missing/corrupt audio resilience, and disposal.
 - `test/tts_fallback_test.dart`: Native offline Amharic TTS fallback and language voice guardrails.
-- `test/accessibility_test.dart`: WCAG contrast, touch sizes (>= 48x48 dp), and TalkBack semantics.
-- `test/responsive_grid_test.dart` & `test/responsive_layout_test.dart`: Phone (portrait/landscape) and tablet (8-inch, 10-inch, 12-inch) responsive layouts.
+- `test/contrast_test.dart`: WCAG contrast ratios for category colours and accessible text.
+- `test/phase4_communicator_screens_and_responsive_test.dart`: Phone (portrait/landscape) and tablet (8-inch, 10-inch, 12-inch) responsive layouts.
 
 ---
+
+## 🆕 Recent Changes
+
+Latest push: `5f2e313` — "feat: add riverpod providers, services, and tests for core app architecture" (9 Dec 2026)
+
+- Added `lib/services/asset_registry.dart`: `AssetRegistry`, `AssetRecord`, `VocabularyResourceMapping` and `AssetAuditReport`.
+- Added `assetRegistryProvider` in `lib/providers.dart` and passed the registry to `AudioService`.
+- `AudioService` now caches negative asset probes and uses the registry for fast existence checks.
+- `AacSymbol` (`lib/ui/symbol_widget.dart`) now maps response, pain and emergency slugs to their symbol files and refuses invalid paths.
+- `CommunicatorSpeechService` resolves `general_pain` to the pain clip.
+- Added `test/phase2_asset_intelligence_test.dart`.
 
 ## 📦 Building for Production Release
 
