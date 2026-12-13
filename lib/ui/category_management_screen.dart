@@ -107,15 +107,17 @@ class _CategoryManagementScreenState
 
   String _symbolForCategory(Category c) {
     final icon = c.icon?.trim();
-    if (icon != null && icon.startsWith('symbols/')) return icon;
+    if (icon != null && (icon.startsWith('symbols/') || icon.startsWith('/'))) {
+      return icon;
+    }
     return switch (c.slug) {
-      'feelings' => 'symbols/feelings.png',
-      'food' => 'symbols/food.png',
-      'people' => 'symbols/people.png',
-      'animals' => 'symbols/animals.png',
-      'objects' => 'symbols/objects.png',
-      'places' => 'symbols/places.png',
-      'body' => 'symbols/body.png',
+      'feelings' => 'symbols/happy.png',
+      'food' => 'symbols/injera.png',
+      'people' => 'symbols/mom.png',
+      'animals' => 'symbols/dog.png',
+      'objects' => 'symbols/bag.png',
+      'places' => 'symbols/house.png',
+      'body' => 'symbols/hand.png',
       _ => 'symbols/all_core.png',
     };
   }

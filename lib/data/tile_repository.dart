@@ -355,7 +355,7 @@ class TileRepository {
       ti: 'ኣቕሑት',
       color: 0xFF00838F,
       colorRole: 'aqua',
-      imagePath: 'symbols/objects.png',
+      imagePath: 'symbols/bag.png',
     ),
     CommunicatorCategoryTile(
       slug: 'animal',
@@ -365,7 +365,7 @@ class TileRepository {
       ti: 'እንስሳት',
       color: 0xFFE65100,
       colorRole: 'orange',
-      imagePath: 'symbols/animals.png',
+      imagePath: 'symbols/dog.png',
     ),
     CommunicatorCategoryTile(
       slug: 'people',
@@ -385,7 +385,7 @@ class TileRepository {
       ti: 'ኣካላት',
       color: 0xFFC62828,
       colorRole: 'red',
-      imagePath: 'symbols/body.png',
+      imagePath: 'symbols/hand.png',
     ),
     CommunicatorCategoryTile(
       slug: 'all',

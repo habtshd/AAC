@@ -172,13 +172,13 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
 ];
 
 String _categorySymbolPath(String slug) => switch (slug) {
-      'feelings' => 'symbols/feelings.png',
-      'food' => 'symbols/food.png',
-      'people' => 'symbols/people.png',
-      'animals' => 'symbols/animals.png',
-      'objects' => 'symbols/objects.png',
-      'places' => 'symbols/places.png',
-      'body' => 'symbols/body.png',
+      'feelings' => 'symbols/happy.png',
+      'food' => 'symbols/injera.png',
+      'people' => 'symbols/mom.png',
+      'animals' => 'symbols/dog.png',
+      'objects' => 'symbols/bag.png',
+      'places' => 'symbols/house.png',
+      'body' => 'symbols/hand.png',
       _ => 'symbols/all_core.png',
     };
 
@@ -2201,7 +2201,12 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
           itemBuilder: (context, index) {
             final cat = categories[index];
-            final symPath = _categorySymbolPath(cat.slug);
+            final customIcon = cat.icon?.trim();
+            final symPath = (customIcon != null &&
+                    (customIcon.startsWith('symbols/') ||
+                        customIcon.startsWith('/')))
+                ? customIcon
+                : _categorySymbolPath(cat.slug);
             return CommunicatorTileCard(
               key: Key('category_tile_${cat.slug}'),
               tileKey: 'cat_${intention.key}_${cat.slug}',
