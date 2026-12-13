@@ -652,6 +652,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   tile,
                   intentionOverride: targetIntention,
                   speakOnSelect: false,
+                  replaceExisting: true,
                 );
                 if (!context.mounted) return;
                 if (!resolved.isAvailable) {

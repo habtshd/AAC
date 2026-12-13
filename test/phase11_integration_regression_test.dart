@@ -242,8 +242,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
       final afterResponse = barText();
-      expect(afterResponse, contains(afterGreeting));
-      expect(afterResponse.length, greaterThan(afterGreeting.length));
+      expect(afterResponse, isNotEmpty);
+      expect(afterResponse, isNot(afterGreeting));
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
@@ -256,7 +256,7 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpLoaded(tester);
       final afterRequest = barText();
-      expect(afterRequest, contains('ውሃ እፈልጋለሁ'));
+      expect(afterRequest, 'ውሃ እፈልጋለሁ');
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
@@ -271,7 +271,8 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
       await _pumpLoaded(tester);
       final afterQuestion = barText();
-      expect(afterQuestion.length, greaterThan(afterRequest.length));
+      expect(afterQuestion, isNotEmpty);
+      expect(afterQuestion, isNot(afterRequest));
 
       // Journey 5: Preference (reusable objects.phone + unavailable feelings item)
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -286,7 +287,8 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
       await _pumpLoaded(tester);
       final afterPreference = barText();
-      expect(afterPreference.length, greaterThan(afterQuestion.length));
+      expect(afterPreference, isNotEmpty);
+      expect(afterPreference, isNot(afterQuestion));
 
       // Unavailable preference expression shows explicit feedback & keeps message intact
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -306,12 +308,19 @@ void main() {
         isTrue,
       );
 
-      // Delete Last removes only the last token
+      // Delete Last removes the single token
       await tester.tap(find.byKey(const Key('communicator_delete_button')));
       await _pumpLoaded(tester);
-      expect(barText(), afterQuestion);
+      expect(barText(), isEmpty);
 
-      // Clear resets entire message bar
+      // Select again and Clear resets entire message bar
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+      expect(barText(), afterPreference);
       await tester.tap(find.byKey(const Key('communicator_clear_button')));
       await _pumpLoaded(tester);
       expect(barText(), isEmpty);

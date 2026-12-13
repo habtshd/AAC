@@ -317,33 +317,6 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
-      await _pumpLoaded(tester);
-
-      final combinedText = tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
-      expect(combinedText, '$helloText ስልክ እፈልጋለሁ');
-
-      // Wait for selectTile speech to finish so Speak button is in Speak state
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await _pumpLoaded(tester);
-
-      // Speak full composed message
-      player.playedSources.clear();
-      await tester.tap(find.byKey(const Key('communicator_speak_button')));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 180)),
-      );
-      await _pumpLoaded(tester);
-      expect(player.playedSources, contains('audio/am/sent_fcf29b14.mp3'));
-
-      // Delete last selection -> back to Greeting only
-      await tester.tap(find.byKey(const Key('communicator_delete_button')));
-      await _pumpLoaded(tester);
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('communicator_search_field')))
@@ -352,7 +325,52 @@ void main() {
         helloText,
       );
 
-      // Clear -> empty message bar
+      // Selecting a new tile replaces the previous sentence cleanly (single-sentence bar)
+      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+
+      final combinedText = tester
+          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+          .controller!
+          .text;
+      expect(combinedText, 'ስልክ እፈልጋለሁ');
+
+      // Wait for selectTile speech to finish so Speak button is in Speak state
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await _pumpLoaded(tester);
+
+      // Speak current message
+      player.playedSources.clear();
+      await tester.tap(find.byKey(const Key('communicator_speak_button')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 180)),
+      );
+      await _pumpLoaded(tester);
+      expect(player.playedSources, contains('audio/am/sent_fcf29b14.mp3'));
+
+      // Delete last selection -> empty message bar
+      await tester.tap(find.byKey(const Key('communicator_delete_button')));
+      await _pumpLoaded(tester);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+            .controller!
+            .text,
+        isEmpty,
+      );
+
+      // Select again then Clear -> empty message bar
+      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+            .controller!
+            .text,
+        'ስልክ እፈልጋለሁ',
+      );
       await tester.tap(find.byKey(const Key('communicator_clear_button')));
       await _pumpLoaded(tester);
       expect(

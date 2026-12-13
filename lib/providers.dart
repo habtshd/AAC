@@ -668,6 +668,7 @@ class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
     CommunicationTile tile, {
     CommunicationIntention? intentionOverride,
     bool speakOnSelect = false,
+    bool replaceExisting = false,
   }) async {
     final opId = ++_selectSequence;
     final targetIntention = intentionOverride ?? state.activeIntention;
@@ -718,7 +719,11 @@ class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
     );
 
     state = state.copyWith(
-      tokens: List<MessageToken>.unmodifiable([...state.tokens, token]),
+      tokens: List<MessageToken>.unmodifiable(
+        replaceExisting
+            ? <MessageToken>[token]
+            : <MessageToken>[...state.tokens, token],
+      ),
       clearUnavailableReason: true,
       clearErrorMessage: true,
     );
