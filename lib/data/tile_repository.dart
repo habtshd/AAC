@@ -286,6 +286,20 @@ class _SeedCommunicatorData {
   final List<CommunicationTile> extraTiles;
 }
 
+class OfflineSearchResult {
+  const OfflineSearchResult({
+    required this.query,
+    required this.items,
+    required this.matchedCategories,
+  });
+
+  final String query;
+  final List<CommunicationTile> items;
+  final List<Category> matchedCategories;
+
+  bool get isEmpty => items.isEmpty;
+}
+
 class TileRepository {
   TileRepository({
     required Repository repository,
@@ -1611,4 +1625,115 @@ class TileRepository {
     List<String> orderedTileKeys,
   ) =>
       _repo.saveCommunicatorCategoryOrder(categorySlug, orderedTileKeys);
+
+  /// Searches SQLite-backed items, Amharic/localized labels, contextual
+  /// expressions, and category names completely offline without duplicating items.
+  Future<OfflineSearchResult> searchOffline(
+    String query, {
+    bool includeHidden = false,
+  }) async {
+    final clean = query.trim();
+    if (clean.isEmpty) {
+      return const OfflineSearchResult(
+        query: '',
+        items: <CommunicationTile>[],
+        matchedCategories: <Category>[],
+      );
+    }
+    final q = clean.toLowerCase();
+
+    final categoriesFuture = _repo.categories();
+    final ctxFuture = _repo.searchContextExpressions(clean);
+    final tilesFuture = getSearchableTiles(includeHidden: includeHidden);
+
+    final categories = await categoriesFuture;
+    final matchedCats = <Category>[];
+    final matchedCatIds = <int>{};
+    final matchedCatSlugs = <String>{};
+    final catLinkedTileKeys = <String>{};
+
+    for (final cat in categories) {
+      final matchesCatName = cat.nameAm.toLowerCase().contains(q) ||
+          cat.nameEn.toLowerCase().contains(q) ||
+          (cat.nameOm?.toLowerCase().contains(q) ?? false) ||
+          (cat.nameTi?.toLowerCase().contains(q) ?? false) ||
+          cat.slug.toLowerCase().contains(q);
+      if (matchesCatName) {
+        matchedCats.add(cat);
+        matchedCatIds.add(cat.id);
+        matchedCatSlugs.add(cat.slug);
+      }
+    }
+
+    final keyListsFuture = matchedCatIds.isNotEmpty
+        ? Future.wait(matchedCatIds.map(_repo.getTileKeysForCategory))
+        : Future.value(const <List<String>>[]);
+
+    final keyLists = await keyListsFuture;
+    for (final list in keyLists) {
+      catLinkedTileKeys.addAll(list);
+    }
+
+    final matchedCtx = await ctxFuture;
+    final ctxTileKeys = matchedCtx.map((c) => c.tileKey).toSet();
+
+    final all = await tilesFuture;
+    final ranked = <(int score, CommunicationTile tile)>[];
+    final seen = <String>{};
+
+    for (final tile in all) {
+      final am = tile.labelAm?.toLowerCase() ?? '';
+      final en = tile.labelEn?.toLowerCase() ?? '';
+      final om = tile.labelOm?.toLowerCase() ?? '';
+      final ti = tile.labelTi?.toLowerCase() ?? '';
+      final slug = tile.slug.toLowerCase();
+      final sentAm = tile.sentenceOverrideFor('am')?.toLowerCase() ?? '';
+      final sentEn = tile.sentenceOverrideFor('en')?.toLowerCase() ?? '';
+      final sentOm = tile.sentenceOverrideFor('om')?.toLowerCase() ?? '';
+      final sentTi = tile.sentenceOverrideFor('ti')?.toLowerCase() ?? '';
+
+      int? score;
+      if (am == q || en == q || om == q || ti == q) {
+        score = 0;
+      } else if (am.startsWith(q) ||
+          en.startsWith(q) ||
+          om.startsWith(q) ||
+          ti.startsWith(q)) {
+        score = 1;
+      } else if (am.contains(q) ||
+          en.contains(q) ||
+          om.contains(q) ||
+          ti.contains(q) ||
+          sentAm.contains(q) ||
+          sentEn.contains(q) ||
+          sentOm.contains(q) ||
+          sentTi.contains(q) ||
+          slug.contains(q)) {
+        score = 2;
+      } else if (ctxTileKeys.contains(tile.tileKey)) {
+        score = 3;
+      } else if (catLinkedTileKeys.contains(tile.tileKey) ||
+          matchedCatIds.contains(tile.categoryId) ||
+          matchedCatSlugs.contains(tile.communicatorCategory) ||
+          tile.alsoInCategories.any(matchedCatSlugs.contains)) {
+        score = 4;
+      }
+
+      if (score != null && seen.add(tile.tileKey)) {
+        ranked.add((score, tile));
+      }
+    }
+
+    ranked.sort((a, b) {
+      final s = a.$1.compareTo(b.$1);
+      if (s != 0) return s;
+      return a.$2.position.compareTo(b.$2.position);
+    });
+
+    return OfflineSearchResult(
+      query: clean,
+      items: ranked.map((e) => e.$2).toList(growable: false),
+      matchedCategories: List<Category>.unmodifiable(matchedCats),
+    );
+  }
 }

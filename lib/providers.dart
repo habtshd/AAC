@@ -793,3 +793,32 @@ final communicationEngineProvider = NotifierProvider<
     CommunicationEngineNotifier, CommunicationMessageState>(
   CommunicationEngineNotifier.new,
 );
+
+/// Current offline search query in the dedicated Search view.
+final offlineSearchQueryProvider = StateProvider<String>((ref) => '');
+
+/// Offline search results querying SQLite items, contextual expressions, and categories.
+final offlineSearchResultsProvider = FutureProvider<OfflineSearchResult>((ref) {
+  ref.watch(tileDataVersionProvider);
+  final q = ref.watch(offlineSearchQueryProvider);
+  final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
+  return ref.watch(tileRepositoryProvider).searchOffline(q, includeHidden: editMode);
+});
+
+/// Caregiver-managed communication folders ordered for display.
+final communicationFoldersProvider =
+    FutureProvider<List<CommunicationFolder>>((ref) {
+  ref.watch(tileDataVersionProvider);
+  final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
+  return ref.watch(tileRepositoryProvider).getFolders(includeHidden: editMode);
+});
+
+/// Reusable communication items associated with [folderId].
+final folderTilesProvider =
+    FutureProvider.family<List<CommunicationTile>, int>((ref, folderId) {
+  ref.watch(tileDataVersionProvider);
+  final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
+  return ref
+      .watch(tileRepositoryProvider)
+      .getTilesForFolder(folderId, includeHidden: editMode);
+});

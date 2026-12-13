@@ -123,6 +123,41 @@ class CommunicatorStrings {
         'ti' => 'ንዚ ዕላማ ሓሳብ የለን',
         _ => 'ለዚህ ዓላማ ዓረፍተ ነገር የለም',
       };
+
+  String get searchButton => switch (language) {
+        'en' => 'Search',
+        'om' => 'Barbaadi',
+        'ti' => 'ድለ',
+        _ => 'ፈልግ',
+      };
+
+  String get searchEmpty => switch (language) {
+        'en' => 'No matching communication items found.',
+        'om' => 'Wanti wal simu hin argamne.',
+        'ti' => 'ዝሰማማዕ ኣይተረኽበን።',
+        _ => 'ምንም ውጤት አልተገኘም።',
+      };
+
+  String get searchPrompt => switch (language) {
+        'en' => 'Search by Amharic word, label, or category...',
+        'om' => 'Jecha yookiin gosa barbaadi...',
+        'ti' => 'ቃል ወይ ምድብ ድለ...',
+        _ => 'በአማርኛ ቃል ወይም ምድብ ይፈልጉ...',
+      };
+
+  String get foldersTab => switch (language) {
+        'en' => 'Folders',
+        'om' => 'Kuusaawwan',
+        'ti' => 'ማህደራት',
+        _ => 'ማህደሮች',
+      };
+
+  String get emptyFolders => switch (language) {
+        'en' => 'No caregiver folders created yet.',
+        'om' => 'Kuusaan hin uumamne.',
+        'ti' => 'ማህደር ኣይተፈጥረን።',
+        _ => 'ምንም ማህደር የለም።',
+      };
 }
 
 /// Top zone sentence bar with live word search suggestions dropdown, optional
@@ -150,6 +185,7 @@ class CommunicatorSentenceBar extends StatefulWidget {
     this.onSpeakCustomText,
     this.hasDeletableToken = false,
     this.onDeleteLast,
+    this.onOpenSearch,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -172,6 +208,7 @@ class CommunicatorSentenceBar extends StatefulWidget {
   final ValueChanged<String>? onSpeakCustomText;
   final bool hasDeletableToken;
   final VoidCallback? onDeleteLast;
+  final VoidCallback? onOpenSearch;
 
   @override
   State<CommunicatorSentenceBar> createState() =>
@@ -550,37 +587,41 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
       Color? fgColor,
       Color? outlineColor,
     }) {
-      return OutlinedButton(
-        key: buttonKey,
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: bgColor ?? surface,
-          foregroundColor: fgColor ?? textColor,
-          side: BorderSide(
-            color: outlineColor ?? borderColor,
-            width: widget.highContrast ? 2.0 : 1.2,
+      return Semantics(
+        button: true,
+        label: label,
+        child: OutlinedButton(
+          key: buttonKey,
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: bgColor ?? surface,
+            foregroundColor: fgColor ?? textColor,
+            side: BorderSide(
+              color: outlineColor ?? borderColor,
+              width: widget.highContrast ? 2.0 : 1.2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  (widget.spec.isPhoneLandscape || widget.spec.isCompactHeader)
+                      ? 8
+                      : 12,
+              vertical: widget.spec.isPhoneLandscape ? 4 : 8,
+            ),
+            minimumSize: Size(0, widget.spec.isPhoneLandscape ? 44 : 48),
           ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal:
-                (widget.spec.isPhoneLandscape || widget.spec.isCompactHeader)
-                    ? 8
-                    : 12,
-            vertical: widget.spec.isPhoneLandscape ? 6 : 8,
-          ),
-          minimumSize: Size(0, widget.spec.isPhoneLandscape ? 40 : 44),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: const TextStyle(
-              fontFamily: 'Menbere',
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontWeight: FontWeight.w700,
+                fontSize: widget.spec.isPhoneLandscape ? 13 : 15,
+              ),
             ),
           ),
         ),
@@ -654,82 +695,93 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                     : (widget.highContrast ? 2.0 : 1.2),
               ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('communicator_search_field'),
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    maxLines: 1,
-                    textInputAction: TextInputAction.search,
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontSize: widget.spec.sentenceFontSize,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: widget.strings.searchHint,
-                      hintStyle: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontSize: widget.spec.sentenceFontSize,
-                        fontWeight: FontWeight.w500,
-                        color: hintColor,
+            child: LayoutBuilder(
+              builder: (context, cardConstraints) {
+                final gapW = (widget.spec.isPhoneLandscape ||
+                        widget.spec.isCompactHeader)
+                    ? 4.0
+                    : 8.0;
+                final buttonsRow = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.hasDeletableToken && widget.onDeleteLast != null) ...[
+                      SizedBox(width: gapW),
+                      buildTextControl(
+                        buttonKey: const Key('communicator_delete_button'),
+                        label: widget.strings.deleteLast,
+                        onPressed: widget.onDeleteLast!,
                       ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      isCollapsed: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    ],
+                    if (hasText) ...[
+                      SizedBox(width: gapW),
+                      buildTextControl(
+                        buttonKey: const Key('communicator_clear_button'),
+                        label: widget.strings.clear,
+                        onPressed: _handleClearPressed,
+                      ),
+                    ],
+                    SizedBox(width: gapW),
+                    speakButton,
+                  ],
+                );
+                return Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('communicator_search_field'),
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        maxLines: 1,
+                        textInputAction: TextInputAction.search,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: widget.spec.sentenceFontSize,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: widget.strings.searchHint,
+                          hintStyle: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: widget.spec.sentenceFontSize,
+                            fontWeight: FontWeight.w500,
+                            color: hintColor,
+                          ),
+                          border: InputBorder.none,
+                          isDense: true,
+                          isCollapsed: true,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                        ),
+                        onChanged: (v) {
+                          setState(() {
+                            _isUserTyping = v.trim().isNotEmpty;
+                          });
+                          _syncOverlay();
+                        },
+                        onTap: () {
+                          if (_controller.text.trim().isNotEmpty && _isUserTyping) {
+                            _syncOverlay();
+                          }
+                        },
+                        onSubmitted: (_) => _handleSubmitOrSpeak(),
+                      ),
                     ),
-                    onChanged: (v) {
-                      setState(() {
-                        _isUserTyping = v.trim().isNotEmpty;
-                      });
-                      _syncOverlay();
-                    },
-                    onTap: () {
-                      if (_controller.text.trim().isNotEmpty && _isUserTyping) {
-                        _syncOverlay();
-                      }
-                    },
-                    onSubmitted: (_) => _handleSubmitOrSpeak(),
-                  ),
-                ),
-                if (widget.hasDeletableToken && widget.onDeleteLast != null) ...[
-                  SizedBox(
-                    width: (widget.spec.isPhoneLandscape ||
-                            widget.spec.isCompactHeader)
-                        ? 4
-                        : 8,
-                  ),
-                  buildTextControl(
-                    buttonKey: const Key('communicator_delete_button'),
-                    label: widget.strings.deleteLast,
-                    onPressed: widget.onDeleteLast!,
-                  ),
-                ],
-                if (hasText) ...[
-                  SizedBox(
-                    width: (widget.spec.isPhoneLandscape ||
-                            widget.spec.isCompactHeader)
-                        ? 4
-                        : 8,
-                  ),
-                  buildTextControl(
-                    buttonKey: const Key('communicator_clear_button'),
-                    label: widget.strings.clear,
-                    onPressed: _handleClearPressed,
-                  ),
-                ],
-                SizedBox(
-                  width: (widget.spec.isPhoneLandscape ||
-                          widget.spec.isCompactHeader)
-                      ? 4
-                      : 8,
-                ),
-                speakButton,
-              ],
+                    if (cardConstraints.maxWidth < 340)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: cardConstraints.maxWidth * 0.65,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: buttonsRow,
+                        ),
+                      )
+                    else
+                      buttonsRow,
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -763,6 +815,14 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
               const SizedBox(width: 8),
               keyboardBtn,
             ],
+            if (widget.onOpenSearch != null && !widget.canPop) ...[
+              const SizedBox(width: 8),
+              buildTextControl(
+                buttonKey: const Key('communicator_open_search_btn'),
+                label: widget.strings.searchButton,
+                onPressed: widget.onOpenSearch!,
+              ),
+            ],
             const SizedBox(width: 8),
             buildTextControl(
               buttonKey: const Key('communicator_settings_button'),
@@ -778,44 +838,66 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              if (widget.canPop)
+          if (!widget.canPop)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (keyboardBtn != null) keyboardBtn,
+                  if (widget.onOpenSearch != null)
+                    buildTextControl(
+                      buttonKey: const Key('communicator_open_search_btn'),
+                      label: widget.strings.searchButton,
+                      onPressed: widget.onOpenSearch!,
+                    ),
+                  buildTextControl(
+                    buttonKey: const Key('communicator_settings_button'),
+                    label: widget.strings.settings,
+                    onPressed: widget.onSettings,
+                  ),
+                ],
+              ),
+            )
+          else
+            Row(
+              children: [
                 buildTextControl(
                   buttonKey: const Key('communicator_back_button'),
                   label: widget.strings.back,
                   onPressed: widget.onBack,
                 ),
-              if (widget.canPop &&
-                  widget.screenTitle != null &&
-                  widget.screenTitle!.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.screenTitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
+                if (widget.screenTitle != null &&
+                    widget.screenTitle!.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.screenTitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
                     ),
                   ),
+                ] else
+                  const Spacer(),
+                if (keyboardBtn != null) ...[
+                  keyboardBtn,
+                  const SizedBox(width: 8),
+                ],
+                buildTextControl(
+                  buttonKey: const Key('communicator_settings_button'),
+                  label: widget.strings.settings,
+                  onPressed: widget.onSettings,
                 ),
-              ] else
-                const Spacer(),
-              if (keyboardBtn != null) ...[
-                keyboardBtn,
-                const SizedBox(width: 8),
               ],
-              buildTextControl(
-                buttonKey: const Key('communicator_settings_button'),
-                label: widget.strings.settings,
-                onPressed: widget.onSettings,
-              ),
-            ],
-          ),
+            ),
           const SizedBox(height: 8),
           sentenceCard,
         ],
@@ -836,6 +918,14 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
         if (keyboardBtn != null) ...[
           const SizedBox(width: 10),
           keyboardBtn,
+        ],
+        if (widget.onOpenSearch != null && !widget.canPop) ...[
+          const SizedBox(width: 10),
+          buildTextControl(
+            buttonKey: const Key('communicator_open_search_btn'),
+            label: widget.strings.searchButton,
+            onPressed: widget.onOpenSearch!,
+          ),
         ],
         const SizedBox(width: 10),
         buildTextControl(
@@ -1071,6 +1161,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                 right: 4,
                 child: Semantics(
                   button: true,
+                  toggled: widget.isFavoriteTile,
                   label: widget.isFavoriteTile
                       ? 'Remove ${widget.label} from favorites'
                       : 'Add ${widget.label} to favorites',
@@ -1097,8 +1188,8 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
                         constraints: const BoxConstraints(
-                          minWidth: 28,
-                          minHeight: 28,
+                          minWidth: 32,
+                          minHeight: 32,
                         ),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -1219,11 +1310,13 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
     ),
     );
 
-    return Semantics(
-      button: true,
-      label: widget.label,
-      selected: widget.isSelected,
-      child: decorated,
+    return RepaintBoundary(
+      child: Semantics(
+        button: true,
+        label: widget.label,
+        selected: widget.isSelected,
+        child: decorated,
+      ),
     );
   }
 

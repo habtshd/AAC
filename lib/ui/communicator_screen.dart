@@ -9,6 +9,7 @@ import '../providers.dart';
 import '../services/sentence_builder.dart';
 import 'amharic_keyboard_dialog.dart';
 import 'caregiver_dashboard_screen.dart';
+import 'category_management_screen.dart';
 import 'communicator_responsive.dart';
 import 'communicator_settings_screen.dart';
 import 'communicator_widgets.dart';
@@ -27,6 +28,8 @@ enum CommunicatorPageKind {
   category,
   phrases,
   favorites,
+  search,
+  folderItems,
 }
 
 @immutable
@@ -37,6 +40,7 @@ class CommunicatorRoute {
     required this.colorValue,
     this.subCategorySlug,
     this.intention,
+    this.folderId,
     this.titlesByLang = const <String, String>{},
   });
 
@@ -46,6 +50,7 @@ class CommunicatorRoute {
         colorValue = CommunicatorPalette.neutralColor,
         subCategorySlug = null,
         intention = null,
+        folderId = null,
         titlesByLang = const <String, String>{};
 
   final CommunicatorPageKind kind;
@@ -53,6 +58,7 @@ class CommunicatorRoute {
   final int colorValue;
   final String? subCategorySlug;
   final CommunicationIntention? intention;
+  final int? folderId;
   final Map<String, String> titlesByLang;
 
   String titleFor(String language) =>
@@ -321,6 +327,7 @@ final communicatorRecentTilesProvider =
 
 final communicatorSearchTilesProvider =
     FutureProvider<List<CommunicationTile>>((ref) {
+  ref.watch(tileDataVersionProvider);
   return ref.watch(tileRepositoryProvider).getSearchableTiles();
 });
 
@@ -1088,6 +1095,22 @@ class CommunicatorScreen extends ConsumerWidget {
                 onOpenKeyboard: handleOpenKeyboard,
                 hasDeletableToken: !engineState.isEmpty,
                 onDeleteLast: handleDeleteLastSentenceBar,
+                onOpenSearch: () {
+                  ref.read(offlineSearchQueryProvider.notifier).state = '';
+                  ref.read(communicatorNavProvider.notifier).pushRoute(
+                        const CommunicatorRoute(
+                          kind: CommunicatorPageKind.search,
+                          slug: 'search',
+                          colorValue: CommunicatorPalette.neutralColor,
+                          titlesByLang: <String, String>{
+                            'am': 'ፍለጋ',
+                            'en': 'Search',
+                            'om': 'Barbaacha',
+                            'ti': 'ድለያ',
+                          },
+                        ),
+                      );
+                },
                 onSelectSuggestion: (tile) async {
                   final targetKey = await navigateToTileLocation(tile);
                   if (!context.mounted) return;
@@ -1633,11 +1656,16 @@ class CommunicatorScreen extends ConsumerWidget {
             ref.watch(communicatorFavoriteRecordsProvider).valueOrNull ??
                 const <String, FavoriteRecord>{};
         final recentAsync = ref.watch(communicatorRecentTilesProvider);
+        final foldersAsync = ref.watch(communicationFoldersProvider);
 
         return Column(
           key: const Key('favorites_screen_view'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 ChoiceChip(
                   key: const Key('favorites_tab_starred'),
@@ -1660,7 +1688,6 @@ class CommunicatorScreen extends ConsumerWidget {
                   onSelected: (_) =>
                       ref.read(favoritesTabProvider.notifier).state = 'starred',
                 ),
-                const SizedBox(width: 8),
                 ChoiceChip(
                   key: const Key('favorites_tab_recent'),
                   showCheckmark: false,
@@ -1682,7 +1709,27 @@ class CommunicatorScreen extends ConsumerWidget {
                   onSelected: (_) =>
                       ref.read(favoritesTabProvider.notifier).state = 'recent',
                 ),
-                const Spacer(),
+                ChoiceChip(
+                  key: const Key('favorites_tab_folders'),
+                  showCheckmark: false,
+                  selected: activeTab == 'folders',
+                  selectedColor: highContrast
+                      ? Colors.white
+                      : const Color(CommunicatorPalette.neutralColor),
+                  label: Text(
+                    strings.foldersTab,
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontWeight: FontWeight.w700,
+                      color: activeTab == 'folders'
+                          ? (highContrast ? Colors.black : Colors.white)
+                          : CommunicatorPalette.primaryText(
+                              highContrast: highContrast),
+                    ),
+                  ),
+                  onSelected: (_) =>
+                      ref.read(favoritesTabProvider.notifier).state = 'folders',
+                ),
                 if (activeTab == 'recent' && editMode)
                   OutlinedButton(
                     key: const Key('favorites_clear_recent_btn'),
@@ -1699,41 +1746,210 @@ class CommunicatorScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                if (activeTab == 'folders' && editMode)
+                  OutlinedButton(
+                    key: const Key('folders_manage_btn'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CategoryManagementScreen(
+                            initialTab: 'folders',
+                          ),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Manage Folders',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        color: CommunicatorPalette.primaryText(
+                            highContrast: highContrast),
+                      ),
+                    ),
+                  ),
               ],
             ),
             SizedBox(height: spec.gridSpacing),
             Expanded(
-              child: (activeTab == 'recent' ? recentAsync : favAsync).when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(child: Text('$err')),
-                data: (tiles) => _buildItemGrid(
-                  tiles: tiles,
-                  colorValue: CommunicatorPalette.neutralColor,
-                  spec: spec,
-                  language: language,
-                  emptyMessage: activeTab == 'recent'
-                      ? 'No recently spoken words yet.'
-                      : strings.emptyFavorites,
-                  selectedKey: selectedKey,
-                  highContrast: highContrast,
-                  editMode: editMode,
-                  touchDelayMs: touchDelayMs,
-                  onTapTile: (tile, {selectedKeyOverride}) {
-                    final storedIntent = CommunicationIntention.tryParse(
-                      favRecords[tile.tileKey]?.defaultIntention,
-                    );
-                    return onTapTile(
-                      tile,
-                      selectedKeyOverride: selectedKeyOverride,
-                      intentionOverride:
-                          storedIntent ?? _inferIntentionForTile(tile),
-                    );
-                  },
-                  onToggleFavorite: (tile) => onToggleFavorite(tile),
-                ),
-              ),
+              child: activeTab == 'folders'
+                  ? foldersAsync.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => Center(child: Text('$err')),
+                      data: (folders) {
+                        if (folders.isEmpty) {
+                          return Center(
+                            child: Text(
+                              strings.emptyFolders,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: spec.baseLabelFontSize + 1,
+                                color: CommunicatorPalette.mutedText(
+                                    highContrast: highContrast),
+                              ),
+                            ),
+                          );
+                        }
+                        return LayoutBuilder(
+                          builder: (ctx, constraints) {
+                            final cols = spec.computeRequestsColumns(
+                              constraints.maxWidth,
+                            );
+                            final tileW =
+                                (constraints.maxWidth - (cols - 1) * spec.gridSpacing) /
+                                    cols;
+                            final tileH = spec.computeTileHeight(
+                              tileW,
+                              isRequestsHub: true,
+                            );
+                            return GridView.builder(
+                              key: const Key('folders_browser_grid'),
+                              cacheExtent: 300,
+                              itemCount: folders.length,
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: cols,
+                                crossAxisSpacing: spec.gridSpacing,
+                                mainAxisSpacing: spec.gridSpacing,
+                                mainAxisExtent: tileH,
+                              ),
+                              itemBuilder: (ctx, index) {
+                                final folder = folders[index];
+                                final folderLabel = switch (language) {
+                                  'en' => (folder.nameEn?.trim().isNotEmpty ?? false)
+                                      ? folder.nameEn!
+                                      : folder.nameAm,
+                                  'om' => (folder.nameOm?.trim().isNotEmpty ?? false)
+                                      ? folder.nameOm!
+                                      : folder.nameAm,
+                                  'ti' => (folder.nameTi?.trim().isNotEmpty ?? false)
+                                      ? folder.nameTi!
+                                      : folder.nameAm,
+                                  _ => folder.nameAm,
+                                };
+                                return CommunicatorTileCard(
+                                  key: Key('folder_browser_tile_${folder.id}'),
+                                  tileKey: 'folder_${folder.id}',
+                                  slug: 'folder_${folder.id}',
+                                  label: folderLabel,
+                                  imagePath: folder.iconPath ?? 'symbols/all_core.png',
+                                  isPlaceholder: false,
+                                  showOneTapDot: false,
+                                  categoryColorValue: folder.color,
+                                  highContrast: highContrast,
+                                  labelFontSize: spec.baseLabelFontSize,
+                                  minTouchTarget: spec.minTileSize,
+                                  touchDelayMs: touchDelayMs,
+                                  editMode: false,
+                                  onActivate: () {
+                                    if (folder.id == null) return;
+                                    ref
+                                        .read(communicatorNavProvider.notifier)
+                                        .pushRoute(
+                                          CommunicatorRoute(
+                                            kind: CommunicatorPageKind.folderItems,
+                                            slug: 'folder_${folder.id}',
+                                            folderId: folder.id,
+                                            colorValue: folder.color,
+                                            titlesByLang: <String, String>{
+                                              'am': folder.nameAm,
+                                              if (folder.nameEn?.isNotEmpty ?? false)
+                                                'en': folder.nameEn!,
+                                              if (folder.nameOm?.isNotEmpty ?? false)
+                                                'om': folder.nameOm!,
+                                              if (folder.nameTi?.isNotEmpty ?? false)
+                                                'ti': folder.nameTi!,
+                                            },
+                                          ),
+                                        );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    )
+                  : (activeTab == 'recent' ? recentAsync : favAsync).when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => Center(child: Text('$err')),
+                      data: (tiles) => _buildItemGrid(
+                        tiles: tiles,
+                        colorValue: CommunicatorPalette.neutralColor,
+                        spec: spec,
+                        language: language,
+                        emptyMessage: activeTab == 'recent'
+                            ? 'No recently spoken words yet.'
+                            : strings.emptyFavorites,
+                        selectedKey: selectedKey,
+                        highContrast: highContrast,
+                        editMode: editMode,
+                        touchDelayMs: touchDelayMs,
+                        onTapTile: (tile, {selectedKeyOverride}) {
+                          final storedIntent = CommunicationIntention.tryParse(
+                            favRecords[tile.tileKey]?.defaultIntention,
+                          );
+                          return onTapTile(
+                            tile,
+                            selectedKeyOverride: selectedKeyOverride,
+                            intentionOverride:
+                                storedIntent ?? _inferIntentionForTile(tile),
+                          );
+                        },
+                        onToggleFavorite: (tile) => onToggleFavorite(tile),
+                      ),
+                    ),
             ),
           ],
+        );
+
+      case CommunicatorPageKind.folderItems:
+        final folderId = route.folderId;
+        if (folderId == null) {
+          return Center(child: Text(strings.emptyCategory));
+        }
+        final folderTilesAsync = ref.watch(folderTilesProvider(folderId));
+        return folderTilesAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, _) => Center(child: Text('$err')),
+          data: (tiles) => _buildItemGrid(
+            tiles: tiles,
+            colorValue: route.colorValue,
+            spec: spec,
+            language: language,
+            emptyMessage: strings.emptyCategory,
+            selectedKey: selectedKey,
+            highContrast: highContrast,
+            editMode: editMode,
+            touchDelayMs: touchDelayMs,
+            onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
+              tile,
+              selectedKeyOverride: selectedKeyOverride,
+              intentionOverride: _inferIntentionForTile(tile),
+            ),
+            onToggleFavorite: (tile) => onToggleFavorite(tile),
+          ),
+        );
+
+      case CommunicatorPageKind.search:
+        return _OfflineSearchView(
+          spec: spec,
+          strings: strings,
+          language: language,
+          highContrast: highContrast,
+          editMode: editMode,
+          touchDelayMs: touchDelayMs,
+          selectedKey: selectedKey,
+          favoriteRecords:
+              ref.watch(communicatorFavoriteRecordsProvider).valueOrNull ??
+                  const <String, FavoriteRecord>{},
+          onTapTile: (tile) => onTapTile(
+            tile,
+            intentionOverride: _inferIntentionForTile(tile),
+          ),
+          onToggleFavorite: (tile) => onToggleFavorite(tile),
         );
 
       case CommunicatorPageKind.phrases:
@@ -1964,6 +2180,7 @@ class CommunicatorScreen extends ConsumerWidget {
 
         return GridView.builder(
           key: Key('intention_categories_grid_${intention.key}'),
+          cacheExtent: 300,
           itemCount: categories.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
@@ -2416,6 +2633,7 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
         return GridView.builder(
           key: const Key('communicator_category_grid'),
           controller: _scrollController,
+          cacheExtent: 300,
           itemCount: widget.tiles.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
@@ -2744,6 +2962,243 @@ class _SheetActionButton extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _OfflineSearchView extends ConsumerStatefulWidget {
+  const _OfflineSearchView({
+    required this.spec,
+    required this.strings,
+    required this.language,
+    required this.highContrast,
+    required this.editMode,
+    required this.touchDelayMs,
+    required this.selectedKey,
+    required this.favoriteRecords,
+    required this.onTapTile,
+    required this.onToggleFavorite,
+  });
+
+  final CommunicatorLayoutSpec spec;
+  final CommunicatorStrings strings;
+  final String language;
+  final bool highContrast;
+  final bool editMode;
+  final int touchDelayMs;
+  final String? selectedKey;
+  final Map<String, FavoriteRecord> favoriteRecords;
+  final Future<void> Function(CommunicationTile tile) onTapTile;
+  final Future<void> Function(CommunicationTile tile) onToggleFavorite;
+
+  @override
+  ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
+}
+
+class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: ref.read(offlineSearchQueryProvider));
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _updateQuery(String v) {
+    ref.read(offlineSearchQueryProvider.notifier).state = v;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hc = widget.highContrast;
+    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
+    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
+    final muted = CommunicatorPalette.mutedText(highContrast: hc);
+    final resultsAsync = ref.watch(offlineSearchResultsProvider);
+    final query = ref.watch(offlineSearchQueryProvider);
+
+    return Column(
+      key: const Key('offline_search_view'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('offline_search_input'),
+                controller: _ctrl,
+                onChanged: _updateQuery,
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: widget.spec.baseLabelFontSize + 1,
+                  color: textColor,
+                ),
+                decoration: InputDecoration(
+                  hintText: widget.strings.searchPrompt,
+                  hintStyle: TextStyle(fontFamily: 'Menbere', color: muted),
+                  filled: true,
+                  fillColor: surface,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            if (query.trim().isNotEmpty) ...[
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('offline_search_clear_btn'),
+                onPressed: () {
+                  _ctrl.clear();
+                  _updateQuery('');
+                },
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: surface,
+                  foregroundColor: textColor,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  widget.strings.clear,
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        SizedBox(height: widget.spec.gridSpacing),
+        Expanded(
+          child: query.trim().isEmpty
+              ? Center(
+                  child: Text(
+                    widget.strings.searchPrompt,
+                    key: const Key('offline_search_prompt_text'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: widget.spec.baseLabelFontSize + 1,
+                      color: muted,
+                    ),
+                  ),
+                )
+              : resultsAsync.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (err, _) => Center(child: Text('$err')),
+                  data: (res) {
+                    if (res.isEmpty) {
+                      return Center(
+                        child: Text(
+                          widget.strings.searchEmpty,
+                          key: const Key('offline_search_empty_text'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: widget.spec.baseLabelFontSize + 1,
+                            color: muted,
+                          ),
+                        ),
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (res.matchedCategories.isNotEmpty) ...[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              for (final c in res.matchedCategories)
+                                Chip(
+                                  key: Key('search_matched_cat_${c.slug}'),
+                                  label: Text(
+                                    c.primaryName(widget.language),
+                                    style: TextStyle(
+                                      fontFamily: 'Menbere',
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          SizedBox(height: widget.spec.gridSpacing * 0.75),
+                        ],
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (ctx, constraints) {
+                              final cols = widget.spec.computeCategoryColumns(
+                                constraints.maxWidth,
+                              );
+                              final tileW = (constraints.maxWidth -
+                                      (cols - 1) * widget.spec.gridSpacing) /
+                                  cols;
+                              final tileH = widget.spec.computeTileHeight(tileW);
+                              return GridView.builder(
+                                key: const Key('offline_search_results_grid'),
+                                cacheExtent: 300,
+                                itemCount: res.items.length,
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: cols,
+                                  crossAxisSpacing: widget.spec.gridSpacing,
+                                  mainAxisSpacing: widget.spec.gridSpacing,
+                                  mainAxisExtent: tileH,
+                                ),
+                                itemBuilder: (ctx, idx) {
+                                  final tile = res.items[idx];
+                                  final isFav =
+                                      widget.favoriteRecords.containsKey(tile.tileKey);
+                                  return CommunicatorTileCard(
+                                    key: Key('search_result_tile_${tile.tileKey}'),
+                                    tileKey: tile.tileKey,
+                                    slug: tile.slug,
+                                    label: tile.displayLabel(widget.language),
+                                    imagePath: tile.imagePath,
+                                    isPlaceholder: tile.placeholderSymbol,
+                                    showOneTapDot: tile.oneTap,
+                                    categoryColorValue:
+                                        CommunicatorPalette.neutralColor,
+                                    isSelected: widget.selectedKey == tile.tileKey,
+                                    highContrast: hc,
+                                    labelFontSize: widget.spec.baseLabelFontSize,
+                                    minTouchTarget: widget.spec.minTileSize,
+                                    touchDelayMs: widget.touchDelayMs,
+                                    editMode: false,
+                                    isFavoriteTile: isFav,
+                                    favoriteButtonKey:
+                                        Key('fav_btn_${tile.tileKey}'),
+                                    onFavoriteTap: () =>
+                                        widget.onToggleFavorite(tile),
+                                    onActivate: () => widget.onTapTile(tile),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }

@@ -96,6 +96,7 @@ abstract class Repository {
     String intention,
   );
   Future<List<ContextExpression>> getContextExpressions(String tileKey);
+  Future<List<ContextExpression>> searchContextExpressions(String query);
   Future<void> saveContextExpression(ContextExpression expression);
   Future<void> deleteContextExpression(String tileKey, String intention);
   Future<List<FavoriteRecord>> getFavoriteRecords();
@@ -940,6 +941,25 @@ class SqliteRepository implements Repository {
       where: 'tile_key = ?',
       whereArgs: [tileKey],
     );
+    return rows.map(ContextExpression.fromMap).toList();
+  }
+
+  @override
+  Future<List<ContextExpression>> searchContextExpressions(String query) async {
+    final clean = query.trim().toLowerCase();
+    if (clean.isEmpty) return const [];
+    final escaped = clean
+        .replaceAll(r'\', r'\\')
+        .replaceAll('%', r'\%')
+        .replaceAll('_', r'\_');
+    final pattern = '%$escaped%';
+    final rows = await _db.rawQuery('''
+      SELECT * FROM item_context_expressions
+      WHERE LOWER(text_am) LIKE ? ESCAPE '\\'
+         OR LOWER(COALESCE(text_en, '')) LIKE ? ESCAPE '\\'
+         OR LOWER(COALESCE(text_om, '')) LIKE ? ESCAPE '\\'
+         OR LOWER(COALESCE(text_ti, '')) LIKE ? ESCAPE '\\'
+    ''', [pattern, pattern, pattern, pattern]);
     return rows.map(ContextExpression.fromMap).toList();
   }
 
@@ -2290,6 +2310,18 @@ class InMemoryRepository implements Repository {
     return _contextExpressions.values
         .where((e) => e.tileKey == tileKey)
         .toList(growable: false);
+  }
+
+  @override
+  Future<List<ContextExpression>> searchContextExpressions(String query) async {
+    final clean = query.trim().toLowerCase();
+    if (clean.isEmpty) return const [];
+    return _contextExpressions.values.where((e) {
+      return (e.textAm?.toLowerCase().contains(clean) ?? false) ||
+          (e.textEn?.toLowerCase().contains(clean) ?? false) ||
+          (e.textOm?.toLowerCase().contains(clean) ?? false) ||
+          (e.textTi?.toLowerCase().contains(clean) ?? false);
+    }).toList(growable: false);
   }
 
   @override

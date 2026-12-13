@@ -51,6 +51,9 @@ class AacSymbol extends StatelessWidget {
             bytes,
             width: size,
             height: size,
+            cacheWidth: cacheDim,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
           );
@@ -80,6 +83,8 @@ class AacSymbol extends StatelessWidget {
             width: size,
             height: size,
             cacheWidth: cacheDim,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
           );
@@ -131,6 +136,8 @@ class AacSymbol extends StatelessWidget {
         width: size,
         height: size,
         cacheWidth: cacheDim,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) {
           if (primaryPath != fallbackAssetPath) {
@@ -139,6 +146,8 @@ class AacSymbol extends StatelessWidget {
               width: size,
               height: size,
               cacheWidth: cacheDim,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) =>
                   fallback ?? _buildVectorIcon(context),
