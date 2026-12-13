@@ -1171,6 +1171,51 @@ class CommunicatorScreen extends ConsumerWidget {
                   ? engineState.displayText
                   : sentenceState.text;
 
+              final breadcrumbSegments = navStack
+                  .skip(1)
+                  .map((r) => r.titleFor(lang).trim())
+                  .where((t) => t.isNotEmpty)
+                  .toList();
+              final directoryPath = breadcrumbSegments.isEmpty
+                  ? null
+                  : '${breadcrumbSegments.join('/')}/';
+
+              Widget? directoryBar;
+              if (directoryPath != null) {
+                directoryBar = Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    key: const Key('communicator_directory_bar'),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: hc
+                          ? const Color(0xFF1F2937)
+                          : const Color(0xFFEFF4FA),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: hc ? Colors.white54 : const Color(0xFFD5DCE6),
+                      ),
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Text(
+                        directoryPath,
+                        key: const Key('communicator_directory_path'),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: spec.isPhoneLandscape ? 12.5 : 14,
+                          fontWeight: FontWeight.w700,
+                          color: CommunicatorPalette.primaryText(
+                              highContrast: hc),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
               final header = CommunicatorSentenceBar(
                 spec: spec,
                 strings: strings,
@@ -1180,7 +1225,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 highContrast: hc,
                 language: lang,
                 searchableTiles: searchTiles,
-                screenTitle: canPop ? currentRoute.titleFor(lang) : null,
+                screenTitle: null,
                 showKeyboardButton: settings.showAmharicKeyboard,
                 onOpenKeyboard: handleOpenKeyboard,
                 hasDeletableToken: !engineState.isEmpty,
@@ -1467,6 +1512,10 @@ class CommunicatorScreen extends ConsumerWidget {
                         ? Column(
                             children: [
                               header,
+                              if (directoryBar != null) ...[
+                                const SizedBox(height: 6),
+                                directoryBar,
+                              ],
                               if (editBanner != null) editBanner,
                               const SizedBox(height: 6),
                               Expanded(
@@ -1486,6 +1535,10 @@ class CommunicatorScreen extends ConsumerWidget {
                         : Column(
                             children: [
                               header,
+                              if (directoryBar != null) ...[
+                                const SizedBox(height: 6),
+                                directoryBar,
+                              ],
                               if (editBanner != null) ...[
                                 const SizedBox(height: 6),
                                 editBanner,

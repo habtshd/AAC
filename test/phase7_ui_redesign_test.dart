@@ -537,6 +537,7 @@ void main() {
       await _pumpLoaded(tester);
 
       // 1. On Main Hub -> + opens Folder/Hub dialog directly (no bottom sheet, no Settings)
+      expect(find.byKey(const Key('communicator_directory_bar')), findsNothing);
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('quick_add_folder_dialog')), findsOneWidget);
@@ -549,9 +550,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('quick_add_folder_dialog')), findsNothing);
 
-      // 2. On Request Categories -> + opens Category dialog and adds category right here
+      // 2. On Request Categories -> directory shows ፍላጎት/ and + adds category right here
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('communicator_directory_path'))).data,
+        'ፍላጎት/',
+      );
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('quick_add_category_dialog')), findsOneWidget);
@@ -569,9 +574,15 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. On Request -> Objects -> + opens immediate Sentence dialog (image + audio) & adds tile in place
+      // 3. On Request -> Objects -> directory shows ፍላጎት/<category>/ and + adds sentence in place
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
+      final dirPath = tester
+          .widget<Text>(find.byKey(const Key('communicator_directory_path')))
+          .data!;
+      expect(dirPath, startsWith('ፍላጎት/'));
+      expect(dirPath, endsWith('/'));
+      expect(dirPath.split('/').where((s) => s.isNotEmpty).length, 2);
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('quick_add_sentence_dialog')), findsOneWidget);
