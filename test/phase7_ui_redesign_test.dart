@@ -511,7 +511,7 @@ void main() {
       expect(find.text('ያለ ምስል'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Unavailable expression in Preference -> Feelings shows SnackBar and doesn't crash
+      // Unavailable expression in Preference -> Feelings is filtered out safely
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -520,9 +520,7 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_feelings')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_feelings.happy')));
-      await _pumpLoaded(tester);
-      expect(find.text('ለዚህ ዓላማ ዓረፍተ ነገር የለም'), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_feelings.happy')), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

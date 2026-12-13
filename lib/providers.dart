@@ -547,25 +547,68 @@ final intentionCategoriesProvider =
   return ref.watch(tileRepositoryProvider).getCategoriesForIntention(intention);
 });
 
+Future<List<CommunicationTile>> _filterAvailableForIntention(
+  TileRepository tileRepo,
+  List<CommunicationTile> tiles, {
+  required CommunicationIntention intention,
+  required String language,
+}) async {
+  const builder = SentenceBuilder();
+  final available = <CommunicationTile>[];
+  for (final tile in tiles) {
+    ContextExpression? ctxExpr;
+    try {
+      ctxExpr = await tileRepo.getContextExpressionFor(
+        tile.tileKey,
+        intention,
+      );
+    } catch (_) {}
+    final resolved = builder.resolveForIntention(
+      tile,
+      intention: intention,
+      language: language,
+      contextExpression: ctxExpr,
+    );
+    if (resolved.isAvailable && resolved.sentence != null) {
+      available.add(tile);
+    }
+  }
+  return available;
+}
+
 /// Direct tiles for single-step intentions (Greeting, Response).
 final intentionDirectTilesProvider =
     FutureProvider.family<List<CommunicationTile>, CommunicationIntention>(
-        (ref, intention) {
+        (ref, intention) async {
   ref.watch(tileDataVersionProvider);
-  return ref
-      .watch(tileRepositoryProvider)
-      .getDirectTilesForIntention(intention);
+  final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final tileRepo = ref.watch(tileRepositoryProvider);
+  final tiles = await tileRepo.getDirectTilesForIntention(intention);
+  return _filterAvailableForIntention(
+    tileRepo,
+    tiles,
+    intention: intention,
+    language: language,
+  );
 });
 
 /// Reusable communication tiles for `(intention, categorySlug)`.
 final intentionCategoryTilesProvider = FutureProvider.family<
     List<CommunicationTile>,
-    ({CommunicationIntention intention, String categorySlug})>((ref, args) {
+    ({CommunicationIntention intention, String categorySlug})>((ref, args) async {
   ref.watch(tileDataVersionProvider);
-  return ref.watch(tileRepositoryProvider).getTilesForIntentionCategory(
-        args.intention,
-        args.categorySlug,
-      );
+  final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final tileRepo = ref.watch(tileRepositoryProvider);
+  final tiles = await tileRepo.getTilesForIntentionCategory(
+    args.intention,
+    args.categorySlug,
+  );
+  return _filterAvailableForIntention(
+    tileRepo,
+    tiles,
+    intention: args.intention,
+    language: language,
+  );
 });
 
 /// One resolved selection inside the authoritative AAC message state.

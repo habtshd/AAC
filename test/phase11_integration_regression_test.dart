@@ -290,13 +290,12 @@ void main() {
       expect(afterPreference, isNotEmpty);
       expect(afterPreference, isNot(afterQuestion));
 
-      // Unavailable preference expression shows explicit feedback & keeps message intact
+      // Unavailable preference tiles are omitted from grid & keep message intact
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_feelings')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_feelings.happy')));
-      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_feelings.happy')), findsNothing);
       expect(barText(), afterPreference);
 
       // Speak full message -> audio/TTS triggered
