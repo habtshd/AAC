@@ -1,6 +1,8 @@
 import '../data/models.dart';
 import '../data/tile_repository.dart';
 import 'bundled_sentences.dart';
+import 'bundled_sentences_en.dart';
+import 'bundled_sentences_i18n.dart';
 
 /// Supported communicator language codes in display order.
 const List<String> kCommunicatorLanguages = <String>['en', 'am', 'om', 'ti'];
@@ -35,6 +37,57 @@ class BuiltSentence {
 
   /// Whether [text] came from an explicit per-language `sentence_override`.
   final bool usedOverride;
+}
+
+/// Outcome of resolving a [CommunicationTile] within a [CommunicationIntention].
+class ResolvedExpression {
+  const ResolvedExpression._({
+    required this.isAvailable,
+    this.unavailableReason,
+    required this.intention,
+    required this.tile,
+    this.sentence,
+    this.explicitAudioPath,
+    required this.source,
+  });
+
+  const ResolvedExpression.available({
+    required CommunicationIntention intention,
+    required CommunicationTile tile,
+    required BuiltSentence sentence,
+    String? explicitAudioPath,
+    required String source,
+  }) : this._(
+          isAvailable: true,
+          intention: intention,
+          tile: tile,
+          sentence: sentence,
+          explicitAudioPath: explicitAudioPath,
+          source: source,
+        );
+
+  const ResolvedExpression.unavailable({
+    required CommunicationIntention intention,
+    required CommunicationTile tile,
+    required String unavailableReason,
+  }) : this._(
+          isAvailable: false,
+          unavailableReason: unavailableReason,
+          intention: intention,
+          tile: tile,
+          source: 'unavailable',
+        );
+
+  final bool isAvailable;
+  final String? unavailableReason;
+  final CommunicationIntention intention;
+  final CommunicationTile tile;
+  final BuiltSentence? sentence;
+  final String? explicitAudioPath;
+
+  /// `'context_expression'`, `'bundled_sentence'`, `'approved_template'`,
+  /// `'direct_expression'`, or `'unavailable'`.
+  final String source;
 }
 
 /// Builds grammatical sentences across English, Amharic, Afaan Oromoo, and
@@ -119,12 +172,298 @@ class SentenceBuilder {
   };
 
   static Map<String, String>? _normalizedAmSentCache;
+  static Map<String, String>? _normalizedAmKeyCache;
 
   static Map<String, String> get _normalizedAmSentMap =>
       _normalizedAmSentCache ??= <String, String>{
         for (final entry in kBundledSentenceAudio.entries)
           _normalizeLookupKey(entry.key): entry.value,
       };
+
+  static Map<String, String> get _normalizedAmKeyMap =>
+      _normalizedAmKeyCache ??= <String, String>{
+        for (final key in kBundledSentenceAudio.keys)
+          _normalizeLookupKey(key): key,
+      };
+
+  static const Set<String> _questionEntityCommCategories = <String>{
+    'places',
+    'people',
+    'things',
+    'requests_food',
+    'requests_drink',
+    'requests_objects',
+    'requests_animals',
+  };
+
+  static const Set<String> _questionEntityWordTypes = <String>{
+    'place',
+    'person',
+    'people',
+    'object',
+    'animal',
+    'food',
+  };
+
+  static const Set<String> _preferenceCommCategories = <String>{
+    'people',
+    'places',
+    'things',
+    'requests_food',
+    'requests_drink',
+    'requests_objects',
+    'requests_animals',
+  };
+
+  static const Set<String> _preferenceWordTypes = <String>{
+    'person',
+    'people',
+    'animal',
+    'object',
+    'place',
+  };
+
+  /// Resolves a contextual expression for [tile] within [intention] and [language].
+  ///
+  /// Never invents translations or fabricates missing content; returns
+  /// [ResolvedExpression.unavailable] when no approved expression exists.
+  ResolvedExpression resolveForIntention(
+    CommunicationTile tile, {
+    required CommunicationIntention intention,
+    required String language,
+    ContextExpression? contextExpression,
+  }) {
+    final lang = _normalizeLanguage(language);
+
+    // 1. Explicit stored ContextExpression for (tileKey, intention).
+    if (contextExpression != null) {
+      final ctxText = contextExpression.textFor(lang);
+      if (ctxText != null) {
+        final amCtx = contextExpression.textFor('am');
+        final explicitAudio = contextExpression.audioFor(lang);
+        final bundledPath = (explicitAudio == null && !tile.isCustom && amCtx != null)
+            ? _resolveBundledSentPath(
+                amSentence: amCtx,
+                language: lang,
+                templateType: intention.key,
+              )
+            : null;
+        return ResolvedExpression.available(
+          intention: intention,
+          tile: tile,
+          explicitAudioPath: explicitAudio,
+          source: 'context_expression',
+          sentence: BuiltSentence(
+            language: lang,
+            text: ctxText,
+            amharicText: amCtx,
+            bundledSentRelativePath: bundledPath,
+            templateType: intention.key,
+            usedOverride: true,
+          ),
+        );
+      }
+    }
+
+    // 2. Greeting & Response: direct existing expression in active language.
+    if (intention == CommunicationIntention.greeting ||
+        intention == CommunicationIntention.response) {
+      final exact = tile.sentenceOverrideFor(lang) ?? tile.labelForExact(lang);
+      if (exact == null || exact.trim().isEmpty) {
+        return ResolvedExpression.unavailable(
+          intention: intention,
+          tile: tile,
+          unavailableReason: 'missing_label_for_language',
+        );
+      }
+      final amText = tile.sentenceOverrideFor('am') ?? tile.labelForExact('am');
+      final bundledPath = (!tile.isCustom && amText != null)
+          ? _resolveBundledSentPath(
+              amSentence: amText,
+              language: lang,
+              templateType: 'response',
+              amLabelFallback: tile.labelForExact('am'),
+            )
+          : null;
+      return ResolvedExpression.available(
+        intention: intention,
+        tile: tile,
+        source: 'direct_expression',
+        sentence: BuiltSentence(
+          language: lang,
+          text: exact.trim(),
+          amharicText: amText,
+          bundledSentRelativePath: bundledPath,
+          templateType: 'response',
+          usedOverride: tile.sentenceOverrideFor(lang) != null,
+        ),
+      );
+    }
+
+    // 3. Request: use existing approved templates & sentence overrides.
+    if (intention == CommunicationIntention.request) {
+      final hasExact =
+          tile.sentenceOverrideFor(lang) != null || tile.labelForExact(lang) != null;
+      if (!hasExact) {
+        return ResolvedExpression.unavailable(
+          intention: intention,
+          tile: tile,
+          unavailableReason: 'missing_label_for_language',
+        );
+      }
+      final built = build(tile, language: lang);
+      if (built.text.trim().isEmpty) {
+        return ResolvedExpression.unavailable(
+          intention: intention,
+          tile: tile,
+          unavailableReason: 'empty_built_sentence',
+        );
+      }
+      return ResolvedExpression.available(
+        intention: intention,
+        tile: tile,
+        sentence: built,
+        source: built.bundledSentRelativePath != null
+            ? 'bundled_sentence'
+            : 'approved_template',
+      );
+    }
+
+    final amLabel = tile.labelForExact('am');
+
+    // 4. Question: bundled question recordings first, then approved Amharic 'የት ነው' for entities/places.
+    if (intention == CommunicationIntention.question) {
+      if (amLabel != null) {
+        for (final candidateAm in <String>['$amLabel የት ነው', '$amLabel የት ነች']) {
+          final canonicalKey = _normalizedAmKeyMap[_normalizeLookupKey(candidateAm)];
+          if (canonicalKey != null) {
+            final text = _bundledTextForLanguage(canonicalKey, lang);
+            if (text != null) {
+              final bundledPath = tile.isCustom
+                  ? null
+                  : _resolveBundledSentPath(
+                      amSentence: canonicalKey,
+                      language: lang,
+                      templateType: 'question',
+                    );
+              return ResolvedExpression.available(
+                intention: intention,
+                tile: tile,
+                source: 'bundled_sentence',
+                sentence: BuiltSentence(
+                  language: lang,
+                  text: text,
+                  amharicText: canonicalKey,
+                  bundledSentRelativePath: bundledPath,
+                  templateType: 'question',
+                ),
+              );
+            }
+          }
+        }
+        final isQuestionEntity =
+            _questionEntityCommCategories.contains(tile.communicatorCategory) ||
+                (tile.wordType != null &&
+                    _questionEntityWordTypes.contains(tile.wordType)) ||
+                tile.slug.startsWith('places.') ||
+                tile.slug.startsWith('people.') ||
+                tile.slug.startsWith('objects.') ||
+                tile.slug.startsWith('animals.') ||
+                tile.slug.startsWith('food.');
+        if (lang == 'am' && isQuestionEntity) {
+          final qAm = '$amLabel የት ነው';
+          return ResolvedExpression.available(
+            intention: intention,
+            tile: tile,
+            source: 'approved_template',
+            sentence: BuiltSentence(
+              language: lang,
+              text: qAm,
+              amharicText: qAm,
+              templateType: 'question',
+            ),
+          );
+        }
+      }
+      return ResolvedExpression.unavailable(
+        intention: intention,
+        tile: tile,
+        unavailableReason: 'no_question_expression',
+      );
+    }
+
+    // 5. Preference: bundled preference recordings first, then approved Amharic 'እወዳለሁ' for people/animals/objects/places.
+    if (amLabel != null) {
+      final isPeopleTile = tile.communicatorCategory == 'people' ||
+          tile.wordType == 'person' ||
+          tile.wordType == 'people' ||
+          tile.slug.startsWith('people.');
+      final amTarget = isPeopleTile ? _amharicPersonObject(amLabel) : amLabel;
+      final candidateAm = '$amTarget እወዳለሁ';
+      final canonicalKey = _normalizedAmKeyMap[_normalizeLookupKey(candidateAm)];
+      if (canonicalKey != null) {
+        final text = _bundledTextForLanguage(canonicalKey, lang);
+        if (text != null) {
+          final bundledPath = tile.isCustom
+              ? null
+              : _resolveBundledSentPath(
+                  amSentence: canonicalKey,
+                  language: lang,
+                  templateType: 'preference',
+                );
+          return ResolvedExpression.available(
+            intention: intention,
+            tile: tile,
+            source: 'bundled_sentence',
+            sentence: BuiltSentence(
+              language: lang,
+              text: text,
+              amharicText: canonicalKey,
+              bundledSentRelativePath: bundledPath,
+              templateType: 'preference',
+            ),
+          );
+        }
+      }
+      final isPreferenceEntity =
+          _preferenceCommCategories.contains(tile.communicatorCategory) ||
+              (tile.wordType != null &&
+                  _preferenceWordTypes.contains(tile.wordType)) ||
+              tile.slug.startsWith('people.') ||
+              tile.slug.startsWith('animals.') ||
+              tile.slug.startsWith('objects.') ||
+              tile.slug.startsWith('places.');
+      if (lang == 'am' && isPreferenceEntity) {
+        return ResolvedExpression.available(
+          intention: intention,
+          tile: tile,
+          source: 'approved_template',
+          sentence: BuiltSentence(
+            language: lang,
+            text: candidateAm,
+            amharicText: candidateAm,
+            templateType: 'preference',
+          ),
+        );
+      }
+    }
+    return ResolvedExpression.unavailable(
+      intention: intention,
+      tile: tile,
+      unavailableReason: 'no_preference_expression',
+    );
+  }
+
+  static String? _bundledTextForLanguage(String canonicalAmKey, String lang) {
+    final raw = switch (lang) {
+      'am' => canonicalAmKey,
+      'en' => kBundledSentenceEn[canonicalAmKey],
+      'om' => kBundledSentenceOm[canonicalAmKey],
+      'ti' => kBundledSentenceTi[canonicalAmKey],
+      _ => canonicalAmKey,
+    };
+    return (raw != null && raw.trim().isNotEmpty) ? raw.trim() : null;
+  }
 
   /// Builds a sentence for [tile] in [language] (`en`, `am`, `om`, `ti`).
   BuiltSentence build(
@@ -260,6 +599,9 @@ class SentenceBuilder {
       case 'pain':
       case 'place':
       case 'response':
+      case 'greeting':
+      case 'question':
+      case 'preference':
         return clean;
       case 'speak_as_is':
       case 'speak as is':

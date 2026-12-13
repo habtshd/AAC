@@ -9,6 +9,7 @@ import 'services/communicator_speech_service.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/device_info_service.dart';
 import 'services/prediction_service.dart';
+import 'services/sentence_builder.dart';
 import 'services/subscription_service.dart';
 import 'services/sync_service.dart';
 import 'services/trial_service.dart';
@@ -527,3 +528,268 @@ final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
     limit: 4,
   );
 });
+
+/// Monotonic version counter incremented after tile/folder/category edits
+/// so Child Mode providers refresh automatically.
+final tileDataVersionProvider = StateProvider<int>((ref) => 0);
+
+/// Exposes the 5 top-level AAC communication intentions in canonical order.
+final communicationIntentionsProvider =
+    Provider<List<CommunicationIntention>>((ref) {
+  return ref.watch(tileRepositoryProvider).getIntentions();
+});
+
+/// Categories configured for a multi-category intention (Request, Question, Preference).
+final intentionCategoriesProvider =
+    FutureProvider.family<List<Category>, CommunicationIntention>(
+        (ref, intention) {
+  ref.watch(tileDataVersionProvider);
+  return ref.watch(tileRepositoryProvider).getCategoriesForIntention(intention);
+});
+
+/// Direct tiles for single-step intentions (Greeting, Response).
+final intentionDirectTilesProvider =
+    FutureProvider.family<List<CommunicationTile>, CommunicationIntention>(
+        (ref, intention) {
+  ref.watch(tileDataVersionProvider);
+  return ref
+      .watch(tileRepositoryProvider)
+      .getDirectTilesForIntention(intention);
+});
+
+/// Reusable communication tiles for `(intention, categorySlug)`.
+final intentionCategoryTilesProvider = FutureProvider.family<
+    List<CommunicationTile>,
+    ({CommunicationIntention intention, String categorySlug})>((ref, args) {
+  ref.watch(tileDataVersionProvider);
+  return ref.watch(tileRepositoryProvider).getTilesForIntentionCategory(
+        args.intention,
+        args.categorySlug,
+      );
+});
+
+/// One resolved selection inside the authoritative AAC message state.
+class MessageToken {
+  const MessageToken({
+    required this.tile,
+    required this.intention,
+    required this.resolved,
+    required this.addedAt,
+  });
+
+  final CommunicationTile tile;
+  final CommunicationIntention intention;
+  final ResolvedExpression resolved;
+  final int addedAt;
+}
+
+/// Authoritative state for the upgraded 5-intention AAC communication engine.
+class CommunicationMessageState {
+  const CommunicationMessageState({
+    this.tokens = const <MessageToken>[],
+    this.activeIntention = CommunicationIntention.greeting,
+    this.activeCategorySlug,
+    this.unavailableReason,
+    this.errorMessage,
+  });
+
+  final List<MessageToken> tokens;
+  final CommunicationIntention activeIntention;
+  final String? activeCategorySlug;
+  final String? unavailableReason;
+  final String? errorMessage;
+
+  String get displayText {
+    final parts = <String>[
+      for (final token in tokens)
+        if ((token.resolved.sentence?.text.trim().isNotEmpty ?? false))
+          token.resolved.sentence!.text.trim(),
+    ];
+    return parts.join(' ');
+  }
+
+  bool get isEmpty => tokens.isEmpty;
+  bool get hasUnavailableState =>
+      unavailableReason != null && unavailableReason!.isNotEmpty;
+
+  CommunicationMessageState copyWith({
+    List<MessageToken>? tokens,
+    CommunicationIntention? activeIntention,
+    String? activeCategorySlug,
+    bool clearActiveCategory = false,
+    String? unavailableReason,
+    bool clearUnavailableReason = false,
+    String? errorMessage,
+    bool clearErrorMessage = false,
+  }) =>
+      CommunicationMessageState(
+        tokens: tokens ?? this.tokens,
+        activeIntention: activeIntention ?? this.activeIntention,
+        activeCategorySlug: clearActiveCategory
+            ? null
+            : (activeCategorySlug ?? this.activeCategorySlug),
+        unavailableReason: clearUnavailableReason
+            ? null
+            : (unavailableReason ?? this.unavailableReason),
+        errorMessage:
+            clearErrorMessage ? null : (errorMessage ?? this.errorMessage),
+      );
+}
+
+class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
+  static const SentenceBuilder _sentenceBuilder = SentenceBuilder();
+  int _selectSequence = 0;
+
+  @override
+  CommunicationMessageState build() => const CommunicationMessageState();
+
+  /// Switches the active communication intention without erasing composed tokens.
+  void selectIntention(CommunicationIntention intention) {
+    state = state.copyWith(
+      activeIntention: intention,
+      clearActiveCategory: true,
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+  }
+
+  void selectCategory(String? categorySlug) {
+    state = state.copyWith(
+      activeCategorySlug: categorySlug,
+      clearActiveCategory: categorySlug == null,
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+  }
+
+  /// Resolves [tile] in [intentionOverride] (or active intention) and appends
+  /// it to the message bar when an approved expression is available.
+  Future<ResolvedExpression> selectTile(
+    CommunicationTile tile, {
+    CommunicationIntention? intentionOverride,
+    bool speakOnSelect = false,
+  }) async {
+    final opId = ++_selectSequence;
+    final targetIntention = intentionOverride ?? state.activeIntention;
+    final lang = ref.read(settingsProvider).resolvedLanguage;
+    final tileRepo = ref.read(tileRepositoryProvider);
+
+    ContextExpression? ctxExpr;
+    try {
+      ctxExpr = await tileRepo.getContextExpressionFor(
+        tile.tileKey,
+        targetIntention,
+      );
+    } catch (e) {
+      if (opId == _selectSequence) {
+        state = state.copyWith(
+          errorMessage: 'Failed to load contextual expression: $e',
+        );
+      }
+      return ResolvedExpression.unavailable(
+        intention: targetIntention,
+        tile: tile,
+        unavailableReason: 'database_error',
+      );
+    }
+
+    final resolved = _sentenceBuilder.resolveForIntention(
+      tile,
+      intention: targetIntention,
+      language: lang,
+      contextExpression: ctxExpr,
+    );
+
+    if (!resolved.isAvailable || resolved.sentence == null) {
+      if (opId == _selectSequence) {
+        state = state.copyWith(
+          unavailableReason: resolved.unavailableReason ?? 'unavailable',
+          clearErrorMessage: true,
+        );
+      }
+      return resolved;
+    }
+
+    final token = MessageToken(
+      tile: tile,
+      intention: targetIntention,
+      resolved: resolved,
+      addedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    state = state.copyWith(
+      tokens: List<MessageToken>.unmodifiable([...state.tokens, token]),
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+
+    // Record usage safely without failing message composition.
+    try {
+      await tileRepo.recordRecent(
+        tile.tileKey,
+        spokenText: resolved.sentence!.text,
+      );
+    } catch (_) {}
+
+    if (speakOnSelect && opId == _selectSequence) {
+      try {
+        await ref
+            .read(communicatorSpeechServiceProvider)
+            .speakResolvedExpression(resolved);
+      } catch (_) {}
+    }
+
+    return resolved;
+  }
+
+  void deleteLast() {
+    if (state.tokens.isEmpty) return;
+    state = state.copyWith(
+      tokens: List<MessageToken>.unmodifiable(
+        state.tokens.sublist(0, state.tokens.length - 1),
+      ),
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+  }
+
+  void removeAt(int index) {
+    if (index < 0 || index >= state.tokens.length) return;
+    final next = List<MessageToken>.from(state.tokens)..removeAt(index);
+    state = state.copyWith(
+      tokens: List<MessageToken>.unmodifiable(next),
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+  }
+
+  void clear() {
+    _selectSequence++;
+    try {
+      ref.read(communicatorSpeechServiceProvider).stop();
+    } catch (_) {}
+    state = state.copyWith(
+      tokens: const <MessageToken>[],
+      clearUnavailableReason: true,
+      clearErrorMessage: true,
+    );
+  }
+
+  Future<bool> speakMessage() async {
+    if (state.tokens.isEmpty) return false;
+    final gapMs = ref.read(settingsProvider).clipGapMs;
+    final expressions = state.tokens.map((t) => t.resolved).toList();
+    return ref
+        .read(communicatorSpeechServiceProvider)
+        .speakResolvedSequence(expressions, gapMs: gapMs);
+  }
+
+  Future<void> stopSpeaking() async {
+    await ref.read(communicatorSpeechServiceProvider).stop();
+  }
+}
+
+final communicationEngineProvider = NotifierProvider<
+    CommunicationEngineNotifier, CommunicationMessageState>(
+  CommunicationEngineNotifier.new,
+);

@@ -42,6 +42,7 @@ class CommunicatorSpeechService {
 
   final AudioService _audioService;
   final SentenceBuilder _sentenceBuilder;
+  int _sequenceGen = 0;
 
   ValueNotifier<bool> get isSpeaking => _audioService.speaking;
 
@@ -49,7 +50,65 @@ class CommunicatorSpeechService {
 
   set language(String value) => _audioService.language = value;
 
-  Future<void> stop() => _audioService.stop();
+  Future<void> stop() {
+    _sequenceGen++;
+    return _audioService.stop();
+  }
+
+  /// Speaks a [ResolvedExpression] using explicit context recording first,
+  /// then bundled/word/TTS playback via [speakSentence], never fabricating audio.
+  Future<SpeechPlaybackResult> speakResolvedExpression(
+    ResolvedExpression resolved,
+  ) async {
+    if (!resolved.isAvailable || resolved.sentence == null) {
+      return const SpeechPlaybackResult(played: false, source: 'none');
+    }
+    final built = resolved.sentence!;
+    final lang = _normalizeLang(built.language);
+    final explicit = resolved.explicitAudioPath?.trim();
+    if (explicit != null &&
+        explicit.isNotEmpty &&
+        await _audioService.canPlayPath(explicit, language: lang)) {
+      final played = await _audioService.playSinglePath(
+        explicit,
+        displayLabel: built.text,
+        languageOverride: lang,
+      );
+      if (played) {
+        return SpeechPlaybackResult(
+          played: true,
+          source: 'context_recording',
+          sentence: built,
+          resolvedPath: explicit,
+        );
+      }
+    }
+    return speakSentence(built, tile: resolved.tile);
+  }
+
+  /// Speaks a sequence of [ResolvedExpression] tokens sequentially, cancelling
+  /// any prior sequence if called rapidly.
+  Future<bool> speakResolvedSequence(
+    List<ResolvedExpression> expressions, {
+    int gapMs = 80,
+  }) async {
+    final available =
+        expressions.where((e) => e.isAvailable && e.sentence != null).toList();
+    if (available.isEmpty) return false;
+
+    final gen = ++_sequenceGen;
+    var anyPlayed = false;
+    for (int i = 0; i < available.length; i++) {
+      if (gen != _sequenceGen) return anyPlayed;
+      final res = await speakResolvedExpression(available[i]);
+      if (res.played) anyPlayed = true;
+      if (gen != _sequenceGen) return anyPlayed;
+      if (i < available.length - 1 && gapMs > 0) {
+        await Future<void>.delayed(Duration(milliseconds: gapMs));
+      }
+    }
+    return anyPlayed;
+  }
 
   /// Builds the sentence for [tile] in [languageOverride] (or active language)
   /// and speaks it according to Phase 3 resolution rules.

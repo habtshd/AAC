@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models.dart';
 import '../data/tile_repository.dart';
 import '../providers.dart';
 import '../services/sentence_builder.dart';
@@ -15,6 +16,9 @@ import 'sentences_page.dart';
 
 enum CommunicatorPageKind {
   home,
+  intentionDirect,
+  intentionCategories,
+  intentionItems,
   hubSubCategories,
   words,
   sentenceHub,
@@ -31,6 +35,7 @@ class CommunicatorRoute {
     required this.slug,
     required this.colorValue,
     this.subCategorySlug,
+    this.intention,
     this.titlesByLang = const <String, String>{},
   });
 
@@ -39,17 +44,136 @@ class CommunicatorRoute {
         slug = 'home',
         colorValue = CommunicatorPalette.neutralColor,
         subCategorySlug = null,
+        intention = null,
         titlesByLang = const <String, String>{};
 
   final CommunicatorPageKind kind;
   final String slug;
   final int colorValue;
   final String? subCategorySlug;
+  final CommunicationIntention? intention;
   final Map<String, String> titlesByLang;
 
   String titleFor(String language) =>
       titlesByLang[language] ?? titlesByLang['en'] ?? titlesByLang['am'] ?? slug;
 }
+
+class _MainHubDestination {
+  const _MainHubDestination({
+    required this.slug,
+    required this.kind,
+    required this.am,
+    required this.en,
+    required this.om,
+    required this.ti,
+    required this.symbolPath,
+    required this.colorValue,
+    this.intention,
+  });
+
+  final String slug;
+  final CommunicatorPageKind kind;
+  final String am;
+  final String en;
+  final String om;
+  final String ti;
+  final String symbolPath;
+  final int colorValue;
+  final CommunicationIntention? intention;
+
+  Map<String, String> get titlesByLang => <String, String>{
+        'am': am,
+        'en': en,
+        'om': om,
+        'ti': ti,
+      };
+
+  String labelFor(String language) => switch (language) {
+        'en' => en,
+        'om' => om,
+        'ti' => ti,
+        _ => am,
+      };
+}
+
+const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
+  _MainHubDestination(
+    slug: 'greeting',
+    kind: CommunicatorPageKind.intentionDirect,
+    am: 'ሰላምታ',
+    en: 'Greeting',
+    om: 'Nagaa',
+    ti: 'ሰላምታ',
+    symbolPath: 'symbols/hello.png',
+    colorValue: CommunicatorPalette.responsesColor,
+    intention: CommunicationIntention.greeting,
+  ),
+  _MainHubDestination(
+    slug: 'response',
+    kind: CommunicatorPageKind.intentionDirect,
+    am: 'መልስ',
+    en: 'Response',
+    om: 'Deebii',
+    ti: 'መልሲ',
+    symbolPath: 'symbols/yes.png',
+    colorValue: CommunicatorPalette.actionsColor,
+    intention: CommunicationIntention.response,
+  ),
+  _MainHubDestination(
+    slug: 'request',
+    kind: CommunicatorPageKind.intentionCategories,
+    am: 'ፍላጎት',
+    en: 'Request',
+    om: 'Gaaffii Fedhii',
+    ti: 'ድሌት',
+    symbolPath: 'symbols/please.png',
+    colorValue: CommunicatorPalette.requestsColor,
+    intention: CommunicationIntention.request,
+  ),
+  _MainHubDestination(
+    slug: 'question',
+    kind: CommunicatorPageKind.intentionCategories,
+    am: 'ጥያቄ',
+    en: 'Question',
+    om: 'Gaaffii',
+    ti: 'ሕቶ',
+    symbolPath: 'symbols/what.png',
+    colorValue: CommunicatorPalette.placesColor,
+    intention: CommunicationIntention.question,
+  ),
+  _MainHubDestination(
+    slug: 'preference',
+    kind: CommunicatorPageKind.intentionCategories,
+    am: 'ምርጫ',
+    en: 'Preference',
+    om: 'Filannoo',
+    ti: 'ምርጫ',
+    symbolPath: 'symbols/like.png',
+    colorValue: CommunicatorPalette.peopleColor,
+    intention: CommunicationIntention.preference,
+  ),
+  _MainHubDestination(
+    slug: 'favorites',
+    kind: CommunicatorPageKind.favorites,
+    am: 'ተወዳጆች',
+    en: 'Favorites',
+    om: 'Jaallatamoo',
+    ti: 'ዝተፈተዉ',
+    symbolPath: 'symbols/happy.png',
+    colorValue: CommunicatorPalette.thingsColor,
+  ),
+];
+
+String _categorySymbolPath(String slug) => switch (slug) {
+      'feelings' => 'symbols/feelings.png',
+      'food' => 'symbols/food.png',
+      'people' => 'symbols/people.png',
+      'animals' => 'symbols/animals.png',
+      'objects' => 'symbols/objects.png',
+      'places' => 'symbols/places.png',
+      'body' => 'symbols/body.png',
+      _ => 'symbols/all_core.png',
+    };
 
 class CommunicatorNavNotifier extends Notifier<List<CommunicatorRoute>> {
   @override
@@ -163,14 +287,25 @@ final communicatorCategoryTilesEditProvider =
 
 final communicatorFavoritesProvider =
     FutureProvider<List<CommunicationTile>>((ref) {
+  ref.watch(tileDataVersionProvider);
   final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
   return ref
       .watch(tileRepositoryProvider)
       .getFavoriteTiles(includeHidden: editMode);
 });
 
+final communicatorFavoriteRecordsProvider =
+    FutureProvider<Map<String, FavoriteRecord>>((ref) async {
+  ref.watch(tileDataVersionProvider);
+  final records = await ref.watch(tileRepositoryProvider).getFavoriteRecords();
+  return <String, FavoriteRecord>{
+    for (final r in records) r.tileKey: r,
+  };
+});
+
 final communicatorRecentTilesProvider =
     FutureProvider<List<CommunicationTile>>((ref) {
+  ref.watch(tileDataVersionProvider);
   final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
   return ref
       .watch(tileRepositoryProvider)
@@ -232,6 +367,8 @@ class CommunicatorScreen extends ConsumerWidget {
     final canPop = navStack.length > 1;
 
     final sentenceState = ref.watch(communicatorSentenceProvider);
+    final engineState = ref.watch(communicationEngineProvider);
+    final engine = ref.read(communicationEngineProvider.notifier);
     final isSpeaking = ref.watch(isSpeakingProvider);
 
     final mediaQuery = MediaQuery.of(context);
@@ -242,6 +379,7 @@ class CommunicatorScreen extends ConsumerWidget {
         searchTilesAsync.valueOrNull ?? const <CommunicationTile>[];
 
     void invalidateTileProviders() {
+      ref.read(tileDataVersionProvider.notifier).state++;
       ref.invalidate(communicatorHomeCategoriesProvider);
       ref.invalidate(communicatorWordsCategoriesProvider);
       ref.invalidate(communicatorRequestsSubtilesProvider);
@@ -250,6 +388,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorCategoryTilesProvider);
       ref.invalidate(communicatorCategoryTilesEditProvider);
       ref.invalidate(communicatorFavoritesProvider);
+      ref.invalidate(communicatorFavoriteRecordsProvider);
       ref.invalidate(communicatorRecentTilesProvider);
       ref.invalidate(communicatorSearchTilesProvider);
       ref.invalidate(communicatorHubSentenceTilesProvider);
@@ -470,24 +609,47 @@ class CommunicatorScreen extends ConsumerWidget {
               Future<void> handleSpeakTile(
                 CommunicationTile tile, {
                 String? selectedKeyOverride,
+                CommunicationIntention? intentionOverride,
               }) async {
-                final built = _sentenceBuilder.build(tile, language: lang);
-                ref.read(communicatorSentenceProvider.notifier).setSentence(
-                      text: built.text,
-                      builtSentence: built,
-                      activeTile: tile,
-                      selectedKey: selectedKeyOverride ?? tile.tileKey,
+                final targetIntention = intentionOverride ??
+                    currentRoute.intention ??
+                    _inferIntentionForTile(tile);
+                final resolved = await engine.selectTile(
+                  tile,
+                  intentionOverride: targetIntention,
+                  speakOnSelect: true,
+                );
+                if (!resolved.isAvailable && context.mounted) {
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(content: Text(strings.unavailableExpression)),
                     );
-                await Future.wait(<Future<void>>[
-                  ref.read(communicatorSpeechServiceProvider).speakTile(
-                        tile,
-                        languageOverride: lang,
-                      ),
-                  ref.read(tileRepositoryProvider).recordRecent(tile.tileKey),
-                ]);
+                } else {
+                  ref.read(communicatorSentenceProvider.notifier).setSentence(
+                        text: engine.state.displayText,
+                        builtSentence: resolved.sentence,
+                        activeTile: tile,
+                        selectedKey: selectedKeyOverride ?? tile.tileKey,
+                      );
+                }
                 if (context.mounted) {
                   ref.invalidate(communicatorRecentTilesProvider);
                 }
+              }
+
+              Future<void> handleToggleFavorite(
+                CommunicationTile tile, {
+                CommunicationIntention? intentionOverride,
+              }) async {
+                final defaultIntent = intentionOverride ??
+                    currentRoute.intention ??
+                    _inferIntentionForTile(tile);
+                await ref.read(tileRepositoryProvider).toggleFavorite(
+                      tile.tileKey,
+                      defaultIntention: defaultIntent,
+                    );
+                invalidateTileProviders();
               }
 
               Future<void> handleOneTapSubtile(
@@ -499,11 +661,19 @@ class CommunicatorScreen extends ConsumerWidget {
                 final tile = await repo.getTileBySlug(targetSlug) ??
                     await repo.getTileByKey(targetSlug);
                 if (tile != null) {
-                  await handleSpeakTile(tile, selectedKeyOverride: sub.slug);
+                  await handleSpeakTile(
+                    tile,
+                    selectedKeyOverride: sub.slug,
+                    intentionOverride: CommunicationIntention.request,
+                  );
                 }
               }
 
               Future<void> handleSpeakSentenceBar() async {
+                if (!engineState.isEmpty) {
+                  await engine.speakMessage();
+                  return;
+                }
                 final current = ref.read(communicatorSentenceProvider);
                 if (current.text.trim().isEmpty) return;
                 final speech = ref.read(communicatorSpeechServiceProvider);
@@ -516,8 +686,24 @@ class CommunicatorScreen extends ConsumerWidget {
                 await speech.speakSentence(built, tile: current.activeTile);
               }
 
+              void handleDeleteLastSentenceBar() {
+                engine.deleteLast();
+                final remaining = ref.read(communicationEngineProvider);
+                if (remaining.isEmpty) {
+                  ref.read(communicatorSentenceProvider.notifier).clear();
+                } else {
+                  final last = remaining.tokens.last;
+                  ref.read(communicatorSentenceProvider.notifier).setSentence(
+                        text: remaining.displayText,
+                        builtSentence: last.resolved.sentence,
+                        activeTile: last.tile,
+                        selectedKey: last.tile.tileKey,
+                      );
+                }
+              }
+
               void handleClearSentenceBar() {
-                ref.read(communicatorSpeechServiceProvider).stop();
+                engine.clear();
                 ref.read(communicatorSentenceProvider.notifier).clear();
               }
 
@@ -639,8 +825,10 @@ class CommunicatorScreen extends ConsumerWidget {
                   await handleSpeakTile(
                     tile,
                     selectedKeyOverride: selectedKeyOverride,
+                    intentionOverride: currentRoute.intention,
                   );
                 },
+                onToggleFavorite: handleToggleFavorite,
                 onTapOneTapSubtile: handleOneTapSubtile,
                 onEditHomeCategory: (cat) =>
                     openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
@@ -857,10 +1045,14 @@ class CommunicatorScreen extends ConsumerWidget {
                 return selectedKeyOverride;
               }
 
+              final displayedSentenceText = !engineState.isEmpty
+                  ? engineState.displayText
+                  : sentenceState.text;
+
               final header = CommunicatorSentenceBar(
                 spec: spec,
                 strings: strings,
-                sentenceText: sentenceState.text,
+                sentenceText: displayedSentenceText,
                 canPop: canPop,
                 isSpeaking: isSpeaking,
                 highContrast: hc,
@@ -869,6 +1061,8 @@ class CommunicatorScreen extends ConsumerWidget {
                 screenTitle: canPop ? currentRoute.titleFor(lang) : null,
                 showKeyboardButton: settings.showAmharicKeyboard,
                 onOpenKeyboard: handleOpenKeyboard,
+                hasDeletableToken: !engineState.isEmpty,
+                onDeleteLast: handleDeleteLastSentenceBar,
                 onSelectSuggestion: (tile) async {
                   final targetKey = await navigateToTileLocation(tile);
                   if (!context.mounted) return;
@@ -940,7 +1134,10 @@ class CommunicatorScreen extends ConsumerWidget {
                         allowHide: false,
                       );
                     } else {
-                      handleSpeakTile(yesTile);
+                      handleSpeakTile(
+                        yesTile,
+                        intentionOverride: CommunicationIntention.response,
+                      );
                     }
                   },
                   onTapNo: () {
@@ -953,7 +1150,10 @@ class CommunicatorScreen extends ConsumerWidget {
                         allowHide: false,
                       );
                     } else {
-                      handleSpeakTile(noTile);
+                      handleSpeakTile(
+                        noTile,
+                        intentionOverride: CommunicationIntention.response,
+                      );
                     }
                   },
                   onTapHelp: () {
@@ -966,7 +1166,10 @@ class CommunicatorScreen extends ConsumerWidget {
                         allowHide: false,
                       );
                     } else {
-                      handleSpeakTile(helpTile);
+                      handleSpeakTile(
+                        helpTile,
+                        intentionOverride: CommunicationIntention.request,
+                      );
                     }
                   },
                 );

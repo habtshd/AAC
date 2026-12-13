@@ -109,6 +109,20 @@ class CommunicatorStrings {
         'ti' => 'ሕራይ',
         _ => 'እሺ',
       };
+
+  String get deleteLast => switch (language) {
+        'en' => 'Delete',
+        'om' => 'Balleessi',
+        'ti' => 'ደምስስ',
+        _ => 'ሰርዝ',
+      };
+
+  String get unavailableExpression => switch (language) {
+        'en' => 'Expression unavailable for this intention',
+        'om' => 'Ibsi kun hin argamne',
+        'ti' => 'ንዚ ዕላማ ሓሳብ የለን',
+        _ => 'ለዚህ ዓላማ ዓረፍተ ነገር የለም',
+      };
 }
 
 /// Top zone sentence bar with live word search suggestions dropdown, optional
@@ -134,6 +148,8 @@ class CommunicatorSentenceBar extends StatefulWidget {
     this.searchableTiles = const <CommunicationTile>[],
     this.onSelectSuggestion,
     this.onSpeakCustomText,
+    this.hasDeletableToken = false,
+    this.onDeleteLast,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -154,6 +170,8 @@ class CommunicatorSentenceBar extends StatefulWidget {
   final List<CommunicationTile> searchableTiles;
   final ValueChanged<CommunicationTile>? onSelectSuggestion;
   final ValueChanged<String>? onSpeakCustomText;
+  final bool hasDeletableToken;
+  final VoidCallback? onDeleteLast;
 
   @override
   State<CommunicatorSentenceBar> createState() =>
@@ -546,7 +564,10 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
             borderRadius: BorderRadius.circular(14),
           ),
           padding: EdgeInsets.symmetric(
-            horizontal: widget.spec.isPhoneLandscape ? 10 : 12,
+            horizontal:
+                (widget.spec.isPhoneLandscape || widget.spec.isCompactHeader)
+                    ? 8
+                    : 12,
             vertical: widget.spec.isPhoneLandscape ? 6 : 8,
           ),
           minimumSize: Size(0, widget.spec.isPhoneLandscape ? 40 : 44),
@@ -675,15 +696,38 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                     onSubmitted: (_) => _handleSubmitOrSpeak(),
                   ),
                 ),
+                if (widget.hasDeletableToken && widget.onDeleteLast != null) ...[
+                  SizedBox(
+                    width: (widget.spec.isPhoneLandscape ||
+                            widget.spec.isCompactHeader)
+                        ? 4
+                        : 8,
+                  ),
+                  buildTextControl(
+                    buttonKey: const Key('communicator_delete_button'),
+                    label: widget.strings.deleteLast,
+                    onPressed: widget.onDeleteLast!,
+                  ),
+                ],
                 if (hasText) ...[
-                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: (widget.spec.isPhoneLandscape ||
+                            widget.spec.isCompactHeader)
+                        ? 4
+                        : 8,
+                  ),
                   buildTextControl(
                     buttonKey: const Key('communicator_clear_button'),
                     label: widget.strings.clear,
                     onPressed: _handleClearPressed,
                   ),
                 ],
-                const SizedBox(width: 8),
+                SizedBox(
+                  width: (widget.spec.isPhoneLandscape ||
+                          widget.spec.isCompactHeader)
+                      ? 4
+                      : 8,
+                ),
                 speakButton,
               ],
             ),
@@ -830,6 +874,9 @@ class CommunicatorTileCard extends StatefulWidget {
     this.isEditedTile = false,
     this.onEditBadgeTap,
     this.editBadgeKey,
+    this.onFavoriteTap,
+    this.favoriteButtonKey,
+    this.onLongPress,
   });
 
   final String tileKey;
@@ -853,6 +900,9 @@ class CommunicatorTileCard extends StatefulWidget {
   final bool isEditedTile;
   final VoidCallback? onEditBadgeTap;
   final Key? editBadgeKey;
+  final VoidCallback? onFavoriteTap;
+  final Key? favoriteButtonKey;
+  final VoidCallback? onLongPress;
 
   @override
   State<CommunicatorTileCard> createState() => _CommunicatorTileCardState();
@@ -1001,7 +1051,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                 child: content,
               ),
             ),
-            if (widget.showOneTapDot && !widget.editMode)
+            if (widget.showOneTapDot && !widget.editMode && widget.onFavoriteTap == null)
               Positioned(
                 top: 7,
                 right: 7,
@@ -1012,6 +1062,60 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                   decoration: BoxDecoration(
                     color: tokens.accentColor,
                     shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            if (!widget.editMode && widget.onFavoriteTap != null)
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Semantics(
+                  button: true,
+                  label: widget.isFavoriteTile
+                      ? 'Remove ${widget.label} from favorites'
+                      : 'Add ${widget.label} to favorites',
+                  child: Material(
+                    color: widget.isFavoriteTile
+                        ? (widget.highContrast
+                            ? Colors.white
+                            : const Color(0xFFFEF3C7))
+                        : (widget.highContrast
+                            ? const Color(0xFF262626)
+                            : Colors.white.withValues(alpha: 0.9)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: widget.isFavoriteTile
+                            ? const Color(0xFFD97706)
+                            : tokens.border,
+                        width: 1,
+                      ),
+                    ),
+                    child: InkWell(
+                      key: widget.favoriteButtonKey,
+                      onTap: widget.onFavoriteTap,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: Text(
+                          widget.isFavoriteTile ? '★' : '☆',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: widget.isFavoriteTile
+                                ? (widget.highContrast
+                                    ? Colors.black
+                                    : const Color(0xFFB45309))
+                                : tokens.textColor,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1098,7 +1202,9 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
         child: !useHoldDelay
             ? InkWell(
                 onTap: widget.onActivate,
-                onLongPress: widget.editMode ? widget.onEditBadgeTap : null,
+                onLongPress: widget.editMode
+                    ? widget.onEditBadgeTap
+                    : widget.onLongPress,
                 borderRadius: BorderRadius.circular(16),
                 child: cardBody,
               )

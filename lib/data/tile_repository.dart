@@ -1534,6 +1534,26 @@ class TileRepository {
   Future<List<CommunicationFolder>> getFolders({bool includeHidden = false}) =>
       _repo.getFolders(includeHidden: includeHidden);
 
+  Future<List<CommunicationTile>> getDirectTilesForIntention(
+    CommunicationIntention intention, {
+    bool includeHidden = false,
+  }) async {
+    switch (intention) {
+      case CommunicationIntention.greeting:
+        return getTilesForIntentionCategory(
+          CommunicationIntention.greeting,
+          'greetings',
+          includeHidden: includeHidden,
+        );
+      case CommunicationIntention.response:
+        return getTilesForCategory('responses', includeHidden: includeHidden);
+      case CommunicationIntention.request:
+      case CommunicationIntention.question:
+      case CommunicationIntention.preference:
+        return const [];
+    }
+  }
+
   Future<List<CommunicationTile>> getTilesForFolder(
     int folderId, {
     bool includeHidden = false,
