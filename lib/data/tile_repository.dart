@@ -964,11 +964,17 @@ class TileRepository {
   }
 
   Future<List<CommunicationTile>> _allTiles({bool includeHidden = true}) async {
-    final seed = await _loadSeedData();
-    final items = await _repo.allItems();
-    final favKeys = (await _repo.getFavoriteKeys()).toSet();
-    final prefs = await _repo.getCommunicatorTilePrefs();
-    final overrides = await getTileOverrides();
+    final seedFuture = _loadSeedData();
+    final itemsFuture = _repo.allItems();
+    final favKeysFuture = _repo.getFavoriteKeys();
+    final prefsFuture = _repo.getCommunicatorTilePrefs();
+    final overridesFuture = getTileOverrides();
+
+    final seed = await seedFuture;
+    final items = await itemsFuture;
+    final favKeys = (await favKeysFuture).toSet();
+    final prefs = await prefsFuture;
+    final overrides = await overridesFuture;
 
     final tiles = <CommunicationTile>[];
     for (final item in items) {
