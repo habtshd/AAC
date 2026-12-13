@@ -237,16 +237,8 @@ void main() {
       // Journey 2: Response
       await tester.tap(find.byKey(const Key('hub_tile_response')));
       await _pumpLoaded(tester);
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('item_tile_home.yes')),
-        200,
-        scrollable: find.descendant(
-          of: find.byKey(const Key('communicator_category_grid')),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_home.yes')));
+      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
+      await tester.tap(find.text('ይቅርታ'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
       final afterResponse = barText();
