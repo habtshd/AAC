@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/tts_service.dart';
+import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'pro_subscription_page.dart';
@@ -725,6 +726,25 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               runSpacing: 8,
                               children: [
                                 actionPill(
+                                  buttonKey: const Key(
+                                      'settings_open_caregiver_dashboard'),
+                                  label: t(
+                                    'Caregiver Dashboard',
+                                    'የአሳዳጊ ዳሽቦርድ',
+                                    'Daashboordii Kunuunsaa',
+                                    'ዳሽቦርድ ኣላዪ',
+                                  ),
+                                  primary: true,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const CaregiverDashboardScreen(),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                actionPill(
                                   buttonKey:
                                       const Key('settings_add_custom_word_btn'),
                                   label: t(
@@ -733,7 +753,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     '+ Jecha Haaraa',
                                     '+ ሓድሽ ቃል',
                                   ),
-                                  primary: true,
+                                  primary: false,
                                   onTap: () async {
                                     final changed =
                                         await Navigator.of(context).push<bool>(

@@ -86,6 +86,8 @@ abstract class Repository {
     int categoryId,
     bool visible,
   );
+  Future<int> saveCategory(Category category, {String? intention});
+  Future<void> removeCategoryFromIntention(String intention, int categoryId);
   Future<List<int>> getItemCategoryIds(String tileKey);
   Future<void> setItemCategories(String tileKey, List<int> categoryIds);
   Future<List<String>> getTileKeysForCategory(int categoryId);
@@ -770,6 +772,100 @@ class SqliteRepository implements Repository {
       VALUES (?, ?, 0, ?)
       ON CONFLICT(intention, category_id) DO UPDATE SET is_visible = excluded.is_visible
     ''', [parsed.key, categoryId, visible ? 1 : 0]);
+  }
+
+  @override
+  Future<int> saveCategory(Category category, {String? intention}) async {
+    final amName = category.nameAm.trim();
+    if (amName.isEmpty) {
+      throw ArgumentError('Category Amharic name (nameAm) must not be empty.');
+    }
+    final parsedIntention =
+        intention != null ? CommunicationIntention.tryParse(intention) : null;
+    if (intention != null && parsedIntention == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+
+    // Prevent duplicate category Amharic names within the same intention.
+    if (parsedIntention != null) {
+      final existingInIntention =
+          await getCategoriesForIntention(parsedIntention.key, includeHidden: true);
+      final duplicate = existingInIntention.any(
+        (c) =>
+            c.id != category.id &&
+            c.nameAm.trim().toLowerCase() == amName.toLowerCase(),
+      );
+      if (duplicate) {
+        throw StateError('A category named "$amName" already exists in ${parsedIntention.key}.');
+      }
+    }
+
+    late final int categoryId;
+    if (category.id <= 0) {
+      final slug = category.slug.trim().isNotEmpty
+          ? category.slug.trim()
+          : 'custom_cat_${DateTime.now().microsecondsSinceEpoch}';
+      final maxOrderRow = await _db.rawQuery(
+        'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM categories',
+      );
+      final nextOrder = category.sortOrder > 0
+          ? category.sortOrder
+          : ((maxOrderRow.first['n'] as int?) ?? 0);
+      categoryId = await _db.insert('categories', {
+        'slug': slug,
+        'name_am': amName,
+        'name_en': category.nameEn.trim(),
+        'name_om': category.nameOm?.trim(),
+        'name_ti': category.nameTi?.trim(),
+        'color': category.color,
+        'icon': category.icon,
+        'sort_order': nextOrder,
+      });
+    } else {
+      await _db.update(
+        'categories',
+        {
+          'name_am': amName,
+          'name_en': category.nameEn.trim(),
+          'name_om': category.nameOm?.trim(),
+          'name_ti': category.nameTi?.trim(),
+          'color': category.color,
+          'icon': category.icon,
+          'sort_order': category.sortOrder,
+        },
+        where: 'id = ?',
+        whereArgs: [category.id],
+      );
+      categoryId = category.id;
+    }
+
+    if (parsedIntention != null) {
+      final maxIntOrderRow = await _db.rawQuery(
+        'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM intention_categories WHERE intention = ?',
+        [parsedIntention.key],
+      );
+      final intOrder = (maxIntOrderRow.first['n'] as int?) ?? 0;
+      await _db.rawInsert('''
+        INSERT OR IGNORE INTO intention_categories(intention, category_id, sort_order, is_visible)
+        VALUES (?, ?, ?, 1)
+      ''', [parsedIntention.key, categoryId, intOrder]);
+    }
+
+    return categoryId;
+  }
+
+  @override
+  Future<void> removeCategoryFromIntention(
+    String intention,
+    int categoryId,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return;
+    await _db.delete(
+      'intention_categories',
+      where: 'intention = ? AND category_id = ?',
+      whereArgs: [parsed.key, categoryId],
+    );
   }
 
   @override
@@ -2045,6 +2141,107 @@ class InMemoryRepository implements Repository {
         ),
       );
     }
+  }
+
+  @override
+  Future<int> saveCategory(Category category, {String? intention}) async {
+    final amName = category.nameAm.trim();
+    if (amName.isEmpty) {
+      throw ArgumentError('Category Amharic name (nameAm) must not be empty.');
+    }
+    final parsedIntention =
+        intention != null ? CommunicationIntention.tryParse(intention) : null;
+    if (intention != null && parsedIntention == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+
+    if (parsedIntention != null) {
+      final existingInIntention = await getCategoriesForIntention(
+        parsedIntention.key,
+        includeHidden: true,
+      );
+      final duplicate = existingInIntention.any(
+        (c) =>
+            c.id != category.id &&
+            c.nameAm.trim().toLowerCase() == amName.toLowerCase(),
+      );
+      if (duplicate) {
+        throw StateError('A category named "$amName" already exists in ${parsedIntention.key}.');
+      }
+    }
+
+    late final int categoryId;
+    if (category.id <= 0) {
+      categoryId = _categories.isEmpty
+          ? 1
+          : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
+      final slug = category.slug.trim().isNotEmpty
+          ? category.slug.trim()
+          : 'custom_cat_${DateTime.now().microsecondsSinceEpoch}';
+      final nextOrder = category.sortOrder > 0 ? category.sortOrder : _categories.length;
+      _categories.add(Category(
+        id: categoryId,
+        slug: slug,
+        nameAm: amName,
+        nameEn: category.nameEn.trim(),
+        nameOm: category.nameOm?.trim(),
+        nameTi: category.nameTi?.trim(),
+        color: category.color,
+        sortOrder: nextOrder,
+        icon: category.icon,
+      ));
+    } else {
+      final idx = _categories.indexWhere((c) => c.id == category.id);
+      if (idx != -1) {
+        final existing = _categories[idx];
+        _categories[idx] = Category(
+          id: existing.id,
+          slug: existing.slug,
+          nameAm: amName,
+          nameEn: category.nameEn.trim(),
+          nameOm: category.nameOm?.trim(),
+          nameTi: category.nameTi?.trim(),
+          color: category.color,
+          sortOrder: category.sortOrder,
+          icon: category.icon,
+        );
+      }
+      categoryId = category.id;
+    }
+
+    if (parsedIntention != null) {
+      final alreadyLinked = _intentionCategories.any(
+        (ic) => ic.intention == parsedIntention.key && ic.categoryId == categoryId,
+      );
+      if (!alreadyLinked) {
+        final currentOrders = _intentionCategories
+            .where((ic) => ic.intention == parsedIntention.key)
+            .map((ic) => ic.sortOrder);
+        final nextOrder = currentOrders.isEmpty
+            ? 0
+            : (currentOrders.reduce((a, b) => a > b ? a : b) + 1);
+        _intentionCategories.add(IntentionCategory(
+          intention: parsedIntention.key,
+          categoryId: categoryId,
+          sortOrder: nextOrder,
+          isVisible: true,
+        ));
+      }
+    }
+
+    return categoryId;
+  }
+
+  @override
+  Future<void> removeCategoryFromIntention(
+    String intention,
+    int categoryId,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return;
+    _intentionCategories.removeWhere(
+      (ic) => ic.intention == parsed.key && ic.categoryId == categoryId,
+    );
   }
 
   @override

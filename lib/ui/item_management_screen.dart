@@ -1,0 +1,746 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/models.dart';
+import '../data/tile_repository.dart';
+import '../providers.dart';
+import 'caregiver_asset_picker.dart';
+import 'communicator_responsive.dart';
+import 'symbol_widget.dart';
+
+/// Caregiver Communication-Item CRUD & Amharic Text / Context-Expression Editor.
+/// Uses existing bundled images/audio and preserves physical assets on delete.
+class ItemManagementScreen extends ConsumerStatefulWidget {
+  const ItemManagementScreen({
+    super.key,
+    this.initialFocus,
+  });
+
+  /// Optional focus hint from Caregiver Dashboard: `'image'`, `'audio'`,
+  /// or `'amharic_text'`.
+  final String? initialFocus;
+
+  @override
+  ConsumerState<ItemManagementScreen> createState() =>
+      _ItemManagementScreenState();
+}
+
+class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+  List<CommunicationTile> _tiles = const <CommunicationTile>[];
+  List<Category> _allCategories = const <Category>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final tileRepo = ref.read(tileRepositoryProvider);
+      final repo = ref.read(repositoryProvider);
+      final all = (await tileRepo.getSearchableTiles(includeHidden: true))
+          .where((t) => !t.tileKey.startsWith('phrase_'))
+          .toList(growable: false);
+      final cats = await repo.categories();
+      if (!mounted) return;
+      setState(() {
+        _tiles = all;
+        _allCategories = cats;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Failed to load communication items: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  void _bumpDataVersion() {
+    ref.read(tileDataVersionProvider.notifier).state++;
+  }
+
+  void _showSnack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _openEditor({CommunicationTile? existing}) async {
+    final repo = ref.read(repositoryProvider);
+    final initialCatIds = existing != null
+        ? (await repo.getItemCategoryIds(existing.tileKey)).toSet()
+        : <int>{
+            if (_allCategories.isNotEmpty) _allCategories.first.id,
+          };
+    final existingExprs = existing != null
+        ? await repo.getContextExpressions(existing.tileKey)
+        : const <ContextExpression>[];
+
+    if (!mounted) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => _ItemEditorPage(
+          existingTile: existing,
+          allCategories: _allCategories,
+          initialCategoryIds: initialCatIds,
+          existingExpressions: existingExprs,
+          initialFocus: widget.initialFocus,
+        ),
+      ),
+    );
+    if (changed == true) {
+      _bumpDataVersion();
+      await _reload();
+    }
+  }
+
+  Future<void> _confirmDelete(CommunicationTile tile) async {
+    final repo = ref.read(repositoryProvider);
+    final catIds = await repo.getItemCategoryIds(tile.tileKey);
+    if (!mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tile.isCustom ? 'Delete Custom Item?' : 'Hide Built-in Item?'),
+        content: Text(
+          tile.isCustom
+              ? 'Delete "${tile.labelAm ?? tile.slug}" from ${catIds.length} category association(s)? '
+                  'Physical image and audio assets will be preserved.'
+              : 'Hide built-in item "${tile.labelAm ?? tile.slug}" from Child Mode? '
+                  'Seeded content and physical assets remain untouched.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('confirm_delete_item_btn'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(tile.isCustom ? 'Delete' : 'Hide'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      if (tile.isCustom && tile.customId != null) {
+        await repo.deleteCustomWord(tile.customId!, deleteMediaFiles: false);
+        _showSnack('Custom item deleted (physical assets preserved).');
+      } else {
+        await ref.read(tileRepositoryProvider).setTileHidden(
+              tile.tileKey,
+              true,
+              categorySlug: tile.communicatorCategory,
+            );
+        _showSnack('Built-in item hidden.');
+      }
+      _bumpDataVersion();
+      await _reload();
+    } catch (e) {
+      _showSnack('Failed to update item: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final hc = settings.highContrast;
+    final bg = CommunicatorPalette.scaffoldBackground(highContrast: hc);
+    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
+    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
+    final muted = CommunicatorPalette.mutedText(highContrast: hc);
+
+    final filtered = _query.isEmpty
+        ? _tiles
+        : _tiles.where((t) {
+            final q = _query;
+            return (t.labelAm?.toLowerCase().contains(q) ?? false) ||
+                (t.labelEn?.toLowerCase().contains(q) ?? false) ||
+                t.slug.toLowerCase().contains(q);
+          }).toList(growable: false);
+
+    final title = switch (widget.initialFocus) {
+      'image' => 'Manage Images',
+      'audio' => 'Manage Audio',
+      'amharic_text' => 'Edit Amharic Text',
+      _ => 'Manage Communication Items',
+    };
+
+    return Scaffold(
+      key: const Key('item_management_screen'),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: surface,
+        foregroundColor: textColor,
+        title: Text(
+          title,
+          style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(
+              key: const Key('item_mgmt_add_btn'),
+              onPressed: () => _openEditor(),
+              child: const Text('+ Add Item'),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: TextField(
+              key: const Key('item_mgmt_search_field'),
+              controller: _searchCtrl,
+              style: TextStyle(fontFamily: 'Menbere', color: textColor),
+              decoration: InputDecoration(
+                hintText: 'Search Amharic, English, or slug...',
+                hintStyle: TextStyle(fontFamily: 'Menbere', color: muted),
+                filled: true,
+                fillColor: surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+            ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No matching communication items.',
+                          style: TextStyle(fontFamily: 'Menbere', color: muted),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final tile = filtered[index];
+                          final audioAm = tile.audioFor('am');
+                          return Card(
+                            key: Key('item_mgmt_row_${tile.tileKey}'),
+                            color: surface,
+                            child: ListTile(
+                              leading: AacSymbol(
+                                path: tile.imagePath,
+                                slug: tile.slug,
+                                size: 44,
+                              ),
+                              title: Text(
+                                tile.labelAm ?? tile.displayLabel('am'),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${tile.labelEn ?? ""} • '
+                                '${audioAm != null ? audioAm.split('/').last : "No audio"}'
+                                '${tile.isHidden ? " • Hidden" : ""}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 12,
+                                  color: muted,
+                                ),
+                              ),
+                              trailing: Wrap(
+                                spacing: 4,
+                                children: [
+                                  TextButton(
+                                    key: Key('item_edit_btn_${tile.tileKey}'),
+                                    onPressed: () => _openEditor(existing: tile),
+                                    child: const Text('Edit'),
+                                  ),
+                                  TextButton(
+                                    key: Key('item_delete_btn_${tile.tileKey}'),
+                                    onPressed: () => _confirmDelete(tile),
+                                    child: Text(tile.isCustom ? 'Delete' : 'Hide'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemEditorPage extends ConsumerStatefulWidget {
+  const _ItemEditorPage({
+    this.existingTile,
+    required this.allCategories,
+    required this.initialCategoryIds,
+    required this.existingExpressions,
+    this.initialFocus,
+  });
+
+  final CommunicationTile? existingTile;
+  final List<Category> allCategories;
+  final Set<int> initialCategoryIds;
+  final List<ContextExpression> existingExpressions;
+  final String? initialFocus;
+
+  @override
+  ConsumerState<_ItemEditorPage> createState() => _ItemEditorPageState();
+}
+
+class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
+  late final TextEditingController _amCtrl;
+  late final TextEditingController _enCtrl;
+  late final Map<CommunicationIntention, TextEditingController> _ctxCtrls;
+  late final Set<int> _selectedCatIds;
+  String? _imagePath;
+  String? _audioAmPath;
+  late bool _isHidden;
+  bool _saving = false;
+  String? _validationError;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.existingTile;
+    _amCtrl = TextEditingController(text: t?.labelAm ?? '');
+    _enCtrl = TextEditingController(text: t?.labelEn ?? '');
+    _imagePath = t?.imagePath;
+    _audioAmPath = t?.audioFor('am');
+    _isHidden = t?.isHidden ?? false;
+    _selectedCatIds = Set<int>.from(widget.initialCategoryIds);
+
+    final byIntention = <String, ContextExpression>{
+      for (final e in widget.existingExpressions) e.intention: e,
+    };
+    _ctxCtrls = <CommunicationIntention, TextEditingController>{
+      for (final intent in CommunicationIntention.values)
+        intent: TextEditingController(
+          text: byIntention[intent.key]?.textAm ?? '',
+        ),
+    };
+  }
+
+  @override
+  void dispose() {
+    _amCtrl.dispose();
+    _enCtrl.dispose();
+    for (final c in _ctxCtrls.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _commCategoryForCatId(int catId) {
+    final cat = widget.allCategories.where((c) => c.id == catId).firstOrNull;
+    return switch (cat?.slug) {
+      'feelings' => 'feelings',
+      'food' => 'requests_food',
+      'people' => 'people',
+      'animals' => 'requests_animals',
+      'places' => 'places',
+      'body' => 'requests_pain',
+      'greetings' => 'responses',
+      'home' => 'responses',
+      _ => 'things',
+    };
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final amText = _amCtrl.text.trim();
+    if (amText.isEmpty) {
+      setState(() => _validationError = 'Amharic label is required.');
+      return;
+    }
+    if (_selectedCatIds.isEmpty) {
+      setState(() => _validationError = 'Select at least one category.');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _validationError = null;
+    });
+
+    try {
+      final repo = ref.read(repositoryProvider);
+      final tileRepo = ref.read(tileRepositoryProvider);
+      final primaryCatId = _selectedCatIds.first;
+      final existing = widget.existingTile;
+
+      final input = CustomWordInput(
+        labelAm: amText,
+        labelEn: _enCtrl.text.trim().isNotEmpty ? _enCtrl.text.trim() : null,
+        labelOm: existing?.labelOm,
+        labelTi: existing?.labelTi,
+        imagePath: _imagePath,
+        audioAm: _audioAmPath,
+        audioEn: existing?.audioFor('en'),
+        audioOm: existing?.audioFor('om'),
+        audioTi: existing?.audioFor('ti'),
+        communicatorCategory:
+            existing?.communicatorCategory ?? _commCategoryForCatId(primaryCatId),
+        templateType: existing?.templateType ?? 'request',
+        isHidden: _isHidden,
+      );
+
+      late final String tileKey;
+      if (existing == null) {
+        final newId = await repo.saveCustomWord(input);
+        tileKey = 'custom:$newId';
+      } else if (existing.isCustom && existing.customId != null) {
+        await repo.saveCustomWord(input, existingId: existing.customId);
+        tileKey = existing.tileKey;
+      } else {
+        await tileRepo.saveTileOverride(existing.tileKey, input);
+        await tileRepo.setTileHidden(
+          existing.tileKey,
+          _isHidden,
+          categorySlug: existing.communicatorCategory,
+        );
+        tileKey = existing.tileKey;
+      }
+
+      await repo.setItemCategories(tileKey, _selectedCatIds.toList());
+
+      for (final entry in _ctxCtrls.entries) {
+        final txt = entry.value.text.trim();
+        if (txt.isEmpty) {
+          await repo.deleteContextExpression(tileKey, entry.key.key);
+        } else {
+          await repo.saveContextExpression(ContextExpression(
+            tileKey: tileKey,
+            intention: entry.key.key,
+            textAm: txt,
+            audioAm: _audioAmPath,
+            isCustomOverride: true,
+          ));
+        }
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Communication item saved.')));
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _validationError = 'Failed to save item: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final hc = settings.highContrast;
+    final bg = CommunicatorPalette.scaffoldBackground(highContrast: hc);
+    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
+    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
+    final muted = CommunicatorPalette.mutedText(highContrast: hc);
+    final registry = ref.read(assetRegistryProvider);
+    final audioService = ref.read(audioServiceProvider);
+
+    return Scaffold(
+      key: const Key('item_editor_page'),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: surface,
+        foregroundColor: textColor,
+        title: Text(
+          widget.existingTile == null ? 'Add Communication Item' : 'Edit Communication Item',
+          style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('item_editor_cancel_btn'),
+            onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(
+              key: const Key('item_editor_save_btn'),
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Saving...' : 'Save'),
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_validationError != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.red),
+                ),
+                child: Text(
+                  _validationError!,
+                  style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Card(
+              color: surface,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Amharic & Label Text',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('item_editor_am_field'),
+                      controller: _amCtrl,
+                      autofocus: widget.initialFocus == 'amharic_text',
+                      style: TextStyle(fontFamily: 'Menbere', color: textColor),
+                      decoration: const InputDecoration(
+                        labelText: 'Amharic Text (Required)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('item_editor_en_field'),
+                      controller: _enCtrl,
+                      style: TextStyle(fontFamily: 'Menbere', color: textColor),
+                      decoration: const InputDecoration(
+                        labelText: 'English Label (Optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: surface,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Existing Image & Audio References',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        AacSymbol(
+                          path: _imagePath,
+                          slug: widget.existingTile?.slug ?? 'custom',
+                          size: 56,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            _imagePath ?? 'No image selected',
+                            style: TextStyle(fontFamily: 'Menbere', color: muted),
+                          ),
+                        ),
+                        OutlinedButton(
+                          key: const Key('item_editor_pick_image_btn'),
+                          onPressed: () async {
+                            final picked = await showExistingImagePicker(
+                              context,
+                              registry: registry,
+                              currentPath: _imagePath,
+                              highContrast: hc,
+                            );
+                            if (picked != null) {
+                              setState(() => _imagePath = picked);
+                            }
+                          },
+                          child: const Text('Select Existing Image'),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _audioAmPath ?? 'No Amharic audio selected',
+                            style: TextStyle(fontFamily: 'Menbere', color: muted),
+                          ),
+                        ),
+                        OutlinedButton(
+                          key: const Key('item_editor_pick_audio_btn'),
+                          onPressed: () async {
+                            final picked = await showExistingAudioPicker(
+                              context,
+                              registry: registry,
+                              audioService: audioService,
+                              language: 'am',
+                              currentPath: _audioAmPath,
+                              highContrast: hc,
+                            );
+                            if (picked != null) {
+                              setState(() => _audioAmPath = picked);
+                            }
+                          },
+                          child: const Text('Select Existing Audio'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: surface,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Reusable Category Associations (No Item Duplication)',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final cat in widget.allCategories)
+                          FilterChip(
+                            key: Key('item_editor_cat_${cat.slug}'),
+                            selected: _selectedCatIds.contains(cat.id),
+                            label: Text('${cat.nameAm} (${cat.nameEn})'),
+                            onSelected: (sel) {
+                              setState(() {
+                                if (sel) {
+                                  _selectedCatIds.add(cat.id);
+                                } else {
+                                  _selectedCatIds.remove(cat.id);
+                                }
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      key: const Key('item_editor_hidden_switch'),
+                      title: Text(
+                        'Hide from Child Mode',
+                        style: TextStyle(fontFamily: 'Menbere', color: textColor),
+                      ),
+                      value: _isHidden,
+                      onChanged: (v) => setState(() => _isHidden = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: surface,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Contextual Amharic Expressions (Optional Overrides)',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final intent in CommunicationIntention.values) ...[
+                      TextField(
+                        key: Key('item_editor_ctx_${intent.key}'),
+                        controller: _ctxCtrls[intent],
+                        style: TextStyle(fontFamily: 'Menbere', color: textColor),
+                        decoration: InputDecoration(
+                          labelText:
+                              '${intent.key[0].toUpperCase()}${intent.key.substring(1)} Expression (Amharic)',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

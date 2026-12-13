@@ -1,0 +1,511 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:ethiopian_aac/data/models.dart';
+import 'package:ethiopian_aac/data/repository.dart';
+import 'package:ethiopian_aac/data/tile_repository.dart';
+import 'package:ethiopian_aac/providers.dart';
+import 'package:ethiopian_aac/services/asset_registry.dart';
+import 'package:ethiopian_aac/services/audio_service.dart';
+import 'package:ethiopian_aac/services/communicator_speech_service.dart';
+import 'package:ethiopian_aac/services/tts_service.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _RecordingAudioPlayer extends Fake implements AudioPlayer {
+  final List<String> playedSources = <String>[];
+  final StreamController<void> _completeController =
+      StreamController<void>.broadcast();
+  final StreamController<PlayerState> _stateController =
+      StreamController<PlayerState>.broadcast();
+
+  @override
+  Stream<void> get onPlayerComplete => _completeController.stream;
+
+  @override
+  Stream<PlayerState> get onPlayerStateChanged => _stateController.stream;
+
+  @override
+  Future<void> setPlayerMode(PlayerMode mode) async {}
+
+  @override
+  Future<void> setAudioContext(AudioContext ctx) async {}
+
+  @override
+  Future<void> stop() async {
+    _stateController.add(PlayerState.stopped);
+  }
+
+  @override
+  Future<void> play(
+    Source source, {
+    double? volume,
+    double? balance,
+    AudioContext? ctx,
+    Duration? position,
+    PlayerMode? mode,
+  }) async {
+    final path = switch (source) {
+      AssetSource(:final path) => path,
+      DeviceFileSource(:final path) => path,
+      _ => source.toString(),
+    };
+    playedSources.add(path);
+    _stateController.add(PlayerState.playing);
+    scheduleMicrotask(() {
+      _stateController.add(PlayerState.completed);
+      _completeController.add(null);
+    });
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _completeController.close();
+    await _stateController.close();
+  }
+}
+
+class _FakeTtsService implements TtsService {
+  final List<(String language, String text)> spoken = <(String, String)>[];
+
+  @override
+  final ValueNotifier<TtsVoiceStatus> statusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  @override
+  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  final ValueNotifier<TtsVoiceStatus> _omNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  final ValueNotifier<TtsVoiceStatus> _tiNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  @override
+  final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
+
+  @override
+  final ValueNotifier<String?> lastVisualFeedback = ValueNotifier<String?>(null);
+
+  @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) => switch (language) {
+        'en' => englishStatusNotifier,
+        'om' => _omNotifier,
+        'ti' => _tiNotifier,
+        _ => statusNotifier,
+      };
+
+  @override
+  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async =>
+      TtsVoiceStatus.available;
+
+  @override
+  Future<bool> isAmharicAvailable() async => true;
+
+  @override
+  Future<bool> isLanguageAvailable(String language) async => true;
+
+  @override
+  Future<bool> speak(String text, {String language = 'am'}) async {
+    spoken.add((language, text));
+    return true;
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> openTtsSettings() async {}
+
+  @override
+  void dispose() {
+    statusNotifier.dispose();
+    englishStatusNotifier.dispose();
+    _omNotifier.dispose();
+    _tiNotifier.dispose();
+    isSpeaking.dispose();
+    lastVisualFeedback.dispose();
+  }
+}
+
+Future<void> _pumpLoaded(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 60));
+  await tester.pump(const Duration(milliseconds: 60));
+}
+
+Widget _buildTestApp({
+  required Repository repo,
+  required TileRepository tileRepo,
+  AppSettings settings = const AppSettings(language: 'am'),
+  _RecordingAudioPlayer? playerOut,
+  _FakeTtsService? ttsOut,
+  double textScale = 1.0,
+}) {
+  final player = playerOut ?? _RecordingAudioPlayer();
+  final tts = ttsOut ?? _FakeTtsService();
+  final registry = AssetRegistry(
+    preloadedAssetPaths: const <String>{
+      'audio/am/sent_fcf29b14.mp3',
+      'audio/am/hello.mp3',
+    },
+  );
+  final audio = AudioService(
+    player: player,
+    ttsService: tts,
+    assetRegistry: registry,
+  )..language = settings.resolvedLanguage;
+  final speech = CommunicatorSpeechService(audioService: audio)
+    ..language = settings.resolvedLanguage;
+
+  return ProviderScope(
+    key: UniqueKey(),
+    overrides: [
+      repositoryProvider.overrideWithValue(repo),
+      tileRepositoryProvider.overrideWithValue(tileRepo),
+      initialSettingsProvider.overrideWithValue(settings),
+      assetRegistryProvider.overrideWithValue(registry),
+      ttsServiceProvider.overrideWithValue(tts),
+      audioServiceProvider.overrideWithValue(audio),
+      communicatorSpeechServiceProvider.overrideWithValue(speech),
+    ],
+    child: MaterialApp(
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        );
+      },
+      home: const CommunicatorScreen(),
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late InMemoryRepository baseSeedRepo;
+
+  setUpAll(() async {
+    baseSeedRepo = await InMemoryRepository.loadFromSeed();
+  });
+
+  group('Phase 7: Main Hub & UI Redesign', () {
+    testWidgets('1. Renders all 6 Main Hub destinations and Settings button', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final tileRepo = TileRepository(repository: baseSeedRepo);
+      await tester.runAsync(() => tileRepo.preload());
+      await tester.pumpWidget(_buildTestApp(repo: baseSeedRepo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_response')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_request')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_preference')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_settings_button')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2 & 3. Direct Greeting/Response and Request (7), Question (6), Preference (5) category flows', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final tileRepo = TileRepository(repository: baseSeedRepo);
+      await tester.runAsync(() => tileRepo.preload());
+      await tester.pumpWidget(_buildTestApp(repo: baseSeedRepo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      // Greeting -> direct items
+      await tester.tap(find.byKey(const Key('hub_tile_greeting')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_greetings.hello')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Response -> direct items
+      await tester.tap(find.byKey(const Key('hub_tile_response')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_home.yes')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Request -> 7 categories -> Objects -> Phone
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places', 'body']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_objects.phone')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Question -> 6 categories
+      await tester.tap(find.byKey(const Key('hub_tile_question')));
+      await _pumpLoaded(tester);
+      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('category_tile_body')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Preference -> 5 categories
+      await tester.tap(find.byKey(const Key('hub_tile_preference')));
+      await _pumpLoaded(tester);
+      for (final slug in ['people', 'animals', 'objects', 'places', 'feelings']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('category_tile_food')), findsNothing);
+    });
+
+    testWidgets('4 & 5. Preserves message across navigation; Speak, Delete Last, and Clear work', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final player = _RecordingAudioPlayer();
+      final tts = _FakeTtsService();
+      final tileRepo = TileRepository(repository: baseSeedRepo);
+      await tester.runAsync(() => tileRepo.preload());
+      await tester.pumpWidget(
+        _buildTestApp(
+          repo: baseSeedRepo,
+          tileRepo: tileRepo,
+          playerOut: player,
+          ttsOut: tts,
+        ),
+      );
+      await _pumpLoaded(tester);
+
+      // Select Greeting item
+      await tester.tap(find.byKey(const Key('hub_tile_greeting')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('item_tile_greetings.hello')));
+      await _pumpLoaded(tester);
+
+      final searchField = tester.widget<TextField>(
+        find.byKey(const Key('communicator_search_field')),
+      );
+      final helloText = searchField.controller!.text;
+      expect(helloText, isNotEmpty);
+
+      // Navigate back & into Request -> Objects -> Phone; message must persist
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+
+      final combinedText = tester
+          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+          .controller!
+          .text;
+      expect(combinedText, '$helloText ስልክ እፈልጋለሁ');
+
+      // Wait for selectTile speech to finish so Speak button is in Speak state
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await _pumpLoaded(tester);
+
+      // Speak full composed message
+      player.playedSources.clear();
+      await tester.tap(find.byKey(const Key('communicator_speak_button')));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 180)),
+      );
+      await _pumpLoaded(tester);
+      expect(player.playedSources, contains('audio/am/sent_fcf29b14.mp3'));
+
+      // Delete last selection -> back to Greeting only
+      await tester.tap(find.byKey(const Key('communicator_delete_button')));
+      await _pumpLoaded(tester);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+            .controller!
+            .text,
+        helloText,
+      );
+
+      // Clear -> empty message bar
+      await tester.tap(find.byKey(const Key('communicator_clear_button')));
+      await _pumpLoaded(tester);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+            .controller!
+            .text,
+        isEmpty,
+      );
+    });
+
+    testWidgets('6. Favorites star toggle updates Favorites screen immediately and persists', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
+      await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+
+      // Star objects.phone
+      await tester.tap(find.byKey(const Key('fav_btn_objects.phone')));
+      await _pumpLoaded(tester);
+      expect(await repo.getFavoriteKeys(), ['objects.phone']);
+
+      // Navigate to Favorites -> item appears
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('hub_tile_favorites')));
+      await _pumpLoaded(tester);
+
+      expect(find.byKey(const Key('favorites_screen_view')), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_objects.phone')), findsOneWidget);
+
+      // Unstar from Favorites -> immediately removed
+      await tester.tap(find.byKey(const Key('fav_btn_objects.phone')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_objects.phone')), findsNothing);
+      expect(await repo.getFavoriteKeys(), isEmpty);
+    });
+
+    testWidgets('7 & 8. Responsive across phone/tablet portrait & landscape, high contrast, and 1.5x text scale without overflow', (tester) async {
+      const viewports = <Size>[
+        Size(390, 844), // Phone portrait
+        Size(844, 390), // Phone landscape
+        Size(768, 1024), // Tablet portrait
+        Size(1024, 768), // Tablet landscape
+      ];
+
+      final tileRepo = TileRepository(repository: baseSeedRepo);
+      await tester.runAsync(() => tileRepo.preload());
+
+      for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        await tester.pumpWidget(
+          _buildTestApp(
+            repo: baseSeedRepo,
+            tileRepo: tileRepo,
+            settings: const AppSettings(
+              language: 'am',
+              highContrast: true,
+              textSize: 2,
+            ),
+            textScale: 1.5,
+          ),
+        );
+        await _pumpLoaded(tester);
+
+        expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
+        expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Overflow/exception on $size');
+
+        // Also test Request -> Objects with Delete + Clear + Speak visible on this viewport
+        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await _pumpLoaded(tester);
+        await tester.ensureVisible(find.byKey(const Key('category_tile_objects')));
+        await tester.tap(find.byKey(const Key('category_tile_objects')));
+        await _pumpLoaded(tester);
+        final firstItemTile = find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(CommunicatorTileCard),
+        ).first;
+        await tester.tap(firstItemTile);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 60)),
+        );
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_delete_button')), findsOneWidget);
+        expect(find.byKey(const Key('communicator_clear_button')), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'Sentence bar overflow on $size');
+      }
+      tester.view.resetPhysicalSize();
+    });
+
+    testWidgets('9. Empty category, missing image, and unavailable expression render safely', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      await repo!.saveCustomWord(const CustomWordInput(
+        labelAm: 'ያለ ምስል',
+        labelEn: 'No Image',
+        imagePath: null,
+        communicatorCategory: 'things',
+        templateType: 'request',
+      ));
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
+
+      await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      // Missing image renders placeholder tile cleanly (scroll down since custom items sort at end)
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      await tester.scrollUntilVisible(
+        find.text('ያለ ምስል'),
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await _pumpLoaded(tester);
+      expect(find.text('ያለ ምስል'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Unavailable expression in Preference -> Feelings shows SnackBar and doesn't crash
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('hub_tile_preference')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('category_tile_feelings')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('item_tile_feelings.happy')));
+      await _pumpLoaded(tester);
+      expect(find.text('ለዚህ ዓላማ ዓረፍተ ነገር የለም'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

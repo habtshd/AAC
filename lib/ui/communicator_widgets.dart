@@ -1203,7 +1203,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
             ? InkWell(
                 onTap: widget.onActivate,
                 onLongPress: widget.editMode
-                    ? widget.onEditBadgeTap
+                    ? (widget.onEditBadgeTap ?? widget.onLongPress)
                     : widget.onLongPress,
                 borderRadius: BorderRadius.circular(16),
                 child: cardBody,
