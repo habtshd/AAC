@@ -237,8 +237,8 @@ void main() {
       // Journey 2: Response
       await tester.tap(find.byKey(const Key('hub_tile_response')));
       await _pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
-      await tester.tap(find.text('ይቅርታ'));
+      expect(find.byKey(const Key('item_tile_home.yes')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('item_tile_home.yes')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
       final afterResponse = barText();

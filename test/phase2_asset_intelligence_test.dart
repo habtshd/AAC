@@ -382,9 +382,7 @@ void main() {
       expect(await registry.resolveAudioPath(embarrassedTile, language: 'ti'), isNull);
     });
 
-    test('CommunicatorSpeechService plays general_pain clip, falls back to TTS, and handles unavailable TTS', () async {
-      final repo = await InMemoryRepository.loadFromSeed();
-      final tileRepo = TileRepository(repository: repo);
+    test('CommunicatorSpeechService falls back to TTS and handles unavailable TTS cleanly', () async {
       final player = _FakeAudioPlayer();
       final tts = _FakeTtsService();
       addTearDown(player.dispose);
@@ -394,24 +392,20 @@ void main() {
       addTearDown(audio.dispose);
       final speech = CommunicatorSpeechService(audioService: audio);
 
-      // `general_pain` resolves to `pain_shortcut.mp3` in all 4 languages without calling TTS.
-      final generalPain = await tileRepo.getTileByKey('extra:general_pain');
-      expect(generalPain, isNotNull);
-      for (final lang in const <String>['en', 'am', 'om', 'ti']) {
-        final res = await speech.speakTile(generalPain!, languageOverride: lang);
-        expect(res.played, isTrue, reason: 'Failed general_pain for $lang');
-        expect(res.source, 'word_clip');
-        expect(res.resolvedPath, 'audio/$lang/pain_shortcut.mp3');
-      }
-      expect(tts.spoken, isEmpty);
-
-      // `maybe` has no bundled audio -> falls back to TTS when available.
-      final maybeTile = await tileRepo.getTileByKey('extra:maybe');
-      expect(maybeTile, isNotNull);
-      final ttsRes = await speech.speakTile(maybeTile!, languageOverride: 'en');
+      // Synthetic custom tile without bundled recording falls back to TTS when available.
+      const customTile = CommunicationTile(
+        tileKey: 'custom:tts_test',
+        slug: 'tts_test',
+        labelEn: 'Custom Test',
+        labelAm: 'ሙከራ',
+        communicatorCategory: 'responses',
+        templateType: 'response',
+        isCustom: true,
+      );
+      final ttsRes = await speech.speakTile(customTile, languageOverride: 'en');
       expect(ttsRes.played, isTrue);
       expect(ttsRes.source, 'tts');
-      expect(tts.spoken.last, ('en', 'Maybe.'));
+      expect(tts.spoken.last, ('en', 'Custom Test'));
 
       // When TTS does not support the language and no recording exists, falls back cleanly to visual/text-only (`none`).
       final noTts = _FakeTtsService(supportedLanguages: const <String>{});
@@ -419,7 +413,7 @@ void main() {
       final noTtsAudio = AudioService(player: player, ttsService: noTts);
       addTearDown(noTtsAudio.dispose);
       final noTtsSpeech = CommunicatorSpeechService(audioService: noTtsAudio);
-      final noneRes = await noTtsSpeech.speakTile(maybeTile, languageOverride: 'ti');
+      final noneRes = await noTtsSpeech.speakTile(customTile, languageOverride: 'ti');
       expect(noneRes.played, isFalse);
       expect(noneRes.source, 'none');
     });
@@ -433,8 +427,8 @@ void main() {
 
       final report = await registry.auditVocabulary(tileRepo);
 
-      // 306 seed items + 11 non-deduplicated communicator_tiles = 317 concepts.
-      expect(report.vocabularyMappings.length, 317);
+      // 306 seed items + 6 audio-backed non-deduplicated communicator_tiles = 312 concepts.
+      expect(report.vocabularyMappings.length, 312);
       expect(report.invalidAssets, isEmpty);
 
       // Verify `food.water` conceptual mapping across image + all 4 audio languages.
@@ -468,13 +462,13 @@ void main() {
       expect(report.duplicateImageConsumers['symbols/pain.png'], isNotNull);
       expect(report.duplicateImageConsumers['symbols/pain.png']!.length, greaterThan(1));
 
-      // Manual review queue includes partial/unrecorded extra tiles.
+      // Silent extra tiles were removed; remaining unrecorded active tiles stay flagged if any.
       final reviewConcepts =
           report.manualReviewQueue.map((r) => r.conceptId).toSet();
-      expect(reviewConcepts, contains('extra:maybe'));
-      expect(reviewConcepts, contains('extra:i_dont_know'));
-      expect(reviewConcepts, contains('extra:break'));
-      expect(reviewConcepts, contains('extra:mother'));
+      expect(reviewConcepts, isNot(contains('extra:maybe')));
+      expect(reviewConcepts, isNot(contains('extra:i_dont_know')));
+      expect(reviewConcepts, isNot(contains('extra:break')));
+      expect(reviewConcepts, isNot(contains('extra:mother')));
       expect(reviewConcepts, contains('extra:embarrassed'));
       expect(reviewConcepts, contains('extra:excited'));
     });

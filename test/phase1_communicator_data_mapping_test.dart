@@ -136,8 +136,9 @@ void main() {
     final tileSlugs = commTiles.map((e) => (e as Map<String, dynamic>)['slug']).toSet();
     expect(tileSlugs.contains('thank_you'), isFalse,
         reason: 'thank_you already exists in greetings and must not be duplicated');
-    for (final reqNew in ['maybe', 'i_dont_know', 'break', 'general_pain']) {
-      expect(tileSlugs, contains(reqNew));
+    // The 5 silent extra tiles without Amharic audio were removed intentionally.
+    for (final removedSlug in ['maybe', 'i_dont_know', 'break', 'general_pain', 'mother']) {
+      expect(tileSlugs.contains(removedSlug), isFalse);
     }
 
     for (final ct in commTiles) {
@@ -146,13 +147,8 @@ void main() {
         final sym = m['symbol'] as String;
         expect(File('assets/$sym').existsSync(), isTrue, reason: 'Missing $sym');
       }
-      if (m['slug'] == 'mother') {
-        final ov = m['sentence_override'] as Map<String, dynamic>;
-        expect(ov['en'], 'I want my mother.');
-        motherOverrideCount++;
-      }
     }
-    expect(motherOverrideCount, 1);
+    expect(motherOverrideCount, 0);
   });
 
   test('Phase 1: MISSING_ASSETS.md exists and assets/ keeps all 5,622 files', () {

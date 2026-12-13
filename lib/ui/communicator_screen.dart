@@ -247,6 +247,16 @@ class CommunicatorSentenceNotifier extends Notifier<CommunicatorSentenceState> {
     );
   }
 
+  void clearSelectedKey() {
+    if (state.selectedKey == null) return;
+    state = CommunicatorSentenceState(
+      text: state.text,
+      builtSentence: state.builtSentence,
+      activeTile: state.activeTile,
+      selectedKey: null,
+    );
+  }
+
   void clear() {
     state = const CommunicatorSentenceState();
   }
@@ -2019,6 +2029,7 @@ class CommunicatorScreen extends ConsumerWidget {
         final canFitWithoutScroll = constraints.maxHeight >= minNeededHeight;
 
         void openDestination(_MainHubDestination dest) {
+          ref.read(communicatorSentenceProvider.notifier).clearSelectedKey();
           if (dest.intention != null) {
             ref
                 .read(communicationEngineProvider.notifier)
@@ -2589,6 +2600,7 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
       final maxScroll = _scrollController.position.maxScrollExtent;
       final targetOffset = rawOffset.clamp(0.0, maxScroll);
       _lastScrolledKey = targetKey;
+      if ((targetOffset - _scrollController.offset).abs() < 1.0) return;
       _scrollController.animateTo(
         targetOffset,
         duration: const Duration(milliseconds: 260),

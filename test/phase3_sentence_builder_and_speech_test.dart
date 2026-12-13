@@ -331,7 +331,7 @@ void main() {
       expect(customPreview['am']!.bundledSentRelativePath, isNull);
     });
 
-    test('builds sentences for single toilet tile and 4 new seeded tiles', () async {
+    test('builds sentences for single toilet tile and active audio-backed extra tiles', () async {
       final toilet = await tileRepo.getTileBySlug('places.toilet');
       expect(toilet, isNotNull);
       for (final lang in kCommunicatorLanguages) {
@@ -339,9 +339,9 @@ void main() {
         expect(built.bundledSentRelativePath, 'audio/$lang/sent_069bbd8b.mp3');
       }
 
-      for (final slug in const ['maybe', 'i_dont_know', 'break', 'general_pain']) {
+      for (final slug in const ['resp_ok', 'resp_is', 'resp_is_not']) {
         final tile = await tileRepo.getTileBySlug(slug);
-        expect(tile, isNotNull, reason: 'Missing seeded tile $slug');
+        expect(tile, isNotNull, reason: 'Missing audio-backed tile $slug');
         for (final lang in kCommunicatorLanguages) {
           final built = builder.build(tile!, language: lang);
           expect(built.text.trim(), isNotEmpty);
@@ -419,9 +419,19 @@ void main() {
         anyOf('audio/en/yes.mp3', 'audio/en/resp_yes.mp3'),
       );
 
-      final maybe = (await tileRepo.getTileBySlug('maybe'))!;
+      const missingClipTile = CommunicationTile(
+        tileKey: 'custom:missing_clip_test',
+        slug: 'missing_clip_test',
+        labelEn: 'Missing Clip',
+        labelAm: 'ሙከራ',
+        labelOm: 'Yaalii',
+        labelTi: 'ፈተነ',
+        communicatorCategory: 'responses',
+        templateType: 'response',
+        isCustom: true,
+      );
       for (final lang in kCommunicatorLanguages) {
-        final res = await speech.speakTile(maybe, languageOverride: lang);
+        final res = await speech.speakTile(missingClipTile, languageOverride: lang);
         expect(res.played, isTrue);
         expect(res.source, 'tts');
       }

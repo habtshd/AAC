@@ -453,9 +453,7 @@ class TileRepository {
   static const List<String> _responsesPriorityOrder = [
     'home.yes',
     'home.no',
-    'extra:maybe',
     'greetings.thank_you',
-    'extra:i_dont_know',
     'home.stop',
     'extra:resp_ok',
     'extra:resp_is',
@@ -470,7 +468,6 @@ class TileRepository {
   ];
 
   static const List<String> _painPriorityOrder = [
-    'extra:general_pain',
     'feelings.pain',
     'feelings.sick',
     'feelings.fever',

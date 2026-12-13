@@ -687,21 +687,21 @@ conn.close()
       expect(responses.take(6).map((t) => t.displayLabel('en')).toList(), [
         'Yes',
         'No',
-        'Maybe',
         'Thank you',
-        "I don't know",
         'Stop',
+        'OK',
+        'It is',
       ]);
       expect((await tileRepo.getTilesForCategory('requests_food')).length, 29);
       expect((await tileRepo.getTilesForCategory('requests_drink')).length, 8);
       expect((await tileRepo.getTilesForCategory('feelings')).length, 22);
-      expect((await tileRepo.getTilesForCategory('people')).length, 32);
+      expect((await tileRepo.getTilesForCategory('people')).length, 31);
       expect((await tileRepo.getTilesForCategory('places')).length, 28);
       expect((await tileRepo.getTilesForCategory('things')).length, 65);
       expect((await tileRepo.getTilesForCategory('requests_animals')).length, 27);
       expect((await tileRepo.getTilesForCategory('requests_objects')).length, 38);
       expect((await tileRepo.getTilesForCategory('actions')).length, 48);
-      expect((await tileRepo.getTilesForCategory('requests_pain')).length, 29);
+      expect((await tileRepo.getTilesForCategory('requests_pain')).length, 28);
 
       // Hide & reorder
       await tileRepo.setTileHidden('home.yes', true, categorySlug: 'responses');
