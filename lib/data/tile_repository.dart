@@ -1509,6 +1509,7 @@ class TileRepository {
     for (final tile in all) {
       final matchesCat = linkedKeys.contains(tile.tileKey) ||
           tile.categoryId == targetCat.id ||
+          tile.communicatorCategory == categorySlug ||
           tile.alsoInCategories.contains(categorySlug);
       if (matchesCat && seen.add(tile.tileKey)) {
         result.add(tile);

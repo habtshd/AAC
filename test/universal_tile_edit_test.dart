@@ -442,10 +442,10 @@ void main() {
 
       // Zero icons anywhere in Edit Mode Home
       expect(find.byType(Icon), findsNothing);
-      expect(find.byKey(const Key('edit_category_btn_sent_requests')), findsOneWidget);
+      expect(find.byKey(const Key('edit_category_btn_request')), findsOneWidget);
 
-      // 1. Edit Home Category 'Requests' via its corner Edit badge
-      await tester.tap(find.byKey(const Key('edit_category_btn_sent_requests')));
+      // 1. Edit Home Category 'Request' via its corner Edit badge
+      await tester.tap(find.byKey(const Key('edit_category_btn_request')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CustomWordFormScreen), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
@@ -480,7 +480,7 @@ void main() {
       expect(find.text('My Replies'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const Key('home_tile_sent_requests')),
+          of: find.byKey(const Key('hub_tile_request')),
           matching: find.text('Edited'),
         ),
         findsOneWidget,
@@ -521,11 +521,17 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. Navigate into Phrases -> All while in Edit Mode & edit phrase_0
-      await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
-      await tester.tap(find.byKey(const Key('home_tile_phrases')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      // 3. Navigate into Phrases via communicatorNavProvider while in Edit Mode & edit phrase_0
+      ProviderScope.containerOf(
+        tester.element(find.byType(CommunicatorScreen)),
+      ).read(communicatorNavProvider.notifier).pushRoute(
+            const CommunicatorRoute(
+              kind: CommunicatorPageKind.phrases,
+              slug: 'phrases',
+              subCategorySlug: 'all',
+              colorValue: 0xFF475569,
+            ),
+          );
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
@@ -545,15 +551,13 @@ void main() {
       await _pumpSettleSafe(tester);
       expect(find.text('I need rest'), findsOneWidget);
 
-      // 4. Navigate back Home -> open Words -> Food & Drink -> edit built-in vocabulary item (`food.water`)
+      // 4. Navigate back Home -> open Request -> Food -> edit built-in vocabulary item (`food.water`)
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpSettleSafe(tester);
-      await tester.ensureVisible(find.byKey(const Key('home_tile_words')));
-      await tester.tap(find.byKey(const Key('home_tile_words')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_food_drink')));
+      await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpSettleSafe(tester);

@@ -300,20 +300,20 @@ void main() {
                 expect(shellRect.left, greaterThan(20.0));
               }
 
-              // 2. Navigate to Words -> Sub-categories screen
-              final wordsTile = find.byKey(const Key('home_tile_words'));
-              await tester.ensureVisible(wordsTile);
-              await tester.tap(wordsTile);
+              // 2. Navigate to Request -> Categories screen
+              final requestTile = find.byKey(const Key('hub_tile_request'));
+              await tester.ensureVisible(requestTile);
+              await tester.tap(requestTile);
               await pumpLoaded(tester);
 
-              final ctxSub = '${size.width.toInt()}x${size.height.toInt()}@${scale}x SubCategories';
+              final ctxSub = '${size.width.toInt()}x${size.height.toInt()}@${scale}x RequestCategories';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxSub: $errors');
               expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxSub');
-              expect(find.byKey(const Key('communicator_hub_subcategories_grid')), findsOneWidget);
+              expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
               assertMinTouchTargets(tester, viewport: size, contextLabel: ctxSub);
 
-              // 3. Navigate into Food & Drink category
-              final foodTile = find.byKey(const Key('subcat_tile_food_drink'));
+              // 3. Navigate into Food category
+              final foodTile = find.byKey(const Key('category_tile_food'));
               await tester.ensureVisible(foodTile);
               await tester.tap(foodTile);
               await pumpLoaded(tester);
@@ -348,22 +348,22 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Home has 9 sentence hubs + Words + Actions, Phrases, Favorites with real AAC symbol images
-      expect(find.byKey(const Key('home_tile_sent_requests')), findsOneWidget);
-      expect(find.byKey(const Key('home_tile_sent_questions')), findsOneWidget);
-      expect(find.byKey(const Key('home_tile_words')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('home_tile_favorites')));
-      expect(find.byKey(const Key('home_tile_favorites')), findsOneWidget);
-      expect(find.byKey(const Key('placeholder_tile_home_sent_requests')), findsNothing);
-      expect(find.byKey(const Key('placeholder_tile_home_phrases')), findsNothing);
+      // Home has Greeting, Response, Request, Question, Preference, Favorites with real AAC symbol images
+      expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_request')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
+      expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+      expect(find.byKey(const Key('placeholder_tile_home_request')), findsNothing);
+      expect(find.byKey(const Key('placeholder_tile_home_question')), findsNothing);
       expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsNothing);
 
-      // Words -> Sub-categories -> Food & Drink -> tap Injera builds & speaks "I want injera."
-      await tester.ensureVisible(find.byKey(const Key('home_tile_words')));
-      await tester.tap(find.byKey(const Key('home_tile_words')));
+      // Request -> Food -> tap Injera builds & speaks "I want injera."
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
       await pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_hub_subcategories_grid')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('subcat_tile_food_drink')));
+      expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('category_tile_food')));
       await pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.injera')));
       await pumpLoaded(tester);
@@ -379,7 +379,7 @@ void main() {
       // Back twice returns to Home while sentence remains
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_hub_subcategories_grid')), findsOneWidget);
+      expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
@@ -512,11 +512,11 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Open Questions hub -> shows 6 sub-categories -> tap Food & Drink -> shows question sentences
-      await tester.tap(find.byKey(const Key('home_tile_sent_questions')));
+      // Open Question hub -> shows 6 categories -> tap Food -> shows items
+      await tester.tap(find.byKey(const Key('hub_tile_question')));
       await pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_hub_subcategories_grid')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      expect(find.byKey(const Key('intention_categories_grid_question')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('category_tile_food')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -524,22 +524,22 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
 
-      // Open Words -> sub-categories appear -> tap Animals -> tap Dog builds & speaks "I want a dog."
-      await tester.tap(find.byKey(const Key('home_tile_words')));
+      // Open Request -> categories appear -> tap Animals -> tap Dog builds & speaks "I want a dog."
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
       await pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_hub_subcategories_grid')), findsOneWidget);
+      expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('subcat_tile_animal')));
+      await tester.tap(find.byKey(const Key('category_tile_animals')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('item_tile_animals.dog')), findsOneWidget);
       await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
       await pumpLoaded(tester);
       expect(find.text('I want a dog.'), findsOneWidget);
 
-      // Back to Words sub-categories -> open Objects -> Sweater tile is visible
+      // Back to Request categories -> open Objects -> Sweater tile is visible
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_object')));
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('item_tile_objects.sweater')), findsOneWidget);
     });

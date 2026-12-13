@@ -335,10 +335,15 @@ void main() {
         findsAtLeastNWidgets(1),
       );
 
-      // Open Phrases category via Home tile -> Sub-categories -> All -> verify PhrasesCategoryView + topic filter
-      await tester.tap(find.byKey(const Key('home_tile_phrases')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      // Open Phrases category via communicatorNavProvider -> verify PhrasesCategoryView + topic filter
+      container.read(communicatorNavProvider.notifier).pushRoute(
+            const CommunicatorRoute(
+              kind: CommunicatorPageKind.phrases,
+              slug: 'phrases',
+              subCategorySlug: 'all',
+              colorValue: 0xFF475569,
+            ),
+          );
       await tester.pumpAndSettle();
 
       expect(find.byType(PhrasesCategoryView), findsOneWidget);

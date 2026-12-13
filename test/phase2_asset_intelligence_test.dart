@@ -500,7 +500,7 @@ void main() {
             labelAm: 'ብጁ ቃል',
             labelOm: 'Jecha Haaraa',
             labelTi: 'ሓድሽ ቃል',
-            communicatorCategory: 'actions',
+            communicatorCategory: 'responses',
             templateType: 'response',
           ),
         );
@@ -519,11 +519,11 @@ void main() {
       );
       addTearDown(audioService.dispose);
 
-      for (final entry in const <(String lang, String expectedYes, String expectedActions)>[
-        ('am', 'አዎ', 'ተግባራት'),
-        ('en', 'Yes', 'Actions'),
-        ('om', 'Eeyyee', 'Gochaalee'),
-        ('ti', 'እወ', 'ተግባራት'),
+      for (final entry in const <(String lang, String expectedYes, String expectedRequest)>[
+        ('am', 'አዎ', 'ፍላጎት'),
+        ('en', 'Yes', 'Request'),
+        ('om', 'Eeyyee', 'Gaaffii Fedhii'),
+        ('ti', 'እወ', 'ድሌት'),
       ]) {
         await tester.pumpWidget(
           ProviderScope(
@@ -553,9 +553,9 @@ void main() {
         expect(find.text(entry.$3), findsWidgets);
       }
 
-      // Open Actions -> custom tile without image renders placeholder card cleanly.
-      await tester.ensureVisible(find.byKey(const Key('home_tile_actions')));
-      await tester.tap(find.byKey(const Key('home_tile_actions')));
+      // Open Response -> custom tile without image renders placeholder card cleanly.
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_response')));
+      await tester.tap(find.byKey(const Key('hub_tile_response')));
       await tester.pump();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),

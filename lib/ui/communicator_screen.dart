@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -257,6 +259,12 @@ final communicatorHomeCategoriesProvider =
   return ref.watch(tileRepositoryProvider).getHomeCategories();
 });
 
+final communicatorTileOverridesProvider =
+    FutureProvider<Map<String, TileOverride>>((ref) {
+  ref.watch(tileDataVersionProvider);
+  return ref.watch(tileRepositoryProvider).getTileOverrides();
+});
+
 final communicatorWordsCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
   return ref.watch(tileRepositoryProvider).getWordsCategories();
@@ -396,6 +404,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorCategoryTilesProvider);
       ref.invalidate(communicatorCategoryTilesEditProvider);
       ref.invalidate(communicatorFavoritesProvider);
+      ref.invalidate(communicatorTileOverridesProvider);
       ref.invalidate(communicatorFavoriteRecordsProvider);
       ref.invalidate(communicatorRecentTilesProvider);
       ref.invalidate(communicatorSearchTilesProvider);
@@ -625,7 +634,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 final resolved = await engine.selectTile(
                   tile,
                   intentionOverride: targetIntention,
-                  speakOnSelect: true,
+                  speakOnSelect: false,
                 );
                 if (!context.mounted) return;
                 if (!resolved.isAvailable) {
@@ -641,6 +650,11 @@ class CommunicatorScreen extends ConsumerWidget {
                         activeTile: tile,
                         selectedKey: selectedKeyOverride ?? tile.tileKey,
                       );
+                  unawaited(
+                    ref
+                        .read(communicatorSpeechServiceProvider)
+                        .speakResolvedExpression(resolved),
+                  );
                 }
                 ref.invalidate(communicatorRecentTilesProvider);
               }
@@ -1805,6 +1819,10 @@ class CommunicatorScreen extends ConsumerWidget {
               );
         }
 
+        final overrides = ref
+                .watch(communicatorTileOverridesProvider)
+                .valueOrNull ??
+            const <String, TileOverride>{};
         Widget buildRow(int r) {
           final start = r * cols;
           return Row(
@@ -1817,23 +1835,42 @@ class CommunicatorScreen extends ConsumerWidget {
                       ? Builder(
                           builder: (_) {
                             final dest = _mainHubDestinations[start + c];
+                            final ov = overrides['home_cat:${dest.slug}'];
+                            final effectiveAm = ov != null ? (ov.labelAm ?? '') : dest.am;
+                            final effectiveEn = ov != null ? (ov.labelEn ?? '') : dest.en;
+                            final effectiveOm = ov != null ? (ov.labelOm ?? '') : dest.om;
+                            final effectiveTi = ov != null ? (ov.labelTi ?? '') : dest.ti;
+                            final effectiveLabel = switch (language) {
+                              'en' => effectiveEn.isNotEmpty ? effectiveEn : effectiveAm,
+                              'om' => effectiveOm.isNotEmpty ? effectiveOm : effectiveAm,
+                              'ti' => effectiveTi.isNotEmpty ? effectiveTi : effectiveAm,
+                              _ => effectiveAm.isNotEmpty ? effectiveAm : effectiveEn,
+                            };
+                            final effectiveImage = ov == null
+                                ? dest.symbolPath
+                                : (ov.clearImage
+                                    ? null
+                                    : (ov.imagePath ?? dest.symbolPath));
+                            final isPlaceholder = ov?.clearImage == true;
                             final editTile = CommunicatorCategoryTile(
                               slug: dest.slug,
-                              en: dest.en,
-                              am: dest.am,
-                              om: dest.om,
-                              ti: dest.ti,
+                              en: effectiveEn,
+                              am: effectiveAm,
+                              om: effectiveOm,
+                              ti: effectiveTi,
                               color: dest.colorValue,
                               colorRole: 'hub',
-                              imagePath: dest.symbolPath,
+                              imagePath: effectiveImage,
+                              placeholderSymbol: isPlaceholder,
+                              hasOverride: ov != null,
                             );
                             return CommunicatorTileCard(
                               key: Key('hub_tile_${dest.slug}'),
                               tileKey: 'hub_${dest.slug}',
                               slug: dest.slug,
-                              label: dest.labelFor(language),
-                              imagePath: dest.symbolPath,
-                              isPlaceholder: false,
+                              label: effectiveLabel,
+                              imagePath: effectiveImage,
+                              isPlaceholder: isPlaceholder,
                               showOneTapDot: false,
                               categoryColorValue: dest.colorValue,
                               highContrast: highContrast,
@@ -1841,6 +1878,7 @@ class CommunicatorScreen extends ConsumerWidget {
                               minTouchTarget: spec.minTileSize,
                               touchDelayMs: touchDelayMs,
                               editMode: editMode,
+                              isEditedTile: ov != null,
                               editBadgeKey: Key('edit_category_btn_${dest.slug}'),
                               onEditBadgeTap: editMode
                                   ? () => onEditCategory(editTile)

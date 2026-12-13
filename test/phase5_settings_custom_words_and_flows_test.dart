@@ -600,11 +600,11 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      // Seed a partial custom word (English label only, no audio, no image)
+      // Seed a partial custom word in Food (English label only, no audio, no image)
       await tileRepo.addCustomWord(
         const CustomWordInput(
           labelEn: 'Yogurt',
-          communicatorCategory: 'responses',
+          communicatorCategory: 'food',
           templateType: 'request',
         ),
       );
@@ -639,10 +639,10 @@ void main() {
       );
       await _pumpSettleSafe(tester);
 
-      // Normal mode: navigate into Words -> All -> Yogurt is visible with fallback label and NO edit badges
-      await tester.tap(find.byKey(const Key('home_tile_words')));
+      // Normal mode: navigate into Request -> Food -> Yogurt is visible with fallback label and NO edit badges
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpSettleSafe(tester);
       expect(find.text('needs translation'), findsNothing);
       expect(find.text('no recording'), findsNothing);
@@ -716,10 +716,8 @@ void main() {
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
-      await tester.ensureVisible(find.byKey(const Key('home_tile_favorites')));
-      await tester.tap(find.byKey(const Key('home_tile_favorites')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
+      await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpSettleSafe(tester);
       expect(find.text('Yogurt'), findsOneWidget);
 
@@ -727,15 +725,17 @@ void main() {
       await _pumpSettleSafe(tester);
       expect(find.byType(CommunicatorScreen), findsOneWidget);
 
-      // Open Phrases category -> Sub-categories -> All -> verify PhrasesCategoryView + topic filter
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpSettleSafe(tester);
-      await tester.ensureVisible(find.byKey(const Key('home_tile_phrases')));
-      await tester.tap(find.byKey(const Key('home_tile_phrases')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('subcat_tile_all')));
+      // Open Phrases category via communicatorNavProvider -> verify PhrasesCategoryView + topic filter
+      ProviderScope.containerOf(
+        tester.element(find.byType(CommunicatorScreen)),
+      ).read(communicatorNavProvider.notifier).pushRoute(
+            const CommunicatorRoute(
+              kind: CommunicatorPageKind.phrases,
+              slug: 'phrases',
+              subCategorySlug: 'all',
+              colorValue: 0xFF475569,
+            ),
+          );
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
