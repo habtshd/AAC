@@ -876,45 +876,55 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
               ),
             )
           else
-            Row(
-              children: [
-                buildTextControl(
-                  buttonKey: const Key('communicator_back_button'),
-                  label: widget.strings.back,
-                  onPressed: widget.onBack,
-                ),
-                if (widget.screenTitle != null &&
-                    widget.screenTitle!.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.screenTitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  buildTextControl(
+                    buttonKey: const Key('communicator_back_button'),
+                    label: widget.strings.back,
+                    onPressed: widget.onBack,
+                  ),
+                  if (widget.screenTitle != null &&
+                      widget.screenTitle!.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: Text(
+                        widget.screenTitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
+                        ),
                       ),
                     ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (keyboardBtn != null) ...[
+                        keyboardBtn,
+                        const SizedBox(width: 6),
+                      ],
+                      if (quickAddBtn != null) ...[
+                        quickAddBtn,
+                        const SizedBox(width: 6),
+                      ],
+                      buildTextControl(
+                        buttonKey: const Key('communicator_settings_button'),
+                        label: widget.strings.settings,
+                        onPressed: widget.onSettings,
+                      ),
+                    ],
                   ),
-                ] else
-                  const Spacer(),
-                if (keyboardBtn != null) ...[
-                  keyboardBtn,
-                  const SizedBox(width: 8),
                 ],
-                if (quickAddBtn != null) ...[
-                  quickAddBtn,
-                  const SizedBox(width: 8),
-                ],
-                buildTextControl(
-                  buttonKey: const Key('communicator_settings_button'),
-                  label: widget.strings.settings,
-                  onPressed: widget.onSettings,
-                ),
-              ],
+              ),
             ),
           const SizedBox(height: 8),
           sentenceCard,

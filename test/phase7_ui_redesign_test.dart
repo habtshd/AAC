@@ -524,7 +524,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('10. Persistent + quick-add button works across Hub, Categories, Items, and Favorites', (tester) async {
+    testWidgets('10. Context-aware + button immediately adds Hub/Folder, Category, or Sentence with image & audio', (tester) async {
       tester.view.physicalSize = const Size(1024, 768);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -536,41 +536,70 @@ void main() {
       await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
       await _pumpLoaded(tester);
 
-      // 1. Visible on Main Hub
-      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
-
-      // 2. Visible on Intention Categories (Request)
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
-      await _pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
-
-      // 3. Visible on Intention Items (Request -> Objects)
-      await tester.tap(find.byKey(const Key('category_tile_objects')));
-      await _pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
-
-      // 4. Visible on Favorites
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('hub_tile_favorites')));
-      await _pumpLoaded(tester);
-      expect(find.byKey(const Key('communicator_quick_add_button')), findsOneWidget);
-
-      // 5. Tapping + opens sheet with Sentence (Image & Audio), Category, and Hub/Folder options
+      // 1. On Main Hub -> + opens Folder/Hub dialog directly (no bottom sheet, no Settings)
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
-      expect(find.byKey(const Key('quick_add_sheet')), findsOneWidget);
-      expect(find.byKey(const Key('quick_add_sentence_btn')), findsOneWidget);
-      expect(find.byKey(const Key('quick_add_category_btn')), findsOneWidget);
-      expect(find.byKey(const Key('quick_add_hub_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_folder_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_choose_image_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_upload_image_btn')), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+      await tester.tap(find.byKey(const Key('quick_add_cancel_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('quick_add_folder_dialog')), findsNothing);
+
+      // 2. On Request Categories -> + opens Category dialog and adds category right here
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('quick_add_category_dialog')), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'አዲስ ምድብ');
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('quick_add_category_dialog')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('intention_categories_grid_request')),
+          matching: find.text('አዲስ ምድብ'),
+        ),
+        findsOneWidget,
+      );
+
+      // 3. On Request -> Objects -> + opens immediate Sentence dialog (image + audio) & adds tile in place
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('quick_add_sentence_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_choose_image_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_upload_image_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_record_audio_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_upload_audio_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_library_audio_btn')), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
 
-      // 6. Tapping Add Word / Sentence opens CustomWordFormScreen with Image & Audio compatibility
-      await tester.tap(find.byKey(const Key('quick_add_sentence_btn')));
+      await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ቦርሳ እፈልጋለሁ');
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('quick_add_sentence_dialog')), findsNothing);
+
+      // Newly added sentence tile is immediately in Request -> Objects grid (scroll down if needed)
+      await tester.scrollUntilVisible(
+        find.text('ቦርሳ እፈልጋለሁ'),
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await _pumpLoaded(tester);
-      expect(find.byKey(const Key('custom_word_save_button')), findsOneWidget);
+      expect(find.text('ቦርሳ እፈልጋለሁ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

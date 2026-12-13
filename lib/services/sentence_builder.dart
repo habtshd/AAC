@@ -384,6 +384,23 @@ class SentenceBuilder {
             ),
           );
         }
+        final enLabel = tile.labelForExact('en');
+        if (lang == 'en' &&
+            isQuestionEntity &&
+            enLabel != null &&
+            enLabel.trim().isNotEmpty) {
+          final qEn = 'Where is ${enLabel.trim().toLowerCase()}?';
+          return ResolvedExpression.available(
+            intention: intention,
+            tile: tile,
+            source: 'approved_template',
+            sentence: BuiltSentence(
+              language: lang,
+              text: qEn,
+              templateType: 'question',
+            ),
+          );
+        }
       }
       return ResolvedExpression.unavailable(
         intention: intention,

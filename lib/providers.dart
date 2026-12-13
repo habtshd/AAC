@@ -582,8 +582,10 @@ final intentionDirectTilesProvider =
         (ref, intention) async {
   ref.watch(tileDataVersionProvider);
   final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final isEditMode = ref.watch(editModeProvider);
   final tileRepo = ref.watch(tileRepositoryProvider);
   final tiles = await tileRepo.getDirectTilesForIntention(intention);
+  if (isEditMode) return tiles;
   return _filterAvailableForIntention(
     tileRepo,
     tiles,
@@ -598,11 +600,13 @@ final intentionCategoryTilesProvider = FutureProvider.family<
     ({CommunicationIntention intention, String categorySlug})>((ref, args) async {
   ref.watch(tileDataVersionProvider);
   final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final isEditMode = ref.watch(editModeProvider);
   final tileRepo = ref.watch(tileRepositoryProvider);
   final tiles = await tileRepo.getTilesForIntentionCategory(
     args.intention,
     args.categorySlug,
   );
+  if (isEditMode) return tiles;
   return _filterAvailableForIntention(
     tileRepo,
     tiles,
