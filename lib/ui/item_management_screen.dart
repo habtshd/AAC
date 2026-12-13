@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../data/models.dart';
 import '../data/tile_repository.dart';
 import '../providers.dart';
+import '../services/media_store.dart' as media_store;
 import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
@@ -383,6 +385,49 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
     };
   }
 
+  Future<void> _pickImageFromDevice() async {
+    if (_saving) return;
+    try {
+      final picker = ImagePicker();
+      final XFile? selected = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 90,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+      if (selected == null || !mounted) return;
+
+      final bytes = await selected.readAsBytes();
+      final savedPath = await media_store.processAndSaveSquareImageBytes(
+        bytes,
+        maxDimension: 512,
+        maxInputBytes: 15 * 1024 * 1024,
+      );
+      if (!mounted) return;
+      setState(() {
+        _imagePath = savedPath;
+        _validationError = null;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Image added and saved on this device.'),
+        ));
+    } on media_store.CustomMediaException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Could not add this image. Please try another picture.'),
+        ));
+    }
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     final amText = _amCtrl.text.trim();
@@ -586,35 +631,62 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 10,
                       children: [
                         AacSymbol(
                           path: _imagePath,
                           slug: widget.existingTile?.slug ?? 'custom',
-                          size: 56,
+                          size: 64,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
+                        SizedBox(
+                          width: 220,
                           child: Text(
-                            _imagePath ?? 'No image selected',
+                            _imagePath == null
+                                ? 'No image selected'
+                                : (_imagePath!.startsWith('data:')
+                                    ? 'Custom image saved in app data'
+                                    : _imagePath!.split('/').last),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontFamily: 'Menbere', color: muted),
                           ),
                         ),
-                        OutlinedButton(
-                          key: const Key('item_editor_pick_image_btn'),
-                          onPressed: () async {
-                            final picked = await showExistingImagePicker(
-                              context,
-                              registry: registry,
-                              currentPath: _imagePath,
-                              highContrast: hc,
-                            );
-                            if (picked != null) {
-                              setState(() => _imagePath = picked);
-                            }
-                          },
-                          child: const Text('Select Existing Image'),
+                        FilledButton.icon(
+                          key: const Key('item_editor_upload_image_btn'),
+                          onPressed: _saving ? null : _pickImageFromDevice,
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const Text('Upload from Device'),
                         ),
+                        OutlinedButton.icon(
+                          key: const Key('item_editor_pick_image_btn'),
+                          onPressed: _saving
+                              ? null
+                              : () async {
+                                  final picked = await showExistingImagePicker(
+                                    context,
+                                    registry: registry,
+                                    currentPath: _imagePath,
+                                    highContrast: hc,
+                                  );
+                                  if (picked != null && mounted) {
+                                    setState(() => _imagePath = picked);
+                                  }
+                                },
+                          icon: const Icon(Icons.collections_outlined),
+                          label: const Text('Select Existing'),
+                        ),
+                        if (_imagePath != null)
+                          IconButton(
+                            key: const Key('item_editor_remove_image_btn'),
+                            tooltip: 'Remove selected image',
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() => _imagePath = null),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
                       ],
                     ),
                     const Divider(height: 24),
