@@ -1469,7 +1469,92 @@ class TileRepository {
     ];
   }
 
-  Future<bool> toggleFavorite(String tileKey) => _repo.toggleFavoriteKey(tileKey);
+  Future<bool> toggleFavorite(
+    String tileKey, {
+    CommunicationIntention? defaultIntention,
+  }) =>
+      _repo.toggleFavoriteKey(
+        tileKey,
+        defaultIntention: defaultIntention?.key,
+      );
+
+  Future<List<FavoriteRecord>> getFavoriteRecords() =>
+      _repo.getFavoriteRecords();
+
+  List<CommunicationIntention> getIntentions() => CommunicationIntention.values;
+
+  Future<List<Category>> getCategoriesForIntention(
+    CommunicationIntention intention, {
+    bool includeHidden = false,
+  }) =>
+      _repo.getCategoriesForIntention(
+        intention.key,
+        includeHidden: includeHidden,
+      );
+
+  Future<List<CommunicationTile>> getTilesForIntentionCategory(
+    CommunicationIntention intention,
+    String categorySlug, {
+    bool includeHidden = false,
+  }) async {
+    final cats = await _repo.categories();
+    final targetCat = cats.where((c) => c.slug == categorySlug).firstOrNull;
+    if (targetCat == null) return const [];
+
+    final linkedKeys = (await _repo.getTileKeysForCategory(targetCat.id)).toSet();
+    final all = await _allTiles(includeHidden: includeHidden);
+    final result = <CommunicationTile>[];
+    final seen = <String>{};
+
+    for (final tile in all) {
+      final matchesCat = linkedKeys.contains(tile.tileKey) ||
+          tile.categoryId == targetCat.id ||
+          tile.alsoInCategories.contains(categorySlug);
+      if (matchesCat && seen.add(tile.tileKey)) {
+        result.add(tile);
+      }
+    }
+    result.sort((a, b) {
+      if (a.isCustom != b.isCustom) return a.isCustom ? 1 : -1;
+      final cmp = a.position.compareTo(b.position);
+      return cmp != 0 ? cmp : a.tileKey.compareTo(b.tileKey);
+    });
+    return result;
+  }
+
+  Future<ContextExpression?> getContextExpressionFor(
+    String tileKey,
+    CommunicationIntention intention,
+  ) =>
+      _repo.getContextExpression(tileKey, intention.key);
+
+  Future<List<ContextExpression>> getContextExpressionsForTile(String tileKey) =>
+      _repo.getContextExpressions(tileKey);
+
+  Future<List<CommunicationFolder>> getFolders({bool includeHidden = false}) =>
+      _repo.getFolders(includeHidden: includeHidden);
+
+  Future<List<CommunicationTile>> getTilesForFolder(
+    int folderId, {
+    bool includeHidden = false,
+  }) async {
+    final folderItems = await _repo.getFolderItems(folderId);
+    if (folderItems.isEmpty) return const [];
+    final all = await _allTiles(includeHidden: includeHidden);
+    final byKey = <String, CommunicationTile>{
+      for (final t in all) t.tileKey: t,
+    };
+    if (folderItems.any((fi) => fi.tileKey.startsWith('phrase_'))) {
+      final phrases = await getBundledPhraseTiles(includeHidden: includeHidden);
+      for (final p in phrases) {
+        byKey[p.tileKey] = p;
+      }
+    }
+    return [
+      for (final fi in folderItems)
+        if (byKey.containsKey(fi.tileKey)) byKey[fi.tileKey]!,
+    ];
+  }
 
   Future<void> setFavoriteOrder(List<String> orderedTileKeys) =>
       _repo.setFavoriteOrder(orderedTileKeys);

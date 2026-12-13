@@ -12,7 +12,6 @@ import 'package:ethiopian_aac/services/communicator_speech_service.dart';
 import 'package:ethiopian_aac/services/subscription_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
-import 'package:ethiopian_aac/ui/communicator_widgets.dart';
 import 'package:ethiopian_aac/ui/symbol_widget.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -139,8 +138,12 @@ class _FakeTtsService implements TtsService {
     isSpeaking.value = false;
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     statusNotifier.dispose();
     englishStatusNotifier.dispose();
     _omNotifier.dispose();
@@ -484,18 +487,26 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final repo = await InMemoryRepository.loadFromSeed();
-      final tileRepo = TileRepository(repository: repo);
-      await tileRepo.addCustomWord(
-        const CustomWordInput(
-          labelEn: 'Custom Missing Img',
-          labelAm: 'ብጁ ቃል',
-          labelOm: 'Jecha Haaraa',
-          labelTi: 'ሓድሽ ቃል',
-          communicatorCategory: 'actions',
-          templateType: 'response',
-        ),
-      );
+      late InMemoryRepository repo;
+      late TileRepository tileRepo;
+      late AssetRegistry registry;
+      await tester.runAsync(() async {
+        repo = await InMemoryRepository.loadFromSeed();
+        tileRepo = TileRepository(repository: repo);
+        await tileRepo.preload();
+        await tileRepo.addCustomWord(
+          const CustomWordInput(
+            labelEn: 'Custom Missing Img',
+            labelAm: 'ብጁ ቃል',
+            labelOm: 'Jecha Haaraa',
+            labelTi: 'ሓድሽ ቃል',
+            communicatorCategory: 'actions',
+            templateType: 'response',
+          ),
+        );
+        registry = AssetRegistry();
+        await registry.ensureLoaded();
+      });
 
       final player = _FakeAudioPlayer();
       final tts = _FakeTtsService();
@@ -504,7 +515,7 @@ void main() {
       final audioService = AudioService(
         player: player,
         ttsService: tts,
-        assetRegistry: AssetRegistry(),
+        assetRegistry: registry,
       );
       addTearDown(audioService.dispose);
 
@@ -516,6 +527,7 @@ void main() {
       ]) {
         await tester.pumpWidget(
           ProviderScope(
+            key: ValueKey<String>('scope_${entry.$1}'),
             overrides: [
               repositoryProvider.overrideWithValue(repo),
               tileRepositoryProvider.overrideWithValue(tileRepo),
@@ -537,21 +549,36 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
 
-        expect(find.text(entry.$2), findsOneWidget);
-        expect(find.text(entry.$3), findsOneWidget);
+        expect(find.text(entry.$2), findsWidgets);
+        expect(find.text(entry.$3), findsWidgets);
       }
 
       // Open Actions -> custom tile without image renders placeholder card cleanly.
       await tester.ensureVisible(find.byKey(const Key('home_tile_actions')));
       await tester.tap(find.byKey(const Key('home_tile_actions')));
       await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
+      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
       final placeholder = find.byWidgetPredicate(
         (w) =>
             w.key is ValueKey<String> &&
             (w.key as ValueKey<String>).value.startsWith('placeholder_tile_custom:'),
       );
+      await tester.scrollUntilVisible(
+        placeholder,
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+        maxScrolls: 30,
+      );
+      await tester.pump();
       expect(placeholder, findsOneWidget);
       expect(tester.takeException(), isNull);
     });

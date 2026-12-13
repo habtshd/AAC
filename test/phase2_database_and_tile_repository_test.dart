@@ -489,9 +489,9 @@ conn.close()
       bakHeader.closeSync();
       expect(bakVersion, 9);
 
-      // 2) Migrated database has version 10 and updated seed_version 22.
+      // 2) Migrated database has current schema version and updated seed_version 22.
       final uvRows = await db.rawQuery('PRAGMA user_version');
-      expect((uvRows.first['user_version'] as num).toInt(), 10);
+      expect((uvRows.first['user_version'] as num).toInt(), kCurrentDatabaseVersion);
 
       final repo = SqliteRepository(db);
       expect(await repo.getSetting('seed_version'), '22');

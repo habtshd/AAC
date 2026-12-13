@@ -1141,3 +1141,312 @@ class TileOverride {
         for (final entry in map.entries) entry.key: entry.value.toJson(),
       });
 }
+
+/// The five top-level communication intentions in the upgraded AAC workflow.
+enum CommunicationIntention {
+  greeting,
+  response,
+  request,
+  question,
+  preference;
+
+  String get key => name;
+
+  static const List<String> validKeys = <String>[
+    'greeting',
+    'response',
+    'request',
+    'question',
+    'preference',
+  ];
+
+  static CommunicationIntention? tryParse(String? raw) {
+    if (raw == null) return null;
+    final clean = raw.trim().toLowerCase();
+    for (final value in CommunicationIntention.values) {
+      if (value.name == clean) return value;
+    }
+    return null;
+  }
+}
+
+/// Maps a [CommunicationIntention] to a [Category] with order and visibility.
+class IntentionCategory {
+  const IntentionCategory({
+    required this.intention,
+    required this.categoryId,
+    this.sortOrder = 0,
+    this.isVisible = true,
+  });
+
+  final String intention;
+  final int categoryId;
+  final int sortOrder;
+  final bool isVisible;
+
+  factory IntentionCategory.fromMap(Map<String, Object?> m) => IntentionCategory(
+        intention: m['intention'] as String,
+        categoryId: (m['category_id'] as num).toInt(),
+        sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
+        isVisible: (m['is_visible'] as num?) != 0 && m['is_visible'] != false,
+      );
+
+  Map<String, Object?> toMap() => {
+        'intention': intention,
+        'category_id': categoryId,
+        'sort_order': sortOrder,
+        'is_visible': isVisible ? 1 : 0,
+      };
+}
+
+/// Optional per-intention expression and audio overrides for a canonical item.
+class ContextExpression {
+  const ContextExpression({
+    required this.tileKey,
+    required this.intention,
+    this.textAm,
+    this.textEn,
+    this.textOm,
+    this.textTi,
+    this.audioAm,
+    this.audioEn,
+    this.audioOm,
+    this.audioTi,
+    this.isCustomOverride = false,
+  });
+
+  final String tileKey;
+  final String intention;
+  final String? textAm;
+  final String? textEn;
+  final String? textOm;
+  final String? textTi;
+  final String? audioAm;
+  final String? audioEn;
+  final String? audioOm;
+  final String? audioTi;
+  final bool isCustomOverride;
+
+  String? textFor(String language) {
+    final raw = switch (language) {
+      'en' => textEn,
+      'om' => textOm,
+      'ti' => textTi,
+      _ => textAm,
+    };
+    return (raw != null && raw.trim().isNotEmpty) ? raw.trim() : null;
+  }
+
+  String? audioFor(String language) {
+    final raw = switch (language) {
+      'en' => audioEn,
+      'om' => audioOm,
+      'ti' => audioTi,
+      _ => audioAm,
+    };
+    return (raw != null && raw.trim().isNotEmpty) ? raw.trim() : null;
+  }
+
+  void validate() {
+    if (tileKey.trim().isEmpty) {
+      throw ArgumentError('tileKey must not be empty.');
+    }
+    if (CommunicationIntention.tryParse(intention) == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+  }
+
+  factory ContextExpression.fromMap(Map<String, Object?> m) => ContextExpression(
+        tileKey: m['tile_key'] as String,
+        intention: m['intention'] as String,
+        textAm: m['text_am'] as String?,
+        textEn: m['text_en'] as String?,
+        textOm: m['text_om'] as String?,
+        textTi: m['text_ti'] as String?,
+        audioAm: m['audio_am'] as String?,
+        audioEn: m['audio_en'] as String?,
+        audioOm: m['audio_om'] as String?,
+        audioTi: m['audio_ti'] as String?,
+        isCustomOverride:
+            m['is_custom_override'] == 1 || m['is_custom_override'] == true,
+      );
+
+  Map<String, Object?> toMap() => {
+        'tile_key': tileKey,
+        'intention': intention,
+        'text_am': textAm,
+        'text_en': textEn,
+        'text_om': textOm,
+        'text_ti': textTi,
+        'audio_am': audioAm,
+        'audio_en': audioEn,
+        'audio_om': audioOm,
+        'audio_ti': audioTi,
+        'is_custom_override': isCustomOverride ? 1 : 0,
+      };
+}
+
+/// Caregiver-created flat folder organizing reusable communication tiles.
+class CommunicationFolder {
+  const CommunicationFolder({
+    this.id,
+    required this.nameAm,
+    this.nameEn,
+    this.nameOm,
+    this.nameTi,
+    this.iconPath,
+    this.intention,
+    this.color = 0xFF455A64,
+    this.sortOrder = 0,
+    this.isVisible = true,
+    required this.createdAt,
+  });
+
+  final int? id;
+  final String nameAm;
+  final String? nameEn;
+  final String? nameOm;
+  final String? nameTi;
+  final String? iconPath;
+  final String? intention;
+  final int color;
+  final int sortOrder;
+  final bool isVisible;
+  final int createdAt;
+
+  String primaryName(String language) {
+    final candidate = switch (language) {
+      'en' => nameEn,
+      'om' => nameOm,
+      'ti' => nameTi,
+      _ => nameAm,
+    };
+    if (candidate != null && candidate.trim().isNotEmpty) {
+      return candidate.trim();
+    }
+    return nameAm.trim();
+  }
+
+  void validate() {
+    if (nameAm.trim().isEmpty) {
+      throw ArgumentError('Folder Amharic name (nameAm) must not be empty.');
+    }
+    if (intention != null && CommunicationIntention.tryParse(intention) == null) {
+      throw ArgumentError('Invalid folder intention: $intention');
+    }
+  }
+
+  CommunicationFolder copyWith({
+    int? id,
+    String? nameAm,
+    String? nameEn,
+    String? nameOm,
+    String? nameTi,
+    String? iconPath,
+    String? intention,
+    int? color,
+    int? sortOrder,
+    bool? isVisible,
+    int? createdAt,
+  }) =>
+      CommunicationFolder(
+        id: id ?? this.id,
+        nameAm: nameAm ?? this.nameAm,
+        nameEn: nameEn ?? this.nameEn,
+        nameOm: nameOm ?? this.nameOm,
+        nameTi: nameTi ?? this.nameTi,
+        iconPath: iconPath ?? this.iconPath,
+        intention: intention ?? this.intention,
+        color: color ?? this.color,
+        sortOrder: sortOrder ?? this.sortOrder,
+        isVisible: isVisible ?? this.isVisible,
+        createdAt: createdAt ?? this.createdAt,
+      );
+
+  factory CommunicationFolder.fromMap(Map<String, Object?> m) =>
+      CommunicationFolder(
+        id: (m['id'] as num?)?.toInt(),
+        nameAm: (m['name_am'] as String?) ?? '',
+        nameEn: m['name_en'] as String?,
+        nameOm: m['name_om'] as String?,
+        nameTi: m['name_ti'] as String?,
+        iconPath: m['icon_path'] as String?,
+        intention: m['intention'] as String?,
+        color: (m['color'] as num?)?.toInt() ?? 0xFF455A64,
+        sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
+        isVisible: (m['is_visible'] as num?) != 0 && m['is_visible'] != false,
+        createdAt: (m['created_at'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'name_am': nameAm,
+        'name_en': nameEn,
+        'name_om': nameOm,
+        'name_ti': nameTi,
+        'icon_path': iconPath,
+        'intention': intention,
+        'color': color,
+        'sort_order': sortOrder,
+        'is_visible': isVisible ? 1 : 0,
+        'created_at': createdAt,
+      };
+}
+
+/// Many-to-many link placing a canonical tileKey inside a [CommunicationFolder].
+class FolderItem {
+  const FolderItem({
+    required this.folderId,
+    required this.tileKey,
+    this.sortOrder = 0,
+    required this.addedAt,
+  });
+
+  final int folderId;
+  final String tileKey;
+  final int sortOrder;
+  final int addedAt;
+
+  factory FolderItem.fromMap(Map<String, Object?> m) => FolderItem(
+        folderId: (m['folder_id'] as num).toInt(),
+        tileKey: m['tile_key'] as String,
+        sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
+        addedAt: (m['added_at'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, Object?> toMap() => {
+        'folder_id': folderId,
+        'tile_key': tileKey,
+        'sort_order': sortOrder,
+        'added_at': addedAt,
+      };
+}
+
+/// Persisted favorite tile record including optional default intention context.
+class FavoriteRecord {
+  const FavoriteRecord({
+    required this.tileKey,
+    this.sortOrder = 0,
+    required this.createdAt,
+    this.defaultIntention,
+  });
+
+  final String tileKey;
+  final int sortOrder;
+  final int createdAt;
+  final String? defaultIntention;
+
+  factory FavoriteRecord.fromMap(Map<String, Object?> m) => FavoriteRecord(
+        tileKey: m['tile_key'] as String,
+        sortOrder: (m['sort_order'] as num?)?.toInt() ?? 0,
+        createdAt: (m['created_at'] as num?)?.toInt() ?? 0,
+        defaultIntention: m['default_intention'] as String?,
+      );
+
+  Map<String, Object?> toMap() => {
+        'tile_key': tileKey,
+        'sort_order': sortOrder,
+        'created_at': createdAt,
+        'default_intention': defaultIntention,
+      };
+}

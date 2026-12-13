@@ -75,8 +75,8 @@ class AacSymbol extends StatelessWidget {
       if (isAbs) {
         final f = File(path!);
         if (f.existsSync() && f.lengthSync() > 0) {
-          return Image.file(
-            f,
+          return Image.memory(
+            f.readAsBytesSync(),
             width: size,
             height: size,
             cacheWidth: cacheDim,

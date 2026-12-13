@@ -56,7 +56,7 @@ abstract class Repository {
   Future<int> saveCustomWord(CustomWordInput input, {int? existingId});
   Future<void> deleteCustomWord(int id, {bool deleteMediaFiles = true});
   Future<List<String>> getFavoriteKeys();
-  Future<bool> toggleFavoriteKey(String tileKey);
+  Future<bool> toggleFavoriteKey(String tileKey, {String? defaultIntention});
   Future<void> setFavoriteOrder(List<String> orderedKeys);
   Future<void> recordRecentTile(String tileKey, {String? spokenText});
   Future<List<RecentTileEntry>> getRecentTileEntries({int limit = 24});
@@ -71,6 +71,39 @@ abstract class Repository {
     String communicatorCategory,
     List<String> orderedTileKeys,
   );
+
+  // Communicator v11 methods (5-intention categories, reusable items, context expressions, folders)
+  Future<List<Category>> getCategoriesForIntention(
+    String intention, {
+    bool includeHidden = false,
+  });
+  Future<void> updateIntentionCategoryOrder(
+    String intention,
+    List<int> categoryIds,
+  );
+  Future<void> setIntentionCategoryVisible(
+    String intention,
+    int categoryId,
+    bool visible,
+  );
+  Future<List<int>> getItemCategoryIds(String tileKey);
+  Future<void> setItemCategories(String tileKey, List<int> categoryIds);
+  Future<List<String>> getTileKeysForCategory(int categoryId);
+  Future<ContextExpression?> getContextExpression(
+    String tileKey,
+    String intention,
+  );
+  Future<List<ContextExpression>> getContextExpressions(String tileKey);
+  Future<void> saveContextExpression(ContextExpression expression);
+  Future<void> deleteContextExpression(String tileKey, String intention);
+  Future<List<FavoriteRecord>> getFavoriteRecords();
+  Future<List<CommunicationFolder>> getFolders({bool includeHidden = false});
+  Future<int> saveFolder(CommunicationFolder folder);
+  Future<void> deleteFolder(int folderId);
+  Future<List<FolderItem>> getFolderItems(int folderId);
+  Future<void> addTileToFolder(int folderId, String tileKey);
+  Future<void> removeTileFromFolder(int folderId, String tileKey);
+  Future<void> reorderFolderTiles(int folderId, List<String> orderedTileKeys);
 }
 
 String _legacySlugForCommunicatorCategory(String commCat) {
@@ -337,6 +370,10 @@ class SqliteRepository implements Repository {
         where: 'id = ? AND is_custom = 1',
         whereArgs: [existingId],
       );
+      await _db.rawInsert('''
+        INSERT OR IGNORE INTO item_categories(tile_key, category_id, sort_order)
+        VALUES (?, ?, 0)
+      ''', ['custom:$existingId', categoryId]);
       return existingId;
     }
 
@@ -345,12 +382,17 @@ class SqliteRepository implements Repository {
       [input.communicatorCategory, categoryId],
     );
     final order = res.first['n'] as int;
-    return _db.insert('items', {
+    final newId = await _db.insert('items', {
       ...cols,
       'is_custom': 1,
       'sort_order': order,
       'position': order,
     });
+    await _db.rawInsert('''
+      INSERT OR IGNORE INTO item_categories(tile_key, category_id, sort_order)
+      VALUES (?, ?, ?)
+    ''', ['custom:$newId', categoryId, order]);
+    return newId;
   }
 
   @override
@@ -377,6 +419,10 @@ class SqliteRepository implements Repository {
     await _db.delete('recent_tiles', where: 'tile_key = ?', whereArgs: [key]);
     await _db
         .delete('communicator_tile_prefs', where: 'tile_key = ?', whereArgs: [key]);
+    await _db.delete('item_categories', where: 'tile_key = ?', whereArgs: [key]);
+    await _db.delete('folder_items', where: 'tile_key = ?', whereArgs: [key]);
+    await _db
+        .delete('item_context_expressions', where: 'tile_key = ?', whereArgs: [key]);
   }
 
   @override
@@ -390,7 +436,10 @@ class SqliteRepository implements Repository {
   }
 
   @override
-  Future<bool> toggleFavoriteKey(String tileKey) async {
+  Future<bool> toggleFavoriteKey(
+    String tileKey, {
+    String? defaultIntention,
+  }) async {
     final existing = await _db.query(
       'favorites',
       columns: ['tile_key'],
@@ -401,6 +450,11 @@ class SqliteRepository implements Repository {
       await _db.delete('favorites', where: 'tile_key = ?', whereArgs: [tileKey]);
       return false;
     }
+    final validIntention =
+        (defaultIntention != null &&
+                CommunicationIntention.tryParse(defaultIntention) != null)
+            ? CommunicationIntention.tryParse(defaultIntention)!.key
+            : null;
     final maxRow = await _db.rawQuery(
       'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM favorites',
     );
@@ -409,8 +463,18 @@ class SqliteRepository implements Repository {
       'tile_key': tileKey,
       'sort_order': nextOrder,
       'created_at': DateTime.now().millisecondsSinceEpoch,
+      'default_intention': validIntention,
     });
     return true;
+  }
+
+  @override
+  Future<List<FavoriteRecord>> getFavoriteRecords() async {
+    final rows = await _db.query(
+      'favorites',
+      orderBy: 'sort_order ASC, created_at ASC',
+    );
+    return rows.map(FavoriteRecord.fromMap).toList();
   }
 
   @override
@@ -640,12 +704,260 @@ class SqliteRepository implements Repository {
       await txn.delete('favorites');
       await txn.delete('recent_tiles');
       await txn.delete('communicator_tile_prefs');
+      await txn.delete('folder_items');
+      await txn.delete('folders');
+      await txn.delete('item_context_expressions');
       await txn.delete('items', where: 'is_custom = 1');
+      await txn.delete('item_categories', where: "tile_key LIKE 'custom:%'");
       await txn.delete(
         'settings',
         where:
             "name NOT IN ('seed_version', 'edit_pin', 'dedicated_mode_pin_hash', 'dedicated_mode_enabled', 'dedicated_mode_keep_awake', 'reg_name', 'reg_phone', 'reg_agreed_at', 'trial_start_date', 'trial_end_date', 'trial_last_opened_date', 'reg_synced', 'auth_pin_hash', 'auth_signed_in', 'auth_device_id', 'sub_status', 'sub_plan', 'sub_token', 'sub_tx_id', 'sub_purchased_at', 'sub_expires_at', 'sub_last_verified_at', 'sub_trial_used')",
       );
+    });
+  }
+
+  @override
+  Future<List<Category>> getCategoriesForIntention(
+    String intention, {
+    bool includeHidden = false,
+  }) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return const [];
+    final visClause = includeHidden ? '' : 'AND ic.is_visible = 1';
+    final rows = await _db.rawQuery('''
+      SELECT c.*
+      FROM intention_categories ic
+      INNER JOIN categories c ON c.id = ic.category_id
+      WHERE ic.intention = ? $visClause
+      ORDER BY ic.sort_order ASC, c.id ASC
+    ''', [parsed.key]);
+    return rows.map(Category.fromMap).toList();
+  }
+
+  @override
+  Future<void> updateIntentionCategoryOrder(
+    String intention,
+    List<int> categoryIds,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+    await _db.transaction((txn) async {
+      for (int i = 0; i < categoryIds.length; i++) {
+        await txn.rawInsert('''
+          INSERT INTO intention_categories(intention, category_id, sort_order, is_visible)
+          VALUES (?, ?, ?, 1)
+          ON CONFLICT(intention, category_id) DO UPDATE SET sort_order = excluded.sort_order
+        ''', [parsed.key, categoryIds[i], i]);
+      }
+    });
+  }
+
+  @override
+  Future<void> setIntentionCategoryVisible(
+    String intention,
+    int categoryId,
+    bool visible,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+    await _db.rawInsert('''
+      INSERT INTO intention_categories(intention, category_id, sort_order, is_visible)
+      VALUES (?, ?, 0, ?)
+      ON CONFLICT(intention, category_id) DO UPDATE SET is_visible = excluded.is_visible
+    ''', [parsed.key, categoryId, visible ? 1 : 0]);
+  }
+
+  @override
+  Future<List<int>> getItemCategoryIds(String tileKey) async {
+    final rows = await _db.query(
+      'item_categories',
+      columns: ['category_id'],
+      where: 'tile_key = ?',
+      whereArgs: [tileKey],
+      orderBy: 'sort_order ASC, category_id ASC',
+    );
+    return rows.map((r) => (r['category_id'] as num).toInt()).toList();
+  }
+
+  @override
+  Future<void> setItemCategories(String tileKey, List<int> categoryIds) async {
+    if (tileKey.trim().isEmpty) {
+      throw ArgumentError('tileKey must not be empty.');
+    }
+    await _db.transaction((txn) async {
+      await txn.delete(
+        'item_categories',
+        where: 'tile_key = ?',
+        whereArgs: [tileKey],
+      );
+      final seen = <int>{};
+      int order = 0;
+      for (final catId in categoryIds) {
+        if (!seen.add(catId)) continue;
+        await txn.insert('item_categories', {
+          'tile_key': tileKey,
+          'category_id': catId,
+          'sort_order': order++,
+        });
+      }
+    });
+  }
+
+  @override
+  Future<List<String>> getTileKeysForCategory(int categoryId) async {
+    final rows = await _db.query(
+      'item_categories',
+      columns: ['tile_key'],
+      where: 'category_id = ?',
+      whereArgs: [categoryId],
+      orderBy: 'sort_order ASC, tile_key ASC',
+    );
+    return rows.map((r) => r['tile_key'] as String).toList();
+  }
+
+  @override
+  Future<ContextExpression?> getContextExpression(
+    String tileKey,
+    String intention,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return null;
+    final rows = await _db.query(
+      'item_context_expressions',
+      where: 'tile_key = ? AND intention = ?',
+      whereArgs: [tileKey, parsed.key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return ContextExpression.fromMap(rows.first);
+  }
+
+  @override
+  Future<List<ContextExpression>> getContextExpressions(String tileKey) async {
+    final rows = await _db.query(
+      'item_context_expressions',
+      where: 'tile_key = ?',
+      whereArgs: [tileKey],
+    );
+    return rows.map(ContextExpression.fromMap).toList();
+  }
+
+  @override
+  Future<void> saveContextExpression(ContextExpression expression) async {
+    expression.validate();
+    final map = expression.toMap();
+    map['intention'] = CommunicationIntention.tryParse(expression.intention)!.key;
+    await _db.insert(
+      'item_context_expressions',
+      map,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<void> deleteContextExpression(String tileKey, String intention) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return;
+    await _db.delete(
+      'item_context_expressions',
+      where: 'tile_key = ? AND intention = ?',
+      whereArgs: [tileKey, parsed.key],
+    );
+  }
+
+  @override
+  Future<List<CommunicationFolder>> getFolders({bool includeHidden = false}) async {
+    final rows = await _db.query(
+      'folders',
+      where: includeHidden ? null : 'is_visible = 1',
+      orderBy: 'sort_order ASC, id ASC',
+    );
+    return rows.map(CommunicationFolder.fromMap).toList();
+  }
+
+  @override
+  Future<int> saveFolder(CommunicationFolder folder) async {
+    folder.validate();
+    final map = folder.toMap();
+    map.remove('id');
+    if (folder.id == null || folder.id! <= 0) {
+      if ((map['sort_order'] as int?) == 0) {
+        final maxRow = await _db.rawQuery(
+          'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM folders',
+        );
+        map['sort_order'] = (maxRow.first['n'] as int?) ?? 0;
+      }
+      return _db.insert('folders', map);
+    }
+    await _db.update(
+      'folders',
+      map,
+      where: 'id = ?',
+      whereArgs: [folder.id],
+    );
+    return folder.id!;
+  }
+
+  @override
+  Future<void> deleteFolder(int folderId) async {
+    await _db.delete('folders', where: 'id = ?', whereArgs: [folderId]);
+  }
+
+  @override
+  Future<List<FolderItem>> getFolderItems(int folderId) async {
+    final rows = await _db.query(
+      'folder_items',
+      where: 'folder_id = ?',
+      whereArgs: [folderId],
+      orderBy: 'sort_order ASC, added_at ASC',
+    );
+    return rows.map(FolderItem.fromMap).toList();
+  }
+
+  @override
+  Future<void> addTileToFolder(int folderId, String tileKey) async {
+    if (tileKey.trim().isEmpty) {
+      throw ArgumentError('tileKey must not be empty.');
+    }
+    final maxRow = await _db.rawQuery(
+      'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM folder_items WHERE folder_id = ?',
+      [folderId],
+    );
+    final nextOrder = (maxRow.first['n'] as int?) ?? 0;
+    await _db.rawInsert('''
+      INSERT OR IGNORE INTO folder_items(folder_id, tile_key, sort_order, added_at)
+      VALUES (?, ?, ?, ?)
+    ''', [folderId, tileKey, nextOrder, DateTime.now().millisecondsSinceEpoch]);
+  }
+
+  @override
+  Future<void> removeTileFromFolder(int folderId, String tileKey) async {
+    await _db.delete(
+      'folder_items',
+      where: 'folder_id = ? AND tile_key = ?',
+      whereArgs: [folderId, tileKey],
+    );
+  }
+
+  @override
+  Future<void> reorderFolderTiles(
+    int folderId,
+    List<String> orderedTileKeys,
+  ) async {
+    await _db.transaction((txn) async {
+      for (int i = 0; i < orderedTileKeys.length; i++) {
+        await txn.update(
+          'folder_items',
+          {'sort_order': i},
+          where: 'folder_id = ? AND tile_key = ?',
+          whereArgs: [folderId, orderedTileKeys[i]],
+        );
+      }
     });
   }
 
@@ -692,6 +1004,11 @@ class SqliteRepository implements Repository {
     final favRows = await _db.query('favorites', orderBy: 'sort_order ASC, created_at ASC');
     final recentRows = await _db.query('recent_tiles', orderBy: 'used_at DESC');
     final prefRows = await _db.query('communicator_tile_prefs');
+    final folderRows = await _db.query('folders', orderBy: 'sort_order ASC, id ASC');
+    final folderItemRows = await _db.query('folder_items', orderBy: 'folder_id ASC, sort_order ASC');
+    final intentionCatRows = await _db.query('intention_categories', orderBy: 'intention ASC, sort_order ASC');
+    final itemCatRows = await _db.query('item_categories', orderBy: 'category_id ASC, sort_order ASC');
+    final contextExprRows = await _db.query('item_context_expressions');
     final mediaFiles = _collectCustomMediaFiles(
       customItems,
       tileOverridesJson: settings[kCommunicatorTileOverridesSettingKey],
@@ -708,6 +1025,11 @@ class SqliteRepository implements Repository {
       'favorites': favRows,
       'recent_tiles': recentRows,
       'communicator_tile_prefs': prefRows,
+      'folders': folderRows,
+      'folder_items': folderItemRows,
+      'intention_categories': intentionCatRows,
+      'item_categories': itemCatRows,
+      'item_context_expressions': contextExprRows,
     };
   }
 
@@ -835,6 +1157,8 @@ class SqliteRepository implements Repository {
                 'sort_order': (f['sort_order'] as num?)?.toInt() ?? idx,
                 'created_at': (f['created_at'] as num?)?.toInt() ??
                     DateTime.now().millisecondsSinceEpoch,
+                if (f['default_intention'] != null)
+                  'default_intention': f['default_intention'].toString(),
               },
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
@@ -873,6 +1197,87 @@ class SqliteRepository implements Repository {
                     (p['is_hidden'] == 1 || p['is_hidden'] == true) ? 1 : 0,
               },
               conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+
+      if (data['intention_categories'] is List) {
+        for (final ic in data['intention_categories'] as List) {
+          if (ic is Map && ic['intention'] != null && ic['category_id'] != null) {
+            await txn.insert(
+              'intention_categories',
+              {
+                'intention': ic['intention'].toString(),
+                'category_id': (ic['category_id'] as num).toInt(),
+                'sort_order': (ic['sort_order'] as num?)?.toInt() ?? 0,
+                'is_visible': (ic['is_visible'] == 0 || ic['is_visible'] == false) ? 0 : 1,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+
+      if (data['item_categories'] is List) {
+        for (final row in data['item_categories'] as List) {
+          if (row is Map && row['tile_key'] != null && row['category_id'] != null) {
+            await txn.insert(
+              'item_categories',
+              {
+                'tile_key': row['tile_key'].toString(),
+                'category_id': (row['category_id'] as num).toInt(),
+                'sort_order': (row['sort_order'] as num?)?.toInt() ?? 0,
+              },
+              conflictAlgorithm: ConflictAlgorithm.ignore,
+            );
+          }
+        }
+      }
+
+      if (data['item_context_expressions'] is List) {
+        for (final row in data['item_context_expressions'] as List) {
+          if (row is Map && row['tile_key'] != null && row['intention'] != null) {
+            final ce = ContextExpression.fromMap(Map<String, Object?>.from(row));
+            await txn.insert(
+              'item_context_expressions',
+              ce.toMap(),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+
+      final restoredFolderIds = <int, int>{};
+      if (data['folders'] is List) {
+        for (final f in data['folders'] as List) {
+          if (f is Map && f['name_am'] != null) {
+            final folder = CommunicationFolder.fromMap(Map<String, Object?>.from(f));
+            final oldId = folder.id;
+            final map = folder.toMap()..remove('id');
+            final newId = await txn.insert('folders', map);
+            if (oldId != null) {
+              restoredFolderIds[oldId] = newId;
+            }
+          }
+        }
+      }
+
+      if (data['folder_items'] is List) {
+        for (final fi in data['folder_items'] as List) {
+          if (fi is Map && fi['folder_id'] != null && fi['tile_key'] != null) {
+            final rawFolderId = (fi['folder_id'] as num).toInt();
+            final targetFolderId = restoredFolderIds[rawFolderId] ?? rawFolderId;
+            await txn.insert(
+              'folder_items',
+              {
+                'folder_id': targetFolderId,
+                'tile_key': fi['tile_key'].toString(),
+                'sort_order': (fi['sort_order'] as num?)?.toInt() ?? 0,
+                'added_at': (fi['added_at'] as num?)?.toInt() ??
+                    DateTime.now().millisecondsSinceEpoch,
+              },
+              conflictAlgorithm: ConflictAlgorithm.ignore,
             );
           }
         }
@@ -941,7 +1346,9 @@ class SqliteRepository implements Repository {
 
 /// Fallback offline repository when running on desktop or test environments where sqflite is unavailable.
 class InMemoryRepository implements Repository {
-  InMemoryRepository(this._categories, this._subcategories, this._items);
+  InMemoryRepository(this._categories, this._subcategories, this._items) {
+    _ensureDefaultV11Mappings();
+  }
 
   final List<Category> _categories;
   final List<Subcategory> _subcategories;
@@ -951,8 +1358,56 @@ class InMemoryRepository implements Repository {
   final Map<String, String> _settings = {};
   final Map<String, Map<String, int>> _transitions = {};
   final List<String> _favoriteKeys = [];
+  final Map<String, FavoriteRecord> _favoriteRecords = {};
   final Map<String, RecentTileEntry> _recentTiles = {};
   final Map<String, CommunicatorTilePref> _tilePrefs = {};
+  final List<IntentionCategory> _intentionCategories = [];
+  final Map<String, Set<int>> _itemCategories = {};
+  final Map<String, ContextExpression> _contextExpressions = {};
+  final List<CommunicationFolder> _folders = [];
+  final Map<int, List<FolderItem>> _folderItems = {};
+  int _nextFolderId = 1;
+
+  void _ensureDefaultV11Mappings() {
+    final catIdBySlug = <String, int>{
+      for (final c in _categories)
+        if (c.slug.isNotEmpty) c.slug: c.id,
+    };
+    for (final entry in kDefaultIntentionCategorySlugs.entries) {
+      final intention = entry.key;
+      final slugs = entry.value;
+      for (int i = 0; i < slugs.length; i++) {
+        final catId = catIdBySlug[slugs[i]];
+        if (catId == null) continue;
+        final exists = _intentionCategories.any(
+          (ic) => ic.intention == intention && ic.categoryId == catId,
+        );
+        if (!exists) {
+          _intentionCategories.add(
+            IntentionCategory(
+              intention: intention,
+              categoryId: catId,
+              sortOrder: i,
+              isVisible: true,
+            ),
+          );
+        }
+      }
+    }
+    for (final item in _items) {
+      final key = item.isCustom
+          ? 'custom:${item.id}'
+          : ((item.slug != null && item.slug!.trim().isNotEmpty)
+              ? item.slug!.trim()
+              : 'seed:${item.id}');
+      final set = _itemCategories.putIfAbsent(key, () => <int>{});
+      set.add(item.categoryId);
+      for (final altSlug in item.alsoInCategories) {
+        final altId = catIdBySlug[altSlug];
+        if (altId != null) set.add(altId);
+      }
+    }
+  }
 
   static Future<InMemoryRepository> loadFromSeed({AssetBundle? bundle}) async {
     final source = bundle ?? rootBundle;
@@ -1205,6 +1660,7 @@ class InMemoryRepository implements Repository {
           'is_custom': 1,
         });
       }
+      _itemCategories.putIfAbsent('custom:$existingId', () => <int>{}).add(catId);
       return existingId;
     }
 
@@ -1221,6 +1677,7 @@ class InMemoryRepository implements Repository {
       'sort_order': pos,
       'position': pos,
     }));
+    _itemCategories.putIfAbsent('custom:$id', () => <int>{}).add(catId);
     return id;
   }
 
@@ -1248,21 +1705,55 @@ class InMemoryRepository implements Repository {
     _userLayouts.remove(id);
     final key = 'custom:$id';
     _favoriteKeys.remove(key);
+    _favoriteRecords.remove(key);
     _recentTiles.remove(key);
     _tilePrefs.remove(key);
+    _itemCategories.remove(key);
+    for (final list in _folderItems.values) {
+      list.removeWhere((fi) => fi.tileKey == key);
+    }
+    _contextExpressions.removeWhere((k, _) => k.startsWith('$key\u0000'));
   }
 
   @override
   Future<List<String>> getFavoriteKeys() async => List.unmodifiable(_favoriteKeys);
 
   @override
-  Future<bool> toggleFavoriteKey(String tileKey) async {
+  Future<bool> toggleFavoriteKey(
+    String tileKey, {
+    String? defaultIntention,
+  }) async {
     if (_favoriteKeys.contains(tileKey)) {
       _favoriteKeys.remove(tileKey);
+      _favoriteRecords.remove(tileKey);
       return false;
     }
+    final validIntention =
+        (defaultIntention != null &&
+                CommunicationIntention.tryParse(defaultIntention) != null)
+            ? CommunicationIntention.tryParse(defaultIntention)!.key
+            : null;
     _favoriteKeys.add(tileKey);
+    _favoriteRecords[tileKey] = FavoriteRecord(
+      tileKey: tileKey,
+      sortOrder: _favoriteKeys.length - 1,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      defaultIntention: validIntention,
+    );
     return true;
+  }
+
+  @override
+  Future<List<FavoriteRecord>> getFavoriteRecords() async {
+    return [
+      for (int i = 0; i < _favoriteKeys.length; i++)
+        _favoriteRecords[_favoriteKeys[i]] ??
+            FavoriteRecord(
+              tileKey: _favoriteKeys[i],
+              sortOrder: i,
+              createdAt: 0,
+            ),
+    ];
   }
 
   @override
@@ -1451,13 +1942,285 @@ class InMemoryRepository implements Repository {
     _userLayouts.clear();
     _savedSentences.clear();
     _favoriteKeys.clear();
+    _favoriteRecords.clear();
     _recentTiles.clear();
     _tilePrefs.clear();
+    _folders.clear();
+    _folderItems.clear();
+    _contextExpressions.clear();
     _items.removeWhere((it) => it.isCustom);
+    _itemCategories.removeWhere((k, _) => k.startsWith('custom:'));
     _settings
       ..clear()
       ..addAll(preserved);
     await reloadFromSeed();
+    _ensureDefaultV11Mappings();
+  }
+
+  @override
+  Future<List<Category>> getCategoriesForIntention(
+    String intention, {
+    bool includeHidden = false,
+  }) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return const [];
+    final catById = {for (final c in _categories) c.id: c};
+    final rows = _intentionCategories
+        .where((ic) =>
+            ic.intention == parsed.key && (includeHidden || ic.isVisible))
+        .toList()
+      ..sort((a, b) {
+        final cmp = a.sortOrder.compareTo(b.sortOrder);
+        return cmp != 0 ? cmp : a.categoryId.compareTo(b.categoryId);
+      });
+    return [
+      for (final r in rows)
+        if (catById.containsKey(r.categoryId)) catById[r.categoryId]!,
+    ];
+  }
+
+  @override
+  Future<void> updateIntentionCategoryOrder(
+    String intention,
+    List<int> categoryIds,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+    for (int i = 0; i < categoryIds.length; i++) {
+      final catId = categoryIds[i];
+      final idx = _intentionCategories.indexWhere(
+        (ic) => ic.intention == parsed.key && ic.categoryId == catId,
+      );
+      if (idx != -1) {
+        final old = _intentionCategories[idx];
+        _intentionCategories[idx] = IntentionCategory(
+          intention: parsed.key,
+          categoryId: catId,
+          sortOrder: i,
+          isVisible: old.isVisible,
+        );
+      } else {
+        _intentionCategories.add(
+          IntentionCategory(
+            intention: parsed.key,
+            categoryId: catId,
+            sortOrder: i,
+            isVisible: true,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> setIntentionCategoryVisible(
+    String intention,
+    int categoryId,
+    bool visible,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) {
+      throw ArgumentError('Invalid communication intention: $intention');
+    }
+    final idx = _intentionCategories.indexWhere(
+      (ic) => ic.intention == parsed.key && ic.categoryId == categoryId,
+    );
+    if (idx != -1) {
+      final old = _intentionCategories[idx];
+      _intentionCategories[idx] = IntentionCategory(
+        intention: parsed.key,
+        categoryId: categoryId,
+        sortOrder: old.sortOrder,
+        isVisible: visible,
+      );
+    } else {
+      _intentionCategories.add(
+        IntentionCategory(
+          intention: parsed.key,
+          categoryId: categoryId,
+          sortOrder: 0,
+          isVisible: visible,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<List<int>> getItemCategoryIds(String tileKey) async {
+    final set = _itemCategories[tileKey];
+    if (set == null) return const [];
+    return set.toList(growable: false);
+  }
+
+  @override
+  Future<void> setItemCategories(String tileKey, List<int> categoryIds) async {
+    if (tileKey.trim().isEmpty) {
+      throw ArgumentError('tileKey must not be empty.');
+    }
+    final validCatIds = _categories.map((c) => c.id).toSet();
+    for (final catId in categoryIds) {
+      if (!validCatIds.contains(catId)) {
+        throw StateError('Invalid categoryId: $catId');
+      }
+    }
+    _itemCategories[tileKey] = categoryIds.toSet();
+  }
+
+  @override
+  Future<List<String>> getTileKeysForCategory(int categoryId) async {
+    final keys = <String>[];
+    for (final entry in _itemCategories.entries) {
+      if (entry.value.contains(categoryId)) keys.add(entry.key);
+    }
+    keys.sort();
+    return keys;
+  }
+
+  @override
+  Future<ContextExpression?> getContextExpression(
+    String tileKey,
+    String intention,
+  ) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return null;
+    return _contextExpressions['$tileKey\u0000${parsed.key}'];
+  }
+
+  @override
+  Future<List<ContextExpression>> getContextExpressions(String tileKey) async {
+    return _contextExpressions.values
+        .where((e) => e.tileKey == tileKey)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<void> saveContextExpression(ContextExpression expression) async {
+    expression.validate();
+    final normIntention =
+        CommunicationIntention.tryParse(expression.intention)!.key;
+    final normalized = ContextExpression(
+      tileKey: expression.tileKey,
+      intention: normIntention,
+      textAm: expression.textAm,
+      textEn: expression.textEn,
+      textOm: expression.textOm,
+      textTi: expression.textTi,
+      audioAm: expression.audioAm,
+      audioEn: expression.audioEn,
+      audioOm: expression.audioOm,
+      audioTi: expression.audioTi,
+      isCustomOverride: expression.isCustomOverride,
+    );
+    _contextExpressions['${expression.tileKey}\u0000$normIntention'] =
+        normalized;
+  }
+
+  @override
+  Future<void> deleteContextExpression(String tileKey, String intention) async {
+    final parsed = CommunicationIntention.tryParse(intention);
+    if (parsed == null) return;
+    _contextExpressions.remove('$tileKey\u0000${parsed.key}');
+  }
+
+  @override
+  Future<List<CommunicationFolder>> getFolders({bool includeHidden = false}) async {
+    final list = _folders
+        .where((f) => includeHidden || f.isVisible)
+        .toList(growable: false)
+      ..sort((a, b) {
+        final cmp = a.sortOrder.compareTo(b.sortOrder);
+        return cmp != 0 ? cmp : (a.id ?? 0).compareTo(b.id ?? 0);
+      });
+    return list;
+  }
+
+  @override
+  Future<int> saveFolder(CommunicationFolder folder) async {
+    folder.validate();
+    if (folder.id == null || folder.id! <= 0) {
+      final newId = _nextFolderId++;
+      final nextOrder = folder.sortOrder == 0 && _folders.isNotEmpty
+          ? (_folders.map((f) => f.sortOrder).reduce((a, b) => a > b ? a : b) +
+              1)
+          : folder.sortOrder;
+      _folders.add(folder.copyWith(id: newId, sortOrder: nextOrder));
+      return newId;
+    }
+    final idx = _folders.indexWhere((f) => f.id == folder.id);
+    if (idx != -1) {
+      _folders[idx] = folder;
+    } else {
+      _folders.add(folder);
+    }
+    return folder.id!;
+  }
+
+  @override
+  Future<void> deleteFolder(int folderId) async {
+    _folders.removeWhere((f) => f.id == folderId);
+    _folderItems.remove(folderId);
+  }
+
+  @override
+  Future<List<FolderItem>> getFolderItems(int folderId) async {
+    final items = _folderItems[folderId] ?? const <FolderItem>[];
+    final sorted = List<FolderItem>.from(items)
+      ..sort((a, b) {
+        final cmp = a.sortOrder.compareTo(b.sortOrder);
+        return cmp != 0 ? cmp : a.addedAt.compareTo(b.addedAt);
+      });
+    return sorted;
+  }
+
+  @override
+  Future<void> addTileToFolder(int folderId, String tileKey) async {
+    if (tileKey.trim().isEmpty) {
+      throw ArgumentError('tileKey must not be empty.');
+    }
+    if (!_folders.any((f) => f.id == folderId)) {
+      throw StateError('Folder $folderId does not exist.');
+    }
+    final list = _folderItems.putIfAbsent(folderId, () => <FolderItem>[]);
+    if (list.any((fi) => fi.tileKey == tileKey)) return;
+    final nextOrder = list.isEmpty
+        ? 0
+        : (list.map((e) => e.sortOrder).reduce((a, b) => a > b ? a : b) + 1);
+    list.add(
+      FolderItem(
+        folderId: folderId,
+        tileKey: tileKey,
+        sortOrder: nextOrder,
+        addedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  @override
+  Future<void> removeTileFromFolder(int folderId, String tileKey) async {
+    _folderItems[folderId]?.removeWhere((fi) => fi.tileKey == tileKey);
+  }
+
+  @override
+  Future<void> reorderFolderTiles(
+    int folderId,
+    List<String> orderedTileKeys,
+  ) async {
+    final list = _folderItems[folderId];
+    if (list == null) return;
+    for (int i = 0; i < orderedTileKeys.length; i++) {
+      final idx = list.indexWhere((fi) => fi.tileKey == orderedTileKeys[i]);
+      if (idx != -1) {
+        final old = list[idx];
+        list[idx] = FolderItem(
+          folderId: old.folderId,
+          tileKey: old.tileKey,
+          sortOrder: i,
+          addedAt: old.addedAt,
+        );
+      }
+    }
   }
 
   Future<void> reloadFromSeed() async {
@@ -1526,11 +2289,32 @@ class InMemoryRepository implements Repository {
       'settings': Map<String, String>.from(_settings),
       'favorites': [
         for (int i = 0; i < _favoriteKeys.length; i++)
-          {'tile_key': _favoriteKeys[i], 'sort_order': i},
+          {
+            'tile_key': _favoriteKeys[i],
+            'sort_order': i,
+            'created_at': _favoriteRecords[_favoriteKeys[i]]?.createdAt ?? 0,
+            if (_favoriteRecords[_favoriteKeys[i]]?.defaultIntention != null)
+              'default_intention':
+                  _favoriteRecords[_favoriteKeys[i]]!.defaultIntention,
+          },
       ],
       'recent_tiles': _recentTiles.values.map((e) => e.toMap()).toList(),
       'communicator_tile_prefs':
           _tilePrefs.values.map((e) => e.toMap()).toList(),
+      'folders': _folders.map((f) => f.toMap()).toList(),
+      'folder_items': [
+        for (final list in _folderItems.values)
+          for (final fi in list) fi.toMap(),
+      ],
+      'intention_categories':
+          _intentionCategories.map((ic) => ic.toMap()).toList(),
+      'item_categories': [
+        for (final entry in _itemCategories.entries)
+          for (final catId in entry.value)
+            {'tile_key': entry.key, 'category_id': catId, 'sort_order': 0},
+      ],
+      'item_context_expressions':
+          _contextExpressions.values.map((ce) => ce.toMap()).toList(),
     };
   }
 
@@ -1645,6 +2429,11 @@ class InMemoryRepository implements Repository {
         final key = f is String ? f : (f is Map ? f['tile_key']?.toString() : null);
         if (key != null && !_favoriteKeys.contains(key)) {
           _favoriteKeys.add(key);
+          if (f is Map) {
+            _favoriteRecords[key] = FavoriteRecord.fromMap(
+              Map<String, Object?>.from(f),
+            );
+          }
         }
       }
     }
@@ -1663,6 +2452,68 @@ class InMemoryRepository implements Repository {
         if (p is Map && p['tile_key'] != null) {
           final pref = CommunicatorTilePref.fromMap(Map<String, Object?>.from(p));
           _tilePrefs[pref.tileKey] = pref;
+        }
+      }
+    }
+
+    if (data['intention_categories'] is List) {
+      for (final ic in data['intention_categories'] as List) {
+        if (ic is Map && ic['intention'] != null && ic['category_id'] != null) {
+          final parsed =
+              IntentionCategory.fromMap(Map<String, Object?>.from(ic));
+          final idx = _intentionCategories.indexWhere(
+            (e) =>
+                e.intention == parsed.intention &&
+                e.categoryId == parsed.categoryId,
+          );
+          if (idx != -1) {
+            _intentionCategories[idx] = parsed;
+          } else {
+            _intentionCategories.add(parsed);
+          }
+        }
+      }
+    }
+
+    if (data['item_categories'] is List) {
+      for (final row in data['item_categories'] as List) {
+        if (row is Map && row['tile_key'] != null && row['category_id'] != null) {
+          _itemCategories
+              .putIfAbsent(row['tile_key'].toString(), () => <int>{})
+              .add((row['category_id'] as num).toInt());
+        }
+      }
+    }
+
+    if (data['item_context_expressions'] is List) {
+      for (final row in data['item_context_expressions'] as List) {
+        if (row is Map && row['tile_key'] != null && row['intention'] != null) {
+          final ce = ContextExpression.fromMap(Map<String, Object?>.from(row));
+          _contextExpressions['${ce.tileKey}\u0000${ce.intention}'] = ce;
+        }
+      }
+    }
+
+    final restoredFolderIds = <int, int>{};
+    if (data['folders'] is List) {
+      for (final f in data['folders'] as List) {
+        if (f is Map && f['name_am'] != null) {
+          final folder = CommunicationFolder.fromMap(Map<String, Object?>.from(f));
+          final oldId = folder.id;
+          final newId = await saveFolder(folder.copyWith(id: null));
+          if (oldId != null) restoredFolderIds[oldId] = newId;
+        }
+      }
+    }
+
+    if (data['folder_items'] is List) {
+      for (final fi in data['folder_items'] as List) {
+        if (fi is Map && fi['folder_id'] != null && fi['tile_key'] != null) {
+          final rawId = (fi['folder_id'] as num).toInt();
+          final targetId = restoredFolderIds[rawId] ?? rawId;
+          if (_folders.any((f) => f.id == targetId)) {
+            await addTileToFolder(targetId, fi['tile_key'].toString());
+          }
         }
       }
     }

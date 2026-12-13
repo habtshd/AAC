@@ -8,7 +8,14 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 const _seedAsset = 'assets/seed/vocabulary.json';
-const int kCurrentDatabaseVersion = 10;
+const int kCurrentDatabaseVersion = 11;
+
+/// Default category slugs mapped to each multi-category communication intention.
+const Map<String, List<String>> kDefaultIntentionCategorySlugs = {
+  'request': ['feelings', 'food', 'people', 'animals', 'objects', 'places', 'body'],
+  'question': ['feelings', 'food', 'people', 'animals', 'objects', 'places'],
+  'preference': ['people', 'animals', 'objects', 'places', 'feelings'],
+};
 
 /// Maps legacy v9 category slug + word_type to a default communicator_category
 /// and grammar template_type when migrating pre-existing caregiver custom items.
@@ -215,7 +222,8 @@ Future<Database> openAppDatabase({
         CREATE TABLE favorites(
           tile_key TEXT PRIMARY KEY,
           sort_order INTEGER NOT NULL DEFAULT 0,
-          created_at INTEGER NOT NULL
+          created_at INTEGER NOT NULL,
+          default_intention TEXT CHECK (default_intention IS NULL OR default_intention IN ('greeting','response','request','question','preference'))
         )''');
         await db.execute('''
         CREATE TABLE recent_tiles(
@@ -231,6 +239,7 @@ Future<Database> openAppDatabase({
           custom_position INTEGER,
           is_hidden INTEGER NOT NULL DEFAULT 0
         )''');
+        await _createV11Schema(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) {
@@ -471,11 +480,149 @@ Future<Database> openAppDatabase({
           );
         }
       }
+      if (oldVersion < 11) {
+        await _createV11Schema(db);
+        try {
+          await db.execute(
+            "ALTER TABLE favorites ADD COLUMN default_intention TEXT CHECK (default_intention IS NULL OR default_intention IN ('greeting','response','request','question','preference'))",
+          );
+        } catch (_) {}
+        await _ensureV11Mappings(db);
+      }
       },
     ),
   );
   await _seedIfNeeded(db, bundle: bundleOverride);
+  await _ensureV11Mappings(db);
   return db;
+}
+
+Future<void> _createV11Schema(Database db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS intention_categories(
+      intention TEXT NOT NULL CHECK (intention IN ('greeting','response','request','question','preference')),
+      category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      is_visible INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY (intention, category_id)
+    )''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_intention_categories_order ON intention_categories(intention, is_visible, sort_order)',
+  );
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS item_categories(
+      tile_key TEXT NOT NULL,
+      category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (tile_key, category_id)
+    )''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_item_categories_cat ON item_categories(category_id, sort_order)',
+  );
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS item_context_expressions(
+      tile_key TEXT NOT NULL,
+      intention TEXT NOT NULL CHECK (intention IN ('greeting','response','request','question','preference')),
+      text_am TEXT,
+      text_en TEXT,
+      text_om TEXT,
+      text_ti TEXT,
+      audio_am TEXT,
+      audio_en TEXT,
+      audio_om TEXT,
+      audio_ti TEXT,
+      is_custom_override INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (tile_key, intention)
+    )''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS folders(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name_am TEXT NOT NULL,
+      name_en TEXT,
+      name_om TEXT,
+      name_ti TEXT,
+      icon_path TEXT,
+      color INTEGER NOT NULL DEFAULT 4282735204,
+      intention TEXT CHECK (intention IS NULL OR intention IN ('greeting','response','request','question','preference')),
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      is_visible INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL
+    )''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS folder_items(
+      folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+      tile_key TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      added_at INTEGER NOT NULL,
+      PRIMARY KEY (folder_id, tile_key)
+    )''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS idx_folder_items_folder ON folder_items(folder_id, sort_order)',
+  );
+}
+
+Future<void> _ensureV11Mappings(Database db) async {
+  final catRows = await db.query('categories', columns: ['id', 'slug']);
+  if (catRows.isEmpty) return;
+  final catIdBySlug = <String, int>{
+    for (final r in catRows)
+      if (r['slug'] != null) (r['slug'] as String): r['id'] as int,
+  };
+
+  for (final entry in kDefaultIntentionCategorySlugs.entries) {
+    final intention = entry.key;
+    final slugs = entry.value;
+    for (int i = 0; i < slugs.length; i++) {
+      final catId = catIdBySlug[slugs[i]];
+      if (catId == null) continue;
+      await db.rawInsert('''
+        INSERT OR IGNORE INTO intention_categories(intention, category_id, sort_order, is_visible)
+        VALUES (?, ?, ?, 1)
+      ''', [intention, catId, i]);
+    }
+  }
+
+  final itemRows = await db.query(
+    'items',
+    columns: [
+      'id',
+      'slug',
+      'category_id',
+      'is_custom',
+      'sort_order',
+      'also_in_categories',
+    ],
+  );
+  for (final row in itemRows) {
+    final id = row['id'] as int;
+    final isCustom = (row['is_custom'] as int?) == 1;
+    final slug = (row['slug'] as String?)?.trim();
+    final tileKey =
+        isCustom ? 'custom:$id' : ((slug != null && slug.isNotEmpty) ? slug : 'seed:$id');
+    final catId = row['category_id'] as int;
+    final sortOrder = (row['sort_order'] as int?) ?? 0;
+
+    await db.rawInsert('''
+      INSERT OR IGNORE INTO item_categories(tile_key, category_id, sort_order)
+      VALUES (?, ?, ?)
+    ''', [tileKey, catId, sortOrder]);
+
+    final rawAlso = row['also_in_categories'] as String?;
+    if (rawAlso != null && rawAlso.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawAlso) as List;
+        for (final entry in decoded) {
+          final alsoCatId = catIdBySlug[entry.toString()];
+          if (alsoCatId != null) {
+            await db.rawInsert('''
+              INSERT OR IGNORE INTO item_categories(tile_key, category_id, sort_order)
+              VALUES (?, ?, ?)
+            ''', [tileKey, alsoCatId, sortOrder]);
+          }
+        }
+      } catch (_) {}
+    }
+  }
 }
 
 Future<void> _seedIfNeeded(Database db, {AssetBundle? bundle}) async {
