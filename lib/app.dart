@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
 import 'ui/communicator_screen.dart';
-import 'ui/onboarding_screen.dart';
-import 'ui/registration_screen.dart';
 
 class AacApp extends ConsumerWidget {
   const AacApp({super.key});
@@ -12,7 +10,6 @@ class AacApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final trialState = ref.watch(trialStateProvider);
     final isHighContrast = settings.highContrast;
 
     final theme = isHighContrast
@@ -46,11 +43,7 @@ class AacApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: (!trialState.isRegistered || !trialState.isSignedIn)
-          ? const RegistrationScreen()
-          : (settings.hasCompletedOnboarding
-              ? const CommunicatorScreen()
-              : const OnboardingScreen()),
+      home: const CommunicatorScreen(),
     );
   }
 }
