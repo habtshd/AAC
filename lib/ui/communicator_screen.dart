@@ -373,6 +373,11 @@ final communicatorFavoriteSubCategoryTilesProvider = FutureProvider.family<
 /// Phase 4–5 response/request-oriented communicator shell:
 /// 3 zones (Sentence Bar top, Grid middle, fixed Yes/No/Help bar) plus
 /// caregiver edit mode, custom words, Favorites + Recent, Phrases, and Settings.
+double _effectiveTileFontSize(double base, int? textSizeOverride) {
+  if (textSizeOverride == null) return base;
+  return base + (textSizeOverride.clamp(0, 2) - 1) * 3.0;
+}
+
 class CommunicatorScreen extends ConsumerWidget {
   const CommunicatorScreen({super.key});
 
@@ -854,7 +859,8 @@ class CommunicatorScreen extends ConsumerWidget {
                 CommunicationIntention? intentionOverride,
                 String? categorySlug,
               }) async {
-                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final styleNotifier = ref.read(perTileStylesProvider.notifier);
+                final currentStyle = ref.read(perTileStylesProvider)[tile.tileKey];
                 final changed = await showTileLongPressEditorDialog(
                   context,
                   tile: tile,
@@ -864,10 +870,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   audioService: ref.read(audioServiceProvider),
                   language: lang,
                   highContrast: hc,
-                  gridColumns: settings.gridColumns,
-                  textSize: settings.textSize,
-                  onUpdateGridColumns: settingsNotifier.setGridColumns,
-                  onUpdateTextSize: settingsNotifier.setTextSize,
+                  gridColumns: currentStyle?.tileSize ?? 3,
+                  textSize: currentStyle?.textSize ?? 1,
+                  onUpdateGridColumns: (cols) =>
+                      styleNotifier.setStyle(tile.tileKey, tileSize: cols),
+                  onUpdateTextSize: (sz) =>
+                      styleNotifier.setStyle(tile.tileKey, textSize: sz),
                   intention: intentionOverride ??
                       currentRoute.intention ??
                       _inferIntentionForTile(tile),
@@ -886,7 +894,9 @@ class CommunicatorScreen extends ConsumerWidget {
                 Category cat,
                 CommunicationIntention intention,
               ) async {
-                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final styleKey = 'cat_${intention.key}_${cat.slug}';
+                final styleNotifier = ref.read(perTileStylesProvider.notifier);
+                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
                 final customIcon = cat.icon?.trim();
                 final initialImg = (customIcon != null &&
                         (customIcon.startsWith('symbols/') ||
@@ -905,10 +915,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   registry: ref.read(assetRegistryProvider),
                   language: lang,
                   highContrast: hc,
-                  gridColumns: settings.gridColumns,
-                  textSize: settings.textSize,
-                  onUpdateGridColumns: settingsNotifier.setGridColumns,
-                  onUpdateTextSize: settingsNotifier.setTextSize,
+                  gridColumns: currentStyle?.tileSize ?? 3,
+                  textSize: currentStyle?.textSize ?? 1,
+                  onUpdateGridColumns: (cols) =>
+                      styleNotifier.setStyle(styleKey, tileSize: cols),
+                  onUpdateTextSize: (sz) =>
+                      styleNotifier.setStyle(styleKey, textSize: sz),
                 );
                 if (changed == true && context.mounted) {
                   invalidateTileProviders();
@@ -918,7 +930,9 @@ class CommunicatorScreen extends ConsumerWidget {
               Future<void> handleLongPressHub(
                 CommunicatorCategoryTile hubTile,
               ) async {
-                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final styleKey = 'hub_${hubTile.slug}';
+                final styleNotifier = ref.read(perTileStylesProvider.notifier);
+                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
                 final changed = await showHubLongPressEditorDialog(
                   context,
                   hubTile: hubTile,
@@ -926,10 +940,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   registry: ref.read(assetRegistryProvider),
                   language: lang,
                   highContrast: hc,
-                  gridColumns: settings.gridColumns,
-                  textSize: settings.textSize,
-                  onUpdateGridColumns: settingsNotifier.setGridColumns,
-                  onUpdateTextSize: settingsNotifier.setTextSize,
+                  gridColumns: currentStyle?.tileSize ?? 3,
+                  textSize: currentStyle?.textSize ?? 1,
+                  onUpdateGridColumns: (cols) =>
+                      styleNotifier.setStyle(styleKey, tileSize: cols),
+                  onUpdateTextSize: (sz) =>
+                      styleNotifier.setStyle(styleKey, textSize: sz),
                 );
                 if (changed == true && context.mounted) {
                   invalidateTileProviders();
@@ -2328,6 +2344,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 .watch(communicatorTileOverridesProvider)
                 .valueOrNull ??
             const <String, TileOverride>{};
+        final perTileStyles = ref.watch(perTileStylesProvider);
         Widget buildRow(int r) {
           final start = r * cols;
           return Row(
@@ -2369,6 +2386,7 @@ class CommunicatorScreen extends ConsumerWidget {
                               placeholderSymbol: isPlaceholder,
                               hasOverride: ov != null,
                             );
+                            final tileStyle = perTileStyles['hub_${dest.slug}'];
                             return CommunicatorTileCard(
                               key: Key('hub_tile_${dest.slug}'),
                               tileKey: 'hub_${dest.slug}',
@@ -2379,7 +2397,11 @@ class CommunicatorScreen extends ConsumerWidget {
                               showOneTapDot: false,
                               categoryColorValue: dest.colorValue,
                               highContrast: highContrast,
-                              labelFontSize: spec.baseLabelFontSize + 1,
+                              labelFontSize: _effectiveTileFontSize(
+                                spec.baseLabelFontSize + 1,
+                                tileStyle?.textSize,
+                              ),
+                              tileSizeOverride: tileStyle?.tileSize,
                               minTouchTarget: spec.minTileSize,
                               touchDelayMs: touchDelayMs,
                               editMode: editMode,
@@ -2467,6 +2489,7 @@ class CommunicatorScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final perTileStyles = ref.watch(perTileStylesProvider);
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
         final tileW =
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
@@ -2493,6 +2516,8 @@ class CommunicatorScreen extends ConsumerWidget {
                         customIcon.startsWith('blob:')))
                 ? customIcon
                 : _categorySymbolPath(cat.slug);
+            final tileStyle =
+                perTileStyles['cat_${intention.key}_${cat.slug}'];
             return CommunicatorTileCard(
               key: Key('category_tile_${cat.slug}'),
               tileKey: 'cat_${intention.key}_${cat.slug}',
@@ -2503,7 +2528,11 @@ class CommunicatorScreen extends ConsumerWidget {
               showOneTapDot: false,
               categoryColorValue: cat.color,
               highContrast: highContrast,
-              labelFontSize: spec.baseLabelFontSize,
+              labelFontSize: _effectiveTileFontSize(
+                spec.baseLabelFontSize,
+                tileStyle?.textSize,
+              ),
+              tileSizeOverride: tileStyle?.tileSize,
               minTouchTarget: spec.minTileSize,
               touchDelayMs: touchDelayMs,
               editMode: false,
@@ -2832,7 +2861,7 @@ class CommunicatorScreen extends ConsumerWidget {
   }
 }
 
-class _CategoryItemGrid extends StatefulWidget {
+class _CategoryItemGrid extends ConsumerStatefulWidget {
   const _CategoryItemGrid({
     required this.tiles,
     required this.colorValue,
@@ -2865,10 +2894,10 @@ class _CategoryItemGrid extends StatefulWidget {
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
 
   @override
-  State<_CategoryItemGrid> createState() => _CategoryItemGridState();
+  ConsumerState<_CategoryItemGrid> createState() => _CategoryItemGridState();
 }
 
-class _CategoryItemGridState extends State<_CategoryItemGrid> {
+class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
   final ScrollController _scrollController = ScrollController();
   String? _lastScrolledKey;
   int _lastCols = 1;
@@ -2939,6 +2968,7 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
         _lastCols = cols;
         _lastRowExtent = tileH + widget.spec.gridSpacing;
         _scheduleScrollToSelected();
+        final perTileStyles = ref.watch(perTileStylesProvider);
 
         return GridView.builder(
           key: const Key('communicator_category_grid'),
@@ -2957,6 +2987,7 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
                 tile.needsTranslation(widget.language);
             final noRecording = (tile.isCustom || tile.hasOverride) &&
                 !tile.hasRecordingFor(widget.language);
+            final tileStyle = perTileStyles[tile.tileKey];
             return CommunicatorTileCard(
               key: Key('item_tile_${tile.tileKey}'),
               tileKey: tile.tileKey,
@@ -2969,7 +3000,11 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
               isSelected: widget.selectedKey == tile.tileKey,
               categoryColorValue: widget.colorValue,
               highContrast: widget.highContrast,
-              labelFontSize: widget.spec.baseLabelFontSize,
+              labelFontSize: _effectiveTileFontSize(
+                widget.spec.baseLabelFontSize,
+                tileStyle?.textSize,
+              ),
+              tileSizeOverride: tileStyle?.tileSize,
               minTouchTarget: widget.spec.minTileSize,
               touchDelayMs: widget.touchDelayMs,
               editMode: widget.editMode,

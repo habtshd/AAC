@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:ethiopian_aac/data/models.dart';
@@ -677,7 +678,11 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(await repo.getSetting('grid_columns'), '2');
+      expect(await repo.getSetting('grid_columns'), isNull);
+      final stylesAfterCat = jsonDecode(
+        (await repo.getSetting('per_tile_styles'))!,
+      ) as Map<String, dynamic>;
+      expect((stylesAfterCat['cat_request_objects'] as Map)['tileSize'], 2);
 
       // 2. Long-press an Item tile -> opens spotlight tile editor with all surrounding controls
       await tester.tap(find.byKey(const Key('category_tile_objects')));
@@ -738,7 +743,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsNothing);
-      expect(await repo.getSetting('text_size'), '2');
+      expect(await repo.getSetting('text_size'), isNull);
+      final stylesAfterTile = jsonDecode(
+        (await repo.getSetting('per_tile_styles'))!,
+      ) as Map<String, dynamic>;
+      expect((stylesAfterTile['objects.phone'] as Map)['textSize'], 2);
+      expect((stylesAfterTile['cat_request_objects'] as Map)['tileSize'], 2);
       await tester.scrollUntilVisible(
         find.byKey(const Key('item_tile_objects.phone')),
         300,

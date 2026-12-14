@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/models.dart';
@@ -874,3 +876,86 @@ final folderTilesProvider =
       .watch(tileRepositoryProvider)
       .getTilesForFolder(folderId, includeHidden: editMode);
 });
+
+/// Visual override for a single tile (Hub, Category, or Item), stored per tileKey
+/// so resizing one tile never alters other tiles on screen.
+class TileVisualStyle {
+  const TileVisualStyle({this.tileSize, this.textSize});
+
+  /// `2` = Large, `3` = Medium (default), `4` = Compact.
+  final int? tileSize;
+
+  /// `0` = Small, `1` = Medium (default), `2` = Large.
+  final int? textSize;
+
+  TileVisualStyle copyWith({int? tileSize, int? textSize}) => TileVisualStyle(
+        tileSize: tileSize ?? this.tileSize,
+        textSize: textSize ?? this.textSize,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (tileSize != null) 'tileSize': tileSize,
+        if (textSize != null) 'textSize': textSize,
+      };
+
+  factory TileVisualStyle.fromJson(Map<String, dynamic> json) => TileVisualStyle(
+        tileSize: (json['tileSize'] as num?)?.toInt(),
+        textSize: (json['textSize'] as num?)?.toInt(),
+      );
+}
+
+class PerTileStylesNotifier extends StateNotifier<Map<String, TileVisualStyle>> {
+  PerTileStylesNotifier(this._repo) : super(const <String, TileVisualStyle>{}) {
+    _load();
+  }
+
+  static const String settingKey = 'per_tile_styles';
+  final Repository _repo;
+
+  Future<void> _load() async {
+    try {
+      final raw = await _repo.getSetting(settingKey);
+      if (raw == null || raw.trim().isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final parsed = <String, TileVisualStyle>{};
+      for (final entry in decoded.entries) {
+        final v = entry.value;
+        if (v is Map<String, dynamic>) {
+          parsed['${entry.key}'] = TileVisualStyle.fromJson(v);
+        } else if (v is Map) {
+          parsed['${entry.key}'] =
+              TileVisualStyle.fromJson(Map<String, dynamic>.from(v));
+        }
+      }
+      if (mounted) state = Map<String, TileVisualStyle>.unmodifiable(parsed);
+    } catch (_) {}
+  }
+
+  Future<void> _persist(Map<String, TileVisualStyle> next) async {
+    final encoded = jsonEncode(<String, dynamic>{
+      for (final e in next.entries) e.key: e.value.toJson(),
+    });
+    await _repo.saveSetting(settingKey, encoded);
+  }
+
+  Future<void> setStyle(String key, {int? tileSize, int? textSize}) async {
+    final prev = state[key] ?? const TileVisualStyle();
+    final updated = prev.copyWith(tileSize: tileSize, textSize: textSize);
+    final next = Map<String, TileVisualStyle>.from(state)..[key] = updated;
+    state = Map<String, TileVisualStyle>.unmodifiable(next);
+    await _persist(next);
+  }
+
+  Future<void> clearStyle(String key) async {
+    if (!state.containsKey(key)) return;
+    final next = Map<String, TileVisualStyle>.from(state)..remove(key);
+    state = Map<String, TileVisualStyle>.unmodifiable(next);
+    await _persist(next);
+  }
+}
+
+final perTileStylesProvider =
+    StateNotifierProvider<PerTileStylesNotifier, Map<String, TileVisualStyle>>(
+  (ref) => PerTileStylesNotifier(ref.watch(repositoryProvider)),
+);

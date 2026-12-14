@@ -999,6 +999,7 @@ class CommunicatorTileCard extends StatefulWidget {
     this.onFavoriteTap,
     this.favoriteButtonKey,
     this.onLongPress,
+    this.tileSizeOverride,
   });
 
   final String tileKey;
@@ -1025,6 +1026,9 @@ class CommunicatorTileCard extends StatefulWidget {
   final VoidCallback? onFavoriteTap;
   final Key? favoriteButtonKey;
   final VoidCallback? onLongPress;
+
+  /// Optional per-tile size override (`2` = Large, `3` = Medium, `4` = Compact).
+  final int? tileSizeOverride;
 
   @override
   State<CommunicatorTileCard> createState() => _CommunicatorTileCardState();
@@ -1342,12 +1346,21 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
     ),
     );
 
+    final tileScale = switch (widget.tileSizeOverride) {
+      2 => 1.07,
+      4 => 0.86,
+      _ => 1.0,
+    };
+    final scaled = tileScale == 1.0
+        ? decorated
+        : Transform.scale(scale: tileScale, child: decorated);
+
     return RepaintBoundary(
       child: Semantics(
         button: true,
         label: widget.label,
         selected: widget.isSelected,
-        child: decorated,
+        child: scaled,
       ),
     );
   }
