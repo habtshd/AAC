@@ -686,6 +686,29 @@ void main() {
       await tester.tap(find.byKey(const Key('text_size_large_btn')));
       await tester.ensureVisible(find.byKey(const Key('quick_add_text_field')));
       await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'የእኔ ስልክ');
+      await tester.pump();
+
+      // Rule: editing existing sentence text without matching audio must block save
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_audio_required_badge')), findsOneWidget);
+      expect(
+        find.text('ዓረፍተ ነገሩን ስለቀየሩ የሚመሳሰል ድምፅ መቅዳት፣ መጫን ወይም መምረጥ አለብዎት።'),
+        findsOneWidget,
+      );
+
+      // Selecting matching audio resolves the error and allows saving
+      await tester.ensureVisible(find.byKey(const Key('quick_add_library_audio_btn')));
+      await tester.tap(find.byKey(const Key('quick_add_library_audio_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('select_audio_hello')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('tile_edit_audio_required_badge')), findsNothing);
+
       await tester.tap(find.byKey(const Key('quick_add_save_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

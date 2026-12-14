@@ -332,6 +332,9 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
   late final TextEditingController _enCtrl;
   late final Map<CommunicationIntention, TextEditingController> _ctxCtrls;
   late final Set<int> _selectedCatIds;
+  late final String _initialAmText;
+  late final String? _initialAudioAmPath;
+  late final Map<CommunicationIntention, String> _initialCtxTexts;
   String? _imagePath;
   String? _audioAmPath;
   late bool _isHidden;
@@ -342,15 +345,21 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
   void initState() {
     super.initState();
     final t = widget.existingTile;
+    _initialAmText = (t?.labelAm ?? '').trim();
+    _initialAudioAmPath = t?.audioFor('am');
     _amCtrl = TextEditingController(text: t?.labelAm ?? '');
     _enCtrl = TextEditingController(text: t?.labelEn ?? '');
     _imagePath = t?.imagePath;
-    _audioAmPath = t?.audioFor('am');
+    _audioAmPath = _initialAudioAmPath;
     _isHidden = t?.isHidden ?? false;
     _selectedCatIds = Set<int>.from(widget.initialCategoryIds);
 
     final byIntention = <String, ContextExpression>{
       for (final e in widget.existingExpressions) e.intention: e,
+    };
+    _initialCtxTexts = <CommunicationIntention, String>{
+      for (final intent in CommunicationIntention.values)
+        intent: (byIntention[intent.key]?.textAm ?? '').trim(),
     };
     _ctxCtrls = <CommunicationIntention, TextEditingController>{
       for (final intent in CommunicationIntention.values)
@@ -358,6 +367,18 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
           text: byIntention[intent.key]?.textAm ?? '',
         ),
     };
+  }
+
+  bool get _needsMatchingAudio {
+    if (widget.existingTile == null) return false;
+    final amChanged = _amCtrl.text.trim() != _initialAmText;
+    final ctxChanged = _ctxCtrls.entries.any(
+      (e) => e.value.text.trim() != (_initialCtxTexts[e.key] ?? ''),
+    );
+    final audioUpdated = _audioAmPath != null &&
+        _audioAmPath!.trim().isNotEmpty &&
+        _audioAmPath != _initialAudioAmPath;
+    return (amChanged || ctxChanged) && !audioUpdated;
   }
 
   @override
@@ -437,6 +458,13 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
     }
     if (_selectedCatIds.isEmpty) {
       setState(() => _validationError = 'Select at least one category.');
+      return;
+    }
+    if (_needsMatchingAudio) {
+      setState(
+        () => _validationError =
+            'You edited an existing sentence. Please add or select matching audio before saving.',
+      );
       return;
     }
 

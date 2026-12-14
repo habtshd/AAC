@@ -1485,8 +1485,22 @@ class _TileLongPressEditorDialogState
     _loadContextExpression();
   }
 
+  bool get _needsMatchingAudio {
+    final text = _textCtrl.text.trim();
+    final textChanged = text.isNotEmpty && text != _initialText;
+    final audioUpdated = _audioPath != null &&
+        _audioPath!.trim().isNotEmpty &&
+        _audioPath != _initialAudioPath;
+    return textChanged && !audioUpdated;
+  }
+
   void _onTextChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_error != null && !_needsMatchingAudio) {
+        _error = null;
+      }
+    });
   }
 
   Future<void> _loadContextExpression() async {
@@ -1649,6 +1663,14 @@ class _TileLongPressEditorDialogState
       );
       return;
     }
+    if (_needsMatchingAudio) {
+      setState(
+        () => _error = isAm
+            ? 'ዓረፍተ ነገሩን ስለቀየሩ የሚመሳሰል ድምፅ መቅዳት፣ መጫን ወይም መምረጥ አለብዎት።'
+            : 'You edited the sentence. Please record, upload, or choose matching audio before saving.',
+      );
+      return;
+    }
 
     setState(() {
       _saving = true;
@@ -1754,27 +1776,32 @@ class _TileLongPressEditorDialogState
     final isAm = widget.language == 'am';
     final hc = widget.highContrast;
     final tile = widget.tile;
+    final needsAudio = _needsMatchingAudio;
     final audioCardBg =
         hc ? const Color(0xFF1F2937) : const Color(0xFFF8FAFC);
-    final audioCardBorder = hc ? Colors.white38 : const Color(0xFFE2E8F0);
+    final audioCardBorder = needsAudio && !_recording
+        ? const Color(0xFFEF4444)
+        : (hc ? Colors.white38 : const Color(0xFFE2E8F0));
     final labelColor = hc ? Colors.white70 : const Color(0xFF475569);
     final hasAudio = _audioPath != null && _audioPath!.trim().isNotEmpty;
-    final badgeBg = _recording
+    final badgeBg = (_recording || needsAudio)
         ? const Color(0xFFFEE2E2)
         : (hasAudio
             ? const Color(0xFFD1FAE5)
             : (hc ? const Color(0xFF334155) : const Color(0xFFE2E8F0)));
-    final badgeFg = _recording
+    final badgeFg = (_recording || needsAudio)
         ? const Color(0xFFB91C1C)
         : (hasAudio
             ? const Color(0xFF065F46)
             : (hc ? Colors.white70 : const Color(0xFF475569)));
     final badgeText = _recording
         ? (isAm ? 'በመቅዳት ላይ...' : 'Recording...')
-        : _displayBasename(
-            _audioPath,
-            emptyLabel: isAm ? 'TTS ድምፅ' : 'Uses TTS',
-          );
+        : (needsAudio
+            ? (isAm ? 'ድምፅ ያስፈልጋል' : 'Audio required')
+            : _displayBasename(
+                _audioPath,
+                emptyLabel: isAm ? 'TTS ድምፅ' : 'Uses TTS',
+              ));
 
     return _QuickAddShell(
       dialogKey: const Key('tile_long_press_editor_dialog'),
@@ -1883,7 +1910,10 @@ class _TileLongPressEditorDialogState
           decoration: BoxDecoration(
             color: audioCardBg,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: audioCardBorder),
+            border: Border.all(
+              color: audioCardBorder,
+              width: needsAudio && !_recording ? 1.6 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1902,6 +1932,9 @@ class _TileLongPressEditorDialogState
                   const Spacer(),
                   Flexible(
                     child: Container(
+                      key: needsAudio && !_recording
+                          ? const Key('tile_edit_audio_required_badge')
+                          : null,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
