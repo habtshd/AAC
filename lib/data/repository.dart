@@ -1483,6 +1483,9 @@ class InMemoryRepository implements Repository {
   final List<CommunicationFolder> _folders = [];
   final Map<int, List<FolderItem>> _folderItems = {};
   int _nextFolderId = 1;
+  void Function()? onMutation;
+
+  void _notifyMutation() => onMutation?.call();
 
   void _ensureDefaultV11Mappings() {
     final catIdBySlug = <String, int>{
@@ -1723,6 +1726,7 @@ class InMemoryRepository implements Repository {
       position: _items.length,
       isCustom: true,
     ));
+    _notifyMutation();
     return id;
   }
 
@@ -1745,6 +1749,7 @@ class InMemoryRepository implements Repository {
         audioPath: audioPath,
         audioAm: audioPath,
       );
+      _notifyMutation();
     }
   }
 
@@ -1777,6 +1782,7 @@ class InMemoryRepository implements Repository {
         });
       }
       _itemCategories.putIfAbsent('custom:$existingId', () => <int>{}).add(catId);
+      _notifyMutation();
       return existingId;
     }
 
@@ -1794,6 +1800,7 @@ class InMemoryRepository implements Repository {
       'position': pos,
     }));
     _itemCategories.putIfAbsent('custom:$id', () => <int>{}).add(catId);
+    _notifyMutation();
     return id;
   }
 
@@ -1829,6 +1836,7 @@ class InMemoryRepository implements Repository {
       list.removeWhere((fi) => fi.tileKey == key);
     }
     _contextExpressions.removeWhere((k, _) => k.startsWith('$key\u0000'));
+    _notifyMutation();
   }
 
   @override
@@ -1842,6 +1850,7 @@ class InMemoryRepository implements Repository {
     if (_favoriteKeys.contains(tileKey)) {
       _favoriteKeys.remove(tileKey);
       _favoriteRecords.remove(tileKey);
+      _notifyMutation();
       return false;
     }
     final validIntention =
@@ -1856,6 +1865,7 @@ class InMemoryRepository implements Repository {
       createdAt: DateTime.now().millisecondsSinceEpoch,
       defaultIntention: validIntention,
     );
+    _notifyMutation();
     return true;
   }
 
@@ -1884,6 +1894,7 @@ class InMemoryRepository implements Repository {
     _favoriteKeys
       ..clear()
       ..addAll(next);
+    _notifyMutation();
   }
 
   @override
@@ -1940,6 +1951,7 @@ class InMemoryRepository implements Repository {
         }
       }
     }
+    _notifyMutation();
   }
 
   @override
@@ -1966,6 +1978,7 @@ class InMemoryRepository implements Repository {
         }
       }
     }
+    _notifyMutation();
   }
 
   @override
@@ -2034,6 +2047,7 @@ class InMemoryRepository implements Repository {
   @override
   Future<void> saveSetting(String name, String value) async {
     _settings[name] = value;
+    _notifyMutation();
   }
 
   @override
@@ -2249,6 +2263,7 @@ class InMemoryRepository implements Repository {
       }
     }
 
+    _notifyMutation();
     return categoryId;
   }
 
@@ -2262,6 +2277,7 @@ class InMemoryRepository implements Repository {
     _intentionCategories.removeWhere(
       (ic) => ic.intention == parsed.key && ic.categoryId == categoryId,
     );
+    _notifyMutation();
   }
 
   @override
@@ -2283,6 +2299,7 @@ class InMemoryRepository implements Repository {
       }
     }
     _itemCategories[tileKey] = categoryIds.toSet();
+    _notifyMutation();
   }
 
   @override
@@ -2344,6 +2361,7 @@ class InMemoryRepository implements Repository {
     );
     _contextExpressions['${expression.tileKey}\u0000$normIntention'] =
         normalized;
+    _notifyMutation();
   }
 
   @override
@@ -2351,6 +2369,7 @@ class InMemoryRepository implements Repository {
     final parsed = CommunicationIntention.tryParse(intention);
     if (parsed == null) return;
     _contextExpressions.remove('$tileKey\u0000${parsed.key}');
+    _notifyMutation();
   }
 
   @override
@@ -2375,6 +2394,7 @@ class InMemoryRepository implements Repository {
               1)
           : folder.sortOrder;
       _folders.add(folder.copyWith(id: newId, sortOrder: nextOrder));
+      _notifyMutation();
       return newId;
     }
     final idx = _folders.indexWhere((f) => f.id == folder.id);
@@ -2383,6 +2403,7 @@ class InMemoryRepository implements Repository {
     } else {
       _folders.add(folder);
     }
+    _notifyMutation();
     return folder.id!;
   }
 
@@ -2390,6 +2411,7 @@ class InMemoryRepository implements Repository {
   Future<void> deleteFolder(int folderId) async {
     _folders.removeWhere((f) => f.id == folderId);
     _folderItems.remove(folderId);
+    _notifyMutation();
   }
 
   @override
@@ -2424,11 +2446,13 @@ class InMemoryRepository implements Repository {
         addedAt: DateTime.now().millisecondsSinceEpoch,
       ),
     );
+    _notifyMutation();
   }
 
   @override
   Future<void> removeTileFromFolder(int folderId, String tileKey) async {
     _folderItems[folderId]?.removeWhere((fi) => fi.tileKey == tileKey);
+    _notifyMutation();
   }
 
   @override
@@ -2472,6 +2496,7 @@ class InMemoryRepository implements Repository {
   @override
   Future<Map<String, dynamic>> exportBackup() async {
     final customItems = _items.where((it) => it.isCustom).map((it) => {
+      'id': it.id,
       'category_id': it.categoryId,
       'label_am': it.labelAm,
       'label_en': it.labelEn,
@@ -2511,6 +2536,7 @@ class InMemoryRepository implements Repository {
     return {
       'version': 1,
       'exported_at': DateTime.now().toIso8601String(),
+      'categories': _categories.map((c) => c.toMap()).toList(),
       'custom_items': customItems,
       'custom_media_files': mediaFiles,
       'user_layouts': _userLayouts.map((k, v) => MapEntry(k.toString(), v)),
@@ -2556,12 +2582,42 @@ class InMemoryRepository implements Repository {
       data['custom_media_files'],
       mediaDirOverride: mediaDirOverride,
     );
+    if (data['categories'] is List) {
+      for (final c in data['categories'] as List) {
+        if (c is Map && c['name_am'] != null) {
+          final parsed = Category(
+            id: (c['id'] as num?)?.toInt() ?? 0,
+            slug: (c['slug'] as String?) ?? '',
+            nameAm: c['name_am'] as String,
+            nameEn: (c['name_en'] as String?) ?? '',
+            nameOm: c['name_om'] as String?,
+            nameTi: c['name_ti'] as String?,
+            color: (c['color'] as num?)?.toInt() ?? 0xFF0288D1,
+            sortOrder: (c['sort_order'] as num?)?.toInt() ?? 0,
+            icon: c['icon'] as String?,
+          );
+          if (parsed.id > 0) {
+            final idx = _categories.indexWhere((e) => e.id == parsed.id);
+            if (idx != -1) {
+              _categories[idx] = parsed;
+            } else {
+              _categories.add(parsed);
+            }
+          }
+        }
+      }
+    }
     if (data['custom_items'] is List) {
       for (final item in data['custom_items'] as List) {
         if (item is Map) {
-          final id = _items.isEmpty
-              ? 1
-              : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+          final desiredId = (item['id'] as num?)?.toInt();
+          final id = (desiredId != null &&
+                  desiredId > 0 &&
+                  !_items.any((e) => e.id == desiredId))
+              ? desiredId
+              : (_items.isEmpty
+                  ? 1
+                  : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1));
           final rawSym = (item['image_path'] ?? item['symbol_path']) as String?;
           final symPath = _remapPath(rawSym, restoredPaths);
           final audioEn = _remapPath(item['audio_en'] as String?, restoredPaths);

@@ -1,8 +1,10 @@
 {
   "name": "ethiopian-aac",
+  "main": "worker/index.js",
   "compatibility_date": "2025-04-01",
   "assets": {
     "directory": "./build/web",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   }
 }

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -25,7 +28,38 @@ Future<void> main() async {
       defaultTargetPlatform == TargetPlatform.linux;
 
   if (isDesktopOrWeb) {
-    repo = await InMemoryRepository.loadFromSeed();
+    final memRepo = await InMemoryRepository.loadFromSeed();
+    if (kIsWeb) {
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      );
+      try {
+        final resp = await dio.get<dynamic>('/api/web-state');
+        final data = resp.data;
+        if (resp.statusCode == 200 && data is Map && data.isNotEmpty) {
+          await memRepo.importBackup(Map<String, dynamic>.from(data));
+        }
+      } catch (_) {}
+
+      Timer? syncDebounce;
+      memRepo.onMutation = () {
+        syncDebounce?.cancel();
+        syncDebounce = Timer(const Duration(milliseconds: 250), () async {
+          try {
+            final snapshot = await memRepo.exportBackup();
+            await dio.put<dynamic>(
+              '/api/web-state',
+              data: snapshot,
+              options: Options(contentType: 'application/json'),
+            );
+          } catch (_) {}
+        });
+      };
+    }
+    repo = memRepo;
     settings = await repo.loadSettings();
     pin = await repo.getSetting('edit_pin');
   } else {
