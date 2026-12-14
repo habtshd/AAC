@@ -170,6 +170,16 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     symbolPath: 'symbols/happy.png',
     colorValue: CommunicatorPalette.thingsColor,
   ),
+  _MainHubDestination(
+    slug: 'my_custom_tiles',
+    kind: CommunicatorPageKind.category,
+    am: 'የእኔ ካርዶች',
+    en: 'My Tiles',
+    om: 'Kaardii Koo',
+    ti: 'ናተይ ካርድታት',
+    symbolPath: 'symbols/all_core.png',
+    colorValue: CommunicatorPalette.neutralColor,
+  ),
 ];
 
 String _categorySymbolPath(String slug) => switch (slug) {
@@ -434,6 +444,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorHubSentenceTilesProvider);
       ref.invalidate(communicatorWordSubCategoryTilesProvider);
       ref.invalidate(communicatorFavoriteSubCategoryTilesProvider);
+      ref.invalidate(communicatorCustomTilesProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -1888,6 +1899,32 @@ class CommunicatorScreen extends ConsumerWidget {
         );
 
       case CommunicatorPageKind.category:
+        if (route.slug == 'my_custom_tiles') {
+          final customAsync = ref.watch(communicatorCustomTilesProvider);
+          return customAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('$err')),
+            data: (tiles) => _buildItemGrid(
+              tiles: tiles,
+              colorValue: route.colorValue,
+              spec: spec,
+              language: language,
+              emptyMessage: language == 'am'
+                  ? 'እስካሁን የተጨመረ ካርድ የለም። + ይጫኑ።'
+                  : 'No custom tiles added yet. Tap + to add one.',
+              selectedKey: selectedKey,
+              highContrast: highContrast,
+              editMode: editMode,
+              touchDelayMs: touchDelayMs,
+              onTapTile: onTapTile,
+              onToggleFavorite: (tile) => onToggleFavorite(tile),
+              onLongPressTile: (tile) => onLongPressTile(
+                tile,
+                categorySlug: tile.communicatorCategory,
+              ),
+            ),
+          );
+        }
         final tilesAsync = route.slug.startsWith('word_sub:')
             ? ref.watch(
                 communicatorWordSubCategoryTilesProvider((

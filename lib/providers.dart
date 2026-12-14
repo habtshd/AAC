@@ -959,3 +959,14 @@ final perTileStylesProvider =
     StateNotifierProvider<PerTileStylesNotifier, Map<String, TileVisualStyle>>(
   (ref) => PerTileStylesNotifier(ref.watch(repositoryProvider)),
 );
+
+/// All custom/user-uploaded tiles added by the user, displayed in Main Hub -> My Tiles.
+final communicatorCustomTilesProvider =
+    FutureProvider<List<CommunicationTile>>((ref) async {
+  ref.watch(tileDataVersionProvider);
+  final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
+  final tiles = await ref
+      .watch(tileRepositoryProvider)
+      .getSearchableTiles(includeHidden: editMode);
+  return tiles.where((t) => t.isCustom).toList(growable: false);
+});
