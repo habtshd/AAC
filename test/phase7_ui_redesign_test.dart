@@ -630,13 +630,16 @@ void main() {
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
       await tester.longPress(find.byKey(const Key('category_tile_objects')));
-      await _pumpLoaded(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('category_long_press_editor_dialog')), findsOneWidget);
       expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
       expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
 
+      await tester.ensureVisible(find.byKey(const Key('tile_size_large_btn')));
       await tester.tap(find.byKey(const Key('tile_size_large_btn')));
+      await tester.ensureVisible(find.byKey(const Key('quick_add_text_field')));
       await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ቁሳቁስ');
       await tester.tap(find.byKey(const Key('quick_add_save_btn')));
       await tester.pump();
@@ -655,8 +658,18 @@ void main() {
       // 2. Long-press an Item tile -> opens spotlight tile editor with all surrounding controls
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
-      await tester.longPress(find.byKey(const Key('item_tile_objects.phone')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('item_tile_objects.phone')),
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await _pumpLoaded(tester);
+      await tester.longPress(find.byKey(const Key('item_tile_objects.phone')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsOneWidget);
       expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
       expect(find.byKey(const Key('tile_edit_fav_btn')), findsOneWidget);
@@ -669,7 +682,9 @@ void main() {
       expect(find.byKey(const Key('quick_add_library_audio_btn')), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
 
+      await tester.ensureVisible(find.byKey(const Key('text_size_large_btn')));
       await tester.tap(find.byKey(const Key('text_size_large_btn')));
+      await tester.ensureVisible(find.byKey(const Key('quick_add_text_field')));
       await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'የእኔ ስልክ');
       await tester.tap(find.byKey(const Key('quick_add_save_btn')));
       await tester.pump();
@@ -677,9 +692,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsNothing);
       expect(await repo.getSetting('text_size'), '2');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('item_tile_objects.phone')),
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await _pumpLoaded(tester);
       expect(
         find.descendant(
-          of: find.byKey(const Key('communicator_category_grid')),
+          of: find.byKey(const Key('item_tile_objects.phone')),
           matching: find.text('የእኔ ስልክ'),
         ),
         findsOneWidget,
