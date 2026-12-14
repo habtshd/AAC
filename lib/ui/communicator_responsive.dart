@@ -63,7 +63,7 @@ class CommunicatorLayoutSpec {
       slimHeaderHeight: 54.0,
       baseLabelFontSize: baseLabelFontSize,
       sentenceFontSize: sentenceFontSize,
-      preferredColumns: preferredColumns.clamp(3, 6),
+      preferredColumns: preferredColumns.clamp(2, 6),
       textScaleFactor: textScaleFactor,
     );
   }
@@ -85,6 +85,16 @@ class CommunicatorLayoutSpec {
   final double textScaleFactor;
 
   int get homeColumns => 3;
+
+  /// Computes Main Hub column count using the user's preferred tile size
+  /// (Large = 2, Medium = 3, Compact = 4), bounded by screen fit.
+  int computeHubColumns(double availableWidth) {
+    final int maxCols = (availableWidth < 520 && !isPhoneLandscape) ? 3 : 4;
+    final fitMax = ((availableWidth + gridSpacing) / (minTileSize + gridSpacing))
+        .floor()
+        .clamp(1, maxCols);
+    return math.min(preferredColumns.clamp(2, maxCols), fitMax).clamp(1, maxCols);
+  }
 
   /// Computes category grid column count using Settings preference capped by
   /// screen class (Section 5B) and physical tile minimum width (`72dp` phone,
@@ -108,23 +118,16 @@ class CommunicatorLayoutSpec {
     return math.min(math.min(preferredColumns, sizeClassMax), fitMax).clamp(1, 6);
   }
 
-  /// Computes Requests hub column count (9 large tiles).
+  /// Computes Requests hub / category grid column count, respecting the user's
+  /// preferred tile size (Large = 2, Medium = 3, Compact = 4).
   int computeRequestsColumns(double availableWidth) {
-    final int target;
-    if (isPhoneLandscape) {
-      target = 4;
-    } else if (viewportSize.width < 600) {
-      target = 2;
-    } else if (viewportSize.width < 900) {
-      target = 3;
-    } else {
-      target = 4;
-    }
-
+    final int maxCols = isPhoneLandscape
+        ? 4
+        : (viewportSize.width < 600 ? 3 : 4);
     final fitMax = ((availableWidth + gridSpacing) / (minTileSize + gridSpacing))
         .floor()
-        .clamp(1, 4);
-    return math.min(target, fitMax).clamp(1, 4);
+        .clamp(1, maxCols);
+    return math.min(preferredColumns.clamp(2, maxCols), fitMax).clamp(1, maxCols);
   }
 
   double computeTileHeight(double tileWidth, {bool isRequestsHub = false}) {

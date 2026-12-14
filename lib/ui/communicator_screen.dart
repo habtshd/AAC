@@ -2300,7 +2300,7 @@ class CommunicatorScreen extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final gap = spec.gridSpacing;
-        final cols = (constraints.maxWidth < 520 && !spec.isPhoneLandscape) ? 2 : 3;
+        final cols = spec.computeHubColumns(constraints.maxWidth);
         final rowCount = (_mainHubDestinations.length / cols).ceil();
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
