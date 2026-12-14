@@ -849,6 +849,72 @@ class CommunicatorScreen extends ConsumerWidget {
                 }
               }
 
+              Future<void> handleLongPressTile(
+                CommunicationTile tile, {
+                CommunicationIntention? intentionOverride,
+                String? categorySlug,
+              }) async {
+                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final changed = await showTileLongPressEditorDialog(
+                  context,
+                  tile: tile,
+                  repository: ref.read(repositoryProvider),
+                  tileRepository: ref.read(tileRepositoryProvider),
+                  registry: ref.read(assetRegistryProvider),
+                  audioService: ref.read(audioServiceProvider),
+                  language: lang,
+                  highContrast: hc,
+                  gridColumns: settings.gridColumns,
+                  textSize: settings.textSize,
+                  onUpdateGridColumns: settingsNotifier.setGridColumns,
+                  onUpdateTextSize: settingsNotifier.setTextSize,
+                  intention: intentionOverride ??
+                      currentRoute.intention ??
+                      _inferIntentionForTile(tile),
+                  categorySlug: categorySlug ??
+                      (currentRoute.kind == CommunicatorPageKind.intentionItems ||
+                              currentRoute.kind == CommunicatorPageKind.category
+                          ? currentRoute.slug
+                          : tile.communicatorCategory),
+                );
+                if (changed == true && context.mounted) {
+                  invalidateTileProviders();
+                }
+              }
+
+              Future<void> handleLongPressCategory(
+                Category cat,
+                CommunicationIntention intention,
+              ) async {
+                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final customIcon = cat.icon?.trim();
+                final initialImg = (customIcon != null &&
+                        (customIcon.startsWith('symbols/') ||
+                            customIcon.startsWith('/') ||
+                            (customIcon.length >= 3 && customIcon[1] == ':') ||
+                            customIcon.startsWith('data:') ||
+                            customIcon.startsWith('blob:')))
+                    ? customIcon
+                    : _categorySymbolPath(cat.slug);
+                final changed = await showCategoryLongPressEditorDialog(
+                  context,
+                  category: cat,
+                  initialImage: initialImg,
+                  intention: intention,
+                  repository: ref.read(repositoryProvider),
+                  registry: ref.read(assetRegistryProvider),
+                  language: lang,
+                  highContrast: hc,
+                  gridColumns: settings.gridColumns,
+                  textSize: settings.textSize,
+                  onUpdateGridColumns: settingsNotifier.setGridColumns,
+                  onUpdateTextSize: settingsNotifier.setTextSize,
+                );
+                if (changed == true && context.mounted) {
+                  invalidateTileProviders();
+                }
+              }
+
               Future<void> handleOpenSettings() async {
                 final currentPin = ref.read(editPinProvider);
                 if (currentPin != null && currentPin.isNotEmpty) {
@@ -951,6 +1017,8 @@ class CommunicatorScreen extends ConsumerWidget {
                   );
                 },
                 onToggleFavorite: handleToggleFavorite,
+                onLongPressTile: handleLongPressTile,
+                onLongPressCategory: handleLongPressCategory,
                 onTapOneTapSubtile: handleOneTapSubtile,
                 onEditHomeCategory: (cat) =>
                     openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
@@ -1586,6 +1654,15 @@ class CommunicatorScreen extends ConsumerWidget {
       CommunicationTile tile, {
       CommunicationIntention? intentionOverride,
     }) onToggleFavorite,
+    required Future<void> Function(
+      CommunicationTile tile, {
+      CommunicationIntention? intentionOverride,
+      String? categorySlug,
+    }) onLongPressTile,
+    required Future<void> Function(
+      Category cat,
+      CommunicationIntention intention,
+    ) onLongPressCategory,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
     required Future<void> Function(CommunicatorCategoryTile cat)
@@ -1631,6 +1708,13 @@ class CommunicatorScreen extends ConsumerWidget {
             ),
             onToggleFavorite: (tile) =>
                 onToggleFavorite(tile, intentionOverride: intention),
+            onLongPressTile: (tile) => onLongPressTile(
+              tile,
+              intentionOverride: intention,
+              categorySlug: intention == CommunicationIntention.greeting
+                  ? 'greetings'
+                  : 'responses',
+            ),
           ),
         );
 
@@ -1649,6 +1733,7 @@ class CommunicatorScreen extends ConsumerWidget {
             emptyMessage: strings.emptyCategory,
             highContrast: highContrast,
             touchDelayMs: touchDelayMs,
+            onLongPressCategory: onLongPressCategory,
           ),
         );
 
@@ -1680,6 +1765,11 @@ class CommunicatorScreen extends ConsumerWidget {
             ),
             onToggleFavorite: (tile) =>
                 onToggleFavorite(tile, intentionOverride: intention),
+            onLongPressTile: (tile) => onLongPressTile(
+              tile,
+              intentionOverride: intention,
+              categorySlug: route.slug,
+            ),
           ),
         );
 
@@ -1733,6 +1823,7 @@ class CommunicatorScreen extends ConsumerWidget {
             editMode: editMode,
             touchDelayMs: touchDelayMs,
             onTapTile: onTapTile,
+            onLongPressTile: (tile) => onLongPressTile(tile),
           ),
         );
 
@@ -1782,6 +1873,10 @@ class CommunicatorScreen extends ConsumerWidget {
             editMode: editMode,
             touchDelayMs: touchDelayMs,
             onTapTile: onTapTile,
+            onLongPressTile: (tile) => onLongPressTile(
+              tile,
+              categorySlug: route.slug,
+            ),
           ),
         );
 
@@ -2043,6 +2138,16 @@ class CommunicatorScreen extends ConsumerWidget {
                           );
                         },
                         onToggleFavorite: (tile) => onToggleFavorite(tile),
+                        onLongPressTile: (tile) {
+                          final storedIntent = CommunicationIntention.tryParse(
+                            favRecords[tile.tileKey]?.defaultIntention,
+                          );
+                          return onLongPressTile(
+                            tile,
+                            intentionOverride:
+                                storedIntent ?? _inferIntentionForTile(tile),
+                          );
+                        },
                       ),
                     ),
             ),
@@ -2074,6 +2179,10 @@ class CommunicatorScreen extends ConsumerWidget {
               intentionOverride: _inferIntentionForTile(tile),
             ),
             onToggleFavorite: (tile) => onToggleFavorite(tile),
+            onLongPressTile: (tile) => onLongPressTile(
+              tile,
+              intentionOverride: _inferIntentionForTile(tile),
+            ),
           ),
         );
 
@@ -2094,6 +2203,10 @@ class CommunicatorScreen extends ConsumerWidget {
             intentionOverride: _inferIntentionForTile(tile),
           ),
           onToggleFavorite: (tile) => onToggleFavorite(tile),
+          onLongPressTile: (tile) => onLongPressTile(
+            tile,
+            intentionOverride: _inferIntentionForTile(tile),
+          ),
         );
 
       case CommunicatorPageKind.phrases:
@@ -2120,6 +2233,10 @@ class CommunicatorScreen extends ConsumerWidget {
               editMode: editMode,
               touchDelayMs: touchDelayMs,
               onTapTile: onTapTile,
+              onLongPressTile: (tile) => onLongPressTile(
+                tile,
+                categorySlug: 'phrases',
+              ),
             ),
           );
         }
@@ -2297,6 +2414,10 @@ class CommunicatorScreen extends ConsumerWidget {
     required String emptyMessage,
     required bool highContrast,
     required int touchDelayMs,
+    Future<void> Function(
+      Category cat,
+      CommunicationIntention intention,
+    )? onLongPressCategory,
   }) {
     if (categories.isEmpty) {
       return Center(
@@ -2358,6 +2479,9 @@ class CommunicatorScreen extends ConsumerWidget {
               minTouchTarget: spec.minTileSize,
               touchDelayMs: touchDelayMs,
               editMode: false,
+              onLongPress: onLongPressCategory == null
+                  ? null
+                  : () => onLongPressCategory(cat, intention),
               onActivate: () {
                 ref
                     .read(communicationEngineProvider.notifier)
@@ -2661,6 +2785,7 @@ class CommunicatorScreen extends ConsumerWidget {
       String? selectedKeyOverride,
     }) onTapTile,
     Future<void> Function(CommunicationTile tile)? onToggleFavorite,
+    Future<void> Function(CommunicationTile tile)? onLongPressTile,
   }) {
     return _CategoryItemGrid(
       tiles: tiles,
@@ -2674,6 +2799,7 @@ class CommunicatorScreen extends ConsumerWidget {
       touchDelayMs: touchDelayMs,
       onTapTile: onTapTile,
       onToggleFavorite: onToggleFavorite,
+      onLongPressTile: onLongPressTile,
     );
   }
 }
@@ -2691,6 +2817,7 @@ class _CategoryItemGrid extends StatefulWidget {
     required this.touchDelayMs,
     required this.onTapTile,
     this.onToggleFavorite,
+    this.onLongPressTile,
   });
 
   final List<CommunicationTile> tiles;
@@ -2707,6 +2834,7 @@ class _CategoryItemGrid extends StatefulWidget {
     String? selectedKeyOverride,
   }) onTapTile;
   final Future<void> Function(CommunicationTile tile)? onToggleFavorite;
+  final Future<void> Function(CommunicationTile tile)? onLongPressTile;
 
   @override
   State<_CategoryItemGrid> createState() => _CategoryItemGridState();
@@ -2826,8 +2954,9 @@ class _CategoryItemGridState extends State<_CategoryItemGrid> {
               onFavoriteTap: widget.onToggleFavorite == null
                   ? null
                   : () => widget.onToggleFavorite!(tile),
-              onLongPress:
-                  widget.editMode ? () => widget.onTapTile(tile) : null,
+              onLongPress: widget.onLongPressTile != null
+                  ? () => widget.onLongPressTile!(tile)
+                  : (widget.editMode ? () => widget.onTapTile(tile) : null),
               onActivate: () => widget.onTapTile(tile),
             );
           },
@@ -3132,6 +3261,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.favoriteRecords,
     required this.onTapTile,
     required this.onToggleFavorite,
+    this.onLongPressTile,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -3144,6 +3274,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final Map<String, FavoriteRecord> favoriteRecords;
   final Future<void> Function(CommunicationTile tile) onTapTile;
   final Future<void> Function(CommunicationTile tile) onToggleFavorite;
+  final Future<void> Function(CommunicationTile tile)? onLongPressTile;
 
   @override
   ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
@@ -3340,6 +3471,9 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                         Key('fav_btn_${tile.tileKey}'),
                                     onFavoriteTap: () =>
                                         widget.onToggleFavorite(tile),
+                                    onLongPress: widget.onLongPressTile == null
+                                        ? null
+                                        : () => widget.onLongPressTile!(tile),
                                     onActivate: () => widget.onTapTile(tile),
                                   );
                                 },

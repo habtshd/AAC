@@ -613,5 +613,78 @@ void main() {
       expect(find.text('ቦርሳ እፈልጋለሁ'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('11. Long-press opens Spotlight Editor Popup for Category and Item tiles (size, text, sound, image)', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final repo = await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+      final tileRepo = TileRepository(repository: repo!);
+      await tester.runAsync(() => tileRepo.preload());
+
+      await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+
+      // 1. Long-press a Category tile inside Request -> opens spotlight category editor
+      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.longPress(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('category_long_press_editor_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+
+      await tester.tap(find.byKey(const Key('tile_size_large_btn')));
+      await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ቁሳቁስ');
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('category_long_press_editor_dialog')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('intention_categories_grid_request')),
+          matching: find.text('ቁሳቁስ'),
+        ),
+        findsOneWidget,
+      );
+      expect(await repo.getSetting('grid_columns'), '2');
+
+      // 2. Long-press an Item tile -> opens spotlight tile editor with all surrounding controls
+      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await _pumpLoaded(tester);
+      await tester.longPress(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_fav_btn')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_hide_btn')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_choose_image_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_upload_image_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_record_audio_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_upload_audio_btn')), findsOneWidget);
+      expect(find.byKey(const Key('quick_add_library_audio_btn')), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+
+      await tester.tap(find.byKey(const Key('text_size_large_btn')));
+      await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'የእኔ ስልክ');
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsNothing);
+      expect(await repo.getSetting('text_size'), '2');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.text('የእኔ ስልክ'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 }

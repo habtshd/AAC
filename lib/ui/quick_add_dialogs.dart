@@ -5,6 +5,7 @@ import 'package:record/record.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../data/tile_repository.dart';
 import '../services/asset_registry.dart';
 import '../services/audio_service.dart';
 import '../services/media_store.dart' as media_store;
@@ -17,6 +18,17 @@ Future<String?> _pickAndSaveImageFile() async {
   if (picked == null) return null;
   final bytes = await picked.readAsBytes();
   return media_store.processAndSaveSquareImageBytes(bytes);
+}
+
+String _intentionBadgeLabel(CommunicationIntention intention, String language) {
+  final isAm = language == 'am';
+  return switch (intention) {
+    CommunicationIntention.greeting => isAm ? 'ሰላምታ' : 'Greeting',
+    CommunicationIntention.response => isAm ? 'መልስ' : 'Response',
+    CommunicationIntention.request => isAm ? 'ፍላጎት' : 'Request',
+    CommunicationIntention.question => isAm ? 'ጥያቄ' : 'Question',
+    CommunicationIntention.preference => isAm ? 'ምርጫ' : 'Preference',
+  };
 }
 
 String _displayBasename(String? path, {required String emptyLabel}) {
@@ -1040,6 +1052,1106 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Spotlight Long-Press Editor Popup for any Item / Sentence Tile.
+///
+/// Displays the pressed tile prominently surrounded by controls to edit its
+/// tile size, text size, text/sentence, sound/audio, image, and quick actions
+/// (favorite, hide/show, delete/reset) with zero [Icon] widgets.
+Future<bool?> showTileLongPressEditorDialog(
+  BuildContext context, {
+  required CommunicationTile tile,
+  required Repository repository,
+  required TileRepository tileRepository,
+  required AssetRegistry registry,
+  required AudioService audioService,
+  required String language,
+  required bool highContrast,
+  required int gridColumns,
+  required int textSize,
+  required Future<void> Function(int cols) onUpdateGridColumns,
+  required Future<void> Function(int size) onUpdateTextSize,
+  CommunicationIntention? intention,
+  String? categorySlug,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (_) => _TileLongPressEditorDialog(
+      tile: tile,
+      repository: repository,
+      tileRepository: tileRepository,
+      registry: registry,
+      audioService: audioService,
+      language: language,
+      highContrast: highContrast,
+      gridColumns: gridColumns,
+      textSize: textSize,
+      onUpdateGridColumns: onUpdateGridColumns,
+      onUpdateTextSize: onUpdateTextSize,
+      intention: intention,
+      categorySlug: categorySlug,
+    ),
+  );
+}
+
+/// Spotlight Long-Press Editor Popup for any Category Tile.
+Future<bool?> showCategoryLongPressEditorDialog(
+  BuildContext context, {
+  required Category category,
+  required String? initialImage,
+  required CommunicationIntention intention,
+  required Repository repository,
+  required AssetRegistry registry,
+  required String language,
+  required bool highContrast,
+  required int gridColumns,
+  required int textSize,
+  required Future<void> Function(int cols) onUpdateGridColumns,
+  required Future<void> Function(int size) onUpdateTextSize,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (_) => _CategoryLongPressEditorDialog(
+      category: category,
+      initialImage: initialImage,
+      intention: intention,
+      repository: repository,
+      registry: registry,
+      language: language,
+      highContrast: highContrast,
+      gridColumns: gridColumns,
+      textSize: textSize,
+      onUpdateGridColumns: onUpdateGridColumns,
+      onUpdateTextSize: onUpdateTextSize,
+    ),
+  );
+}
+
+class _SpotlightTilePreview extends StatelessWidget {
+  const _SpotlightTilePreview({
+    required this.imagePath,
+    required this.slugHint,
+    required this.label,
+    required this.textSize,
+    required this.gridColumns,
+    required this.highContrast,
+    this.badgeText,
+  });
+
+  final String? imagePath;
+  final String slugHint;
+  final String label;
+  final int textSize;
+  final int gridColumns;
+  final bool highContrast;
+  final String? badgeText;
+
+  @override
+  Widget build(BuildContext context) {
+    final fontSize = switch (textSize.clamp(0, 2)) {
+      0 => 13.0,
+      2 => 19.0,
+      _ => 16.0,
+    };
+    final tileWidth = switch (gridColumns) {
+      <= 2 => 176.0,
+      4 => 126.0,
+      _ => 148.0,
+    };
+    final symbolSize = switch (gridColumns) {
+      <= 2 => 68.0,
+      4 => 48.0,
+      _ => 58.0,
+    };
+    final bgColor = highContrast ? const Color(0xFF0F172A) : Colors.white;
+    final borderColor =
+        highContrast ? Colors.white70 : const Color(0xFFCBD5E1);
+    final fgColor = highContrast ? Colors.white : const Color(0xFF0F172A);
+    final pillBg =
+        highContrast ? const Color(0xFF1E293B) : const Color(0xFFEFF4FA);
+
+    return Center(
+      child: AnimatedContainer(
+        key: const Key('tile_spotlight_preview'),
+        duration: const Duration(milliseconds: 160),
+        width: tileWidth,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor, width: 1.6),
+          boxShadow: highContrast
+              ? null
+              : const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x160F172A),
+                    blurRadius: 16,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (badgeText != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: pillBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeText!,
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: fgColor,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+            AacSymbol(path: imagePath, slug: slugHint, size: symbolSize),
+            const SizedBox(height: 8),
+            Text(
+              label.isEmpty ? '...' : label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                color: fgColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAddSizeSection extends StatelessWidget {
+  const _QuickAddSizeSection({
+    required this.gridColumns,
+    required this.textSize,
+    required this.language,
+    required this.highContrast,
+    required this.onGridColumnsChanged,
+    required this.onTextSizeChanged,
+  });
+
+  final int gridColumns;
+  final int textSize;
+  final String language;
+  final bool highContrast;
+  final ValueChanged<int> onGridColumnsChanged;
+  final ValueChanged<int> onTextSizeChanged;
+
+  Widget _buildOptionChip({
+    required Key buttonKey,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final selectedBg = highContrast ? Colors.white : const Color(0xFF111827);
+    final selectedFg = highContrast ? Colors.black : Colors.white;
+    final idleBg = highContrast ? const Color(0xFF111827) : Colors.white;
+    final idleFg = highContrast ? Colors.white : const Color(0xFF1E293B);
+    final border = selected
+        ? selectedBg
+        : (highContrast ? Colors.white54 : const Color(0xFFCBD5E1));
+
+    return Expanded(
+      child: OutlinedButton(
+        key: buttonKey,
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          backgroundColor: selected ? selectedBg : idleBg,
+          foregroundColor: selected ? selectedFg : idleFg,
+          side: BorderSide(color: border, width: selected ? 1.8 : 1.0),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+          ),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              fontFamily: 'Menbere',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAm = language == 'am';
+    final cardBg =
+        highContrast ? const Color(0xFF1F2937) : const Color(0xFFF8FAFC);
+    final cardBorder = highContrast ? Colors.white38 : const Color(0xFFE2E8F0);
+    final labelColor = highContrast ? Colors.white70 : const Color(0xFF475569);
+    final activeCols = gridColumns <= 2 ? 2 : (gridColumns >= 4 ? 4 : 3);
+    final activeText = textSize.clamp(0, 2);
+
+    return Container(
+      key: const Key('tile_edit_size_section'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            isAm ? 'የካርድ መጠን' : 'Tile Size',
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: labelColor,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _buildOptionChip(
+                buttonKey: const Key('tile_size_large_btn'),
+                label: isAm ? 'ትልቅ' : 'Large',
+                selected: activeCols == 2,
+                onTap: () => onGridColumnsChanged(2),
+              ),
+              const SizedBox(width: 6),
+              _buildOptionChip(
+                buttonKey: const Key('tile_size_medium_btn'),
+                label: isAm ? 'መካከለኛ' : 'Medium',
+                selected: activeCols == 3,
+                onTap: () => onGridColumnsChanged(3),
+              ),
+              const SizedBox(width: 6),
+              _buildOptionChip(
+                buttonKey: const Key('tile_size_compact_btn'),
+                label: isAm ? 'ትንሽ' : 'Compact',
+                selected: activeCols == 4,
+                onTap: () => onGridColumnsChanged(4),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isAm ? 'የጽሑፍ መጠን' : 'Text Size',
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: labelColor,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _buildOptionChip(
+                buttonKey: const Key('text_size_small_btn'),
+                label: isAm ? 'ትንሽ' : 'Small',
+                selected: activeText == 0,
+                onTap: () => onTextSizeChanged(0),
+              ),
+              const SizedBox(width: 6),
+              _buildOptionChip(
+                buttonKey: const Key('text_size_medium_btn'),
+                label: isAm ? 'መካከለኛ' : 'Medium',
+                selected: activeText == 1,
+                onTap: () => onTextSizeChanged(1),
+              ),
+              const SizedBox(width: 6),
+              _buildOptionChip(
+                buttonKey: const Key('text_size_large_btn'),
+                label: isAm ? 'ትልቅ' : 'Large',
+                selected: activeText == 2,
+                onTap: () => onTextSizeChanged(2),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TileLongPressEditorDialog extends StatefulWidget {
+  const _TileLongPressEditorDialog({
+    required this.tile,
+    required this.repository,
+    required this.tileRepository,
+    required this.registry,
+    required this.audioService,
+    required this.language,
+    required this.highContrast,
+    required this.gridColumns,
+    required this.textSize,
+    required this.onUpdateGridColumns,
+    required this.onUpdateTextSize,
+    this.intention,
+    this.categorySlug,
+  });
+
+  final CommunicationTile tile;
+  final Repository repository;
+  final TileRepository tileRepository;
+  final AssetRegistry registry;
+  final AudioService audioService;
+  final String language;
+  final bool highContrast;
+  final int gridColumns;
+  final int textSize;
+  final Future<void> Function(int cols) onUpdateGridColumns;
+  final Future<void> Function(int size) onUpdateTextSize;
+  final CommunicationIntention? intention;
+  final String? categorySlug;
+
+  @override
+  State<_TileLongPressEditorDialog> createState() =>
+      _TileLongPressEditorDialogState();
+}
+
+class _TileLongPressEditorDialogState
+    extends State<_TileLongPressEditorDialog> {
+  late final TextEditingController _textCtrl;
+  AudioRecorder? _recorder;
+  late String _initialText;
+  late String? _initialAudioPath;
+  late String? _imagePath;
+  late String? _audioPath;
+  late int _gridColumns;
+  late int _textSize;
+  late bool _isFavorite;
+  late bool _isHidden;
+  ContextExpression? _existingCtx;
+  bool _recording = false;
+  bool _saving = false;
+  bool _mutated = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final tile = widget.tile;
+    _initialText = tile.sentenceOverrideFor(widget.language) ??
+        tile.displayLabel(widget.language);
+    _textCtrl = TextEditingController(text: _initialText);
+    _imagePath = tile.imagePath;
+    _initialAudioPath = tile.audioFor(widget.language);
+    _audioPath = _initialAudioPath;
+    _gridColumns = widget.gridColumns;
+    _textSize = widget.textSize;
+    _isFavorite = tile.isFavorite;
+    _isHidden = tile.isHidden;
+    _textCtrl.addListener(_onTextChanged);
+    _loadContextExpression();
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadContextExpression() async {
+    final intention = widget.intention;
+    if (intention == null) return;
+    try {
+      final ctxExpr = await widget.tileRepository.getContextExpressionFor(
+        widget.tile.tileKey,
+        intention,
+      );
+      if (!mounted || ctxExpr == null) return;
+      _existingCtx = ctxExpr;
+      final ctxText = ctxExpr.textFor(widget.language);
+      final ctxAudio = ctxExpr.audioFor(widget.language);
+      setState(() {
+        if (ctxText != null &&
+            ctxText.trim().isNotEmpty &&
+            _textCtrl.text == _initialText) {
+          _initialText = ctxText.trim();
+          _textCtrl.text = _initialText;
+        }
+        if (ctxAudio != null && ctxAudio.trim().isNotEmpty) {
+          _initialAudioPath = ctxAudio.trim();
+          _audioPath = _initialAudioPath;
+        }
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _textCtrl.removeListener(_onTextChanged);
+    _textCtrl.dispose();
+    _recorder?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleRecording() async {
+    final isAm = widget.language == 'am';
+    final recorder = _recorder ??= AudioRecorder();
+    if (_recording) {
+      try {
+        final recordedPath = await recorder.stop();
+        if (!mounted) return;
+        setState(() {
+          _recording = false;
+          if (recordedPath != null && recordedPath.trim().isNotEmpty) {
+            _audioPath = recordedPath;
+            _error = null;
+          }
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _recording = false;
+          _error = isAm ? 'መቅዳት አልተቻለም: $e' : 'Recording failed: $e';
+        });
+      }
+      return;
+    }
+
+    try {
+      final permitted = await recorder.hasPermission();
+      if (!permitted) {
+        if (!mounted) return;
+        setState(() {
+          _error = isAm
+              ? 'ድምፅ ለመቅዳት የማይክሮፎን ፈቃድ ያስፈልጋል።'
+              : 'Microphone permission is required to record audio.';
+        });
+        return;
+      }
+      if (kIsWeb) {
+        final supportsOpus =
+            await recorder.isEncoderSupported(AudioEncoder.opus);
+        await recorder.start(
+          RecordConfig(
+            encoder: supportsOpus ? AudioEncoder.opus : AudioEncoder.wav,
+          ),
+          path: '',
+        );
+      } else {
+        final supportsAac =
+            await recorder.isEncoderSupported(AudioEncoder.aacLc);
+        final encoder = supportsAac ? AudioEncoder.aacLc : AudioEncoder.wav;
+        final path = await media_store.newAudioPath(
+          ext: encoder == AudioEncoder.wav ? '.wav' : '.m4a',
+        );
+        await recorder.start(RecordConfig(encoder: encoder), path: path);
+      }
+      if (!mounted) return;
+      setState(() {
+        _recording = true;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _recording = false;
+        _error = isAm ? 'መቅዳት አልተቻለም: $e' : 'Recording failed: $e';
+      });
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    final nowFav = await widget.tileRepository.toggleFavorite(
+      widget.tile.tileKey,
+      defaultIntention: widget.intention,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isFavorite = nowFav;
+      _mutated = true;
+    });
+  }
+
+  Future<void> _toggleHidden() async {
+    final nextHidden = !_isHidden;
+    await widget.tileRepository.setTileHidden(
+      widget.tile.tileKey,
+      nextHidden,
+      categorySlug: widget.categorySlug,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isHidden = nextHidden;
+      _mutated = true;
+    });
+  }
+
+  Future<void> _deleteOrReset() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      if (widget.tile.isCustom && widget.tile.customId != null) {
+        await widget.tileRepository.deleteCustomWord(widget.tile.customId!);
+      } else if (widget.tile.hasOverride) {
+        await widget.tileRepository.resetTileOverride(widget.tile.tileKey);
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final isAm = widget.language == 'am';
+    final text = _textCtrl.text.trim();
+    if (text.isEmpty) {
+      setState(
+        () => _error = isAm
+            ? 'እባክዎ ቃል ወይም ዓረፍተ ነገር ያስገቡ።'
+            : 'Please enter a sentence or word.',
+      );
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      if (_gridColumns != widget.gridColumns) {
+        await widget.onUpdateGridColumns(_gridColumns);
+      }
+      if (_textSize != widget.textSize) {
+        await widget.onUpdateTextSize(_textSize);
+      }
+
+      final tile = widget.tile;
+      final lang = widget.language;
+      final textChanged = text != _initialText;
+      final audioChanged = _audioPath != _initialAudioPath;
+      final imageChanged = _imagePath != tile.imagePath;
+
+      if (tile.isCustom || textChanged || audioChanged || imageChanged) {
+        final input = CustomWordInput(
+          labelEn: (lang == 'en' && textChanged) ? text : tile.labelEn,
+          labelAm: (lang == 'am' && textChanged) ? text : tile.labelAm,
+          labelOm: (lang == 'om' && textChanged) ? text : tile.labelOm,
+          labelTi: (lang == 'ti' && textChanged) ? text : tile.labelTi,
+          imagePath: _imagePath,
+          audioEn: lang == 'en' ? _audioPath : tile.audioFor('en'),
+          audioAm: lang == 'am' ? _audioPath : tile.audioFor('am'),
+          audioOm: lang == 'om' ? _audioPath : tile.audioFor('om'),
+          audioTi: lang == 'ti' ? _audioPath : tile.audioFor('ti'),
+          communicatorCategory: tile.communicatorCategory,
+          templateType: tile.templateType,
+          articleEn: tile.articleFor('en'),
+          articleAm: tile.articleFor('am'),
+          articleOm: tile.articleFor('om'),
+          articleTi: tile.articleFor('ti'),
+          isPluralEn: tile.isPluralFor('en'),
+          isPluralAm: tile.isPluralFor('am'),
+          isPluralOm: tile.isPluralFor('om'),
+          isPluralTi: tile.isPluralFor('ti'),
+          sentenceOverrideEn: (lang == 'en' && textChanged)
+              ? text
+              : tile.sentenceOverrideFor('en'),
+          sentenceOverrideAm: (lang == 'am' && textChanged)
+              ? text
+              : tile.sentenceOverrideFor('am'),
+          sentenceOverrideOm: (lang == 'om' && textChanged)
+              ? text
+              : tile.sentenceOverrideFor('om'),
+          sentenceOverrideTi: (lang == 'ti' && textChanged)
+              ? text
+              : tile.sentenceOverrideFor('ti'),
+          isHidden: _isHidden,
+        );
+
+        if (tile.isCustom && tile.customId != null) {
+          await widget.repository.saveCustomWord(
+            input,
+            existingId: tile.customId,
+          );
+        } else {
+          await widget.tileRepository.saveTileOverride(tile.tileKey, input);
+        }
+      }
+
+      final intention = widget.intention;
+      if (intention != null && (textChanged || audioChanged)) {
+        final base = _existingCtx;
+        await widget.repository.saveContextExpression(
+          ContextExpression(
+            tileKey: tile.tileKey,
+            intention: intention.key,
+            textAm: lang == 'am' ? text : (base?.textAm ?? tile.labelAm),
+            textEn: lang == 'en' ? text : (base?.textEn ?? tile.labelEn),
+            textOm: lang == 'om' ? text : (base?.textOm ?? tile.labelOm),
+            textTi: lang == 'ti' ? text : (base?.textTi ?? tile.labelTi),
+            audioAm:
+                lang == 'am' ? _audioPath : (base?.audioAm ?? tile.audioFor('am')),
+            audioEn:
+                lang == 'en' ? _audioPath : (base?.audioEn ?? tile.audioFor('en')),
+            audioOm:
+                lang == 'om' ? _audioPath : (base?.audioOm ?? tile.audioFor('om')),
+            audioTi:
+                lang == 'ti' ? _audioPath : (base?.audioTi ?? tile.audioFor('ti')),
+            isCustomOverride: true,
+          ),
+        );
+      }
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAm = widget.language == 'am';
+    final hc = widget.highContrast;
+    final tile = widget.tile;
+    final audioCardBg =
+        hc ? const Color(0xFF1F2937) : const Color(0xFFF8FAFC);
+    final audioCardBorder = hc ? Colors.white38 : const Color(0xFFE2E8F0);
+    final labelColor = hc ? Colors.white70 : const Color(0xFF475569);
+    final hasAudio = _audioPath != null && _audioPath!.trim().isNotEmpty;
+    final badgeBg = _recording
+        ? const Color(0xFFFEE2E2)
+        : (hasAudio
+            ? const Color(0xFFD1FAE5)
+            : (hc ? const Color(0xFF334155) : const Color(0xFFE2E8F0)));
+    final badgeFg = _recording
+        ? const Color(0xFFB91C1C)
+        : (hasAudio
+            ? const Color(0xFF065F46)
+            : (hc ? Colors.white70 : const Color(0xFF475569)));
+    final badgeText = _recording
+        ? (isAm ? 'በመቅዳት ላይ...' : 'Recording...')
+        : _displayBasename(
+            _audioPath,
+            emptyLabel: isAm ? 'TTS ድምፅ' : 'Uses TTS',
+          );
+
+    return _QuickAddShell(
+      dialogKey: const Key('tile_long_press_editor_dialog'),
+      title: isAm ? 'ካርድ አስተካክል' : 'Edit Tile',
+      subtitle: isAm
+          ? 'መጠን፣ ጽሑፍ፣ ድምፅ እና ምስል ያስተካክሉ'
+          : 'Adjust size, text, sound & picture',
+      highContrast: hc,
+      language: widget.language,
+      saving: _saving,
+      error: _error,
+      onCancel: () => Navigator.of(context).pop(_mutated),
+      onSave: _save,
+      children: [
+        _SpotlightTilePreview(
+          imagePath: _imagePath,
+          slugHint: tile.slug,
+          label: _textCtrl.text.trim(),
+          textSize: _textSize,
+          gridColumns: _gridColumns,
+          highContrast: hc,
+          badgeText: widget.intention == null
+              ? null
+              : _intentionBadgeLabel(widget.intention!, widget.language),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAddSegmentButton(
+                buttonKey: const Key('tile_edit_fav_btn'),
+                label: _isFavorite
+                    ? (isAm ? '★ ተወዳጅ' : '★ Starred')
+                    : (isAm ? '☆ ተወዳጅ' : '☆ Favorite'),
+                highContrast: hc,
+                onPressed: _saving ? null : _toggleFavorite,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _QuickAddSegmentButton(
+                buttonKey: const Key('tile_edit_hide_btn'),
+                label: _isHidden
+                    ? (isAm ? 'አሳይ' : 'Show')
+                    : (isAm ? 'ደብቅ' : 'Hide'),
+                highContrast: hc,
+                onPressed: _saving ? null : _toggleHidden,
+              ),
+            ),
+            if (tile.isCustom && tile.customId != null) ...[
+              const SizedBox(width: 6),
+              Expanded(
+                child: _QuickAddSegmentButton(
+                  buttonKey: const Key('tile_edit_delete_btn'),
+                  label: isAm ? 'አጥፋ' : 'Delete',
+                  activeDanger: true,
+                  highContrast: hc,
+                  onPressed: _saving ? null : _deleteOrReset,
+                ),
+              ),
+            ] else if (tile.hasOverride) ...[
+              const SizedBox(width: 6),
+              Expanded(
+                child: _QuickAddSegmentButton(
+                  buttonKey: const Key('tile_edit_reset_btn'),
+                  label: isAm ? 'መልስ' : 'Reset',
+                  highContrast: hc,
+                  onPressed: _saving ? null : _deleteOrReset,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 14),
+        _QuickAddSizeSection(
+          gridColumns: _gridColumns,
+          textSize: _textSize,
+          language: widget.language,
+          highContrast: hc,
+          onGridColumnsChanged: (cols) => setState(() => _gridColumns = cols),
+          onTextSizeChanged: (sz) => setState(() => _textSize = sz),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddImageSection(
+          imagePath: _imagePath,
+          slugHint: tile.slug,
+          highContrast: hc,
+          registry: widget.registry,
+          language: widget.language,
+          onSelected: (path) => setState(() {
+            _imagePath = path;
+            _error = null;
+          }),
+          onError: (msg) => setState(() => _error = msg),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddTextField(
+          controller: _textCtrl,
+          label: isAm ? 'ቃል ወይም ዓረፍተ ነገር' : 'Word or Sentence',
+          hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
+          highContrast: hc,
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: audioCardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: audioCardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    isAm ? 'ድምፅ' : 'Sound',
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: labelColor,
+                    ),
+                  ),
+                  const Spacer(),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        badgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: badgeFg,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickAddSegmentButton(
+                      buttonKey: const Key('quick_add_record_audio_btn'),
+                      label: _recording
+                          ? (isAm ? 'አቁም' : 'Stop')
+                          : (isAm ? 'ቅዳ' : 'Record'),
+                      activeDanger: _recording,
+                      highContrast: hc,
+                      onPressed: _saving ? null : _toggleRecording,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _QuickAddSegmentButton(
+                      buttonKey: const Key('quick_add_upload_audio_btn'),
+                      label: isAm ? 'ጫን' : 'Upload',
+                      highContrast: hc,
+                      onPressed: _saving
+                          ? null
+                          : () async {
+                              try {
+                                final picked =
+                                    await media_store.pickDeviceAudioFile();
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _audioPath = picked;
+                                    _error = null;
+                                  });
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  setState(() => _error = '$e');
+                                }
+                              }
+                            },
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _QuickAddSegmentButton(
+                      buttonKey: const Key('quick_add_library_audio_btn'),
+                      label: isAm ? 'ካለው' : 'Library',
+                      highContrast: hc,
+                      onPressed: _saving
+                          ? null
+                          : () async {
+                              final picked = await showExistingAudioPicker(
+                                context,
+                                registry: widget.registry,
+                                audioService: widget.audioService,
+                                language: widget.language,
+                                currentPath: _audioPath,
+                                highContrast: hc,
+                              );
+                              if (picked != null && mounted) {
+                                setState(() {
+                                  _audioPath = picked;
+                                  _error = null;
+                                });
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryLongPressEditorDialog extends StatefulWidget {
+  const _CategoryLongPressEditorDialog({
+    required this.category,
+    required this.initialImage,
+    required this.intention,
+    required this.repository,
+    required this.registry,
+    required this.language,
+    required this.highContrast,
+    required this.gridColumns,
+    required this.textSize,
+    required this.onUpdateGridColumns,
+    required this.onUpdateTextSize,
+  });
+
+  final Category category;
+  final String? initialImage;
+  final CommunicationIntention intention;
+  final Repository repository;
+  final AssetRegistry registry;
+  final String language;
+  final bool highContrast;
+  final int gridColumns;
+  final int textSize;
+  final Future<void> Function(int cols) onUpdateGridColumns;
+  final Future<void> Function(int size) onUpdateTextSize;
+
+  @override
+  State<_CategoryLongPressEditorDialog> createState() =>
+      _CategoryLongPressEditorDialogState();
+}
+
+class _CategoryLongPressEditorDialogState
+    extends State<_CategoryLongPressEditorDialog> {
+  late final TextEditingController _nameCtrl;
+  String? _imagePath;
+  late int _gridColumns;
+  late int _textSize;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(
+      text: widget.category.primaryName(widget.language),
+    )..addListener(_onTextChanged);
+    _imagePath = widget.initialImage;
+    _gridColumns = widget.gridColumns;
+    _textSize = widget.textSize;
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.removeListener(_onTextChanged);
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final isAm = widget.language == 'am';
+    final text = _nameCtrl.text.trim();
+    if (text.isEmpty) {
+      setState(
+        () => _error = isAm ? 'እባክዎ ስም ያስገቡ።' : 'Please enter a name.',
+      );
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      if (_gridColumns != widget.gridColumns) {
+        await widget.onUpdateGridColumns(_gridColumns);
+      }
+      if (_textSize != widget.textSize) {
+        await widget.onUpdateTextSize(_textSize);
+      }
+
+      final cat = widget.category;
+      final lang = widget.language;
+      await widget.repository.saveCategory(
+        Category(
+          id: cat.id,
+          slug: cat.slug,
+          nameAm: (lang != 'en' && lang != 'om' && lang != 'ti')
+              ? text
+              : cat.nameAm,
+          nameEn: lang == 'en' ? text : cat.nameEn,
+          nameOm: lang == 'om' ? text : cat.nameOm,
+          nameTi: lang == 'ti' ? text : cat.nameTi,
+          icon: _imagePath,
+          color: cat.color,
+          sortOrder: cat.sortOrder,
+        ),
+        intention: widget.intention.key,
+      );
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAm = widget.language == 'am';
+    final hc = widget.highContrast;
+    return _QuickAddShell(
+      dialogKey: const Key('category_long_press_editor_dialog'),
+      title: isAm ? 'ምድብ አስተካክል' : 'Edit Category',
+      subtitle: isAm
+          ? 'መጠን፣ ስም እና ምስል ያስተካክሉ'
+          : 'Adjust size, name & picture',
+      highContrast: hc,
+      language: widget.language,
+      saving: _saving,
+      error: _error,
+      onCancel: () => Navigator.of(context).pop(false),
+      onSave: _save,
+      children: [
+        _SpotlightTilePreview(
+          imagePath: _imagePath,
+          slugHint: widget.category.slug,
+          label: _nameCtrl.text.trim(),
+          textSize: _textSize,
+          gridColumns: _gridColumns,
+          highContrast: hc,
+          badgeText: _intentionBadgeLabel(widget.intention, widget.language),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddSizeSection(
+          gridColumns: _gridColumns,
+          textSize: _textSize,
+          language: widget.language,
+          highContrast: hc,
+          onGridColumnsChanged: (cols) => setState(() => _gridColumns = cols),
+          onTextSizeChanged: (sz) => setState(() => _textSize = sz),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddImageSection(
+          imagePath: _imagePath,
+          slugHint: widget.category.slug,
+          highContrast: hc,
+          registry: widget.registry,
+          language: widget.language,
+          onSelected: (path) => setState(() {
+            _imagePath = path;
+            _error = null;
+          }),
+          onError: (msg) => setState(() => _error = msg),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddTextField(
+          controller: _nameCtrl,
+          label: isAm ? 'የምድብ ስም' : 'Category Name',
+          hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
+          highContrast: hc,
         ),
       ],
     );
