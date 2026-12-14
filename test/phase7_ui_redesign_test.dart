@@ -626,6 +626,30 @@ void main() {
       await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
       await _pumpLoaded(tester);
 
+      // 0. Long-press a Main Hub tile -> opens spotlight hub editor
+      await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('hub_long_press_editor_dialog')), findsOneWidget);
+      expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
+      expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
+      expect(find.byType(Icon), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('quick_add_text_field')));
+      await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ሰላም!');
+      await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('hub_long_press_editor_dialog')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('hub_tile_greeting')),
+          matching: find.text('ሰላም!'),
+        ),
+        findsOneWidget,
+      );
+
       // 1. Long-press a Category tile inside Request -> opens spotlight category editor
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);

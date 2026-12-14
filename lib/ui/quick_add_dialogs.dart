@@ -1150,6 +1150,35 @@ Future<bool?> showCategoryLongPressEditorDialog(
   );
 }
 
+/// Spotlight Long-Press Editor Popup for any Main Hub Tile.
+Future<bool?> showHubLongPressEditorDialog(
+  BuildContext context, {
+  required CommunicatorCategoryTile hubTile,
+  required TileRepository tileRepository,
+  required AssetRegistry registry,
+  required String language,
+  required bool highContrast,
+  required int gridColumns,
+  required int textSize,
+  required Future<void> Function(int cols) onUpdateGridColumns,
+  required Future<void> Function(int size) onUpdateTextSize,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (_) => _HubLongPressEditorDialog(
+      hubTile: hubTile,
+      tileRepository: tileRepository,
+      registry: registry,
+      language: language,
+      highContrast: highContrast,
+      gridColumns: gridColumns,
+      textSize: textSize,
+      onUpdateGridColumns: onUpdateGridColumns,
+      onUpdateTextSize: onUpdateTextSize,
+    ),
+  );
+}
+
 class _SpotlightTilePreview extends StatelessWidget {
   const _SpotlightTilePreview({
     required this.imagePath,
@@ -2201,6 +2230,200 @@ class _CategoryLongPressEditorDialogState
         _QuickAddTextField(
           controller: _nameCtrl,
           label: isAm ? 'የምድብ ስም' : 'Category Name',
+          hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
+          highContrast: hc,
+        ),
+      ],
+    );
+  }
+}
+
+class _HubLongPressEditorDialog extends StatefulWidget {
+  const _HubLongPressEditorDialog({
+    required this.hubTile,
+    required this.tileRepository,
+    required this.registry,
+    required this.language,
+    required this.highContrast,
+    required this.gridColumns,
+    required this.textSize,
+    required this.onUpdateGridColumns,
+    required this.onUpdateTextSize,
+  });
+
+  final CommunicatorCategoryTile hubTile;
+  final TileRepository tileRepository;
+  final AssetRegistry registry;
+  final String language;
+  final bool highContrast;
+  final int gridColumns;
+  final int textSize;
+  final Future<void> Function(int cols) onUpdateGridColumns;
+  final Future<void> Function(int size) onUpdateTextSize;
+
+  @override
+  State<_HubLongPressEditorDialog> createState() =>
+      _HubLongPressEditorDialogState();
+}
+
+class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
+  late final TextEditingController _nameCtrl;
+  String? _imagePath;
+  late int _gridColumns;
+  late int _textSize;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(
+      text: widget.hubTile.primaryName(widget.language),
+    )..addListener(_onTextChanged);
+    _imagePath = widget.hubTile.imagePath;
+    _gridColumns = widget.gridColumns;
+    _textSize = widget.textSize;
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.removeListener(_onTextChanged);
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _resetToDefault() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.tileRepository
+          .resetTileOverride('home_cat:${widget.hubTile.slug}');
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final isAm = widget.language == 'am';
+    final text = _nameCtrl.text.trim();
+    if (text.isEmpty) {
+      setState(
+        () => _error = isAm ? 'እባክዎ ስም ያስገቡ።' : 'Please enter a title.',
+      );
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      if (_gridColumns != widget.gridColumns) {
+        await widget.onUpdateGridColumns(_gridColumns);
+      }
+      if (_textSize != widget.textSize) {
+        await widget.onUpdateTextSize(_textSize);
+      }
+
+      final hub = widget.hubTile;
+      final lang = widget.language;
+      await widget.tileRepository.saveTileOverride(
+        'home_cat:${hub.slug}',
+        CustomWordInput(
+          labelEn: lang == 'en' ? text : hub.en,
+          labelAm: (lang != 'en' && lang != 'om' && lang != 'ti')
+              ? text
+              : hub.am,
+          labelOm: lang == 'om' ? text : hub.om,
+          labelTi: lang == 'ti' ? text : hub.ti,
+          imagePath: _imagePath,
+          communicatorCategory: 'home',
+          templateType: 'category',
+        ),
+      );
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAm = widget.language == 'am';
+    final hc = widget.highContrast;
+    return _QuickAddShell(
+      dialogKey: const Key('hub_long_press_editor_dialog'),
+      title: isAm ? 'ዋና ካርድ አስተካክል' : 'Edit Hub Tile',
+      subtitle: isAm
+          ? 'መጠን፣ ስም እና ምስል ያስተካክሉ'
+          : 'Adjust size, title & picture',
+      highContrast: hc,
+      language: widget.language,
+      saving: _saving,
+      error: _error,
+      onCancel: () => Navigator.of(context).pop(false),
+      onSave: _save,
+      children: [
+        _SpotlightTilePreview(
+          imagePath: _imagePath,
+          slugHint: widget.hubTile.slug,
+          label: _nameCtrl.text.trim(),
+          textSize: _textSize,
+          gridColumns: _gridColumns,
+          highContrast: hc,
+        ),
+        if (widget.hubTile.hasOverride) ...[
+          const SizedBox(height: 12),
+          _QuickAddSegmentButton(
+            buttonKey: const Key('hub_edit_reset_btn'),
+            label: isAm ? 'መልስ' : 'Reset',
+            highContrast: hc,
+            onPressed: _saving ? null : _resetToDefault,
+          ),
+        ],
+        const SizedBox(height: 14),
+        _QuickAddSizeSection(
+          gridColumns: _gridColumns,
+          textSize: _textSize,
+          language: widget.language,
+          highContrast: hc,
+          onGridColumnsChanged: (cols) => setState(() => _gridColumns = cols),
+          onTextSizeChanged: (sz) => setState(() => _textSize = sz),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddImageSection(
+          imagePath: _imagePath,
+          slugHint: widget.hubTile.slug,
+          highContrast: hc,
+          registry: widget.registry,
+          language: widget.language,
+          onSelected: (path) => setState(() {
+            _imagePath = path;
+            _error = null;
+          }),
+          onError: (msg) => setState(() => _error = msg),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddTextField(
+          controller: _nameCtrl,
+          label: isAm ? 'የዋና ካርድ ስም' : 'Hub Title',
           hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
           highContrast: hc,
         ),

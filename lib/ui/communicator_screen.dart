@@ -915,6 +915,27 @@ class CommunicatorScreen extends ConsumerWidget {
                 }
               }
 
+              Future<void> handleLongPressHub(
+                CommunicatorCategoryTile hubTile,
+              ) async {
+                final settingsNotifier = ref.read(settingsProvider.notifier);
+                final changed = await showHubLongPressEditorDialog(
+                  context,
+                  hubTile: hubTile,
+                  tileRepository: ref.read(tileRepositoryProvider),
+                  registry: ref.read(assetRegistryProvider),
+                  language: lang,
+                  highContrast: hc,
+                  gridColumns: settings.gridColumns,
+                  textSize: settings.textSize,
+                  onUpdateGridColumns: settingsNotifier.setGridColumns,
+                  onUpdateTextSize: settingsNotifier.setTextSize,
+                );
+                if (changed == true && context.mounted) {
+                  invalidateTileProviders();
+                }
+              }
+
               Future<void> handleOpenSettings() async {
                 final currentPin = ref.read(editPinProvider);
                 if (currentPin != null && currentPin.isNotEmpty) {
@@ -1019,6 +1040,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 onToggleFavorite: handleToggleFavorite,
                 onLongPressTile: handleLongPressTile,
                 onLongPressCategory: handleLongPressCategory,
+                onLongPressHub: handleLongPressHub,
                 onTapOneTapSubtile: handleOneTapSubtile,
                 onEditHomeCategory: (cat) =>
                     openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
@@ -1663,6 +1685,8 @@ class CommunicatorScreen extends ConsumerWidget {
       Category cat,
       CommunicationIntention intention,
     ) onLongPressCategory,
+    required Future<void> Function(CommunicatorCategoryTile hubTile)
+        onLongPressHub,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
     required Future<void> Function(CommunicatorCategoryTile cat)
@@ -1683,6 +1707,7 @@ class CommunicatorScreen extends ConsumerWidget {
           editMode: editMode,
           touchDelayMs: touchDelayMs,
           onEditCategory: onEditHomeCategory,
+          onLongPressHub: onLongPressHub,
         );
 
       case CommunicatorPageKind.intentionDirect:
@@ -2269,6 +2294,8 @@ class CommunicatorScreen extends ConsumerWidget {
     required bool editMode,
     required int touchDelayMs,
     required Future<void> Function(CommunicatorCategoryTile cat) onEditCategory,
+    required Future<void> Function(CommunicatorCategoryTile hubTile)
+        onLongPressHub,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2362,6 +2389,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                   ? () => onEditCategory(editTile)
                                   : null,
                               onActivate: () => openDestination(dest),
+                              onLongPress: () => onLongPressHub(editTile),
                             );
                           },
                         )
