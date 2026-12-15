@@ -537,6 +537,13 @@ final predictedSentencesProvider = Provider<List<PredictedSentence>>((ref) {
 /// so Child Mode providers refresh automatically.
 final tileDataVersionProvider = StateProvider<int>((ref) => 0);
 
+/// Persisted tile preferences (including hidden state for built-in Main Hub tiles).
+final communicatorTilePrefsProvider =
+    FutureProvider<Map<String, CommunicatorTilePref>>((ref) {
+  ref.watch(tileDataVersionProvider);
+  return ref.watch(repositoryProvider).getCommunicatorTilePrefs();
+});
+
 /// Exposes the 5 top-level AAC communication intentions in canonical order.
 final communicationIntentionsProvider =
     Provider<List<CommunicationIntention>>((ref) {

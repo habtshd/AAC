@@ -449,6 +449,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorCategoryTilesEditProvider);
       ref.invalidate(communicatorFavoritesProvider);
       ref.invalidate(communicatorTileOverridesProvider);
+      ref.invalidate(communicatorTilePrefsProvider);
       ref.invalidate(communicatorFavoriteRecordsProvider);
       ref.invalidate(communicatorRecentTilesProvider);
       ref.invalidate(communicatorSearchTilesProvider);
@@ -961,10 +962,41 @@ class CommunicatorScreen extends ConsumerWidget {
                 final styleKey = 'hub_${hubTile.slug}';
                 final styleNotifier = ref.read(perTileStylesProvider.notifier);
                 final currentStyle = ref.read(perTileStylesProvider)[styleKey];
+                final prefsMap =
+                    ref.read(communicatorTilePrefsProvider).valueOrNull ??
+                        const <String, CommunicatorTilePref>{};
+                final isHidden =
+                    prefsMap['home_cat:${hubTile.slug}']?.isHidden ?? false;
                 final changed = await showHubLongPressEditorDialog(
                   context,
                   hubTile: hubTile,
                   tileRepository: ref.read(tileRepositoryProvider),
+                  registry: ref.read(assetRegistryProvider),
+                  language: lang,
+                  highContrast: hc,
+                  gridColumns: currentStyle?.tileSize ?? 3,
+                  textSize: currentStyle?.textSize ?? 1,
+                  onUpdateGridColumns: (cols) =>
+                      styleNotifier.setStyle(styleKey, tileSize: cols),
+                  onUpdateTextSize: (sz) =>
+                      styleNotifier.setStyle(styleKey, textSize: sz),
+                  isHidden: isHidden,
+                );
+                if (changed == true && context.mounted) {
+                  invalidateTileProviders();
+                }
+              }
+
+              Future<void> handleLongPressFolder(
+                CommunicationFolder folder,
+              ) async {
+                final styleKey = 'folder_${folder.id}';
+                final styleNotifier = ref.read(perTileStylesProvider.notifier);
+                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
+                final changed = await showFolderLongPressEditorDialog(
+                  context,
+                  folder: folder,
+                  repository: ref.read(repositoryProvider),
                   registry: ref.read(assetRegistryProvider),
                   language: lang,
                   highContrast: hc,
@@ -1085,6 +1117,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 onLongPressTile: handleLongPressTile,
                 onLongPressCategory: handleLongPressCategory,
                 onLongPressHub: handleLongPressHub,
+                onLongPressFolder: handleLongPressFolder,
                 onTapOneTapSubtile: handleOneTapSubtile,
                 onEditHomeCategory: (cat) =>
                     openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
@@ -1531,6 +1564,8 @@ class CommunicatorScreen extends ConsumerWidget {
     ) onLongPressCategory,
     required Future<void> Function(CommunicatorCategoryTile hubTile)
         onLongPressHub,
+    required Future<void> Function(CommunicationFolder folder)
+        onLongPressFolder,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
     required Future<void> Function(CommunicatorCategoryTile cat)
@@ -1559,6 +1594,7 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
           onEditCategory: onEditHomeCategory,
           onLongPressHub: onLongPressHub,
+          onLongPressFolder: onLongPressFolder,
         );
 
       case CommunicatorPageKind.intentionDirect:
@@ -2214,18 +2250,25 @@ class CommunicatorScreen extends ConsumerWidget {
     required Future<void> Function(CommunicatorCategoryTile cat) onEditCategory,
     required Future<void> Function(CommunicatorCategoryTile hubTile)
         onLongPressHub,
+    required Future<void> Function(CommunicationFolder folder)
+        onLongPressFolder,
   }) {
     final coreTiles = ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
         const <CommunicationTile>[];
     final userFolders = ref.watch(communicationFoldersProvider).valueOrNull ??
         const <CommunicationFolder>[];
     final perTileStyles = ref.watch(perTileStylesProvider);
+    final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
+        const <String, CommunicatorTilePref>{};
+    final visibleDestinations = _mainHubDestinations
+        .where((d) => editMode || tilePrefs['home_cat:${d.slug}']?.isHidden != true)
+        .toList(growable: false);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final gap = spec.gridSpacing;
         final cols = spec.computeHubColumns(constraints.maxWidth);
-        final totalHubCount = _mainHubDestinations.length + userFolders.length;
+        final totalHubCount = visibleDestinations.length + userFolders.length;
         final rowCount = (totalHubCount / cols).ceil();
         final freqStripHeight =
             spec.isPhoneLandscape ? 76.0 : (spec.isTablet ? 104.0 : 88.0);
@@ -2321,9 +2364,9 @@ class CommunicatorScreen extends ConsumerWidget {
                       ? Builder(
                           builder: (_) {
                             final idx = start + c;
-                            if (idx >= _mainHubDestinations.length) {
+                            if (idx >= visibleDestinations.length) {
                               final folder =
-                                  userFolders[idx - _mainHubDestinations.length];
+                                  userFolders[idx - visibleDestinations.length];
                               final folderStyle =
                                   perTileStyles['folder_${folder.id}'];
                               return CommunicatorTileCard(
@@ -2345,6 +2388,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                 minTouchTarget: spec.minTileSize,
                                 touchDelayMs: touchDelayMs,
                                 editMode: editMode,
+                                onLongPress: () => onLongPressFolder(folder),
                                 onActivate: () {
                                   ref
                                       .read(communicatorSentenceProvider
@@ -2372,8 +2416,11 @@ class CommunicatorScreen extends ConsumerWidget {
                                 },
                               );
                             }
-                            final dest = _mainHubDestinations[idx];
+                            final dest = visibleDestinations[idx];
                             final ov = overrides['home_cat:${dest.slug}'];
+                            final isHubHidden =
+                                tilePrefs['home_cat:${dest.slug}']?.isHidden ==
+                                    true;
                             final effectiveAm = ov != null ? (ov.labelAm ?? '') : dest.am;
                             final effectiveEn = ov != null ? (ov.labelEn ?? '') : dest.en;
                             final effectiveOm = ov != null ? (ov.labelOm ?? '') : dest.om;
@@ -2421,6 +2468,7 @@ class CommunicatorScreen extends ConsumerWidget {
                               minTouchTarget: spec.minTileSize,
                               touchDelayMs: touchDelayMs,
                               editMode: editMode,
+                              isHiddenTile: isHubHidden,
                               isEditedTile: ov != null,
                               editBadgeKey: Key('edit_category_btn_${dest.slug}'),
                               onEditBadgeTap: editMode

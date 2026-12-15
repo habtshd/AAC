@@ -1167,12 +1167,43 @@ Future<bool?> showHubLongPressEditorDialog(
   required int textSize,
   required Future<void> Function(int cols) onUpdateGridColumns,
   required Future<void> Function(int size) onUpdateTextSize,
+  bool isHidden = false,
 }) {
   return showDialog<bool>(
     context: context,
     builder: (_) => _HubLongPressEditorDialog(
       hubTile: hubTile,
       tileRepository: tileRepository,
+      registry: registry,
+      language: language,
+      highContrast: highContrast,
+      gridColumns: gridColumns,
+      textSize: textSize,
+      onUpdateGridColumns: onUpdateGridColumns,
+      onUpdateTextSize: onUpdateTextSize,
+      isHidden: isHidden,
+    ),
+  );
+}
+
+/// Spotlight Long-Press Editor Popup for any User-Created Hub Folder.
+Future<bool?> showFolderLongPressEditorDialog(
+  BuildContext context, {
+  required CommunicationFolder folder,
+  required Repository repository,
+  required AssetRegistry registry,
+  required String language,
+  required bool highContrast,
+  required int gridColumns,
+  required int textSize,
+  required Future<void> Function(int cols) onUpdateGridColumns,
+  required Future<void> Function(int size) onUpdateTextSize,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (_) => _FolderLongPressEditorDialog(
+      folder: folder,
+      repository: repository,
       registry: registry,
       language: language,
       highContrast: highContrast,
@@ -2257,6 +2288,7 @@ class _HubLongPressEditorDialog extends StatefulWidget {
     required this.textSize,
     required this.onUpdateGridColumns,
     required this.onUpdateTextSize,
+    this.isHidden = false,
   });
 
   final CommunicatorCategoryTile hubTile;
@@ -2268,6 +2300,7 @@ class _HubLongPressEditorDialog extends StatefulWidget {
   final int textSize;
   final Future<void> Function(int cols) onUpdateGridColumns;
   final Future<void> Function(int size) onUpdateTextSize;
+  final bool isHidden;
 
   @override
   State<_HubLongPressEditorDialog> createState() =>
@@ -2302,6 +2335,27 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
     _nameCtrl.removeListener(_onTextChanged);
     _nameCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleDeleteHub() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.tileRepository.setTileHidden(
+        'home_cat:${widget.hubTile.slug}',
+        !widget.isHidden,
+        categorySlug: 'home',
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
   }
 
   Future<void> _resetToDefault() async {
@@ -2397,15 +2451,33 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
           gridColumns: _gridColumns,
           highContrast: hc,
         ),
-        if (widget.hubTile.hasOverride) ...[
-          const SizedBox(height: 12),
-          _QuickAddSegmentButton(
-            buttonKey: const Key('hub_edit_reset_btn'),
-            label: isAm ? 'መልስ' : 'Reset',
-            highContrast: hc,
-            onPressed: _saving ? null : _resetToDefault,
-          ),
-        ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAddSegmentButton(
+                buttonKey: const Key('hub_edit_delete_btn'),
+                label: widget.isHidden
+                    ? (isAm ? 'መልስ' : 'Restore')
+                    : (isAm ? 'አጥፋ' : 'Delete'),
+                activeDanger: !widget.isHidden,
+                highContrast: hc,
+                onPressed: _saving ? null : _toggleDeleteHub,
+              ),
+            ),
+            if (widget.hubTile.hasOverride) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickAddSegmentButton(
+                  buttonKey: const Key('hub_edit_reset_btn'),
+                  label: isAm ? 'መልስ' : 'Reset',
+                  highContrast: hc,
+                  onPressed: _saving ? null : _resetToDefault,
+                ),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 14),
         _QuickAddSizeSection(
           gridColumns: _gridColumns,
@@ -2432,6 +2504,201 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
         _QuickAddTextField(
           controller: _nameCtrl,
           label: isAm ? 'የዋና ካርድ ስም' : 'Hub Title',
+          hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
+          highContrast: hc,
+        ),
+      ],
+    );
+  }
+}
+
+class _FolderLongPressEditorDialog extends StatefulWidget {
+  const _FolderLongPressEditorDialog({
+    required this.folder,
+    required this.repository,
+    required this.registry,
+    required this.language,
+    required this.highContrast,
+    required this.gridColumns,
+    required this.textSize,
+    required this.onUpdateGridColumns,
+    required this.onUpdateTextSize,
+  });
+
+  final CommunicationFolder folder;
+  final Repository repository;
+  final AssetRegistry registry;
+  final String language;
+  final bool highContrast;
+  final int gridColumns;
+  final int textSize;
+  final Future<void> Function(int cols) onUpdateGridColumns;
+  final Future<void> Function(int size) onUpdateTextSize;
+
+  @override
+  State<_FolderLongPressEditorDialog> createState() =>
+      _FolderLongPressEditorDialogState();
+}
+
+class _FolderLongPressEditorDialogState
+    extends State<_FolderLongPressEditorDialog> {
+  late final TextEditingController _nameCtrl;
+  String? _imagePath;
+  late int _gridColumns;
+  late int _textSize;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(
+      text: widget.folder.primaryName(widget.language),
+    )..addListener(_onTextChanged);
+    _imagePath = widget.folder.iconPath ?? 'symbols/all_core.png';
+    _gridColumns = widget.gridColumns;
+    _textSize = widget.textSize;
+  }
+
+  void _onTextChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.removeListener(_onTextChanged);
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _deleteFolder() async {
+    final folderId = widget.folder.id;
+    if (folderId == null) {
+      if (mounted) Navigator.of(context).pop(false);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.deleteFolder(folderId);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final isAm = widget.language == 'am';
+    final text = _nameCtrl.text.trim();
+    if (text.isEmpty) {
+      setState(
+        () => _error = isAm ? 'እባክዎ ስም ያስገቡ።' : 'Please enter a title.',
+      );
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+
+    try {
+      if (_gridColumns != widget.gridColumns) {
+        await widget.onUpdateGridColumns(_gridColumns);
+      }
+      if (_textSize != widget.textSize) {
+        await widget.onUpdateTextSize(_textSize);
+      }
+
+      final f = widget.folder;
+      final lang = widget.language;
+      await widget.repository.saveFolder(
+        f.copyWith(
+          nameEn: lang == 'en' ? text : f.nameEn,
+          nameAm: (lang != 'en' && lang != 'om' && lang != 'ti')
+              ? text
+              : f.nameAm,
+          nameOm: lang == 'om' ? text : f.nameOm,
+          nameTi: lang == 'ti' ? text : f.nameTi,
+          iconPath: _imagePath,
+        ),
+      );
+
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAm = widget.language == 'am';
+    final hc = widget.highContrast;
+    return _QuickAddShell(
+      dialogKey: const Key('folder_long_press_editor_dialog'),
+      title: isAm ? 'ማህደር አስተካክል' : 'Edit Hub Folder',
+      subtitle: isAm
+          ? 'መጠን፣ ስም እና ምስል ያስተካክሉ'
+          : 'Adjust size, title & picture',
+      highContrast: hc,
+      language: widget.language,
+      saving: _saving,
+      error: _error,
+      onCancel: () => Navigator.of(context).pop(false),
+      onSave: _save,
+      children: [
+        _SpotlightTilePreview(
+          imagePath: _imagePath,
+          slugHint: 'folder_${widget.folder.id ?? 0}',
+          label: _nameCtrl.text.trim(),
+          textSize: _textSize,
+          gridColumns: _gridColumns,
+          highContrast: hc,
+        ),
+        const SizedBox(height: 12),
+        _QuickAddSegmentButton(
+          buttonKey: const Key('hub_edit_delete_btn'),
+          label: isAm ? 'አጥፋ' : 'Delete',
+          activeDanger: true,
+          highContrast: hc,
+          onPressed: _saving ? null : _deleteFolder,
+        ),
+        const SizedBox(height: 14),
+        _QuickAddSizeSection(
+          gridColumns: _gridColumns,
+          textSize: _textSize,
+          language: widget.language,
+          highContrast: hc,
+          onGridColumnsChanged: (cols) => setState(() => _gridColumns = cols),
+          onTextSizeChanged: (sz) => setState(() => _textSize = sz),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddImageSection(
+          imagePath: _imagePath,
+          slugHint: 'folder_${widget.folder.id ?? 0}',
+          highContrast: hc,
+          registry: widget.registry,
+          language: widget.language,
+          onSelected: (path) => setState(() {
+            _imagePath = path;
+            _error = null;
+          }),
+          onError: (msg) => setState(() => _error = msg),
+        ),
+        const SizedBox(height: 14),
+        _QuickAddTextField(
+          controller: _nameCtrl,
+          label: isAm ? 'የማህደር ስም' : 'Folder Name',
           hint: isAm ? 'እዚህ ይጻፉ...' : 'Type here...',
           highContrast: hc,
         ),

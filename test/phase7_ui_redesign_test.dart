@@ -643,6 +643,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('hub_long_press_editor_dialog')), findsOneWidget);
       expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
+      expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
       expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
 
@@ -777,5 +778,85 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      '12. Long-press Delete removes user Hub folder and hides built-in Hub tile',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+        final folderId = await tester.runAsync(
+          () => repo.saveFolder(
+            CommunicationFolder(
+              nameAm: 'ሙከራ ማህደር',
+              nameEn: 'Test Folder',
+              sortOrder: 0,
+              isVisible: true,
+              createdAt: 1000,
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // User-created Hub folder appears on Main Hub and opens folder editor on long-press
+        final folderKey = Key('hub_folder_tile_$folderId');
+        await tester.scrollUntilVisible(
+          find.byKey(folderKey),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _pumpLoaded(tester);
+        expect(find.byKey(folderKey), findsOneWidget);
+
+        await tester.longPress(find.byKey(folderKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          find.byKey(const Key('folder_long_press_editor_dialog')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
+        expect(find.byType(Icon), findsNothing);
+
+        await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
+        await tester.pump();
+        await _pumpLoaded(tester);
+        expect(
+          find.byKey(const Key('folder_long_press_editor_dialog')),
+          findsNothing,
+        );
+        expect(find.byKey(folderKey), findsNothing);
+        expect(await tester.runAsync(() => repo.getFolders()), isEmpty);
+
+        // Built-in Hub tile long-press Delete hides it from Main Hub
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('hub_tile_greeting')),
+          -200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _pumpLoaded(tester);
+        await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
+        await tester.pump();
+        await _pumpLoaded(tester);
+        expect(
+          find.byKey(const Key('hub_long_press_editor_dialog')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('hub_tile_greeting')), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
