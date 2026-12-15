@@ -4,12 +4,88 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models.dart';
 import '../providers.dart';
 import '../services/tts_service.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'pro_subscription_page.dart';
+
+class _DefaultHubCardEntry {
+  const _DefaultHubCardEntry({
+    required this.slug,
+    required this.en,
+    required this.am,
+    required this.om,
+    required this.ti,
+  });
+
+  final String slug;
+  final String en;
+  final String am;
+  final String om;
+  final String ti;
+}
+
+const List<_DefaultHubCardEntry> _defaultHubCards = <_DefaultHubCardEntry>[
+  _DefaultHubCardEntry(
+    slug: 'greeting',
+    en: 'Greeting',
+    am: 'ሰላምታ',
+    om: 'Nagaa',
+    ti: 'ሰላምታ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'response',
+    en: 'Response',
+    am: 'መልስ',
+    om: 'Deebii',
+    ti: 'መልሲ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'request',
+    en: 'Request',
+    am: 'ፍላጎት',
+    om: 'Gaaffii Fedhii',
+    ti: 'ድሌት',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'pain',
+    en: 'Pain',
+    am: 'ህመም',
+    om: 'Dhukkubbii',
+    ti: 'ቃንዛ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'question',
+    en: 'Question',
+    am: 'ጥያቄ',
+    om: 'Gaaffii',
+    ti: 'ሕቶ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'preference',
+    en: 'Preference',
+    am: 'ምርጫ',
+    om: 'Filannoo',
+    ti: 'ምርጫ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'favorites',
+    en: 'Favorites',
+    am: 'ተወዳጆች',
+    om: 'Jaallatamoo',
+    ti: 'ዝተፈተዉ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'my_custom_tiles',
+    en: 'My Tiles',
+    am: 'የእኔ ካርዶች',
+    om: 'Kaardii Koo',
+    ti: 'ናተይ ካርድታት',
+  ),
+];
 
 /// Simplified, modern Settings screen (icon-free, WCAG AA, localized in 4 languages).
 /// Covers Language & Voice, Display & Touch (grid 3..6, text size, touch hold,
@@ -27,6 +103,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final sub = ref.watch(subscriptionProvider);
     final currentPin = ref.watch(editPinProvider);
     final tts = ref.watch(ttsServiceProvider);
+    final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
+        const <String, CommunicatorTilePref>{};
     final strings = CommunicatorStrings(lang);
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
@@ -246,6 +324,31 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
         }
       }
       await notifier.setEditMode(next);
+    }
+
+    Future<void> setHubVisible(String slug, bool visible) async {
+      await ref.read(tileRepositoryProvider).setTileHidden(
+            'home_cat:$slug',
+            !visible,
+            categorySlug: 'home',
+          );
+      ref.read(tileDataVersionProvider.notifier).state++;
+      ref.invalidate(communicatorTilePrefsProvider);
+    }
+
+    Future<void> restoreAllDefaultHubs() async {
+      final tileRepo = ref.read(tileRepositoryProvider);
+      for (final hub in _defaultHubCards) {
+        if (tilePrefs['home_cat:${hub.slug}']?.isHidden == true) {
+          await tileRepo.setTileHidden(
+            'home_cat:${hub.slug}',
+            false,
+            categorySlug: 'home',
+          );
+        }
+      }
+      ref.read(tileDataVersionProvider.notifier).state++;
+      ref.invalidate(communicatorTilePrefsProvider);
     }
 
     Future<void> managePin() async {
@@ -814,7 +917,80 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                           ],
                         ),
 
-                        // 4. More Options & Plan
+                        // 4. Main Hub Cards (restore or hide default hubs)
+                        sectionGroup(
+                          title: t(
+                            'MAIN HUB CARDS',
+                            'የዋና ገፅ ካርዶች',
+                            'KAARDIIWWAN FUULA DURA',
+                            'ቀንዲ ካርድታት',
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                t(
+                                  'Show or restore default cards on the main screen',
+                                  'በዋናው ገፅ ላይ ያሉ ነባሪ ካርዶችን ያሳዩ ወይም ይመልሱ',
+                                  'Kaardiiwwan fuula duraa agarsiisi ykn deebisi',
+                                  'ኣብ ቀንዲ ገፅ ዘለዉ ነባሪ ካርድታት ኣርኢ ወይ ምለስ',
+                                ),
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 12.5,
+                                  color: muted,
+                                ),
+                              ),
+                            ),
+                            for (int i = 0; i < _defaultHubCards.length; i++) ...[
+                              if (i > 0)
+                                Divider(height: 1, color: dividerColor),
+                              SwitchListTile(
+                                key: Key(
+                                  'settings_hub_toggle_${_defaultHubCards[i].slug}',
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                                activeThumbColor: onAccent,
+                                activeTrackColor: accent,
+                                title: Text(
+                                  t(
+                                    _defaultHubCards[i].en,
+                                    _defaultHubCards[i].am,
+                                    _defaultHubCards[i].om,
+                                    _defaultHubCards[i].ti,
+                                  ),
+                                  style: TextStyle(
+                                    fontFamily: 'Menbere',
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
+                                ),
+                                value: tilePrefs[
+                                            'home_cat:${_defaultHubCards[i].slug}']
+                                        ?.isHidden !=
+                                    true,
+                                onChanged: (v) =>
+                                    setHubVisible(_defaultHubCards[i].slug, v),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            actionPill(
+                              buttonKey: const Key(
+                                'settings_restore_all_hubs_btn',
+                              ),
+                              label: t(
+                                'Restore All Default Cards',
+                                'ሁሉንም ነባሪ ካርዶች መልስ',
+                                'Kaardiiwwan Hundaa Deebisi',
+                                'ኩሎም ነባሪ ካርድታት ምለስ',
+                              ),
+                              onTap: restoreAllDefaultHubs,
+                            ),
+                          ],
+                        ),
+
+                        // 5. More Options & Plan
                         sectionGroup(
                           title: t(
                             'MORE & PLAN',

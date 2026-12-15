@@ -850,7 +850,6 @@ void main() {
         expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
 
         await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
-        await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -860,6 +859,74 @@ void main() {
           findsNothing,
         );
         expect(find.byKey(const Key('hub_tile_greeting')), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '13. Settings Main Hub Cards toggles restore accidentally deleted default hubs',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Hide My Tiles via long-press -> Delete
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('hub_tile_my_custom_tiles')),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _pumpLoaded(tester);
+        await tester.longPress(find.byKey(const Key('hub_tile_my_custom_tiles')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
+        await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsNothing);
+
+        // Open Settings and scroll to My Tiles toggle
+        await tester.tap(find.byKey(const Key('communicator_settings_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(Icon), findsNothing);
+
+        final toggleFinder =
+            find.byKey(const Key('settings_hub_toggle_my_custom_tiles'));
+        await tester.scrollUntilVisible(
+          toggleFinder,
+          250,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _pumpLoaded(tester);
+        expect(tester.widget<SwitchListTile>(toggleFinder).value, isFalse);
+
+        // Toggle back ON
+        await tester.tap(toggleFinder);
+        await _pumpLoaded(tester);
+        expect(tester.widget<SwitchListTile>(toggleFinder).value, isTrue);
+
+        // Return to Main Hub -> My Tiles is restored
+        await tester.tap(find.byKey(const Key('settings_back_button')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('hub_tile_my_custom_tiles')),
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
