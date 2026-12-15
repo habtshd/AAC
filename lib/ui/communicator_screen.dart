@@ -457,6 +457,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorFavoriteSubCategoryTilesProvider);
       ref.invalidate(communicatorCustomTilesProvider);
       ref.invalidate(communicatorCoreHomeTilesProvider);
+      ref.invalidate(communicationFoldersProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -2216,13 +2217,16 @@ class CommunicatorScreen extends ConsumerWidget {
   }) {
     final coreTiles = ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
         const <CommunicationTile>[];
+    final userFolders = ref.watch(communicationFoldersProvider).valueOrNull ??
+        const <CommunicationFolder>[];
     final perTileStyles = ref.watch(perTileStylesProvider);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final gap = spec.gridSpacing;
         final cols = spec.computeHubColumns(constraints.maxWidth);
-        final rowCount = (_mainHubDestinations.length / cols).ceil();
+        final totalHubCount = _mainHubDestinations.length + userFolders.length;
+        final rowCount = (totalHubCount / cols).ceil();
         final freqStripHeight =
             spec.isPhoneLandscape ? 76.0 : (spec.isTablet ? 104.0 : 88.0);
         final freqTileWidth =
@@ -2313,10 +2317,62 @@ class CommunicatorScreen extends ConsumerWidget {
               for (int c = 0; c < cols; c++) ...[
                 if (c > 0) SizedBox(width: gap),
                 Expanded(
-                  child: (start + c < _mainHubDestinations.length)
+                  child: (start + c < totalHubCount)
                       ? Builder(
                           builder: (_) {
-                            final dest = _mainHubDestinations[start + c];
+                            final idx = start + c;
+                            if (idx >= _mainHubDestinations.length) {
+                              final folder =
+                                  userFolders[idx - _mainHubDestinations.length];
+                              final folderStyle =
+                                  perTileStyles['folder_${folder.id}'];
+                              return CommunicatorTileCard(
+                                key: Key('hub_folder_tile_${folder.id}'),
+                                tileKey: 'folder_${folder.id}',
+                                slug: 'folder_${folder.id}',
+                                label: folder.primaryName(language),
+                                imagePath:
+                                    folder.iconPath ?? 'symbols/all_core.png',
+                                isPlaceholder: false,
+                                showOneTapDot: false,
+                                categoryColorValue: folder.color,
+                                highContrast: highContrast,
+                                labelFontSize: _effectiveTileFontSize(
+                                  spec.baseLabelFontSize + 1,
+                                  folderStyle?.textSize,
+                                ),
+                                tileSizeOverride: folderStyle?.tileSize,
+                                minTouchTarget: spec.minTileSize,
+                                touchDelayMs: touchDelayMs,
+                                editMode: editMode,
+                                onActivate: () {
+                                  ref
+                                      .read(communicatorSentenceProvider
+                                          .notifier)
+                                      .clearSelectedKey();
+                                  ref
+                                      .read(communicatorNavProvider.notifier)
+                                      .pushRoute(
+                                        CommunicatorRoute(
+                                          kind: CommunicatorPageKind.folderItems,
+                                          slug: 'folder_${folder.id}',
+                                          folderId: folder.id,
+                                          colorValue: folder.color,
+                                          titlesByLang: <String, String>{
+                                            'am': folder.nameAm,
+                                            'en':
+                                                folder.nameEn ?? folder.nameAm,
+                                            'om':
+                                                folder.nameOm ?? folder.nameAm,
+                                            'ti':
+                                                folder.nameTi ?? folder.nameAm,
+                                          },
+                                        ),
+                                      );
+                                },
+                              );
+                            }
+                            final dest = _mainHubDestinations[idx];
                             final ov = overrides['home_cat:${dest.slug}'];
                             final effectiveAm = ov != null ? (ov.labelAm ?? '') : dest.am;
                             final effectiveEn = ov != null ? (ov.labelEn ?? '') : dest.en;

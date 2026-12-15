@@ -177,6 +177,10 @@ class AudioService {
     }
   }
 
+  String _resolveUrlSource(String path) => (kIsWeb && path.startsWith('/'))
+      ? Uri.base.resolve(path).toString()
+      : path;
+
   bool _isInlineOrBlobAudio(String path) =>
       path.startsWith('blob:') ||
       path.startsWith('data:audio/') ||
@@ -656,7 +660,7 @@ class AudioService {
         ? item.audioFor(lang)
         : (item.audioFor(lang) ?? item.audioPath);
     if (path != null && _isInlineOrBlobAudio(path)) {
-      return UrlSource(path);
+      return UrlSource(_resolveUrlSource(path));
     }
     if (path != null && _isDeviceFile(path)) {
       try {
@@ -751,7 +755,7 @@ class AudioService {
 
     Source? source;
     if (_isInlineOrBlobAudio(trimmed)) {
-      source = UrlSource(trimmed);
+      source = UrlSource(_resolveUrlSource(trimmed));
     } else if (_isDeviceFile(trimmed)) {
       try {
         final file = File(trimmed);
@@ -868,7 +872,7 @@ class AudioService {
     final path = item.audioPath;
 
     if (path != null && _isInlineOrBlobAudio(path)) {
-      return UrlSource(path);
+      return UrlSource(_resolveUrlSource(path));
     }
 
     // 1. Device file (e.g. custom recorded voice clip from MediaStore)

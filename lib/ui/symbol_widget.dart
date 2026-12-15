@@ -65,8 +65,11 @@ class AacSymbol extends StatelessWidget {
               path!.startsWith('https://') ||
               path!.startsWith('http://') ||
               (kIsWeb && path!.startsWith('blob:')))) {
+        final resolvedUrl = (kIsWeb && path!.startsWith('/'))
+            ? Uri.base.resolve(path!).toString()
+            : path!;
         return Image.network(
-          path!,
+          resolvedUrl,
           width: size,
           height: size,
           gaplessPlayback: true,
