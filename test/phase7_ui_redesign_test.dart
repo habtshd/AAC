@@ -792,7 +792,7 @@ void main() {
         await tester.runAsync(() => tileRepo.preload());
         final folderId = await tester.runAsync(
           () => repo.saveFolder(
-            CommunicationFolder(
+            const CommunicationFolder(
               nameAm: 'ሙከራ ማህደር',
               nameEn: 'Test Folder',
               sortOrder: 0,
@@ -825,9 +825,11 @@ void main() {
         expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
         expect(find.byType(Icon), findsNothing);
 
+        await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.pump();
-        await _pumpLoaded(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
         expect(
           find.byKey(const Key('folder_long_press_editor_dialog')),
           findsNothing,
@@ -847,9 +849,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
 
+        await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
+        await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.pump();
-        await _pumpLoaded(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
         expect(
           find.byKey(const Key('hub_long_press_editor_dialog')),
           findsNothing,
