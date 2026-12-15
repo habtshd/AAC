@@ -1464,6 +1464,15 @@ class SqliteRepository implements Repository {
 class InMemoryRepository implements Repository {
   InMemoryRepository(this._categories, this._subcategories, this._items) {
     _ensureDefaultV11Mappings();
+    final bodyIds = _categories
+        .where((c) => c.slug == 'body')
+        .map((c) => c.id)
+        .toSet();
+    if (bodyIds.isNotEmpty) {
+      _intentionCategories.removeWhere(
+        (ic) => ic.intention == 'request' && bodyIds.contains(ic.categoryId),
+      );
+    }
   }
 
   final List<Category> _categories;
@@ -2085,6 +2094,15 @@ class InMemoryRepository implements Repository {
       ..addAll(preserved);
     await reloadFromSeed();
     _ensureDefaultV11Mappings();
+    final bodyIds = _categories
+        .where((c) => c.slug == 'body')
+        .map((c) => c.id)
+        .toSet();
+    if (bodyIds.isNotEmpty) {
+      _intentionCategories.removeWhere(
+        (ic) => ic.intention == 'request' && bodyIds.contains(ic.categoryId),
+      );
+    }
   }
 
   @override
@@ -2804,6 +2822,15 @@ class InMemoryRepository implements Repository {
     }
 
     _ensureDefaultV11Mappings();
+    final bodyIds = _categories
+        .where((c) => c.slug == 'body')
+        .map((c) => c.id)
+        .toSet();
+    if (bodyIds.isNotEmpty) {
+      _intentionCategories.removeWhere(
+        (ic) => ic.intention == 'request' && bodyIds.contains(ic.categoryId),
+      );
+    }
   }
 
   @override

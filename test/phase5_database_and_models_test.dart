@@ -553,7 +553,7 @@ void main() {
       final qCats = await reopenedRepo.getCategoriesForIntention('question');
       final prefCats = await reopenedRepo.getCategoriesForIntention('preference');
       expect(reqCats.map((c) => c.slug).toList(),
-          ['feelings', 'food', 'people', 'animals', 'objects', 'places', 'body']);
+          ['feelings', 'food', 'people', 'animals', 'objects', 'places']);
       expect(qCats.map((c) => c.slug).toList(),
           ['feelings', 'food', 'people', 'animals', 'objects', 'places']);
       expect(prefCats.map((c) => c.slug).toList(),
@@ -768,14 +768,14 @@ void main() {
       final repo = SqliteRepository(db);
       final custom = await repo.getItem(501);
       expect(custom?.labelAm, 'የእኔ ስልክ');
-      expect(await repo.getCategoriesForIntention('request'), hasLength(7));
+      expect(await repo.getCategoriesForIntention('request'), hasLength(6));
     });
 
     test('InMemoryRepository parity & v2 backup export/import round-trip', () async {
       final repo = await InMemoryRepository.loadFromSeed();
       final tileRepo = TileRepository(repository: repo);
 
-      expect(await tileRepo.getCategoriesForIntention(CommunicationIntention.request), hasLength(7));
+      expect(await tileRepo.getCategoriesForIntention(CommunicationIntention.request), hasLength(6));
       expect(await tileRepo.getCategoriesForIntention(CommunicationIntention.question), hasLength(6));
       expect(await tileRepo.getCategoriesForIntention(CommunicationIntention.preference), hasLength(5));
 

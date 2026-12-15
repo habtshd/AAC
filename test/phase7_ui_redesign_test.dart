@@ -245,18 +245,28 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
 
-      // Request -> 7 categories -> Objects -> Phone
+      // Request -> 6 categories -> Objects -> Phone (Body Parts moved to Pain Hub)
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
-      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places', 'body']) {
+      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
       }
+      expect(find.byKey(const Key('category_tile_body')), findsNothing);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('item_tile_objects.phone')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Pain Hub -> Body Parts pain sentences
+      await tester.tap(find.byKey(const Key('hub_tile_pain')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_body.head')), findsOneWidget);
+
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
 

@@ -244,7 +244,6 @@ void main() {
         'animals',
         'objects',
         'places',
-        'body',
       ]);
       expect(qCats.map((c) => c.slug).toList(), [
         'feelings',

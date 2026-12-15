@@ -139,6 +139,17 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.request,
   ),
   _MainHubDestination(
+    slug: 'pain',
+    kind: CommunicatorPageKind.intentionItems,
+    am: 'ህመም',
+    en: 'Pain',
+    om: 'Dhukkubbii',
+    ti: 'ቃንዛ',
+    symbolPath: 'symbols/pain.png',
+    colorValue: 0xFFC62828,
+    intention: CommunicationIntention.request,
+  ),
+  _MainHubDestination(
     slug: 'question',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'ጥያቄ',
@@ -465,6 +476,7 @@ class CommunicatorScreen extends ConsumerWidget {
           'animals' => 'requests_animals',
           'objects' => 'requests_objects',
           'body' => 'requests_pain',
+          'pain' => 'requests_pain',
           'feelings' => 'feelings',
           'people' => 'people',
           'places' => 'places',
@@ -835,7 +847,9 @@ class CommunicatorScreen extends ConsumerWidget {
                   default:
                     final catSlug =
                         currentRoute.kind == CommunicatorPageKind.intentionItems
-                            ? currentRoute.slug
+                            ? (currentRoute.slug == 'pain'
+                                ? 'body'
+                                : currentRoute.slug)
                             : (currentRoute.kind ==
                                     CommunicatorPageKind.intentionDirect
                                 ? (currentRoute.intention ==
@@ -1599,10 +1613,11 @@ class CommunicatorScreen extends ConsumerWidget {
 
       case CommunicatorPageKind.intentionItems:
         final intention = route.intention ?? CommunicationIntention.request;
+        final resolvedSlug = route.slug == 'pain' ? 'body' : route.slug;
         final itemsAsync = ref.watch(
           intentionCategoryTilesProvider((
             intention: intention,
-            categorySlug: route.slug,
+            categorySlug: resolvedSlug,
           )),
         );
         return itemsAsync.when(
@@ -1628,7 +1643,7 @@ class CommunicatorScreen extends ConsumerWidget {
             onLongPressTile: (tile) => onLongPressTile(
               tile,
               intentionOverride: intention,
-              categorySlug: route.slug,
+              categorySlug: resolvedSlug,
             ),
           ),
         );
