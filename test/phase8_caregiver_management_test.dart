@@ -302,6 +302,10 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(
+        find.byKey(Key('cat_delete_btn_${addedCat.slug}')),
+      );
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(Key('cat_delete_btn_${addedCat.slug}')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('confirm_remove_category_btn')));
