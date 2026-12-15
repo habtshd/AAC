@@ -9,9 +9,12 @@ import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 
-Future<String?> _pickAndSaveCustomImage() async {
+Future<String?> _pickAndSaveCustomImage({
+  VoidCallback? onFileSelected,
+}) async {
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
   if (picked == null) return null;
+  onFileSelected?.call();
   final bytes = await picked.readAsBytes();
   return media_store.processAndSaveSquareImageBytes(bytes);
 }
@@ -600,6 +603,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
   String? _chosenImage;
   String? _validationError;
   bool _saving = false;
+  bool _uploadingImage = false;
 
   @override
   void initState() {
@@ -650,15 +654,30 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
             const SizedBox(height: 12),
             Row(
               children: [
-                AacSymbol(
-                  path: _chosenImage,
-                  slug: existing?.slug ?? 'custom_cat',
-                  size: 44,
-                ),
+                if (_uploadingImage)
+                  const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    ),
+                  )
+                else
+                  AacSymbol(
+                    path: _chosenImage,
+                    slug: existing?.slug ?? 'custom_cat',
+                    size: 44,
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _chosenImage ?? 'No image',
+                    _uploadingImage
+                        ? 'Uploading image...'
+                        : (_chosenImage ?? 'No image'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
@@ -666,40 +685,55 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
                 ),
                 OutlinedButton(
                   key: const Key('category_pick_image_btn'),
-                  onPressed: () async {
-                    final picked = await showExistingImagePicker(
-                      context,
-                      registry: widget.registry,
-                      currentPath: _chosenImage,
-                      highContrast: widget.highContrast,
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _chosenImage = picked);
-                    }
-                  },
+                  onPressed: _uploadingImage
+                      ? null
+                      : () async {
+                          final picked = await showExistingImagePicker(
+                            context,
+                            registry: widget.registry,
+                            currentPath: _chosenImage,
+                            highContrast: widget.highContrast,
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _chosenImage = picked);
+                          }
+                        },
                   child: const Text('Choose Image'),
                 ),
                 const SizedBox(width: 6),
                 OutlinedButton(
                   key: const Key('category_upload_image_btn'),
-                  onPressed: () async {
-                    try {
-                      final savedPath = await _pickAndSaveCustomImage();
-                      if (savedPath != null && mounted) {
-                        setState(() {
-                          _chosenImage = savedPath;
-                          _validationError = null;
-                        });
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        setState(
-                          () => _validationError = 'Image upload failed: $e',
-                        );
-                      }
-                    }
-                  },
-                  child: const Text('Upload'),
+                  onPressed: _uploadingImage
+                      ? null
+                      : () async {
+                          try {
+                            final savedPath = await _pickAndSaveCustomImage(
+                              onFileSelected: () {
+                                if (mounted) {
+                                  setState(() => _uploadingImage = true);
+                                }
+                              },
+                            );
+                            if (savedPath != null && mounted) {
+                              setState(() {
+                                _chosenImage = savedPath;
+                                _validationError = null;
+                              });
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              setState(
+                                () =>
+                                    _validationError = 'Image upload failed: $e',
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() => _uploadingImage = false);
+                            }
+                          }
+                        },
+                  child: Text(_uploadingImage ? 'Uploading...' : 'Upload'),
                 ),
               ],
             ),
@@ -794,6 +828,7 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
   String? _chosenImage;
   String? _validationError;
   bool _saving = false;
+  bool _uploadingImage = false;
 
   @override
   void initState() {
@@ -844,51 +879,81 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
             const SizedBox(height: 12),
             Row(
               children: [
-                AacSymbol(path: _chosenImage, slug: 'folder', size: 40),
+                if (_uploadingImage)
+                  const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    ),
+                  )
+                else
+                  AacSymbol(path: _chosenImage, slug: 'folder', size: 40),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _chosenImage ?? 'No image',
+                    _uploadingImage
+                        ? 'Uploading image...'
+                        : (_chosenImage ?? 'No image'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: () async {
-                    final picked = await showExistingImagePicker(
-                      context,
-                      registry: widget.registry,
-                      currentPath: _chosenImage,
-                      highContrast: widget.highContrast,
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _chosenImage = picked);
-                    }
-                  },
+                  onPressed: _uploadingImage
+                      ? null
+                      : () async {
+                          final picked = await showExistingImagePicker(
+                            context,
+                            registry: widget.registry,
+                            currentPath: _chosenImage,
+                            highContrast: widget.highContrast,
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _chosenImage = picked);
+                          }
+                        },
                   child: const Text('Choose Image'),
                 ),
                 const SizedBox(width: 6),
                 OutlinedButton(
                   key: const Key('folder_upload_image_btn'),
-                  onPressed: () async {
-                    try {
-                      final savedPath = await _pickAndSaveCustomImage();
-                      if (savedPath != null && mounted) {
-                        setState(() {
-                          _chosenImage = savedPath;
-                          _validationError = null;
-                        });
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        setState(
-                          () => _validationError = 'Image upload failed: $e',
-                        );
-                      }
-                    }
-                  },
-                  child: const Text('Upload'),
+                  onPressed: _uploadingImage
+                      ? null
+                      : () async {
+                          try {
+                            final savedPath = await _pickAndSaveCustomImage(
+                              onFileSelected: () {
+                                if (mounted) {
+                                  setState(() => _uploadingImage = true);
+                                }
+                              },
+                            );
+                            if (savedPath != null && mounted) {
+                              setState(() {
+                                _chosenImage = savedPath;
+                                _validationError = null;
+                              });
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              setState(
+                                () =>
+                                    _validationError = 'Image upload failed: $e',
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() => _uploadingImage = false);
+                            }
+                          }
+                        },
+                  child: Text(_uploadingImage ? 'Uploading...' : 'Upload'),
                 ),
               ],
             ),

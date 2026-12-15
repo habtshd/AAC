@@ -12,6 +12,7 @@ import 'package:ethiopian_aac/services/communicator_speech_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/communicator_widgets.dart';
+import 'package:ethiopian_aac/ui/quick_add_dialogs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -927,6 +928,57 @@ void main() {
         );
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '14. Selecting an image shows animated uploading indicator until upload finishes',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(() => quickAddUploadImageOverride = null);
+
+        final uploadCompleter = Completer<String?>();
+        quickAddUploadImageOverride = (onFileSelected) {
+          onFileSelected();
+          return uploadCompleter.future;
+        };
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Open Hub long-press editor and trigger photo upload
+        await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await tester.ensureVisible(
+          find.byKey(const Key('quick_add_upload_image_btn')),
+        );
+        await tester.tap(find.byKey(const Key('quick_add_upload_image_btn')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Animated uploading spinner, linear progress, and Amharic label are visible while uploading
+        expect(find.byKey(const Key('image_uploading_indicator')), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(find.text('ምስል በመጫን ላይ...'), findsOneWidget);
+        expect(find.byType(Icon), findsNothing);
+
+        // Complete upload and verify indicator clears + selected filename shows
+        uploadCompleter.complete('symbols/dog.png');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byKey(const Key('image_uploading_indicator')), findsNothing);
+        expect(find.text('dog.png'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

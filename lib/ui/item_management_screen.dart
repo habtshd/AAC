@@ -339,6 +339,7 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
   String? _audioAmPath;
   late bool _isHidden;
   bool _saving = false;
+  bool _uploadingImage = false;
   String? _validationError;
 
   @override
@@ -407,7 +408,7 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
   }
 
   Future<void> _pickImageFromDevice() async {
-    if (_saving) return;
+    if (_saving || _uploadingImage) return;
     try {
       final picker = ImagePicker();
       final XFile? selected = await picker.pickImage(
@@ -418,6 +419,10 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
       );
       if (selected == null || !mounted) return;
 
+      setState(() {
+        _uploadingImage = true;
+        _validationError = null;
+      });
       final bytes = await selected.readAsBytes();
       final savedPath = await media_store.processAndSaveSquareImageBytes(
         bytes,
@@ -446,6 +451,8 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
         ..showSnackBar(const SnackBar(
           content: Text('Could not add this image. Please try another picture.'),
         ));
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
     }
   }
 
@@ -664,19 +671,30 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        AacSymbol(
-                          path: _imagePath,
-                          slug: widget.existingTile?.slug ?? 'custom',
-                          size: 64,
-                        ),
+                        if (_uploadingImage)
+                          const SizedBox(
+                            width: 64,
+                            height: 64,
+                            child: Center(
+                              child: CircularProgressIndicator(strokeWidth: 3),
+                            ),
+                          )
+                        else
+                          AacSymbol(
+                            path: _imagePath,
+                            slug: widget.existingTile?.slug ?? 'custom',
+                            size: 64,
+                          ),
                         SizedBox(
                           width: 220,
                           child: Text(
-                            _imagePath == null
-                                ? 'No image selected'
-                                : (_imagePath!.startsWith('data:')
-                                    ? 'Custom image saved in app data'
-                                    : _imagePath!.split('/').last),
+                            _uploadingImage
+                                ? 'Uploading image...'
+                                : (_imagePath == null
+                                    ? 'No image selected'
+                                    : (_imagePath!.startsWith('data:')
+                                        ? 'Custom image saved in app data'
+                                        : _imagePath!.split('/').last)),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontFamily: 'Menbere', color: muted),
@@ -684,13 +702,22 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
                         ),
                         FilledButton.icon(
                           key: const Key('item_editor_upload_image_btn'),
-                          onPressed: _saving ? null : _pickImageFromDevice,
-                          icon: const Icon(Icons.photo_library_outlined),
-                          label: const Text('Upload from Device'),
+                          onPressed:
+                              (_saving || _uploadingImage) ? null : _pickImageFromDevice,
+                          icon: _uploadingImage
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.photo_library_outlined),
+                          label: Text(
+                            _uploadingImage ? 'Uploading...' : 'Upload from Device',
+                          ),
                         ),
                         OutlinedButton.icon(
                           key: const Key('item_editor_pick_image_btn'),
-                          onPressed: _saving
+                          onPressed: (_saving || _uploadingImage)
                               ? null
                               : () async {
                                   final picked = await showExistingImagePicker(

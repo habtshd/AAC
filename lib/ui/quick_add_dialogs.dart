@@ -13,9 +13,20 @@ import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 
-Future<String?> _pickAndSaveImageFile() async {
+/// Optional test override for photo upload in [_QuickAddImageSection].
+@visibleForTesting
+Future<String?> Function(VoidCallback onFileSelected)?
+    quickAddUploadImageOverride;
+
+Future<String?> _pickAndSaveImageFile({
+  VoidCallback? onFileSelected,
+}) async {
+  if (quickAddUploadImageOverride != null) {
+    return quickAddUploadImageOverride!(onFileSelected ?? () {});
+  }
   final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
   if (picked == null) return null;
+  onFileSelected?.call();
   final bytes = await picked.readAsBytes();
   return media_store.processAndSaveSquareImageBytes(bytes);
 }
@@ -421,7 +432,7 @@ class _QuickAddTextField extends StatelessWidget {
   }
 }
 
-class _QuickAddImageSection extends StatelessWidget {
+class _QuickAddImageSection extends StatefulWidget {
   const _QuickAddImageSection({
     required this.imagePath,
     required this.slugHint,
@@ -441,16 +452,49 @@ class _QuickAddImageSection extends StatelessWidget {
   final ValueChanged<String> onError;
 
   @override
+  State<_QuickAddImageSection> createState() => _QuickAddImageSectionState();
+}
+
+class _QuickAddImageSectionState extends State<_QuickAddImageSection> {
+  bool _uploading = false;
+
+  Future<void> _handleUpload() async {
+    if (_uploading) return;
+    final isAm = widget.language == 'am';
+    try {
+      final saved = await _pickAndSaveImageFile(
+        onFileSelected: () {
+          if (mounted) setState(() => _uploading = true);
+        },
+      );
+      if (!mounted) return;
+      if (saved != null) widget.onSelected(saved);
+    } catch (e) {
+      if (!mounted) return;
+      widget.onError(
+        isAm ? 'ምስል መጫን አልተቻለም: $e' : 'Image upload failed: $e',
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isAm = language == 'am';
-    final cardBg =
-        highContrast ? const Color(0xFF1F2937) : const Color(0xFFF4F7FB);
+    final isAm = widget.language == 'am';
+    final cardBg = widget.highContrast
+        ? const Color(0xFF1F2937)
+        : const Color(0xFFF4F7FB);
     final cardBorder =
-        highContrast ? Colors.white38 : const Color(0xFFE2E8F0);
-    final previewBg = highContrast ? const Color(0xFF0F172A) : Colors.white;
-    final fgColor = highContrast ? Colors.white : const Color(0xFF0F172A);
-    final mutedColor = highContrast ? Colors.white70 : const Color(0xFF64748B);
-    final hasImage = imagePath != null && imagePath!.trim().isNotEmpty;
+        widget.highContrast ? Colors.white38 : const Color(0xFFE2E8F0);
+    final previewBg =
+        widget.highContrast ? const Color(0xFF0F172A) : Colors.white;
+    final fgColor =
+        widget.highContrast ? Colors.white : const Color(0xFF0F172A);
+    final mutedColor =
+        widget.highContrast ? Colors.white70 : const Color(0xFF64748B);
+    final hasImage =
+        widget.imagePath != null && widget.imagePath!.trim().isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -471,15 +515,31 @@ class _QuickAddImageSection extends StatelessWidget {
               border: Border.all(color: cardBorder),
             ),
             child: Center(
-              child: AacSymbol(path: imagePath, slug: slugHint, size: 64),
+              child: _uploading
+                  ? SizedBox(
+                      key: const Key('image_uploading_indicator'),
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3.2,
+                        color: fgColor,
+                      ),
+                    )
+                  : AacSymbol(
+                      path: widget.imagePath,
+                      slug: widget.slugHint,
+                      size: 64,
+                    ),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            _displayBasename(
-              imagePath,
-              emptyLabel: isAm ? 'ምስል አልተመረጠም' : 'No image selected',
-            ),
+            _uploading
+                ? (isAm ? 'ምስል በመጫን ላይ...' : 'Uploading image...')
+                : _displayBasename(
+                    widget.imagePath,
+                    emptyLabel: isAm ? 'ምስል አልተመረጠም' : 'No image selected',
+                  ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -487,27 +547,31 @@ class _QuickAddImageSection extends StatelessWidget {
               fontFamily: 'Menbere',
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: hasImage ? fgColor : mutedColor,
+              color: (_uploading || hasImage) ? fgColor : mutedColor,
             ),
           ),
+          if (_uploading) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                minHeight: 4,
+                color: fgColor,
+                backgroundColor: cardBorder,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _QuickAddSegmentButton(
                   buttonKey: const Key('quick_add_upload_image_btn'),
-                  label: isAm ? 'ምስል ጫን' : 'Upload Photo',
-                  highContrast: highContrast,
-                  onPressed: () async {
-                    try {
-                      final saved = await _pickAndSaveImageFile();
-                      if (saved != null) onSelected(saved);
-                    } catch (e) {
-                      onError(
-                        isAm ? 'ምስል መጫን አልተቻለም: $e' : 'Image upload failed: $e',
-                      );
-                    }
-                  },
+                  label: _uploading
+                      ? (isAm ? 'በመጫን ላይ...' : 'Uploading...')
+                      : (isAm ? 'ምስል ጫን' : 'Upload Photo'),
+                  highContrast: widget.highContrast,
+                  onPressed: _uploading ? null : _handleUpload,
                 ),
               ),
               const SizedBox(width: 8),
@@ -515,16 +579,18 @@ class _QuickAddImageSection extends StatelessWidget {
                 child: _QuickAddSegmentButton(
                   buttonKey: const Key('quick_add_choose_image_btn'),
                   label: isAm ? 'ምስል ምረጥ' : 'Choose Symbol',
-                  highContrast: highContrast,
-                  onPressed: () async {
-                    final picked = await showExistingImagePicker(
-                      context,
-                      registry: registry,
-                      currentPath: imagePath,
-                      highContrast: highContrast,
-                    );
-                    if (picked != null) onSelected(picked);
-                  },
+                  highContrast: widget.highContrast,
+                  onPressed: _uploading
+                      ? null
+                      : () async {
+                          final picked = await showExistingImagePicker(
+                            context,
+                            registry: widget.registry,
+                            currentPath: widget.imagePath,
+                            highContrast: widget.highContrast,
+                          );
+                          if (picked != null) widget.onSelected(picked);
+                        },
                 ),
               ),
             ],

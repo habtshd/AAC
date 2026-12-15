@@ -123,6 +123,7 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
   Timer? _recordTimer;
   String? _errorBanner;
   bool _saving = false;
+  bool _uploadingImage = false;
 
   AudioRecorder get _recorder =>
       widget.audioRecorderOverride ?? (_ownedRecorder ??= AudioRecorder());
@@ -309,6 +310,7 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_uploadingImage) return;
     setState(() {
       _imageStatusMessage = null;
       _errorBanner = null;
@@ -333,6 +335,12 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
       if (widget.pickImageOverride != null) {
         final rawFile = await widget.pickImageOverride!(source);
         if (rawFile == null) return;
+        if (mounted) {
+          setState(() {
+            _uploadingImage = true;
+            _imageStatusMessage = 'Uploading image...';
+          });
+        }
         savedPath = widget.processImageOverride != null
             ? await widget.processImageOverride!(rawFile)
             : await media_store.processAndSaveSquareImage(
@@ -343,6 +351,12 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
       } else {
         final picked = await _imagePicker.pickImage(source: source);
         if (picked == null) return;
+        if (mounted) {
+          setState(() {
+            _uploadingImage = true;
+            _imageStatusMessage = 'Uploading image...';
+          });
+        }
         final bytes = await picked.readAsBytes();
         savedPath = await media_store.processAndSaveSquareImageBytes(
           bytes,
@@ -372,6 +386,8 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
       if (mounted) {
         setState(() => _imageStatusMessage = 'Could not load selected image.');
       }
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
     }
   }
 
@@ -1293,22 +1309,30 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(color: borderColor),
                                   ),
-                                  child: (_imagePath != null &&
-                                          _imagePath!.isNotEmpty)
-                                      ? AacSymbol(
-                                          path: _imagePath,
-                                          slug: 'custom_preview',
-                                          size: 58,
-                                          fallback: const SizedBox.shrink(),
-                                        )
-                                      : Text(
-                                          'None',
-                                          style: TextStyle(
-                                            fontFamily: 'Menbere',
-                                            fontSize: 12,
-                                            color: mutedColor,
+                                  child: _uploadingImage
+                                      ? const SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 3,
                                           ),
-                                        ),
+                                        )
+                                      : ((_imagePath != null &&
+                                              _imagePath!.isNotEmpty)
+                                          ? AacSymbol(
+                                              path: _imagePath,
+                                              slug: 'custom_preview',
+                                              size: 58,
+                                              fallback: const SizedBox.shrink(),
+                                            )
+                                          : Text(
+                                              'None',
+                                              style: TextStyle(
+                                                fontFamily: 'Menbere',
+                                                fontSize: 12,
+                                                color: mutedColor,
+                                              ),
+                                            )),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -1320,24 +1344,32 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                                         key: const Key(
                                           'custom_image_gallery_btn',
                                         ),
-                                        label: 'Gallery',
-                                        onPressed: () =>
-                                            _pickImage(ImageSource.gallery),
+                                        label: _uploadingImage
+                                            ? 'Uploading...'
+                                            : 'Gallery',
+                                        onPressed: _uploadingImage
+                                            ? null
+                                            : () =>
+                                                _pickImage(ImageSource.gallery),
                                       ),
                                       chipBtn(
                                         key: const Key(
                                           'custom_image_camera_btn',
                                         ),
                                         label: 'Camera',
-                                        onPressed: () =>
-                                            _pickImage(ImageSource.camera),
+                                        onPressed: _uploadingImage
+                                            ? null
+                                            : () =>
+                                                _pickImage(ImageSource.camera),
                                       ),
                                       chipBtn(
                                         key: const Key(
                                           'custom_image_symbol_btn',
                                         ),
                                         label: 'Symbol',
-                                        onPressed: _pickExistingSymbol,
+                                        onPressed: _uploadingImage
+                                            ? null
+                                            : _pickExistingSymbol,
                                       ),
                                       if (_imagePath != null)
                                         chipBtn(
