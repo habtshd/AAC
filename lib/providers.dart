@@ -973,8 +973,8 @@ final communicatorCustomTilesProvider =
   return tiles.where((t) => t.isCustom).toList(growable: false);
 });
 
-/// Core Home tiles for minimal-word communicators: most frequently/recently
-/// spoken tiles first, followed by bundled quick-access core words from seed.
+/// Core Home tiles for minimal-word communicators: favorited cards and most
+/// frequently/recently spoken tiles first, followed by quick-access core words.
 final communicatorCoreHomeTilesProvider =
     FutureProvider<List<CommunicationTile>>((ref) async {
   ref.watch(tileDataVersionProvider);
@@ -982,6 +982,7 @@ final communicatorCoreHomeTilesProvider =
   final repo = ref.watch(repositoryProvider);
   final tileRepo = ref.watch(tileRepositoryProvider);
 
+  final favorites = await tileRepo.getFavoriteTiles(includeHidden: editMode);
   final recent = await tileRepo.getRecentTiles(includeHidden: editMode);
   final allTiles = await tileRepo.getSearchableTiles(includeHidden: editMode);
   final quickItems = await repo.quickAccessItems();
@@ -996,19 +997,24 @@ final communicatorCoreHomeTilesProvider =
   final result = <CommunicationTile>[];
   final seen = <String>{};
 
+  for (final t in favorites) {
+    if (seen.add(t.tileKey)) {
+      result.add(t);
+    }
+  }
   for (final t in recent) {
     if (seen.add(t.tileKey)) {
       result.add(t);
     }
   }
   for (final item in quickItems) {
+    if (result.length >= 24) break;
     final tile = byKey[item.slug] ??
         bySlug[item.slug] ??
         bySlug['phrase_${item.slug}'] ??
         byKey['phrase_${item.slug}'];
     if (tile != null && seen.add(tile.tileKey)) {
       result.add(tile);
-      if (result.length >= 24) break;
     }
   }
   return result;
