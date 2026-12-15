@@ -217,7 +217,7 @@ void main() {
       expect(find.byKey(const Key('hub_tile_preference')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
       expect(find.byKey(const Key('communicator_settings_button')), findsOneWidget);
-      expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_quick_words_toggle_btn')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1039,7 +1039,7 @@ void main() {
     );
 
     testWidgets(
-      '16. Overlapped bottom menu houses Home, Search, +, Settings & Yes/No/Help; only Home and Settings change pages',
+      '16. Compact 1-row bottom menu removes top Keyboard btn & houses Quick Words drop-up with Home, Search, +, Settings',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -1052,11 +1052,19 @@ void main() {
         final player = _RecordingAudioPlayer();
 
         await tester.pumpWidget(
-          _buildTestApp(repo: repo, tileRepo: tileRepo, playerOut: player),
+          _buildTestApp(
+            repo: repo,
+            tileRepo: tileRepo,
+            playerOut: player,
+            settings: const AppSettings(language: 'am', showAmharicKeyboard: true),
+          ),
         );
         await _pumpLoaded(tester);
 
-        // Overlapped bottom menu contains all 4 actions + quick words Yes/No/Help
+        // Top Keyboard button is removed; search bar opens device keyboard directly
+        expect(find.byKey(const Key('communicator_keyboard_button')), findsNothing);
+
+        // Compact 1-row bottom menu contains Home, Search, Quick Words toggle, +, Settings
         expect(
           find.byKey(const Key('communicator_overlapped_bottom_menu')),
           findsOneWidget,
@@ -1067,6 +1075,10 @@ void main() {
           findsOneWidget,
         );
         expect(
+          find.byKey(const Key('communicator_quick_words_toggle_btn')),
+          findsOneWidget,
+        );
+        expect(
           find.byKey(const Key('communicator_quick_add_button')),
           findsOneWidget,
         );
@@ -1074,12 +1086,23 @@ void main() {
           find.byKey(const Key('communicator_settings_button')),
           findsOneWidget,
         );
+        // Yes/No/Help bar is collapsed by default so tiles get full space
+        expect(find.byKey(const Key('fixed_bar_yes')), findsNothing);
+        expect(find.byType(Icon), findsNothing);
+
+        // Tapping Quick Words drops up Yes/No/Help above the bottom menu on same page
+        await tester.tap(
+          find.byKey(const Key('communicator_quick_words_toggle_btn')),
+        );
+        await _pumpLoaded(tester);
+        expect(
+          find.byKey(const Key('communicator_quick_words_dropup')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
         expect(find.byKey(const Key('fixed_bar_no')), findsOneWidget);
         expect(find.byKey(const Key('fixed_bar_help')), findsOneWidget);
-        expect(find.byType(Icon), findsNothing);
 
-        // Quick words work on the same page
         await tester.tap(find.byKey(const Key('fixed_bar_yes')));
         await _pumpLoaded(tester);
         expect(
@@ -1090,19 +1113,28 @@ void main() {
           'አዎ',
         );
 
-        // Search opens on the same page (Main Hub remains mounted underneath)
+        // Tapping Quick Words toggle again collapses the drop-up cleanly
+        await tester.tap(
+          find.byKey(const Key('communicator_quick_words_toggle_btn')),
+        );
+        await _pumpLoaded(tester);
+        expect(
+          find.byKey(const Key('communicator_quick_words_dropup')),
+          findsNothing,
+        );
+
+        // Search opens on the same page
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
         expect(find.byType(Icon), findsNothing);
 
-        // Tapping Search again toggles it closed on the same page
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('offline_search_view')), findsNothing);
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
 
-        // Navigate into Greeting, then tap Home button -> returns to Main Hub
+        // Navigate into Greeting, then tap Home -> returns to Main Hub
         await tester.tap(find.byKey(const Key('hub_tile_greeting')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('hub_tile_greeting')), findsNothing);

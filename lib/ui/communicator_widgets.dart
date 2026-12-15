@@ -138,6 +138,13 @@ class CommunicatorStrings {
         _ => 'መነሻ',
       };
 
+  String get quickWordsButton => switch (language) {
+        'en' => 'Quick',
+        'om' => 'Saffisa',
+        'ti' => 'ቅልጡፍ',
+        _ => 'አዎ/አይ',
+      };
+
   String get searchEmpty => switch (language) {
         'en' => 'No matching communication items found.',
         'om' => 'Wanti wal simu hin argamne.',
@@ -806,15 +813,6 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
       ),
     );
 
-    final keyboardBtn =
-        widget.showKeyboardButton && widget.onOpenKeyboard != null
-            ? buildTextControl(
-                buttonKey: const Key('communicator_keyboard_button'),
-                label: 'Keyboard',
-                onPressed: widget.onOpenKeyboard!,
-              )
-            : null;
-
     if (widget.spec.isPhoneLandscape) {
       return SizedBox(
         height: widget.spec.slimHeaderHeight,
@@ -829,17 +827,13 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
               const SizedBox(width: 6),
             ],
             Expanded(child: sentenceCard),
-            if (keyboardBtn != null) ...[
-              const SizedBox(width: 6),
-              keyboardBtn,
-            ],
           ],
         ),
       );
     }
 
     if (widget.spec.isCompactHeader) {
-      if (!widget.canPop && keyboardBtn == null) {
+      if (!widget.canPop) {
         return sentenceCard;
       }
       return Column(
@@ -849,12 +843,11 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
             width: double.infinity,
             child: Row(
               children: [
-                if (widget.canPop)
-                  buildTextControl(
-                    buttonKey: const Key('communicator_back_button'),
-                    label: widget.strings.back,
-                    onPressed: widget.onBack,
-                  ),
+                buildTextControl(
+                  buttonKey: const Key('communicator_back_button'),
+                  label: widget.strings.back,
+                  onPressed: widget.onBack,
+                ),
                 if (widget.screenTitle != null &&
                     widget.screenTitle!.isNotEmpty) ...[
                   const SizedBox(width: 8),
@@ -871,9 +864,7 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                       ),
                     ),
                   ),
-                ] else
-                  const Spacer(),
-                if (keyboardBtn != null) keyboardBtn,
+                ],
               ],
             ),
           ),
@@ -894,18 +885,13 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
           const SizedBox(width: 8),
         ],
         Expanded(child: sentenceCard),
-        if (keyboardBtn != null) ...[
-          const SizedBox(width: 8),
-          keyboardBtn,
-        ],
       ],
     );
   }
 }
 
-/// Floating overlapped bottom menu housing optional Quick Words (Yes / No / Help me)
-/// and the 4 navigation/action controls: Home, Search, `+`, and Settings.
-/// Home and Settings switch screens; Search, `+`, and Quick Words stay on the same page.
+/// Compact 1-row bottom menu bar housing: Home, Search, Quick Words (drop-up trigger),
+/// `+`, and Settings so tiles get maximum screen space above system navigation bars.
 class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   const CommunicatorOverlappedBottomMenu({
     super.key,
@@ -914,11 +900,12 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
     required this.highContrast,
     required this.isHomeActive,
     required this.isSearchOpen,
+    required this.isQuickWordsOpen,
     required this.onHome,
     required this.onToggleSearch,
+    required this.onToggleQuickWords,
     required this.onQuickAdd,
     required this.onSettings,
-    this.quickWordsBar,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -926,11 +913,12 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   final bool highContrast;
   final bool isHomeActive;
   final bool isSearchOpen;
+  final bool isQuickWordsOpen;
   final VoidCallback onHome;
   final VoidCallback onToggleSearch;
+  final VoidCallback onToggleQuickWords;
   final VoidCallback onQuickAdd;
   final VoidCallback onSettings;
-  final Widget? quickWordsBar;
 
   @override
   Widget build(BuildContext context) {
@@ -978,7 +966,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           minimumSize: const Size(0, 44),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
@@ -990,7 +978,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Menbere',
               fontWeight: FontWeight.w700,
-              fontSize: primary ? 20 : (spec.isPhonePortrait ? 13 : 14),
+              fontSize: primary ? 20 : (spec.isPhonePortrait ? 12.5 : 13.5),
             ),
           ),
         ),
@@ -1000,10 +988,10 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
     return Material(
       key: const Key('communicator_overlapped_bottom_menu'),
       color: dockBg,
-      elevation: highContrast ? 0 : 10,
-      shadowColor: const Color(0x2E0F172A),
+      elevation: highContrast ? 0 : 8,
+      shadowColor: const Color(0x260F172A),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: dockBorder,
           width: highContrast ? 2.0 : 1.2,
@@ -1011,60 +999,52 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          10,
-          quickWordsBar != null ? 8 : 6,
-          10,
-          6,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          key: const Key('communicator_bottom_menu_bar'),
           children: [
-            if (quickWordsBar != null) ...[
-              SizedBox(
-                height: spec.yesNoHelpHeight,
-                child: quickWordsBar!,
+            Expanded(
+              child: buildMenuButton(
+                buttonKey: const Key('communicator_home_button'),
+                label: strings.homeButton,
+                highlighted: isHomeActive && !isSearchOpen && !isQuickWordsOpen,
+                onPressed: onHome,
               ),
-              const SizedBox(height: 8),
-            ],
-            Row(
-              key: const Key('communicator_bottom_menu_bar'),
-              children: [
-                Expanded(
-                  child: buildMenuButton(
-                    buttonKey: const Key('communicator_home_button'),
-                    label: strings.homeButton,
-                    highlighted: isHomeActive && !isSearchOpen,
-                    onPressed: onHome,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: buildMenuButton(
-                    buttonKey: const Key('communicator_open_search_btn'),
-                    label: strings.searchButton,
-                    highlighted: isSearchOpen,
-                    onPressed: onToggleSearch,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: buildMenuButton(
-                    buttonKey: const Key('communicator_quick_add_button'),
-                    label: '+',
-                    primary: true,
-                    onPressed: onQuickAdd,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: buildMenuButton(
-                    buttonKey: const Key('communicator_settings_button'),
-                    label: strings.settings,
-                    onPressed: onSettings,
-                  ),
-                ),
-              ],
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: buildMenuButton(
+                buttonKey: const Key('communicator_open_search_btn'),
+                label: strings.searchButton,
+                highlighted: isSearchOpen,
+                onPressed: onToggleSearch,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: buildMenuButton(
+                buttonKey: const Key('communicator_quick_words_toggle_btn'),
+                label: strings.quickWordsButton,
+                highlighted: isQuickWordsOpen,
+                onPressed: onToggleQuickWords,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: buildMenuButton(
+                buttonKey: const Key('communicator_quick_add_button'),
+                label: '+',
+                primary: true,
+                onPressed: onQuickAdd,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: buildMenuButton(
+                buttonKey: const Key('communicator_settings_button'),
+                label: strings.settings,
+                onPressed: onSettings,
+              ),
             ),
           ],
         ),

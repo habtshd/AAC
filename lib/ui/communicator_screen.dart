@@ -294,8 +294,11 @@ final communicatorSentenceProvider =
 /// Active tab inside Favorites screen (`'starred'` or `'recent'`).
 final favoritesTabProvider = StateProvider<String>((ref) => 'starred');
 
-/// Controls the in-page Search overlay opened from the overlapped bottom menu.
+/// Controls the in-page Search overlay opened from the bottom menu.
 final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
+
+/// Controls the drop-up Quick Words (Yes / No / Help) panel above the bottom menu.
+final quickWordsMenuOpenProvider = StateProvider<bool>((ref) => false);
 
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
@@ -431,6 +434,7 @@ class CommunicatorScreen extends ConsumerWidget {
         navStack.isNotEmpty ? navStack.last : const CommunicatorRoute.home();
     final canPop = navStack.length > 1;
     final inlineSearchOpen = ref.watch(inlineSearchOpenProvider);
+    final quickWordsOpen = ref.watch(quickWordsMenuOpenProvider);
 
     final sentenceState = ref.watch(communicatorSentenceProvider);
     final engineState = ref.watch(communicationEngineProvider);
@@ -668,10 +672,12 @@ class CommunicatorScreen extends ConsumerWidget {
     }
 
     return PopScope(
-      canPop: !canPop && !inlineSearchOpen,
+      canPop: !canPop && !inlineSearchOpen && !quickWordsOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (inlineSearchOpen) {
+        if (quickWordsOpen) {
+          ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+        } else if (inlineSearchOpen) {
           ref.read(inlineSearchOpenProvider.notifier).state = false;
         } else if (canPop) {
           ref.read(communicatorNavProvider.notifier).popRoute();
@@ -696,7 +702,7 @@ class CommunicatorScreen extends ConsumerWidget {
             bottom: true,
             left: true,
             right: true,
-            minimum: const EdgeInsets.only(bottom: 4),
+            minimum: const EdgeInsets.only(bottom: 6),
             child: LayoutBuilder(
             builder: (context, viewportConstraints) {
               final spec = CommunicatorLayoutSpec.fromConstraints(
@@ -1206,7 +1212,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 spec: spec,
                 strings: strings,
                 sentenceText: displayedSentenceText,
-                canPop: canPop || inlineSearchOpen,
+                canPop: canPop || inlineSearchOpen || quickWordsOpen,
                 isSpeaking: isSpeaking,
                 highContrast: hc,
                 language: lang,
@@ -1252,13 +1258,16 @@ class CommunicatorScreen extends ConsumerWidget {
                       .speakSentence(built);
                 },
                 onBack: () {
-                  if (inlineSearchOpen) {
+                  if (quickWordsOpen) {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                  } else if (inlineSearchOpen) {
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                   } else {
                     ref.read(communicatorNavProvider.notifier).popRoute();
                   }
                 },
                 onGoHome: () {
+                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                   ref.read(inlineSearchOpenProvider.notifier).state = false;
                   ref.read(communicatorNavProvider.notifier).resetHome();
                 },
@@ -1487,37 +1496,40 @@ class CommunicatorScreen extends ConsumerWidget {
                 }
               }
 
-              final bottomDockClearance = spec.isPhoneLandscape
-                  ? (spec.textScaleFactor > 1.2 ? 68.0 : 62.0)
-                  : (spec.yesNoHelpHeight +
-                      (spec.textScaleFactor > 1.2 ? 78.0 : 72.0));
-
-              final overlappedBottomMenu = CommunicatorOverlappedBottomMenu(
+              final bottomMenu = CommunicatorOverlappedBottomMenu(
                 spec: spec,
                 strings: strings,
                 highContrast: hc,
                 isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
                 isSearchOpen: inlineSearchOpen,
-                quickWordsBar:
-                    spec.isPhoneLandscape ? null : buildFixedBar(Axis.horizontal),
+                isQuickWordsOpen: quickWordsOpen,
                 onHome: () {
+                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                   ref.read(inlineSearchOpenProvider.notifier).state = false;
                   ref.read(communicatorNavProvider.notifier).resetHome();
                 },
                 onToggleSearch: () {
+                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                   final next = !ref.read(inlineSearchOpenProvider);
                   if (next) {
                     ref.read(offlineSearchQueryProvider.notifier).state = '';
                   }
                   ref.read(inlineSearchOpenProvider.notifier).state = next;
                 },
+                onToggleQuickWords: () {
+                  ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  ref.read(quickWordsMenuOpenProvider.notifier).state =
+                      !ref.read(quickWordsMenuOpenProvider);
+                },
                 onQuickAdd: () {
+                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                   if (inlineSearchOpen) {
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                   }
                   handleQuickAdd();
                 },
                 onSettings: () {
+                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                   if (inlineSearchOpen) {
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                   }
@@ -1527,7 +1539,6 @@ class CommunicatorScreen extends ConsumerWidget {
 
               final inlineSearchPanel = inlineSearchOpen
                   ? Positioned.fill(
-                      bottom: bottomDockClearance,
                       child: Material(
                         color: CommunicatorPalette.scaffoldBackground(
                           highContrast: hc,
@@ -1606,61 +1617,78 @@ class CommunicatorScreen extends ConsumerWidget {
                   constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
                   child: Padding(
                     padding: spec.outerPadding,
-                    child: Stack(
+                    child: Column(
                       children: [
-                        Positioned.fill(
-                          child: Column(
+                        header,
+                        if (directoryBar != null) ...[
+                          const SizedBox(height: 6),
+                          directoryBar,
+                        ],
+                        if (editBanner != null) ...[
+                          const SizedBox(height: 6),
+                          editBanner,
+                        ],
+                        if (!spec.isPhoneLandscape &&
+                            predictionStrip != null) ...[
+                          const SizedBox(height: 6),
+                          predictionStrip,
+                        ],
+                        SizedBox(height: spec.gridSpacing),
+                        Expanded(
+                          child: Stack(
                             children: [
-                              header,
-                              if (directoryBar != null) ...[
-                                const SizedBox(height: 6),
-                                directoryBar,
-                              ],
-                              if (editBanner != null) ...[
-                                const SizedBox(height: 6),
-                                editBanner,
-                              ],
-                              if (!spec.isPhoneLandscape &&
-                                  predictionStrip != null) ...[
-                                const SizedBox(height: 6),
-                                predictionStrip,
-                              ],
-                              SizedBox(height: spec.gridSpacing),
-                              Expanded(
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      bottom: bottomDockClearance,
-                                      child: spec.isPhoneLandscape
-                                          ? Row(
-                                              children: [
-                                                Expanded(child: middleContent),
-                                                SizedBox(
-                                                    width: spec.gridSpacing),
-                                                SizedBox(
-                                                  width:
-                                                      spec.yesNoHelpSideWidth,
-                                                  child: buildFixedBar(
-                                                      Axis.vertical),
-                                                ),
-                                              ],
-                                            )
-                                          : middleContent,
+                              Positioned.fill(child: middleContent),
+                              if (inlineSearchPanel != null) inlineSearchPanel,
+                              if (quickWordsOpen) ...[
+                                Positioned.fill(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.translucent,
+                                    onTap: () => ref
+                                        .read(quickWordsMenuOpenProvider.notifier)
+                                        .state = false,
+                                    child: ColoredBox(
+                                      color: Colors.black.withValues(alpha: 0.14),
                                     ),
-                                    if (inlineSearchPanel != null)
-                                      inlineSearchPanel,
-                                  ],
+                                  ),
                                 ),
-                              ),
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 4,
+                                  child: Material(
+                                    key: const Key(
+                                      'communicator_quick_words_dropup',
+                                    ),
+                                    color: CommunicatorPalette.surfaceBackground(
+                                      highContrast: hc,
+                                    ),
+                                    elevation: hc ? 0 : 12,
+                                    shadowColor: const Color(0x330F172A),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                      side: BorderSide(
+                                        color: hc
+                                            ? Colors.white70
+                                            : const Color(0xFFCBD5E1),
+                                        width: hc ? 2.0 : 1.2,
+                                      ),
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: SizedBox(
+                                        height: spec.yesNoHelpHeight + 4,
+                                        child: buildFixedBar(Axis.horizontal),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: overlappedBottomMenu,
-                        ),
+                        SizedBox(height: spec.isPhoneLandscape ? 6 : 8),
+                        bottomMenu,
                       ],
                     ),
                   ),
