@@ -2802,6 +2802,8 @@ class InMemoryRepository implements Repository {
         }
       }
     }
+
+    _ensureDefaultV11Mappings();
   }
 
   @override

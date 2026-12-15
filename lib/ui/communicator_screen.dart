@@ -106,6 +106,16 @@ class _MainHubDestination {
 
 const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
   _MainHubDestination(
+    slug: 'core_home',
+    kind: CommunicatorPageKind.category,
+    am: 'መነሻ',
+    en: 'Home',
+    om: 'Mana',
+    ti: 'መበገሲ',
+    symbolPath: 'symbols/house.png',
+    colorValue: CommunicatorPalette.requestsColor,
+  ),
+  _MainHubDestination(
     slug: 'greeting',
     kind: CommunicatorPageKind.intentionDirect,
     am: 'ሰላምታ',
@@ -445,6 +455,7 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorWordSubCategoryTilesProvider);
       ref.invalidate(communicatorFavoriteSubCategoryTilesProvider);
       ref.invalidate(communicatorCustomTilesProvider);
+      ref.invalidate(communicatorCoreHomeTilesProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -1077,213 +1088,6 @@ class CommunicatorScreen extends ConsumerWidget {
                 onInvalidate: invalidateTileProviders,
               );
 
-              Future<String> navigateToTileLocation(
-                CommunicationTile tile,
-              ) async {
-                final repo = ref.read(tileRepositoryProvider);
-                final homeCategories = await repo.getHomeCategories();
-                final wordsCategories = await repo.getWordsCategories();
-                final requestsSubtiles = await repo.getRequestsSubtiles();
-
-                Map<String, String> titlesOf(CommunicatorCategoryTile c) =>
-                    <String, String>{
-                      'en': c.en,
-                      'am': c.am,
-                      'om': c.om,
-                      'ti': c.ti,
-                    };
-
-                CommunicatorCategoryTile? findHome(String slug) {
-                  for (final c in homeCategories) {
-                    if (c.slug == slug) return c;
-                  }
-                  return null;
-                }
-
-                CommunicatorCategoryTile? findWords(String slug) {
-                  for (final c in wordsCategories) {
-                    if (c.slug == slug) return c;
-                  }
-                  return null;
-                }
-
-                CommunicatorRoute buildWordsRoute() {
-                  final wordsCat = findHome('words');
-                  return CommunicatorRoute(
-                    kind: CommunicatorPageKind.words,
-                    slug: 'words',
-                    colorValue:
-                        wordsCat?.color ?? CommunicatorPalette.neutralColor,
-                    titlesByLang: wordsCat != null
-                        ? titlesOf(wordsCat)
-                        : const <String, String>{'en': 'Words'},
-                  );
-                }
-
-                CommunicatorRoute buildRequestsRoute() {
-                  final reqCat = findHome('requests') ?? findWords('requests');
-                  return CommunicatorRoute(
-                    kind: CommunicatorPageKind.requests,
-                    slug: 'requests',
-                    colorValue:
-                        reqCat?.color ?? CommunicatorPalette.requestsColor,
-                    titlesByLang: reqCat != null
-                        ? titlesOf(reqCat)
-                        : const <String, String>{'en': 'Requests'},
-                  );
-                }
-
-                List<CommunicatorRoute>? resolveCategoryStack(String slug) {
-                  if (slug == 'phrases') {
-                    final cat = findHome('phrases');
-                    return <CommunicatorRoute>[
-                      const CommunicatorRoute.home(),
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.phrases,
-                        slug: 'phrases',
-                        colorValue:
-                            cat?.color ?? CommunicatorPalette.neutralColor,
-                        titlesByLang: cat != null
-                            ? titlesOf(cat)
-                            : const <String, String>{'en': 'Phrases'},
-                      ),
-                    ];
-                  }
-                  if (slug == 'favorites') {
-                    final cat = findHome('favorites');
-                    return <CommunicatorRoute>[
-                      const CommunicatorRoute.home(),
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.favorites,
-                        slug: 'favorites',
-                        colorValue:
-                            cat?.color ?? CommunicatorPalette.neutralColor,
-                        titlesByLang: cat != null
-                            ? titlesOf(cat)
-                            : const <String, String>{'en': 'Favorites'},
-                      ),
-                    ];
-                  }
-                  final homeCat = findHome(slug);
-                  if (homeCat != null &&
-                      homeCat.slug != 'requests' &&
-                      homeCat.slug != 'phrases' &&
-                      homeCat.slug != 'favorites' &&
-                      homeCat.slug != 'words' &&
-                      !TileRepository.sentenceHubSlugs.contains(homeCat.slug)) {
-                    return <CommunicatorRoute>[
-                      const CommunicatorRoute.home(),
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.category,
-                        slug: homeCat.slug,
-                        colorValue: homeCat.color,
-                        titlesByLang: titlesOf(homeCat),
-                      ),
-                    ];
-                  }
-                  for (final sub in requestsSubtiles) {
-                    if (!sub.oneTap && (sub.targetCategory ?? sub.slug) == slug) {
-                      return <CommunicatorRoute>[
-                        const CommunicatorRoute.home(),
-                        buildWordsRoute(),
-                        buildRequestsRoute(),
-                        CommunicatorRoute(
-                          kind: CommunicatorPageKind.category,
-                          slug: sub.targetCategory ?? sub.slug,
-                          colorValue: sub.color,
-                          titlesByLang: titlesOf(sub),
-                        ),
-                      ];
-                    }
-                  }
-                  final wordCat = findWords(slug);
-                  if (wordCat != null) {
-                    if (wordCat.slug == 'requests') {
-                      return <CommunicatorRoute>[
-                        const CommunicatorRoute.home(),
-                        buildWordsRoute(),
-                        buildRequestsRoute(),
-                      ];
-                    }
-                    return <CommunicatorRoute>[
-                      const CommunicatorRoute.home(),
-                      buildWordsRoute(),
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.category,
-                        slug: wordCat.slug,
-                        colorValue: wordCat.color,
-                        titlesByLang: titlesOf(wordCat),
-                      ),
-                    ];
-                  }
-                  return null;
-                }
-
-                List<CommunicatorRoute>? stack;
-                var selectedKeyOverride = tile.tileKey;
-
-                if (tile.tileKey.startsWith('phrase_')) {
-                  final sentSlug = TileRepository.classifyBundledSentenceCategory(
-                    tile.labelAm ?? '',
-                  );
-                  final sentCat = findHome(sentSlug);
-                  if (sentCat != null) {
-                    stack = <CommunicatorRoute>[
-                      const CommunicatorRoute.home(),
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.sentenceHub,
-                        slug: sentCat.slug,
-                        colorValue: sentCat.color,
-                        titlesByLang: titlesOf(sentCat),
-                      ),
-                    ];
-                  } else {
-                    stack = resolveCategoryStack('phrases');
-                  }
-                } else if (tile.communicatorCategory == 'phrases') {
-                  stack = resolveCategoryStack('phrases');
-                } else if (tile.communicatorCategory == 'favorites') {
-                  ref.read(favoritesTabProvider.notifier).state = 'starred';
-                  stack = resolveCategoryStack('favorites');
-                } else {
-                  stack = resolveCategoryStack(tile.communicatorCategory);
-                  if (stack == null) {
-                    for (final sub in requestsSubtiles) {
-                      if (sub.oneTap &&
-                          (sub.slug == tile.communicatorCategory ||
-                              sub.targetTileSlug == tile.tileKey ||
-                              sub.targetTileSlug == tile.slug)) {
-                        stack = <CommunicatorRoute>[
-                          const CommunicatorRoute.home(),
-                          buildWordsRoute(),
-                          buildRequestsRoute(),
-                        ];
-                        selectedKeyOverride = sub.slug;
-                        break;
-                      }
-                    }
-                  }
-                  if (stack == null) {
-                    for (final altSlug in tile.alsoInCategories) {
-                      stack = resolveCategoryStack(altSlug);
-                      if (stack != null) break;
-                    }
-                  }
-                }
-
-                stack ??= <CommunicatorRoute>[
-                  const CommunicatorRoute.home(),
-                  CommunicatorRoute(
-                    kind: CommunicatorPageKind.category,
-                    slug: tile.communicatorCategory,
-                    colorValue: CommunicatorPalette.neutralColor,
-                  ),
-                ];
-
-                ref.read(communicatorNavProvider.notifier).setStack(stack);
-                return selectedKeyOverride;
-              }
-
               final displayedSentenceText = !engineState.isEmpty
                   ? engineState.displayText
                   : sentenceState.text;
@@ -1364,18 +1168,21 @@ class CommunicatorScreen extends ConsumerWidget {
                       );
                 },
                 onSelectSuggestion: (tile) async {
-                  final targetKey = await navigateToTileLocation(tile);
                   if (!context.mounted) return;
                   if (editMode) {
                     ref.read(communicatorSentenceProvider.notifier).setSentence(
                           text: tile.displayLabel(lang),
                           builtSentence: null,
                           activeTile: tile,
-                          selectedKey: targetKey,
+                          selectedKey: tile.tileKey,
                         );
                     return;
                   }
-                  await handleSpeakTile(tile, selectedKeyOverride: targetKey);
+                  await handleSpeakTile(
+                    tile,
+                    selectedKeyOverride: tile.tileKey,
+                    intentionOverride: _inferIntentionForTile(tile),
+                  );
                 },
                 onSpeakCustomText: (typedText) async {
                   final clean = typedText.trim();
@@ -1397,6 +1204,10 @@ class CommunicatorScreen extends ConsumerWidget {
                 },
                 onBack: () =>
                     ref.read(communicatorNavProvider.notifier).popRoute(),
+                onGoHome: () =>
+                    ref.read(communicatorNavProvider.notifier).resetHome(),
+                isOnSearchPage:
+                    currentRoute.kind == CommunicatorPageKind.search,
                 onSpeak: handleSpeakSentenceBar,
                 onStop: () => ref.read(communicatorSpeechServiceProvider).stop(),
                 onClear: handleClearSentenceBar,
@@ -1899,6 +1710,35 @@ class CommunicatorScreen extends ConsumerWidget {
         );
 
       case CommunicatorPageKind.category:
+        if (route.slug == 'core_home') {
+          final coreAsync = ref.watch(communicatorCoreHomeTilesProvider);
+          return coreAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('$err')),
+            data: (tiles) => _buildItemGrid(
+              tiles: tiles,
+              colorValue: route.colorValue,
+              spec: spec,
+              language: language,
+              emptyMessage: strings.emptyCategory,
+              selectedKey: selectedKey,
+              highContrast: highContrast,
+              editMode: editMode,
+              touchDelayMs: touchDelayMs,
+              onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
+                tile,
+                selectedKeyOverride: selectedKeyOverride,
+                intentionOverride: _inferIntentionForTile(tile),
+              ),
+              onToggleFavorite: (tile) => onToggleFavorite(tile),
+              onLongPressTile: (tile) => onLongPressTile(
+                tile,
+                intentionOverride: _inferIntentionForTile(tile),
+                categorySlug: tile.communicatorCategory,
+              ),
+            ),
+          );
+        }
         if (route.slug == 'my_custom_tiles') {
           final customAsync = ref.watch(communicatorCustomTilesProvider);
           return customAsync.when(
@@ -2285,6 +2125,39 @@ class CommunicatorScreen extends ConsumerWidget {
             tile,
             intentionOverride: _inferIntentionForTile(tile),
           ),
+          onOpenCategory: (cat) {
+            ref
+                .read(communicationEngineProvider.notifier)
+                .selectIntention(CommunicationIntention.request);
+            ref
+                .read(communicationEngineProvider.notifier)
+                .selectCategory(cat.slug);
+            final reqDest = _mainHubDestinations.firstWhere(
+              (d) => d.slug == 'request',
+            );
+            ref.read(communicatorNavProvider.notifier).setStack(<CommunicatorRoute>[
+              const CommunicatorRoute.home(),
+              CommunicatorRoute(
+                kind: reqDest.kind,
+                slug: reqDest.slug,
+                intention: reqDest.intention,
+                colorValue: reqDest.colorValue,
+                titlesByLang: reqDest.titlesByLang,
+              ),
+              CommunicatorRoute(
+                kind: CommunicatorPageKind.intentionItems,
+                slug: cat.slug,
+                intention: CommunicationIntention.request,
+                colorValue: cat.color,
+                titlesByLang: <String, String>{
+                  'am': cat.nameAm,
+                  'en': cat.nameEn,
+                  'om': cat.nameOm ?? cat.nameAm,
+                  'ti': cat.nameTi ?? cat.nameAm,
+                },
+              ),
+            ]);
+          },
         );
 
       case CommunicatorPageKind.phrases:
@@ -3362,6 +3235,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.onTapTile,
     required this.onToggleFavorite,
     this.onLongPressTile,
+    this.onOpenCategory,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -3375,6 +3249,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final Future<void> Function(CommunicationTile tile) onTapTile;
   final Future<void> Function(CommunicationTile tile) onToggleFavorite;
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
+  final void Function(Category category)? onOpenCategory;
 
   @override
   ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
@@ -3418,6 +3293,7 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
               child: TextField(
                 key: const Key('offline_search_input'),
                 controller: _ctrl,
+                autofocus: true,
                 onChanged: _updateQuery,
                 style: TextStyle(
                   fontFamily: 'Menbere',
@@ -3471,14 +3347,54 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
         Expanded(
           child: query.trim().isEmpty
               ? Center(
-                  child: Text(
-                    widget.strings.searchPrompt,
-                    key: const Key('offline_search_prompt_text'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontSize: widget.spec.baseLabelFontSize + 1,
-                      color: muted,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          widget.strings.searchPrompt,
+                          key: const Key('offline_search_prompt_text'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: widget.spec.baseLabelFontSize + 1,
+                            color: muted,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ref
+                            .watch(intentionCategoriesProvider(
+                                CommunicationIntention.request))
+                            .when(
+                              loading: () => const SizedBox.shrink(),
+                              error: (_, __) => const SizedBox.shrink(),
+                              data: (cats) => Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  for (final c in cats)
+                                    ActionChip(
+                                      key: Key('search_quick_cat_${c.slug}'),
+                                      backgroundColor: surface,
+                                      label: Text(
+                                        c.primaryName(widget.language),
+                                        style: TextStyle(
+                                          fontFamily: 'Menbere',
+                                          fontWeight: FontWeight.w700,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      onPressed: widget.onOpenCategory == null
+                                          ? null
+                                          : () => widget.onOpenCategory!(c),
+                                    ),
+                                ],
+                              ),
+                            ),
+                      ],
                     ),
                   ),
                 )
@@ -3510,8 +3426,9 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                             runSpacing: 6,
                             children: [
                               for (final c in res.matchedCategories)
-                                Chip(
+                                ActionChip(
                                   key: Key('search_matched_cat_${c.slug}'),
+                                  backgroundColor: surface,
                                   label: Text(
                                     c.primaryName(widget.language),
                                     style: TextStyle(
@@ -3520,6 +3437,9 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                       color: textColor,
                                     ),
                                   ),
+                                  onPressed: widget.onOpenCategory == null
+                                      ? null
+                                      : () => widget.onOpenCategory!(c),
                                 ),
                             ],
                           ),

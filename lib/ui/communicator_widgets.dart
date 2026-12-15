@@ -131,6 +131,13 @@ class CommunicatorStrings {
         _ => 'ፈልግ',
       };
 
+  String get homeButton => switch (language) {
+        'en' => 'Home',
+        'om' => 'Mana',
+        'ti' => 'መበገሲ',
+        _ => 'መነሻ',
+      };
+
   String get searchEmpty => switch (language) {
         'en' => 'No matching communication items found.',
         'om' => 'Wanti wal simu hin argamne.',
@@ -187,6 +194,8 @@ class CommunicatorSentenceBar extends StatefulWidget {
     this.onDeleteLast,
     this.onOpenSearch,
     this.onQuickAdd,
+    this.onGoHome,
+    this.isOnSearchPage = false,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -211,6 +220,8 @@ class CommunicatorSentenceBar extends StatefulWidget {
   final VoidCallback? onDeleteLast;
   final VoidCallback? onOpenSearch;
   final VoidCallback? onQuickAdd;
+  final VoidCallback? onGoHome;
+  final bool isOnSearchPage;
 
   @override
   State<CommunicatorSentenceBar> createState() =>
@@ -311,6 +322,11 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
           tile.labelAm,
           tile.labelOm,
           tile.labelTi,
+          tile.sentenceOverrideFor('am'),
+          tile.sentenceOverrideFor('en'),
+          tile.sentenceOverrideFor('om'),
+          tile.sentenceOverrideFor('ti'),
+          tile.communicatorCategory,
           tile.slug.replaceAll('_', ' '),
         ];
         for (final raw in candidates) {
@@ -806,6 +822,21 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
           )
         : null;
 
+    final searchBtn = (widget.onOpenSearch != null && !widget.isOnSearchPage)
+        ? buildTextControl(
+            buttonKey: const Key('communicator_open_search_btn'),
+            label: widget.strings.searchButton,
+            onPressed: widget.onOpenSearch!,
+          )
+        : null;
+    final homeBtn = (widget.canPop && widget.onGoHome != null)
+        ? buildTextControl(
+            buttonKey: const Key('communicator_home_button'),
+            label: widget.strings.homeButton,
+            onPressed: widget.onGoHome!,
+          )
+        : null;
+
     if (widget.spec.isPhoneLandscape) {
       return SizedBox(
         height: widget.spec.slimHeaderHeight,
@@ -817,26 +848,26 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 label: widget.strings.back,
                 onPressed: widget.onBack,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+              if (homeBtn != null) ...[
+                homeBtn,
+                const SizedBox(width: 6),
+              ],
             ],
             Expanded(child: sentenceCard),
             if (keyboardBtn != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               keyboardBtn,
             ],
-            if (widget.onOpenSearch != null && !widget.canPop) ...[
-              const SizedBox(width: 8),
-              buildTextControl(
-                buttonKey: const Key('communicator_open_search_btn'),
-                label: widget.strings.searchButton,
-                onPressed: widget.onOpenSearch!,
-              ),
+            if (searchBtn != null) ...[
+              const SizedBox(width: 6),
+              searchBtn,
             ],
             if (quickAddBtn != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               quickAddBtn,
             ],
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             buildTextControl(
               buttonKey: const Key('communicator_settings_button'),
               label: widget.strings.settings,
@@ -860,12 +891,7 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 alignment: WrapAlignment.end,
                 children: [
                   if (keyboardBtn != null) keyboardBtn,
-                  if (widget.onOpenSearch != null)
-                    buildTextControl(
-                      buttonKey: const Key('communicator_open_search_btn'),
-                      label: widget.strings.searchButton,
-                      onPressed: widget.onOpenSearch!,
-                    ),
+                  if (searchBtn != null) searchBtn,
                   if (quickAddBtn != null) quickAddBtn,
                   buildTextControl(
                     buttonKey: const Key('communicator_settings_button'),
@@ -884,10 +910,17 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  buildTextControl(
-                    buttonKey: const Key('communicator_back_button'),
-                    label: widget.strings.back,
-                    onPressed: widget.onBack,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      buildTextControl(
+                        buttonKey: const Key('communicator_back_button'),
+                        label: widget.strings.back,
+                        onPressed: widget.onBack,
+                      ),
+                      if (homeBtn != null) homeBtn,
+                    ],
                   ),
                   if (widget.screenTitle != null &&
                       widget.screenTitle!.isNotEmpty)
@@ -905,17 +938,13 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                         ),
                       ),
                     ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
-                      if (keyboardBtn != null) ...[
-                        keyboardBtn,
-                        const SizedBox(width: 6),
-                      ],
-                      if (quickAddBtn != null) ...[
-                        quickAddBtn,
-                        const SizedBox(width: 6),
-                      ],
+                      if (keyboardBtn != null) keyboardBtn,
+                      if (searchBtn != null) searchBtn,
+                      if (quickAddBtn != null) quickAddBtn,
                       buildTextControl(
                         buttonKey: const Key('communicator_settings_button'),
                         label: widget.strings.settings,
@@ -940,26 +969,26 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
             label: widget.strings.back,
             onPressed: widget.onBack,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
+          if (homeBtn != null) ...[
+            homeBtn,
+            const SizedBox(width: 8),
+          ],
         ],
         Expanded(child: sentenceCard),
         if (keyboardBtn != null) ...[
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           keyboardBtn,
         ],
-        if (widget.onOpenSearch != null && !widget.canPop) ...[
-          const SizedBox(width: 10),
-          buildTextControl(
-            buttonKey: const Key('communicator_open_search_btn'),
-            label: widget.strings.searchButton,
-            onPressed: widget.onOpenSearch!,
-          ),
+        if (searchBtn != null) ...[
+          const SizedBox(width: 8),
+          searchBtn,
         ],
         if (quickAddBtn != null) ...[
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           quickAddBtn,
         ],
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         buildTextControl(
           buttonKey: const Key('communicator_settings_button'),
           label: widget.strings.settings,
