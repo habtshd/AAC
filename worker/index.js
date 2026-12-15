@@ -76,6 +76,22 @@ export default {
       return new Response('Method Not Allowed', { status: 405 });
     }
 
-    return env.ASSETS.fetch(request);
+    const resp = await env.ASSETS.fetch(request);
+    if (
+      url.pathname === '/' ||
+      url.pathname === '/index.html' ||
+      url.pathname === '/main.dart.js' ||
+      url.pathname === '/flutter_bootstrap.js' ||
+      url.pathname === '/flutter_service_worker.js'
+    ) {
+      const nextHeaders = new Headers(resp.headers);
+      nextHeaders.set('Cache-Control', 'no-cache, must-revalidate');
+      return new Response(resp.body, {
+        status: resp.status,
+        statusText: resp.statusText,
+        headers: nextHeaders,
+      });
+    }
+    return resp;
   },
 };

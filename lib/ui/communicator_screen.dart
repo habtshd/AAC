@@ -106,16 +106,6 @@ class _MainHubDestination {
 
 const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
   _MainHubDestination(
-    slug: 'core_home',
-    kind: CommunicatorPageKind.category,
-    am: 'መነሻ',
-    en: 'Home',
-    om: 'Mana',
-    ti: 'መበገሲ',
-    symbolPath: 'symbols/house.png',
-    colorValue: CommunicatorPalette.requestsColor,
-  ),
-  _MainHubDestination(
     slug: 'greeting',
     kind: CommunicatorPageKind.intentionDirect,
     am: 'ሰላምታ',
@@ -1541,9 +1531,16 @@ class CommunicatorScreen extends ConsumerWidget {
           ref: ref,
           spec: spec,
           language: language,
+          selectedKey: selectedKey,
           highContrast: highContrast,
           editMode: editMode,
           touchDelayMs: touchDelayMs,
+          onTapTile: onTapTile,
+          onLongPressTile: (tile) => onLongPressTile(
+            tile,
+            intentionOverride: _inferIntentionForTile(tile),
+            categorySlug: tile.communicatorCategory,
+          ),
           onEditCategory: onEditHomeCategory,
           onLongPressHub: onLongPressHub,
         );
@@ -1710,35 +1707,6 @@ class CommunicatorScreen extends ConsumerWidget {
         );
 
       case CommunicatorPageKind.category:
-        if (route.slug == 'core_home') {
-          final coreAsync = ref.watch(communicatorCoreHomeTilesProvider);
-          return coreAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, _) => Center(child: Text('$err')),
-            data: (tiles) => _buildItemGrid(
-              tiles: tiles,
-              colorValue: route.colorValue,
-              spec: spec,
-              language: language,
-              emptyMessage: strings.emptyCategory,
-              selectedKey: selectedKey,
-              highContrast: highContrast,
-              editMode: editMode,
-              touchDelayMs: touchDelayMs,
-              onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
-                tile,
-                selectedKeyOverride: selectedKeyOverride,
-                intentionOverride: _inferIntentionForTile(tile),
-              ),
-              onToggleFavorite: (tile) => onToggleFavorite(tile),
-              onLongPressTile: (tile) => onLongPressTile(
-                tile,
-                intentionOverride: _inferIntentionForTile(tile),
-                categorySlug: tile.communicatorCategory,
-              ),
-            ),
-          );
-        }
         if (route.slug == 'my_custom_tiles') {
           final customAsync = ref.watch(communicatorCustomTilesProvider);
           return customAsync.when(
@@ -2216,21 +2184,88 @@ class CommunicatorScreen extends ConsumerWidget {
     required WidgetRef ref,
     required CommunicatorLayoutSpec spec,
     required String language,
+    required String? selectedKey,
     required bool highContrast,
     required bool editMode,
     required int touchDelayMs,
+    required Future<void> Function(
+      CommunicationTile tile, {
+      String? selectedKeyOverride,
+      CommunicationIntention? intentionOverride,
+    }) onTapTile,
+    required Future<void> Function(CommunicationTile tile) onLongPressTile,
     required Future<void> Function(CommunicatorCategoryTile cat) onEditCategory,
     required Future<void> Function(CommunicatorCategoryTile hubTile)
         onLongPressHub,
   }) {
+    final coreTiles = ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
+        const <CommunicationTile>[];
+    final perTileStyles = ref.watch(perTileStylesProvider);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final gap = spec.gridSpacing;
         final cols = spec.computeHubColumns(constraints.maxWidth);
         final rowCount = (_mainHubDestinations.length / cols).ceil();
+        final freqStripHeight =
+            spec.isPhoneLandscape ? 76.0 : (spec.isTablet ? 104.0 : 88.0);
+        final freqTileWidth =
+            spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
+        final stripTotalHeight =
+            coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
-        final canFitWithoutScroll = constraints.maxHeight >= minNeededHeight;
+        final canFitWithoutScroll =
+            (constraints.maxHeight - stripTotalHeight) >= minNeededHeight;
+
+        Widget? freqStrip;
+        if (coreTiles.isNotEmpty) {
+          freqStrip = SizedBox(
+            key: const Key('home_frequent_words_strip'),
+            height: freqStripHeight,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: coreTiles.length,
+              separatorBuilder: (_, __) => SizedBox(width: gap),
+              itemBuilder: (_, idx) {
+                final tile = coreTiles[idx];
+                final style = perTileStyles[tile.tileKey];
+                return SizedBox(
+                  width: freqTileWidth,
+                  child: CommunicatorTileCard(
+                    key: Key('home_freq_tile_${tile.tileKey}'),
+                    tileKey: tile.tileKey,
+                    slug: tile.slug,
+                    label: tile.displayLabel(language),
+                    imagePath: tile.imagePath,
+                    isPlaceholder: tile.placeholderSymbol ||
+                        (tile.imagePath?.isEmpty ?? true),
+                    showOneTapDot: true,
+                    isSelected: selectedKey == tile.tileKey,
+                    categoryColorValue: CommunicatorPalette.requestsColor,
+                    highContrast: highContrast,
+                    labelFontSize: _effectiveTileFontSize(
+                      spec.baseLabelFontSize - 1,
+                      style?.textSize,
+                    ),
+                    tileSizeOverride: style?.tileSize,
+                    minTouchTarget: spec.minTileSize,
+                    touchDelayMs: touchDelayMs,
+                    editMode: editMode,
+                    isFavoriteTile: tile.isFavorite,
+                    isEditedTile: editMode && tile.hasOverride,
+                    onLongPress: () => onLongPressTile(tile),
+                    onActivate: () => onTapTile(
+                      tile,
+                      selectedKeyOverride: tile.tileKey,
+                      intentionOverride: _inferIntentionForTile(tile),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        }
 
         void openDestination(_MainHubDestination dest) {
           ref.read(communicatorSentenceProvider.notifier).clearSelectedKey();
@@ -2254,7 +2289,6 @@ class CommunicatorScreen extends ConsumerWidget {
                 .watch(communicatorTileOverridesProvider)
                 .valueOrNull ??
             const <String, TileOverride>{};
-        final perTileStyles = ref.watch(perTileStylesProvider);
         Widget buildRow(int r) {
           final start = r * cols;
           return Row(
@@ -2336,6 +2370,10 @@ class CommunicatorScreen extends ConsumerWidget {
           return Column(
             key: const Key('communicator_home_grid'),
             children: [
+              if (freqStrip != null) ...[
+                freqStrip,
+                SizedBox(height: gap),
+              ],
               for (int r = 0; r < rowCount; r++) ...[
                 if (r > 0) SizedBox(height: gap),
                 Expanded(child: buildRow(r)),
@@ -2351,6 +2389,10 @@ class CommunicatorScreen extends ConsumerWidget {
           key: const Key('communicator_home_grid'),
           child: Column(
             children: [
+              if (freqStrip != null) ...[
+                freqStrip,
+                SizedBox(height: gap),
+              ],
               for (int r = 0; r < rowCount; r++) ...[
                 if (r > 0) SizedBox(height: gap),
                 SizedBox(

@@ -86,6 +86,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.read(initialSettingsProvider);
 
+  void replaceState(AppSettings next) => state = next;
+
   Future<void> setGridColumns(int value) async {
     state = state.copyWith(gridColumns: value);
     await ref.read(repositoryProvider).saveSetting('grid_columns', '$value');

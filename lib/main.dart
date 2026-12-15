@@ -27,37 +27,11 @@ Future<void> main() async {
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.linux;
 
+  InMemoryRepository? webMemRepo;
   if (isDesktopOrWeb) {
     final memRepo = await InMemoryRepository.loadFromSeed();
     if (kIsWeb) {
-      final dio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 8),
-        ),
-      );
-      try {
-        final resp = await dio.get<dynamic>('/api/web-state');
-        final data = resp.data;
-        if (resp.statusCode == 200 && data is Map && data.isNotEmpty) {
-          await memRepo.importBackup(Map<String, dynamic>.from(data));
-        }
-      } catch (_) {}
-
-      Timer? syncDebounce;
-      memRepo.onMutation = () {
-        syncDebounce?.cancel();
-        syncDebounce = Timer(const Duration(milliseconds: 250), () async {
-          try {
-            final snapshot = await memRepo.exportBackup();
-            await dio.put<dynamic>(
-              '/api/web-state',
-              data: snapshot,
-              options: Options(contentType: 'application/json'),
-            );
-          } catch (_) {}
-        });
-      };
+      webMemRepo = memRepo;
     }
     repo = memRepo;
     settings = await repo.loadSettings();
@@ -98,7 +72,7 @@ Future<void> main() async {
     await repo.saveSetting('language', 'am');
   }
 
-  runApp(ProviderScope(
+  final container = ProviderContainer(
     overrides: [
       repositoryProvider.overrideWithValue(repo),
       initialSettingsProvider.overrideWithValue(settings),
@@ -107,6 +81,56 @@ Future<void> main() async {
       initialSubscriptionProvider.overrideWithValue(subState),
       editPinProvider.overrideWith((ref) => pin),
     ],
+  );
+
+  runApp(UncontrolledProviderScope(
+    container: container,
     child: const AacApp(),
   ));
+
+  if (kIsWeb && webMemRepo != null) {
+    unawaited(_hydrateAndSyncWebState(webMemRepo, container));
+  }
+}
+
+Future<void> _hydrateAndSyncWebState(
+  InMemoryRepository memRepo,
+  ProviderContainer container,
+) async {
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 6),
+      receiveTimeout: const Duration(seconds: 12),
+    ),
+  );
+
+  try {
+    final resp = await dio.get<dynamic>('/api/web-state');
+    final data = resp.data;
+    if (resp.statusCode == 200 && data is Map && data.isNotEmpty) {
+      await memRepo.importBackup(Map<String, dynamic>.from(data));
+      final hydratedSettings = await memRepo.loadSettings();
+      final hydratedPin = await memRepo.getSetting('edit_pin');
+      container.read(settingsProvider.notifier).replaceState(hydratedSettings);
+      container.read(editPinProvider.notifier).state = hydratedPin;
+      container.invalidate(perTileStylesProvider);
+      container.read(tileDataVersionProvider.notifier).state++;
+    }
+  } catch (_) {
+  } finally {
+    Timer? syncDebounce;
+    memRepo.onMutation = () {
+      syncDebounce?.cancel();
+      syncDebounce = Timer(const Duration(milliseconds: 250), () async {
+        try {
+          final snapshot = await memRepo.exportBackup();
+          await dio.put<dynamic>(
+            '/api/web-state',
+            data: snapshot,
+            options: Options(contentType: 'application/json'),
+          );
+        } catch (_) {}
+      });
+    };
+  }
 }
