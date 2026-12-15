@@ -813,6 +813,74 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
       ),
     );
 
+    if (widget.spec.isTablet) {
+      final keyboardBtn =
+          widget.showKeyboardButton && widget.onOpenKeyboard != null
+              ? buildTextControl(
+                  buttonKey: const Key('communicator_keyboard_button'),
+                  label: 'Keyboard',
+                  onPressed: widget.onOpenKeyboard!,
+                )
+              : null;
+      final quickAddBtn = widget.onQuickAdd != null
+          ? buildTextControl(
+              buttonKey: const Key('communicator_quick_add_button'),
+              label: '+',
+              onPressed: widget.onQuickAdd!,
+            )
+          : null;
+      final searchBtn = (widget.onOpenSearch != null && !widget.isOnSearchPage)
+          ? buildTextControl(
+              buttonKey: const Key('communicator_open_search_btn'),
+              label: widget.strings.searchButton,
+              onPressed: widget.onOpenSearch!,
+            )
+          : null;
+      final homeBtn = (widget.canPop && widget.onGoHome != null)
+          ? buildTextControl(
+              buttonKey: const Key('communicator_home_button'),
+              label: widget.strings.homeButton,
+              onPressed: widget.onGoHome!,
+            )
+          : null;
+
+      return Row(
+        children: [
+          if (widget.canPop) ...[
+            buildTextControl(
+              buttonKey: const Key('communicator_back_button'),
+              label: widget.strings.back,
+              onPressed: widget.onBack,
+            ),
+            const SizedBox(width: 8),
+            if (homeBtn != null) ...[
+              homeBtn,
+              const SizedBox(width: 8),
+            ],
+          ],
+          Expanded(child: sentenceCard),
+          if (keyboardBtn != null) ...[
+            const SizedBox(width: 8),
+            keyboardBtn,
+          ],
+          if (searchBtn != null) ...[
+            const SizedBox(width: 8),
+            searchBtn,
+          ],
+          if (quickAddBtn != null) ...[
+            const SizedBox(width: 8),
+            quickAddBtn,
+          ],
+          const SizedBox(width: 8),
+          buildTextControl(
+            buttonKey: const Key('communicator_settings_button'),
+            label: widget.strings.settings,
+            onPressed: widget.onSettings,
+          ),
+        ],
+      );
+    }
+
     if (widget.spec.isPhoneLandscape) {
       return SizedBox(
         height: widget.spec.slimHeaderHeight,

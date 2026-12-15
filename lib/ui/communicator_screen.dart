@@ -714,6 +714,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 textSizeIndex: settings.textSize,
                 textScaleFactor: textScale,
               );
+              final isMobile = !spec.isTablet;
 
               final fixedTiles =
                   fixedBarAsync.valueOrNull ?? const <CommunicationTile>[];
@@ -1173,7 +1174,44 @@ class CommunicatorScreen extends ConsumerWidget {
                   : '${breadcrumbSegments.join('/')}/';
 
               Widget? directoryBar;
-              if (!inlineSearchOpen && (canPop || directoryPath != null)) {
+              if (!isMobile) {
+                if (directoryPath != null) {
+                  directoryBar = Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      key: const Key('communicator_directory_bar'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hc
+                            ? const Color(0xFF1F2937)
+                            : const Color(0xFFEFF4FA),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: hc ? Colors.white54 : const Color(0xFFD5DCE6),
+                        ),
+                      ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Text(
+                          directoryPath,
+                          key: const Key('communicator_directory_path'),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: CommunicatorPalette.primaryText(
+                                highContrast: hc),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              } else if (!inlineSearchOpen && (canPop || directoryPath != null)) {
                 directoryBar = Row(
                   key: const Key('communicator_directory_bar'),
                   children: [
@@ -1267,16 +1305,37 @@ class CommunicatorScreen extends ConsumerWidget {
                 spec: spec,
                 strings: strings,
                 sentenceText: displayedSentenceText,
-                canPop: canPop || inlineSearchOpen || quickWordsOpen,
+                canPop: isMobile
+                    ? (canPop || inlineSearchOpen || quickWordsOpen)
+                    : canPop,
                 isSpeaking: isSpeaking,
                 highContrast: hc,
                 language: lang,
                 searchableTiles: searchTiles,
                 screenTitle: null,
-                showKeyboardButton: settings.showAmharicKeyboard,
-                onOpenKeyboard: handleOpenKeyboard,
+                showKeyboardButton: !isMobile && settings.showAmharicKeyboard,
+                onOpenKeyboard: !isMobile ? handleOpenKeyboard : null,
                 hasDeletableToken: !engineState.isEmpty,
                 onDeleteLast: handleDeleteLastSentenceBar,
+                onOpenSearch: isMobile
+                    ? null
+                    : () {
+                        ref.read(offlineSearchQueryProvider.notifier).state =
+                            '';
+                        ref.read(communicatorNavProvider.notifier).pushRoute(
+                              const CommunicatorRoute(
+                                kind: CommunicatorPageKind.search,
+                                slug: 'search',
+                                colorValue: CommunicatorPalette.neutralColor,
+                                titlesByLang: <String, String>{
+                                  'am': 'ፍለጋ',
+                                  'en': 'Search',
+                                  'om': 'Barbaacha',
+                                  'ti': 'ድለያ',
+                                },
+                              ),
+                            );
+                      },
                 onSelectSuggestion: (tile) async {
                   if (!context.mounted) return;
                   if (editMode) {
@@ -1672,81 +1731,113 @@ class CommunicatorScreen extends ConsumerWidget {
                   constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
                   child: Padding(
                     padding: spec.outerPadding,
-                    child: Column(
-                      children: [
-                        if (inlineSearchOpen) ...[
-                          header,
-                          if (!spec.isPhoneLandscape &&
-                              predictionStrip != null) ...[
-                            const SizedBox(height: 6),
-                            predictionStrip,
-                          ],
-                          SizedBox(height: spec.gridSpacing),
-                        ] else if (directoryBar != null) ...[
-                          directoryBar,
-                          SizedBox(height: spec.isPhoneLandscape ? 4 : 6),
-                        ],
-                        if (editBanner != null) ...[
-                          editBanner,
-                          const SizedBox(height: 6),
-                        ],
-                        Expanded(
-                          child: Stack(
+                    child: !isMobile
+                        ? Column(
                             children: [
-                              Positioned.fill(child: middleContent),
-                              if (inlineSearchPanel != null) inlineSearchPanel,
-                              if (quickWordsOpen) ...[
-                                Positioned.fill(
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.translucent,
-                                    onTap: () => ref
-                                        .read(quickWordsMenuOpenProvider.notifier)
-                                        .state = false,
-                                    child: ColoredBox(
-                                      color: Colors.black.withValues(alpha: 0.14),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 4,
-                                  child: Material(
-                                    key: const Key(
-                                      'communicator_quick_words_dropup',
-                                    ),
-                                    color: CommunicatorPalette.surfaceBackground(
-                                      highContrast: hc,
-                                    ),
-                                    elevation: hc ? 0 : 12,
-                                    shadowColor: const Color(0x330F172A),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                      side: BorderSide(
-                                        color: hc
-                                            ? Colors.white70
-                                            : const Color(0xFFCBD5E1),
-                                        width: hc ? 2.0 : 1.2,
-                                      ),
-                                    ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: SizedBox(
-                                        height: spec.yesNoHelpHeight + 4,
-                                        child: buildFixedBar(Axis.horizontal),
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              header,
+                              if (directoryBar != null) ...[
+                                const SizedBox(height: 6),
+                                directoryBar,
                               ],
+                              if (editBanner != null) ...[
+                                const SizedBox(height: 6),
+                                editBanner,
+                              ],
+                              if (predictionStrip != null) ...[
+                                const SizedBox(height: 6),
+                                predictionStrip,
+                              ],
+                              SizedBox(height: spec.gridSpacing),
+                              Expanded(child: middleContent),
+                              SizedBox(height: spec.gridSpacing),
+                              SizedBox(
+                                height: spec.yesNoHelpHeight,
+                                child: buildFixedBar(Axis.horizontal),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              if (inlineSearchOpen) ...[
+                                header,
+                                if (!spec.isPhoneLandscape &&
+                                    predictionStrip != null) ...[
+                                  const SizedBox(height: 6),
+                                  predictionStrip,
+                                ],
+                                SizedBox(height: spec.gridSpacing),
+                              ] else if (directoryBar != null) ...[
+                                directoryBar,
+                                SizedBox(
+                                    height: spec.isPhoneLandscape ? 4 : 6),
+                              ],
+                              if (editBanner != null) ...[
+                                editBanner,
+                                const SizedBox(height: 6),
+                              ],
+                              Expanded(
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(child: middleContent),
+                                    if (inlineSearchPanel != null)
+                                      inlineSearchPanel,
+                                    if (quickWordsOpen) ...[
+                                      Positioned.fill(
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.translucent,
+                                          onTap: () => ref
+                                              .read(quickWordsMenuOpenProvider
+                                                  .notifier)
+                                              .state = false,
+                                          child: ColoredBox(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.14),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 4,
+                                        child: Material(
+                                          key: const Key(
+                                            'communicator_quick_words_dropup',
+                                          ),
+                                          color: CommunicatorPalette
+                                              .surfaceBackground(
+                                            highContrast: hc,
+                                          ),
+                                          elevation: hc ? 0 : 12,
+                                          shadowColor: const Color(0x330F172A),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                            side: BorderSide(
+                                              color: hc
+                                                  ? Colors.white70
+                                                  : const Color(0xFFCBD5E1),
+                                              width: hc ? 2.0 : 1.2,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8),
+                                            child: SizedBox(
+                                              height: spec.yesNoHelpHeight + 4,
+                                              child: buildFixedBar(
+                                                  Axis.horizontal),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: spec.isPhoneLandscape ? 6 : 8),
+                              bottomMenu,
                             ],
                           ),
-                        ),
-                        SizedBox(height: spec.isPhoneLandscape ? 6 : 8),
-                        bottomMenu,
-                      ],
-                    ),
                   ),
                 ),
               );

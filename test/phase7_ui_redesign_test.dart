@@ -217,7 +217,9 @@ void main() {
       expect(find.byKey(const Key('hub_tile_preference')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
       expect(find.byKey(const Key('communicator_settings_button')), findsOneWidget);
-      expect(find.byKey(const Key('communicator_quick_words_toggle_btn')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
+      expect(find.byKey(const Key('communicator_overlapped_bottom_menu')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -317,16 +319,11 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_greetings.hello')));
       await _pumpLoaded(tester);
 
-      // Reveal sentence/search bar via Search button and verify phrase
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
       final searchField = tester.widget<TextField>(
         find.byKey(const Key('communicator_search_field')),
       );
       final helloText = searchField.controller!.text;
       expect(helloText, isNotEmpty);
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
 
       // Navigate back & into Request -> Objects -> Phone; message must persist
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -335,8 +332,6 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('communicator_search_field')))
@@ -344,15 +339,11 @@ void main() {
             .text,
         helloText,
       );
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
 
       // Selecting a new tile replaces the previous sentence cleanly (single-sentence bar)
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
       await _pumpLoaded(tester);
 
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
       final combinedText = tester
           .widget<TextField>(find.byKey(const Key('communicator_search_field')))
           .controller!
@@ -385,12 +376,8 @@ void main() {
         isEmpty,
       );
 
-      // Close Search, select again, reopen Search then Clear -> empty message bar
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-      await _pumpLoaded(tester);
+      // Select again then Clear -> empty message bar
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
       await _pumpLoaded(tester);
       expect(
         tester
@@ -496,9 +483,17 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 60)),
         );
         await _pumpLoaded(tester);
-        // Reveal search/sentence bar to verify Delete + Clear overflow-free on this viewport
-        await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
-        await _pumpLoaded(tester);
+        if (size.shortestSide < 600) {
+          // On mobile, reveal search/sentence bar to verify Delete + Clear overflow-free
+          await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+          await _pumpLoaded(tester);
+        } else {
+          // On tablet/big screen, classic layout stays intact without mobile bottom menu
+          expect(
+            find.byKey(const Key('communicator_overlapped_bottom_menu')),
+            findsNothing,
+          );
+        }
         expect(find.byKey(const Key('communicator_delete_button')), findsOneWidget);
         expect(find.byKey(const Key('communicator_clear_button')), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Sentence bar overflow on $size');
