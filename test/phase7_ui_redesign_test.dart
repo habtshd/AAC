@@ -484,18 +484,21 @@ void main() {
         );
         await _pumpLoaded(tester);
         if (size.shortestSide < 600) {
-          // On mobile, reveal search/sentence bar to verify Delete + Clear overflow-free
+          // On mobile, Search opens a minimal single overlapped bar without duplicating top header
           await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
           await _pumpLoaded(tester);
+          expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
+          expect(find.byKey(const Key('offline_search_input')), findsOneWidget);
+          expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
         } else {
           // On tablet/big screen, classic layout stays intact without mobile bottom menu
           expect(
             find.byKey(const Key('communicator_overlapped_bottom_menu')),
             findsNothing,
           );
+          expect(find.byKey(const Key('communicator_delete_button')), findsOneWidget);
+          expect(find.byKey(const Key('communicator_clear_button')), findsOneWidget);
         }
-        expect(find.byKey(const Key('communicator_delete_button')), findsOneWidget);
-        expect(find.byKey(const Key('communicator_clear_button')), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Sentence bar overflow on $size');
       }
       tester.view.resetPhysicalSize();
@@ -1130,21 +1133,29 @@ void main() {
           findsNothing,
         );
 
-        // Search reveals the sentence/search bar + search panel on the same page
+        // Search opens a single minimal overlapped search bar (no second top search bar)
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
-        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-              .controller!
-              .text,
-          'አዎ',
-        );
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
         expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
+        expect(find.byKey(const Key('offline_search_input')), findsOneWidget);
+        // Main Hub remains mounted underneath the overlapped search bar
+        expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
         expect(find.byType(Icon), findsNothing);
 
-        await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+        // Typing shows compact floating dropdown results and tapping speaks on the same page
+        await tester.enterText(find.byKey(const Key('offline_search_input')), 'ውሃ');
+        await _pumpLoaded(tester);
+        final waterMatch = find.byKey(const Key('search_result_tile_food.water'));
+        expect(waterMatch, findsOneWidget);
+        await tester.tap(waterMatch);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await _pumpLoaded(tester);
+
+        // Close minimal overlapped search via × button
+        await tester.tap(find.byKey(const Key('inline_search_close_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('offline_search_view')), findsNothing);
         expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);

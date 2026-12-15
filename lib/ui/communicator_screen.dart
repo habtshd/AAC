@@ -18,6 +18,7 @@ import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'quick_add_dialogs.dart';
 import 'sentences_page.dart';
+import 'symbol_widget.dart';
 
 enum CommunicatorPageKind {
   home,
@@ -1211,7 +1212,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     ),
                   );
                 }
-              } else if (!inlineSearchOpen && (canPop || directoryPath != null)) {
+              } else if (canPop || directoryPath != null) {
                 directoryBar = Row(
                   key: const Key('communicator_directory_bar'),
                   children: [
@@ -1651,75 +1652,21 @@ class CommunicatorScreen extends ConsumerWidget {
                 },
               );
 
-              final inlineSearchPanel = inlineSearchOpen
+              final inlineSearchPanel = (isMobile && inlineSearchOpen)
                   ? Positioned.fill(
-                      child: Material(
-                        color: CommunicatorPalette.scaffoldBackground(
-                          highContrast: hc,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        clipBehavior: Clip.antiAlias,
-                        child: _OfflineSearchView(
-                          spec: spec,
-                          strings: strings,
-                          language: lang,
-                          highContrast: hc,
-                          editMode: editMode,
-                          touchDelayMs: settings.touchDelayMs,
-                          selectedKey: sentenceState.selectedKey,
-                          favoriteRecords: ref
-                                  .watch(communicatorFavoriteRecordsProvider)
-                                  .valueOrNull ??
-                              const <String, FavoriteRecord>{},
-                          onClose: () => ref
-                              .read(inlineSearchOpenProvider.notifier)
-                              .state = false,
-                          onTapTile: (tile) => handleSpeakTile(
-                            tile,
-                            intentionOverride: _inferIntentionForTile(tile),
-                          ),
-                          onToggleFavorite: (tile) => handleToggleFavorite(tile),
-                          onLongPressTile: (tile) => handleLongPressTile(
-                            tile,
-                            intentionOverride: _inferIntentionForTile(tile),
-                          ),
-                          onOpenCategory: (cat) {
-                            ref.read(inlineSearchOpenProvider.notifier).state =
-                                false;
-                            ref
-                                .read(communicationEngineProvider.notifier)
-                                .selectIntention(CommunicationIntention.request);
-                            ref
-                                .read(communicationEngineProvider.notifier)
-                                .selectCategory(cat.slug);
-                            final reqDest = _mainHubDestinations.firstWhere(
-                              (d) => d.slug == 'request',
-                            );
-                            ref
-                                .read(communicatorNavProvider.notifier)
-                                .setStack(<CommunicatorRoute>[
-                              const CommunicatorRoute.home(),
-                              CommunicatorRoute(
-                                kind: reqDest.kind,
-                                slug: reqDest.slug,
-                                intention: reqDest.intention,
-                                colorValue: reqDest.colorValue,
-                                titlesByLang: reqDest.titlesByLang,
-                              ),
-                              CommunicatorRoute(
-                                kind: CommunicatorPageKind.intentionItems,
-                                slug: cat.slug,
-                                intention: CommunicationIntention.request,
-                                colorValue: cat.color,
-                                titlesByLang: <String, String>{
-                                  'am': cat.nameAm,
-                                  'en': cat.nameEn,
-                                  'om': cat.nameOm ?? cat.nameAm,
-                                  'ti': cat.nameTi ?? cat.nameAm,
-                                },
-                              ),
-                            ]);
-                          },
+                      child: _MobileOverlappedSearchOverlay(
+                        spec: spec,
+                        strings: strings,
+                        language: lang,
+                        highContrast: hc,
+                        currentRoute: currentRoute,
+                        selectedKey: sentenceState.selectedKey,
+                        onClose: () => ref
+                            .read(inlineSearchOpenProvider.notifier)
+                            .state = false,
+                        onTapTile: (tile) => handleSpeakTile(
+                          tile,
+                          intentionOverride: _inferIntentionForTile(tile),
                         ),
                       ),
                     )
@@ -1758,15 +1705,7 @@ class CommunicatorScreen extends ConsumerWidget {
                           )
                         : Column(
                             children: [
-                              if (inlineSearchOpen) ...[
-                                header,
-                                if (!spec.isPhoneLandscape &&
-                                    predictionStrip != null) ...[
-                                  const SizedBox(height: 6),
-                                  predictionStrip,
-                                ],
-                                SizedBox(height: spec.gridSpacing),
-                              ] else if (directoryBar != null) ...[
+                              if (directoryBar != null) ...[
                                 directoryBar,
                                 SizedBox(
                                     height: spec.isPhoneLandscape ? 4 : 6),
@@ -3740,7 +3679,6 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.onToggleFavorite,
     this.onLongPressTile,
     this.onOpenCategory,
-    this.onClose,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -3755,7 +3693,6 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final Future<void> Function(CommunicationTile tile) onToggleFavorite;
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
   final void Function(Category category)? onOpenCategory;
-  final VoidCallback? onClose;
 
   @override
   ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
@@ -3839,29 +3776,6 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                 ),
                 child: Text(
                   widget.strings.clear,
-                  style: TextStyle(
-                    fontFamily: 'Menbere',
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
-                  ),
-                ),
-              ),
-            ],
-            if (widget.onClose != null) ...[
-              const SizedBox(width: 8),
-              OutlinedButton(
-                key: const Key('inline_search_close_btn'),
-                onPressed: widget.onClose,
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: surface,
-                  foregroundColor: textColor,
-                  minimumSize: const Size(0, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: Text(
-                  widget.strings.back,
                   style: TextStyle(
                     fontFamily: 'Menbere',
                     fontWeight: FontWeight.w700,
@@ -4039,6 +3953,342 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Minimal, modern single floating search bar overlapping the active page on mobile.
+class _MobileOverlappedSearchOverlay extends ConsumerStatefulWidget {
+  const _MobileOverlappedSearchOverlay({
+    required this.spec,
+    required this.strings,
+    required this.language,
+    required this.highContrast,
+    required this.currentRoute,
+    required this.selectedKey,
+    required this.onClose,
+    required this.onTapTile,
+  });
+
+  final CommunicatorLayoutSpec spec;
+  final CommunicatorStrings strings;
+  final String language;
+  final bool highContrast;
+  final CommunicatorRoute currentRoute;
+  final String? selectedKey;
+  final VoidCallback onClose;
+  final Future<void> Function(CommunicationTile tile) onTapTile;
+
+  @override
+  ConsumerState<_MobileOverlappedSearchOverlay> createState() =>
+      _MobileOverlappedSearchOverlayState();
+}
+
+class _MobileOverlappedSearchOverlayState
+    extends ConsumerState<_MobileOverlappedSearchOverlay> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: ref.read(offlineSearchQueryProvider));
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _updateQuery(String v) {
+    ref.read(offlineSearchQueryProvider.notifier).state = v;
+  }
+
+  bool _matchesCurrentRoute(CommunicationTile tile) {
+    final route = widget.currentRoute;
+    final slug = route.slug;
+    if (route.kind == CommunicatorPageKind.home) return false;
+    final cat = tile.communicatorCategory.toLowerCase();
+    if (slug.isNotEmpty && cat.contains(slug.toLowerCase())) return true;
+    final intent = route.intention?.key;
+    if (intent != null && cat.contains(intent.toLowerCase())) return true;
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hc = widget.highContrast;
+    final surface = hc ? const Color(0xFF141414) : Colors.white;
+    final borderColor =
+        hc ? Colors.white70 : const Color(0xFFCBD5E1);
+    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
+    final muted = CommunicatorPalette.mutedText(highContrast: hc);
+    final pillBg = hc ? const Color(0xFF262626) : const Color(0xFFF1F5F9);
+    final query = ref.watch(offlineSearchQueryProvider);
+    final hasQuery = query.trim().isNotEmpty;
+    final resultsAsync = ref.watch(offlineSearchResultsProvider);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxDropdownHeight =
+            (constraints.maxHeight * 0.62).clamp(140.0, 420.0);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: widget.onClose,
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.16),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 4,
+              child: Column(
+                key: const Key('offline_search_view'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Material(
+                    color: surface,
+                    elevation: hc ? 0 : 10,
+                    shadowColor: const Color(0x2E0F172A),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(
+                        color: hc ? Colors.white : const Color(0xFF2563EB),
+                        width: 1.6,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              key: const Key('offline_search_input'),
+                              controller: _ctrl,
+                              autofocus: true,
+                              onChanged: _updateQuery,
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: widget.spec.baseLabelFontSize + 1,
+                                fontWeight: FontWeight.w600,
+                                color: textColor,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: widget.strings.searchPrompt,
+                                hintStyle: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: widget.spec.baseLabelFontSize,
+                                  color: muted,
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                              ),
+                            ),
+                          ),
+                          if (hasQuery) ...[
+                            const SizedBox(width: 6),
+                            OutlinedButton(
+                              key: const Key('offline_search_clear_btn'),
+                              onPressed: () {
+                                _ctrl.clear();
+                                _updateQuery('');
+                              },
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: pillBg,
+                                foregroundColor: textColor,
+                                side: BorderSide(color: borderColor),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                minimumSize: const Size(0, 34),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                widget.strings.clear,
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          OutlinedButton(
+                            key: const Key('inline_search_close_btn'),
+                            onPressed: widget.onClose,
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: pillBg,
+                              foregroundColor: textColor,
+                              side: BorderSide(color: borderColor),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              minimumSize: const Size(0, 34),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              '×',
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: textColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (hasQuery) ...[
+                    const SizedBox(height: 6),
+                    Material(
+                      color: surface,
+                      elevation: hc ? 0 : 12,
+                      shadowColor: const Color(0x330F172A),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: borderColor,
+                          width: hc ? 1.5 : 1,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxHeight: maxDropdownHeight),
+                        child: resultsAsync.when(
+                          loading: () => const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                          error: (err, _) => Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text('$err'),
+                          ),
+                          data: (res) {
+                            final prioritized = List<CommunicationTile>.from(
+                              res.items,
+                            )..sort((a, b) {
+                                final aLocal = _matchesCurrentRoute(a) ? 0 : 1;
+                                final bLocal = _matchesCurrentRoute(b) ? 0 : 1;
+                                return aLocal.compareTo(bLocal);
+                              });
+                            if (prioritized.isEmpty) {
+                              return Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Text(
+                                  widget.strings.searchEmpty,
+                                  key: const Key('offline_search_empty_text'),
+                                  style: TextStyle(
+                                    fontFamily: 'Menbere',
+                                    fontSize: widget.spec.baseLabelFontSize,
+                                    color: muted,
+                                  ),
+                                ),
+                              );
+                            }
+                            return ListView.separated(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              shrinkWrap: true,
+                              itemCount: prioritized.length,
+                              separatorBuilder: (_, __) => Divider(
+                                height: 1,
+                                color: hc
+                                    ? Colors.white24
+                                    : const Color(0xFFF1F5F9),
+                              ),
+                              itemBuilder: (_, idx) {
+                                final tile = prioritized[idx];
+                                final primary =
+                                    tile.displayLabel(widget.language);
+                                final isSelected =
+                                    widget.selectedKey == tile.tileKey;
+                                return InkWell(
+                                  key: Key(
+                                    'search_result_tile_${tile.tileKey}',
+                                  ),
+                                  onTap: () => widget.onTapTile(tile),
+                                  child: Container(
+                                    color: isSelected
+                                        ? pillBg
+                                        : Colors.transparent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: pillBg,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: AacSymbol(
+                                            path: tile.imagePath,
+                                            slug: tile.slug,
+                                            size: 30,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            primary,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: 'Menbere',
+                                              fontSize: widget
+                                                      .spec.baseLabelFontSize +
+                                                  0.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: textColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
