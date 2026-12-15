@@ -1173,38 +1173,93 @@ class CommunicatorScreen extends ConsumerWidget {
                   : '${breadcrumbSegments.join('/')}/';
 
               Widget? directoryBar;
-              if (directoryPath != null) {
-                directoryBar = Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    key: const Key('communicator_directory_bar'),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: hc
-                          ? const Color(0xFF1F2937)
-                          : const Color(0xFFEFF4FA),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: hc ? Colors.white54 : const Color(0xFFD5DCE6),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Text(
-                        directoryPath,
-                        key: const Key('communicator_directory_path'),
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontFamily: 'Menbere',
-                          fontSize: spec.isPhoneLandscape ? 12.5 : 14,
-                          fontWeight: FontWeight.w700,
-                          color: CommunicatorPalette.primaryText(
+              if (!inlineSearchOpen && (canPop || directoryPath != null)) {
+                directoryBar = Row(
+                  key: const Key('communicator_directory_bar'),
+                  children: [
+                    if (canPop) ...[
+                      OutlinedButton(
+                        key: const Key('communicator_back_button'),
+                        onPressed: () {
+                          if (quickWordsOpen) {
+                            ref.read(quickWordsMenuOpenProvider.notifier).state =
+                                false;
+                          } else {
+                            ref
+                                .read(communicatorNavProvider.notifier)
+                                .popRoute();
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: hc
+                              ? const Color(0xFF1F2937)
+                              : Colors.white,
+                          foregroundColor: CommunicatorPalette.primaryText(
                               highContrast: hc),
+                          side: BorderSide(
+                            color: hc
+                                ? Colors.white54
+                                : const Color(0xFFD5DCE6),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          minimumSize: const Size(0, 34),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          strings.back,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: CommunicatorPalette.primaryText(
+                                highContrast: hc),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (directoryPath != null)
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: hc
+                                ? const Color(0xFF1F2937)
+                                : const Color(0xFFEFF4FA),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: hc
+                                  ? Colors.white54
+                                  : const Color(0xFFD5DCE6),
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Text(
+                              directoryPath,
+                              key: const Key('communicator_directory_path'),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: CommunicatorPalette.primaryText(
+                                    highContrast: hc),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 );
               }
 
@@ -1619,21 +1674,22 @@ class CommunicatorScreen extends ConsumerWidget {
                     padding: spec.outerPadding,
                     child: Column(
                       children: [
-                        header,
-                        if (directoryBar != null) ...[
-                          const SizedBox(height: 6),
+                        if (inlineSearchOpen) ...[
+                          header,
+                          if (!spec.isPhoneLandscape &&
+                              predictionStrip != null) ...[
+                            const SizedBox(height: 6),
+                            predictionStrip,
+                          ],
+                          SizedBox(height: spec.gridSpacing),
+                        ] else if (directoryBar != null) ...[
                           directoryBar,
+                          SizedBox(height: spec.isPhoneLandscape ? 4 : 6),
                         ],
                         if (editBanner != null) ...[
-                          const SizedBox(height: 6),
                           editBanner,
-                        ],
-                        if (!spec.isPhoneLandscape &&
-                            predictionStrip != null) ...[
                           const SizedBox(height: 6),
-                          predictionStrip,
                         ],
-                        SizedBox(height: spec.gridSpacing),
                         Expanded(
                           child: Stack(
                             children: [

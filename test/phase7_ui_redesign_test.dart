@@ -317,11 +317,16 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_greetings.hello')));
       await _pumpLoaded(tester);
 
+      // Reveal sentence/search bar via Search button and verify phrase
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
       final searchField = tester.widget<TextField>(
         find.byKey(const Key('communicator_search_field')),
       );
       final helloText = searchField.controller!.text;
       expect(helloText, isNotEmpty);
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
 
       // Navigate back & into Request -> Objects -> Phone; message must persist
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -330,6 +335,8 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
       expect(
         tester
             .widget<TextField>(find.byKey(const Key('communicator_search_field')))
@@ -337,11 +344,15 @@ void main() {
             .text,
         helloText,
       );
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
 
       // Selecting a new tile replaces the previous sentence cleanly (single-sentence bar)
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
       await _pumpLoaded(tester);
 
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
       final combinedText = tester
           .widget<TextField>(find.byKey(const Key('communicator_search_field')))
           .controller!
@@ -374,8 +385,12 @@ void main() {
         isEmpty,
       );
 
-      // Select again then Clear -> empty message bar
+      // Close Search, select again, reopen Search then Clear -> empty message bar
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
       await _pumpLoaded(tester);
       expect(
         tester
@@ -480,6 +495,9 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 60)),
         );
+        await _pumpLoaded(tester);
+        // Reveal search/sentence bar to verify Delete + Clear overflow-free on this viewport
+        await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('communicator_delete_button')), findsOneWidget);
         expect(find.byKey(const Key('communicator_clear_button')), findsOneWidget);
@@ -1061,8 +1079,9 @@ void main() {
         );
         await _pumpLoaded(tester);
 
-        // Top Keyboard button is removed; search bar opens device keyboard directly
+        // Top Keyboard button and default Sentence/Search bar are hidden to free space for tiles
         expect(find.byKey(const Key('communicator_keyboard_button')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
 
         // Compact 1-row bottom menu contains Home, Search, Quick Words toggle, +, Settings
         expect(
@@ -1105,13 +1124,6 @@ void main() {
 
         await tester.tap(find.byKey(const Key('fixed_bar_yes')));
         await _pumpLoaded(tester);
-        expect(
-          tester
-              .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-              .controller!
-              .text,
-          'አዎ',
-        );
 
         // Tapping Quick Words toggle again collapses the drop-up cleanly
         await tester.tap(
@@ -1123,21 +1135,33 @@ void main() {
           findsNothing,
         );
 
-        // Search opens on the same page
+        // Search reveals the sentence/search bar + search panel on the same page
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const Key('communicator_search_field')))
+              .controller!
+              .text,
+          'አዎ',
+        );
         expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
         expect(find.byType(Icon), findsNothing);
 
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('offline_search_view')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
 
-        // Navigate into Greeting, then tap Home -> returns to Main Hub
+        // Navigate into Greeting -> only compact Back + breadcrumb shows, no Sentence bar
         await tester.tap(find.byKey(const Key('hub_tile_greeting')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('hub_tile_greeting')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+        expect(find.byKey(const Key('communicator_directory_bar')), findsOneWidget);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('communicator_home_button')));
         await _pumpLoaded(tester);
