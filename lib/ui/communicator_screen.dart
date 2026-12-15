@@ -294,6 +294,9 @@ final communicatorSentenceProvider =
 /// Active tab inside Favorites screen (`'starred'` or `'recent'`).
 final favoritesTabProvider = StateProvider<String>((ref) => 'starred');
 
+/// Controls the in-page Search overlay opened from the overlapped bottom menu.
+final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
+
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
   return ref.watch(tileRepositoryProvider).getHomeCategories();
@@ -427,6 +430,7 @@ class CommunicatorScreen extends ConsumerWidget {
     final currentRoute =
         navStack.isNotEmpty ? navStack.last : const CommunicatorRoute.home();
     final canPop = navStack.length > 1;
+    final inlineSearchOpen = ref.watch(inlineSearchOpenProvider);
 
     final sentenceState = ref.watch(communicatorSentenceProvider);
     final engineState = ref.watch(communicationEngineProvider);
@@ -664,9 +668,12 @@ class CommunicatorScreen extends ConsumerWidget {
     }
 
     return PopScope(
-      canPop: !canPop,
+      canPop: !canPop && !inlineSearchOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && canPop) {
+        if (didPop) return;
+        if (inlineSearchOpen) {
+          ref.read(inlineSearchOpenProvider.notifier).state = false;
+        } else if (canPop) {
           ref.read(communicatorNavProvider.notifier).popRoute();
         }
       },
@@ -1199,7 +1206,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 spec: spec,
                 strings: strings,
                 sentenceText: displayedSentenceText,
-                canPop: canPop,
+                canPop: canPop || inlineSearchOpen,
                 isSpeaking: isSpeaking,
                 highContrast: hc,
                 language: lang,
@@ -1209,22 +1216,6 @@ class CommunicatorScreen extends ConsumerWidget {
                 onOpenKeyboard: handleOpenKeyboard,
                 hasDeletableToken: !engineState.isEmpty,
                 onDeleteLast: handleDeleteLastSentenceBar,
-                onOpenSearch: () {
-                  ref.read(offlineSearchQueryProvider.notifier).state = '';
-                  ref.read(communicatorNavProvider.notifier).pushRoute(
-                        const CommunicatorRoute(
-                          kind: CommunicatorPageKind.search,
-                          slug: 'search',
-                          colorValue: CommunicatorPalette.neutralColor,
-                          titlesByLang: <String, String>{
-                            'am': 'ፍለጋ',
-                            'en': 'Search',
-                            'om': 'Barbaacha',
-                            'ti': 'ድለያ',
-                          },
-                        ),
-                      );
-                },
                 onSelectSuggestion: (tile) async {
                   if (!context.mounted) return;
                   if (editMode) {
@@ -1260,12 +1251,20 @@ class CommunicatorScreen extends ConsumerWidget {
                       .read(communicatorSpeechServiceProvider)
                       .speakSentence(built);
                 },
-                onBack: () =>
-                    ref.read(communicatorNavProvider.notifier).popRoute(),
-                onGoHome: () =>
-                    ref.read(communicatorNavProvider.notifier).resetHome(),
+                onBack: () {
+                  if (inlineSearchOpen) {
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  } else {
+                    ref.read(communicatorNavProvider.notifier).popRoute();
+                  }
+                },
+                onGoHome: () {
+                  ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  ref.read(communicatorNavProvider.notifier).resetHome();
+                },
                 isOnSearchPage:
-                    currentRoute.kind == CommunicatorPageKind.search,
+                    inlineSearchOpen ||
+                        currentRoute.kind == CommunicatorPageKind.search,
                 onSpeak: handleSpeakSentenceBar,
                 onStop: () => ref.read(communicatorSpeechServiceProvider).stop(),
                 onClear: handleClearSentenceBar,
@@ -1488,37 +1487,129 @@ class CommunicatorScreen extends ConsumerWidget {
                 }
               }
 
+              final bottomDockClearance = spec.isPhoneLandscape
+                  ? (spec.textScaleFactor > 1.2 ? 68.0 : 62.0)
+                  : (spec.yesNoHelpHeight +
+                      (spec.textScaleFactor > 1.2 ? 78.0 : 72.0));
+
+              final overlappedBottomMenu = CommunicatorOverlappedBottomMenu(
+                spec: spec,
+                strings: strings,
+                highContrast: hc,
+                isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
+                isSearchOpen: inlineSearchOpen,
+                quickWordsBar:
+                    spec.isPhoneLandscape ? null : buildFixedBar(Axis.horizontal),
+                onHome: () {
+                  ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  ref.read(communicatorNavProvider.notifier).resetHome();
+                },
+                onToggleSearch: () {
+                  final next = !ref.read(inlineSearchOpenProvider);
+                  if (next) {
+                    ref.read(offlineSearchQueryProvider.notifier).state = '';
+                  }
+                  ref.read(inlineSearchOpenProvider.notifier).state = next;
+                },
+                onQuickAdd: () {
+                  if (inlineSearchOpen) {
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  }
+                  handleQuickAdd();
+                },
+                onSettings: () {
+                  if (inlineSearchOpen) {
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                  }
+                  handleOpenSettings();
+                },
+              );
+
+              final inlineSearchPanel = inlineSearchOpen
+                  ? Positioned.fill(
+                      bottom: bottomDockClearance,
+                      child: Material(
+                        color: CommunicatorPalette.scaffoldBackground(
+                          highContrast: hc,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        clipBehavior: Clip.antiAlias,
+                        child: _OfflineSearchView(
+                          spec: spec,
+                          strings: strings,
+                          language: lang,
+                          highContrast: hc,
+                          editMode: editMode,
+                          touchDelayMs: settings.touchDelayMs,
+                          selectedKey: sentenceState.selectedKey,
+                          favoriteRecords: ref
+                                  .watch(communicatorFavoriteRecordsProvider)
+                                  .valueOrNull ??
+                              const <String, FavoriteRecord>{},
+                          onClose: () => ref
+                              .read(inlineSearchOpenProvider.notifier)
+                              .state = false,
+                          onTapTile: (tile) => handleSpeakTile(
+                            tile,
+                            intentionOverride: _inferIntentionForTile(tile),
+                          ),
+                          onToggleFavorite: (tile) => handleToggleFavorite(tile),
+                          onLongPressTile: (tile) => handleLongPressTile(
+                            tile,
+                            intentionOverride: _inferIntentionForTile(tile),
+                          ),
+                          onOpenCategory: (cat) {
+                            ref.read(inlineSearchOpenProvider.notifier).state =
+                                false;
+                            ref
+                                .read(communicationEngineProvider.notifier)
+                                .selectIntention(CommunicationIntention.request);
+                            ref
+                                .read(communicationEngineProvider.notifier)
+                                .selectCategory(cat.slug);
+                            final reqDest = _mainHubDestinations.firstWhere(
+                              (d) => d.slug == 'request',
+                            );
+                            ref
+                                .read(communicatorNavProvider.notifier)
+                                .setStack(<CommunicatorRoute>[
+                              const CommunicatorRoute.home(),
+                              CommunicatorRoute(
+                                kind: reqDest.kind,
+                                slug: reqDest.slug,
+                                intention: reqDest.intention,
+                                colorValue: reqDest.colorValue,
+                                titlesByLang: reqDest.titlesByLang,
+                              ),
+                              CommunicatorRoute(
+                                kind: CommunicatorPageKind.intentionItems,
+                                slug: cat.slug,
+                                intention: CommunicationIntention.request,
+                                colorValue: cat.color,
+                                titlesByLang: <String, String>{
+                                  'am': cat.nameAm,
+                                  'en': cat.nameEn,
+                                  'om': cat.nameOm ?? cat.nameAm,
+                                  'ti': cat.nameTi ?? cat.nameAm,
+                                },
+                              ),
+                            ]);
+                          },
+                        ),
+                      ),
+                    )
+                  : null;
+
               return Center(
                 child: ConstrainedBox(
                   key: const Key('communicator_centered_shell'),
                   constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
                   child: Padding(
                     padding: spec.outerPadding,
-                    child: spec.isPhoneLandscape
-                        ? Column(
-                            children: [
-                              header,
-                              if (directoryBar != null) ...[
-                                const SizedBox(height: 6),
-                                directoryBar,
-                              ],
-                              if (editBanner != null) editBanner,
-                              const SizedBox(height: 6),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Expanded(child: middleContent),
-                                    SizedBox(width: spec.gridSpacing),
-                                    SizedBox(
-                                      width: spec.yesNoHelpSideWidth,
-                                      child: buildFixedBar(Axis.vertical),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Column(
                             children: [
                               header,
                               if (directoryBar != null) ...[
@@ -1529,19 +1620,49 @@ class CommunicatorScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 editBanner,
                               ],
-                              if (predictionStrip != null) ...[
+                              if (!spec.isPhoneLandscape &&
+                                  predictionStrip != null) ...[
                                 const SizedBox(height: 6),
                                 predictionStrip,
                               ],
                               SizedBox(height: spec.gridSpacing),
-                              Expanded(child: middleContent),
-                              SizedBox(height: spec.gridSpacing),
-                              SizedBox(
-                                height: spec.yesNoHelpHeight,
-                                child: buildFixedBar(Axis.horizontal),
+                              Expanded(
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      bottom: bottomDockClearance,
+                                      child: spec.isPhoneLandscape
+                                          ? Row(
+                                              children: [
+                                                Expanded(child: middleContent),
+                                                SizedBox(
+                                                    width: spec.gridSpacing),
+                                                SizedBox(
+                                                  width:
+                                                      spec.yesNoHelpSideWidth,
+                                                  child: buildFixedBar(
+                                                      Axis.vertical),
+                                                ),
+                                              ],
+                                            )
+                                          : middleContent,
+                                    ),
+                                    if (inlineSearchPanel != null)
+                                      inlineSearchPanel,
+                                  ],
+                                ),
                               ),
                             ],
                           ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: overlappedBottomMenu,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -3444,6 +3565,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.onToggleFavorite,
     this.onLongPressTile,
     this.onOpenCategory,
+    this.onClose,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -3458,6 +3580,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final Future<void> Function(CommunicationTile tile) onToggleFavorite;
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
   final void Function(Category category)? onOpenCategory;
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
@@ -3541,6 +3664,29 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                 ),
                 child: Text(
                   widget.strings.clear,
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              ),
+            ],
+            if (widget.onClose != null) ...[
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('inline_search_close_btn'),
+                onPressed: widget.onClose,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: surface,
+                  foregroundColor: textColor,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Text(
+                  widget.strings.back,
                   style: TextStyle(
                     fontFamily: 'Menbere',
                     fontWeight: FontWeight.w700,

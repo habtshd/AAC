@@ -153,6 +153,10 @@ class CommunicatorLayoutSpec {
       final threeRowHeight = (availableHeight - 2 * gridSpacing) / 3;
       return threeRowHeight.clamp(minTileSize, 178.0);
     }
+    if (isPhoneLandscape && availableHeight != null && availableHeight > 0) {
+      final twoRowHeight = (availableHeight - gridSpacing) / 2;
+      return twoRowHeight.clamp(minTileSize, 130.0);
+    }
     final ratio = isRequestsHub ? 0.85 : 0.92;
     final scaleBoost = textScaleFactor > 1.2 ? 1.08 : 1.0;
     final candidate = tileWidth * ratio * scaleBoost;

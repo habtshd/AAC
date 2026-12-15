@@ -814,28 +814,6 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 onPressed: widget.onOpenKeyboard!,
               )
             : null;
-    final quickAddBtn = widget.onQuickAdd != null
-        ? buildTextControl(
-            buttonKey: const Key('communicator_quick_add_button'),
-            label: '+',
-            onPressed: widget.onQuickAdd!,
-          )
-        : null;
-
-    final searchBtn = (widget.onOpenSearch != null && !widget.isOnSearchPage)
-        ? buildTextControl(
-            buttonKey: const Key('communicator_open_search_btn'),
-            label: widget.strings.searchButton,
-            onPressed: widget.onOpenSearch!,
-          )
-        : null;
-    final homeBtn = (widget.canPop && widget.onGoHome != null)
-        ? buildTextControl(
-            buttonKey: const Key('communicator_home_button'),
-            label: widget.strings.homeButton,
-            onPressed: widget.onGoHome!,
-          )
-        : null;
 
     if (widget.spec.isPhoneLandscape) {
       return SizedBox(
@@ -849,112 +827,56 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
                 onPressed: widget.onBack,
               ),
               const SizedBox(width: 6),
-              if (homeBtn != null) ...[
-                homeBtn,
-                const SizedBox(width: 6),
-              ],
             ],
             Expanded(child: sentenceCard),
             if (keyboardBtn != null) ...[
               const SizedBox(width: 6),
               keyboardBtn,
             ],
-            if (searchBtn != null) ...[
-              const SizedBox(width: 6),
-              searchBtn,
-            ],
-            if (quickAddBtn != null) ...[
-              const SizedBox(width: 6),
-              quickAddBtn,
-            ],
-            const SizedBox(width: 6),
-            buildTextControl(
-              buttonKey: const Key('communicator_settings_button'),
-              label: widget.strings.settings,
-              onPressed: widget.onSettings,
-            ),
           ],
         ),
       );
     }
 
     if (widget.spec.isCompactHeader) {
+      if (!widget.canPop && keyboardBtn == null) {
+        return sentenceCard;
+      }
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!widget.canPop)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                alignment: WrapAlignment.end,
-                children: [
-                  if (keyboardBtn != null) keyboardBtn,
-                  if (searchBtn != null) searchBtn,
-                  if (quickAddBtn != null) quickAddBtn,
+          SizedBox(
+            width: double.infinity,
+            child: Row(
+              children: [
+                if (widget.canPop)
                   buildTextControl(
-                    buttonKey: const Key('communicator_settings_button'),
-                    label: widget.strings.settings,
-                    onPressed: widget.onSettings,
+                    buttonKey: const Key('communicator_back_button'),
+                    label: widget.strings.back,
+                    onPressed: widget.onBack,
                   ),
-                ],
-              ),
-            )
-          else
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      buildTextControl(
-                        buttonKey: const Key('communicator_back_button'),
-                        label: widget.strings.back,
-                        onPressed: widget.onBack,
-                      ),
-                      if (homeBtn != null) homeBtn,
-                    ],
-                  ),
-                  if (widget.screenTitle != null &&
-                      widget.screenTitle!.isNotEmpty)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 160),
-                      child: Text(
-                        widget.screenTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Menbere',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: textColor,
-                        ),
+                if (widget.screenTitle != null &&
+                    widget.screenTitle!.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.screenTitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
                       ),
                     ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (keyboardBtn != null) keyboardBtn,
-                      if (searchBtn != null) searchBtn,
-                      if (quickAddBtn != null) quickAddBtn,
-                      buildTextControl(
-                        buttonKey: const Key('communicator_settings_button'),
-                        label: widget.strings.settings,
-                        onPressed: widget.onSettings,
-                      ),
-                    ],
                   ),
-                ],
-              ),
+                ] else
+                  const Spacer(),
+                if (keyboardBtn != null) keyboardBtn,
+              ],
             ),
+          ),
           const SizedBox(height: 8),
           sentenceCard,
         ],
@@ -970,31 +892,183 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
             onPressed: widget.onBack,
           ),
           const SizedBox(width: 8),
-          if (homeBtn != null) ...[
-            homeBtn,
-            const SizedBox(width: 8),
-          ],
         ],
         Expanded(child: sentenceCard),
         if (keyboardBtn != null) ...[
           const SizedBox(width: 8),
           keyboardBtn,
         ],
-        if (searchBtn != null) ...[
-          const SizedBox(width: 8),
-          searchBtn,
-        ],
-        if (quickAddBtn != null) ...[
-          const SizedBox(width: 8),
-          quickAddBtn,
-        ],
-        const SizedBox(width: 8),
-        buildTextControl(
-          buttonKey: const Key('communicator_settings_button'),
-          label: widget.strings.settings,
-          onPressed: widget.onSettings,
-        ),
       ],
+    );
+  }
+}
+
+/// Floating overlapped bottom menu housing optional Quick Words (Yes / No / Help me)
+/// and the 4 navigation/action controls: Home, Search, `+`, and Settings.
+/// Home and Settings switch screens; Search, `+`, and Quick Words stay on the same page.
+class CommunicatorOverlappedBottomMenu extends StatelessWidget {
+  const CommunicatorOverlappedBottomMenu({
+    super.key,
+    required this.spec,
+    required this.strings,
+    required this.highContrast,
+    required this.isHomeActive,
+    required this.isSearchOpen,
+    required this.onHome,
+    required this.onToggleSearch,
+    required this.onQuickAdd,
+    required this.onSettings,
+    this.quickWordsBar,
+  });
+
+  final CommunicatorLayoutSpec spec;
+  final CommunicatorStrings strings;
+  final bool highContrast;
+  final bool isHomeActive;
+  final bool isSearchOpen;
+  final VoidCallback onHome;
+  final VoidCallback onToggleSearch;
+  final VoidCallback onQuickAdd;
+  final VoidCallback onSettings;
+  final Widget? quickWordsBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final dockBg = highContrast
+        ? const Color(0xFF141414)
+        : Colors.white.withValues(alpha: 0.96);
+    final dockBorder =
+        highContrast ? Colors.white60 : const Color(0xFFD5DCE6);
+    final accentBg =
+        highContrast ? Colors.white : const Color(0xFF111827);
+    final accentFg = highContrast ? Colors.black : Colors.white;
+    final activeBg =
+        highContrast ? const Color(0xFF2B2B2B) : const Color(0xFFE0ECFF);
+    final activeBorder =
+        highContrast ? Colors.white : const Color(0xFF1565C0);
+    final normalBg =
+        highContrast ? const Color(0xFF1C1C1C) : const Color(0xFFF3F6FA);
+    final normalBorder =
+        highContrast ? Colors.white38 : const Color(0xFFD5DCE6);
+    final normalFg = highContrast ? Colors.white : const Color(0xFF1A1F2C);
+
+    Widget buildMenuButton({
+      required Key buttonKey,
+      required String label,
+      required VoidCallback onPressed,
+      bool highlighted = false,
+      bool primary = false,
+    }) {
+      final bg = primary ? accentBg : (highlighted ? activeBg : normalBg);
+      final fg = primary
+          ? accentFg
+          : (highlighted && !highContrast ? const Color(0xFF0F3D8A) : normalFg);
+      final border =
+          primary ? accentBg : (highlighted ? activeBorder : normalBorder);
+      return OutlinedButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          side: BorderSide(
+            color: border,
+            width: highlighted || primary ? 1.8 : 1.1,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          minimumSize: const Size(0, 44),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontWeight: FontWeight.w700,
+              fontSize: primary ? 20 : (spec.isPhonePortrait ? 13 : 14),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      key: const Key('communicator_overlapped_bottom_menu'),
+      color: dockBg,
+      elevation: highContrast ? 0 : 10,
+      shadowColor: const Color(0x2E0F172A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: dockBorder,
+          width: highContrast ? 2.0 : 1.2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          10,
+          quickWordsBar != null ? 8 : 6,
+          10,
+          6,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (quickWordsBar != null) ...[
+              SizedBox(
+                height: spec.yesNoHelpHeight,
+                child: quickWordsBar!,
+              ),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              key: const Key('communicator_bottom_menu_bar'),
+              children: [
+                Expanded(
+                  child: buildMenuButton(
+                    buttonKey: const Key('communicator_home_button'),
+                    label: strings.homeButton,
+                    highlighted: isHomeActive && !isSearchOpen,
+                    onPressed: onHome,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: buildMenuButton(
+                    buttonKey: const Key('communicator_open_search_btn'),
+                    label: strings.searchButton,
+                    highlighted: isSearchOpen,
+                    onPressed: onToggleSearch,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: buildMenuButton(
+                    buttonKey: const Key('communicator_quick_add_button'),
+                    label: '+',
+                    primary: true,
+                    onPressed: onQuickAdd,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: buildMenuButton(
+                    buttonKey: const Key('communicator_settings_button'),
+                    label: strings.settings,
+                    onPressed: onSettings,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
