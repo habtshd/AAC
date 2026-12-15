@@ -326,6 +326,8 @@ void main() {
 
           await tester.tap(find.byKey(const Key('communicator_back_button')));
           await _pumpLoaded(tester);
+          await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
+          await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('hub_tile_favorites')));
           await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('favorites_tab_folders')));

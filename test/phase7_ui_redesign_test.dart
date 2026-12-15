@@ -10,6 +10,7 @@ import 'package:ethiopian_aac/services/asset_registry.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/communicator_speech_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
+import 'package:ethiopian_aac/ui/communicator_responsive.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/communicator_widgets.dart';
 import 'package:ethiopian_aac/ui/quick_add_dialogs.dart';
@@ -979,6 +980,60 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(find.byKey(const Key('image_uploading_indicator')), findsNothing);
         expect(find.text('dog.png'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '15. Mobile portrait uses standard status/nav SafeArea spacing and 2x3 adaptable grid',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final spec = CommunicatorLayoutSpec.fromConstraints(
+          viewportSize: const Size(390, 766),
+          preferredColumns: 5,
+          textSizeIndex: 1,
+          textScaleFactor: 1.0,
+        );
+        expect(spec.isPhonePortrait, isTrue);
+        expect(spec.computeHubColumns(366), 2);
+        expect(spec.computeRequestsColumns(366), 2);
+        expect(spec.computeCategoryColumns(366), 2);
+        final tileW = (366 - spec.gridSpacing) / 2;
+        const availH = 520.0;
+        final tileH = spec.computeTileHeight(tileW, availableHeight: availH);
+        expect(3 * tileH + 2 * spec.gridSpacing <= availH + 0.5, isTrue);
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              padding: EdgeInsets.only(top: 44, bottom: 34),
+              viewPadding: EdgeInsets.only(top: 44, bottom: 34),
+            ),
+            child: _buildTestApp(repo: repo, tileRepo: tileRepo),
+          ),
+        );
+        await _pumpLoaded(tester);
+
+        // Greeting and Response sit on the first 2-column row at the same Y
+        final greetingRect =
+            tester.getRect(find.byKey(const Key('hub_tile_greeting')));
+        final responseRect =
+            tester.getRect(find.byKey(const Key('hub_tile_response')));
+        final requestRect =
+            tester.getRect(find.byKey(const Key('hub_tile_request')));
+        expect(greetingRect.top, closeTo(responseRect.top, 2.0));
+        expect(requestRect.top, greaterThan(greetingRect.bottom - 1.0));
+        // Respects standard status bar (44px) and bottom system bar (34px) spacing
+        expect(greetingRect.top, greaterThan(44.0));
         expect(tester.takeException(), isNull);
       },
     );

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
@@ -668,10 +670,27 @@ class CommunicatorScreen extends ConsumerWidget {
           ref.read(communicatorNavProvider.notifier).popRoute();
         }
       },
-      child: Scaffold(
-        backgroundColor: CommunicatorPalette.scaffoldBackground(highContrast: hc),
-        body: SafeArea(
-          child: LayoutBuilder(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: hc ? Brightness.light : Brightness.dark,
+          statusBarBrightness: hc ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor:
+              CommunicatorPalette.scaffoldBackground(highContrast: hc),
+          systemNavigationBarIconBrightness:
+              hc ? Brightness.light : Brightness.dark,
+          systemNavigationBarContrastEnforced: true,
+        ),
+        child: Scaffold(
+          backgroundColor:
+              CommunicatorPalette.scaffoldBackground(highContrast: hc),
+          body: SafeArea(
+            top: true,
+            bottom: true,
+            left: true,
+            right: true,
+            minimum: const EdgeInsets.only(bottom: 4),
+            child: LayoutBuilder(
             builder: (context, viewportConstraints) {
               final spec = CommunicatorLayoutSpec.fromConstraints(
                 viewportSize: Size(
@@ -1530,6 +1549,7 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -1979,6 +1999,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                     cols;
                             final tileH = spec.computeTileHeight(
                               tileW,
+                              availableHeight: constraints.maxHeight,
                               isRequestsHub: true,
                             );
                             return GridView.builder(
@@ -2276,10 +2297,12 @@ class CommunicatorScreen extends ConsumerWidget {
             spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
         final stripTotalHeight =
             coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
+        final hubAvailH = math.max(0.0, constraints.maxHeight - stripTotalHeight);
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
         final canFitWithoutScroll =
-            (constraints.maxHeight - stripTotalHeight) >= minNeededHeight;
+            (!spec.isPhonePortrait || rowCount <= 3) &&
+                hubAvailH >= minNeededHeight;
 
         Widget? freqStrip;
         if (coreTiles.isNotEmpty) {
@@ -2503,7 +2526,10 @@ class CommunicatorScreen extends ConsumerWidget {
         }
 
         final tileW = (constraints.maxWidth - (cols - 1) * gap) / cols;
-        final scrollRowHeight = spec.computeTileHeight(tileW);
+        final scrollRowHeight = spec.computeTileHeight(
+          tileW,
+          availableHeight: hubAvailH,
+        );
 
         return SingleChildScrollView(
           key: const Key('communicator_home_grid'),
@@ -2565,7 +2591,11 @@ class CommunicatorScreen extends ConsumerWidget {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
         final tileW =
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(tileW, isRequestsHub: true);
+        final tileH = spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+          isRequestsHub: true,
+        );
 
         return GridView.builder(
           key: Key('intention_categories_grid_${intention.key}'),
@@ -2653,7 +2683,11 @@ class CommunicatorScreen extends ConsumerWidget {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
         final tileW =
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(tileW, isRequestsHub: true);
+        final tileH = spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+          isRequestsHub: true,
+        );
 
         return GridView.builder(
           key: const Key('communicator_hub_subcategories_grid'),
@@ -2753,7 +2787,11 @@ class CommunicatorScreen extends ConsumerWidget {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
         final tileW =
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(tileW, isRequestsHub: true);
+        final tileH = spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+          isRequestsHub: true,
+        );
 
         return GridView.builder(
           key: const Key('communicator_words_grid'),
@@ -2837,7 +2875,11 @@ class CommunicatorScreen extends ConsumerWidget {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
         final tileW =
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(tileW, isRequestsHub: true);
+        final tileH = spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+          isRequestsHub: true,
+        );
 
         return GridView.builder(
           key: const Key('communicator_requests_grid'),
@@ -3037,7 +3079,10 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
         final tileW =
             (constraints.maxWidth - (cols - 1) * widget.spec.gridSpacing) /
                 cols;
-        final tileH = widget.spec.computeTileHeight(tileW);
+        final tileH = widget.spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+        );
         _lastCols = cols;
         _lastRowExtent = tileH + widget.spec.gridSpacing;
         _scheduleScrollToSelected();
@@ -3617,7 +3662,10 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                               final tileW = (constraints.maxWidth -
                                       (cols - 1) * widget.spec.gridSpacing) /
                                   cols;
-                              final tileH = widget.spec.computeTileHeight(tileW);
+                              final tileH = widget.spec.computeTileHeight(
+                                tileW,
+                                availableHeight: constraints.maxHeight,
+                              );
                               return GridView.builder(
                                 key: const Key('offline_search_results_grid'),
                                 cacheExtent: 300,

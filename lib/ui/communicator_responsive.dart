@@ -33,10 +33,12 @@ class CommunicatorLayoutSpec {
   }) {
     final isTablet = viewportSize.shortestSide >= 600;
     final isPhoneLandscape = viewportSize.height < 420;
+    final isPhonePortrait =
+        !isTablet && !isPhoneLandscape && viewportSize.width < 600;
     final isCompactHeader = viewportSize.width < 560 && !isPhoneLandscape;
     final maxContentWidth =
         viewportSize.width > 1200 ? 1200.0 : viewportSize.width;
-    final minTileSize = isTablet ? 88.0 : 72.0;
+    final minTileSize = isTablet ? 88.0 : (isPhonePortrait ? 84.0 : 72.0);
     final gridSpacing = isTablet ? 12.0 : 10.0;
     final outerPadding = isPhoneLandscape
         ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
@@ -58,7 +60,7 @@ class CommunicatorLayoutSpec {
       minTileSize: minTileSize,
       gridSpacing: gridSpacing,
       outerPadding: outerPadding,
-      yesNoHelpHeight: isTablet ? 60.0 : 54.0,
+      yesNoHelpHeight: isTablet ? 60.0 : (isPhonePortrait ? 56.0 : 54.0),
       yesNoHelpSideWidth: 88.0,
       slimHeaderHeight: 54.0,
       baseLabelFontSize: baseLabelFontSize,
@@ -86,9 +88,15 @@ class CommunicatorLayoutSpec {
 
   int get homeColumns => 3;
 
-  /// Computes Main Hub column count using the user's preferred tile size
-  /// (Large = 2, Medium = 3, Compact = 4), bounded by screen fit.
+  bool get isPhonePortrait =>
+      !isTablet && !isPhoneLandscape && viewportSize.width < 600;
+
+  /// Computes Main Hub column count: adapts to 2 columns on phone portrait
+  /// (for clean 2x3 grids per screen), or user's preferred columns on larger screens.
   int computeHubColumns(double availableWidth) {
+    if (isPhonePortrait) {
+      return availableWidth >= (minTileSize * 2 + gridSpacing) ? 2 : 1;
+    }
     final int maxCols = (availableWidth < 520 && !isPhoneLandscape) ? 3 : 4;
     final fitMax = ((availableWidth + gridSpacing) / (minTileSize + gridSpacing))
         .floor()
@@ -96,13 +104,14 @@ class CommunicatorLayoutSpec {
     return math.min(preferredColumns.clamp(2, maxCols), fitMax).clamp(1, maxCols);
   }
 
-  /// Computes category grid column count using Settings preference capped by
-  /// screen class (Section 5B) and physical tile minimum width (`72dp` phone,
-  /// `88dp` tablet).
+  /// Computes category grid column count: 2 columns by default on phone portrait
+  /// (so 2x3 = 6 tiles fill one screen cleanly), bounded by Settings & screen class.
   int computeCategoryColumns(double availableWidth) {
     final int sizeClassMax;
     if (isPhoneLandscape) {
       sizeClassMax = 4;
+    } else if (isPhonePortrait) {
+      sizeClassMax = preferredColumns >= 6 ? 3 : 2;
     } else if (viewportSize.width < 600) {
       sizeClassMax = 3;
     } else if (viewportSize.width < 900) {
@@ -118,9 +127,12 @@ class CommunicatorLayoutSpec {
     return math.min(math.min(preferredColumns, sizeClassMax), fitMax).clamp(1, 6);
   }
 
-  /// Computes Requests hub / category grid column count, respecting the user's
-  /// preferred tile size (Large = 2, Medium = 3, Compact = 4).
+  /// Computes Requests hub / category grid column count: 2 columns on phone
+  /// portrait (2x3 per screen), or user's preferred size on larger viewports.
   int computeRequestsColumns(double availableWidth) {
+    if (isPhonePortrait) {
+      return availableWidth >= (minTileSize * 2 + gridSpacing) ? 2 : 1;
+    }
     final int maxCols = isPhoneLandscape
         ? 4
         : (viewportSize.width < 600 ? 3 : 4);
@@ -130,7 +142,17 @@ class CommunicatorLayoutSpec {
     return math.min(preferredColumns.clamp(2, maxCols), fitMax).clamp(1, maxCols);
   }
 
-  double computeTileHeight(double tileWidth, {bool isRequestsHub = false}) {
+  /// Computes adaptable tile height. On mobile portrait with known [availableHeight],
+  /// sizes each row so 3 rows fit cleanly in one screen (2 cols x 3 rows = 6 tiles).
+  double computeTileHeight(
+    double tileWidth, {
+    double? availableHeight,
+    bool isRequestsHub = false,
+  }) {
+    if (isPhonePortrait && availableHeight != null && availableHeight > 0) {
+      final threeRowHeight = (availableHeight - 2 * gridSpacing) / 3;
+      return threeRowHeight.clamp(minTileSize, 178.0);
+    }
     final ratio = isRequestsHub ? 0.85 : 0.92;
     final scaleBoost = textScaleFactor > 1.2 ? 1.08 : 1.0;
     final candidate = tileWidth * ratio * scaleBoost;
