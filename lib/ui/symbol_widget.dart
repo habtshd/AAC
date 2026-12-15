@@ -60,11 +60,16 @@ class AacSymbol extends StatelessWidget {
         }
       }
 
-      if (kIsWeb && path != null && path!.startsWith('blob:')) {
+      if (path != null &&
+          (path!.startsWith('/api/media/') ||
+              path!.startsWith('https://') ||
+              path!.startsWith('http://') ||
+              (kIsWeb && path!.startsWith('blob:')))) {
         return Image.network(
           path!,
           width: size,
           height: size,
+          gaplessPlayback: true,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => fallback ?? _buildVectorIcon(context),
         );

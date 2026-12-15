@@ -33,7 +33,9 @@ String _intentionBadgeLabel(CommunicationIntention intention, String language) {
 
 String _displayBasename(String? path, {required String emptyLabel}) {
   if (path == null || path.trim().isEmpty) return emptyLabel;
-  if (path.startsWith('data:')) return 'Uploaded media';
+  if (path.startsWith('data:') || path.startsWith('/api/media/')) {
+    return 'Uploaded media';
+  }
   final normalized = path.replaceAll('\\', '/');
   final idx = normalized.lastIndexOf('/');
   return idx >= 0 && idx + 1 < normalized.length
@@ -747,7 +749,10 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
     final recorder = _recorder ??= AudioRecorder();
     if (_recording) {
       try {
-        final recordedPath = await recorder.stop();
+        final stoppedPath = await recorder.stop();
+        final recordedPath = (stoppedPath != null && stoppedPath.trim().isNotEmpty)
+            ? await media_store.persistWebAudioUrl(stoppedPath)
+            : stoppedPath;
         if (!mounted) return;
         setState(() {
           _recording = false;
@@ -1572,7 +1577,10 @@ class _TileLongPressEditorDialogState
     final recorder = _recorder ??= AudioRecorder();
     if (_recording) {
       try {
-        final recordedPath = await recorder.stop();
+        final stoppedPath = await recorder.stop();
+        final recordedPath = (stoppedPath != null && stoppedPath.trim().isNotEmpty)
+            ? await media_store.persistWebAudioUrl(stoppedPath)
+            : stoppedPath;
         if (!mounted) return;
         setState(() {
           _recording = false;

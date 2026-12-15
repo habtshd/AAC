@@ -1493,8 +1493,47 @@ class InMemoryRepository implements Repository {
   final Map<int, List<FolderItem>> _folderItems = {};
   int _nextFolderId = 1;
   void Function()? onMutation;
+  void Function(Map<String, dynamic> op)? onSyncOp;
+  bool _isImporting = false;
 
   void _notifyMutation() => onMutation?.call();
+  void _emitSyncOp(Map<String, dynamic> op) {
+    if (!_isImporting) onSyncOp?.call(op);
+  }
+
+  Map<String, dynamic> _customItemPayload(Item it) => <String, dynamic>{
+        'id': it.id,
+        'category_id': it.categoryId,
+        'label_am': it.labelAm,
+        'label_en': it.labelEn,
+        'label_om': it.labelOm,
+        'label_ti': it.labelTi,
+        'symbol_path': it.symbolPath,
+        'image_path': it.effectiveImagePath,
+        'audio_path': it.audioPath,
+        'audio_en': it.audioEn,
+        'audio_am': it.audioAm,
+        'audio_om': it.audioOm,
+        'audio_ti': it.audioTi,
+        'word_type': it.wordType,
+        'communicator_category': it.communicatorCategory,
+        'template_type': it.templateType,
+        'article_en': it.articleEn,
+        'article_am': it.articleAm,
+        'article_om': it.articleOm,
+        'article_ti': it.articleTi,
+        'is_plural_en': it.isPluralEn ? 1 : 0,
+        'is_plural_am': it.isPluralAm ? 1 : 0,
+        'is_plural_om': it.isPluralOm ? 1 : 0,
+        'is_plural_ti': it.isPluralTi ? 1 : 0,
+        'sentence_override_en': it.sentenceOverrideEn,
+        'sentence_override_am': it.sentenceOverrideAm,
+        'sentence_override_om': it.sentenceOverrideOm,
+        'sentence_override_ti': it.sentenceOverrideTi,
+        'is_hidden': it.isHidden ? 1 : 0,
+        'sort_order': it.position,
+        'position': it.position,
+      };
 
   void _ensureDefaultV11Mappings() {
     final catIdBySlug = <String, int>{
@@ -1720,7 +1759,7 @@ class InMemoryRepository implements Repository {
     final id = _items.isEmpty ? 1 : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
     final catSlug = _categories.where((c) => c.id == categoryId).firstOrNull?.slug;
     final (commCat, tplType) = inferCommunicatorMapping(catSlug, wordType: wordType);
-    _items.add(Item(
+    final created = Item(
       id: id,
       categoryId: categoryId,
       labelAm: labelAm,
@@ -1734,7 +1773,9 @@ class InMemoryRepository implements Repository {
       templateType: tplType,
       position: _items.length,
       isCustom: true,
-    ));
+    );
+    _items.add(created);
+    _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(created)});
     _notifyMutation();
     return id;
   }
@@ -1750,7 +1791,7 @@ class InMemoryRepository implements Repository {
     final index = _items.indexWhere((it) => it.id == id && it.isCustom);
     if (index != -1) {
       final old = _items[index];
-      _items[index] = old.copyWith(
+      final updated = old.copyWith(
         labelAm: labelAm,
         labelEn: labelEn,
         symbolPath: symbolPath,
@@ -1758,6 +1799,8 @@ class InMemoryRepository implements Repository {
         audioPath: audioPath,
         audioAm: audioPath,
       );
+      _items[index] = updated;
+      _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(updated)});
       _notifyMutation();
     }
   }
@@ -1783,14 +1826,21 @@ class InMemoryRepository implements Repository {
       final index = _items.indexWhere((it) => it.id == existingId && it.isCustom);
       if (index != -1) {
         final old = _items[index];
-        _items[index] = Item.fromMap({
+        final updated = Item.fromMap({
           ...old.toMap(),
           ...cols,
           'id': existingId,
           'is_custom': 1,
         });
+        _items[index] = updated;
+        _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(updated)});
       }
-      _itemCategories.putIfAbsent('custom:$existingId', () => <int>{}).add(catId);
+      final catSet = _itemCategories.putIfAbsent('custom:$existingId', () => <int>{})..add(catId);
+      _emitSyncOp({
+        'type': 'set_item_categories',
+        'tile_key': 'custom:$existingId',
+        'category_ids': catSet.toList(),
+      });
       _notifyMutation();
       return existingId;
     }
@@ -1801,14 +1851,21 @@ class InMemoryRepository implements Repository {
     final pos = _items
         .where((it) => it.communicatorCategory == input.communicatorCategory)
         .length;
-    _items.add(Item.fromMap({
+    final created = Item.fromMap({
       ...cols,
       'id': id,
       'is_custom': 1,
       'sort_order': pos,
       'position': pos,
-    }));
-    _itemCategories.putIfAbsent('custom:$id', () => <int>{}).add(catId);
+    });
+    _items.add(created);
+    final catSet = _itemCategories.putIfAbsent('custom:$id', () => <int>{})..add(catId);
+    _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(created)});
+    _emitSyncOp({
+      'type': 'set_item_categories',
+      'tile_key': 'custom:$id',
+      'category_ids': catSet.toList(),
+    });
     _notifyMutation();
     return id;
   }
@@ -1845,6 +1902,7 @@ class InMemoryRepository implements Repository {
       list.removeWhere((fi) => fi.tileKey == key);
     }
     _contextExpressions.removeWhere((k, _) => k.startsWith('$key\u0000'));
+    _emitSyncOp({'type': 'delete_custom_item', 'id': id});
     _notifyMutation();
   }
 
@@ -1859,6 +1917,7 @@ class InMemoryRepository implements Repository {
     if (_favoriteKeys.contains(tileKey)) {
       _favoriteKeys.remove(tileKey);
       _favoriteRecords.remove(tileKey);
+      _emitSyncOp({'type': 'delete_favorite', 'tile_key': tileKey});
       _notifyMutation();
       return false;
     }
@@ -1868,12 +1927,14 @@ class InMemoryRepository implements Repository {
             ? CommunicationIntention.tryParse(defaultIntention)!.key
             : null;
     _favoriteKeys.add(tileKey);
-    _favoriteRecords[tileKey] = FavoriteRecord(
+    final rec = FavoriteRecord(
       tileKey: tileKey,
       sortOrder: _favoriteKeys.length - 1,
       createdAt: DateTime.now().millisecondsSinceEpoch,
       defaultIntention: validIntention,
     );
+    _favoriteRecords[tileKey] = rec;
+    _emitSyncOp({'type': 'upsert_favorite', 'favorite': rec.toMap()});
     _notifyMutation();
     return true;
   }
@@ -1903,6 +1964,7 @@ class InMemoryRepository implements Repository {
     _favoriteKeys
       ..clear()
       ..addAll(next);
+    _emitSyncOp({'type': 'set_favorite_order', 'ordered_keys': List<String>.from(next)});
     _notifyMutation();
   }
 
@@ -1945,18 +2007,21 @@ class InMemoryRepository implements Repository {
     String? communicatorCategory,
   }) async {
     final prev = _tilePrefs[tileKey];
-    _tilePrefs[tileKey] = CommunicatorTilePref(
+    final pref = CommunicatorTilePref(
       tileKey: tileKey,
       communicatorCategory: communicatorCategory ?? prev?.communicatorCategory,
       customPosition: prev?.customPosition,
       isHidden: hidden,
     );
+    _tilePrefs[tileKey] = pref;
+    _emitSyncOp({'type': 'upsert_tile_pref', 'pref': pref.toMap()});
     if (tileKey.startsWith('custom:')) {
       final id = int.tryParse(tileKey.substring(7));
       if (id != null) {
         final index = _items.indexWhere((it) => it.id == id && it.isCustom);
         if (index != -1) {
           _items[index] = _items[index].copyWith(isHidden: hidden);
+          _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(_items[index])});
         }
       }
     }
@@ -1971,18 +2036,21 @@ class InMemoryRepository implements Repository {
     for (int i = 0; i < orderedTileKeys.length; i++) {
       final key = orderedTileKeys[i];
       final prev = _tilePrefs[key];
-      _tilePrefs[key] = CommunicatorTilePref(
+      final pref = CommunicatorTilePref(
         tileKey: key,
         communicatorCategory: communicatorCategory,
         customPosition: i,
         isHidden: prev?.isHidden ?? false,
       );
+      _tilePrefs[key] = pref;
+      _emitSyncOp({'type': 'upsert_tile_pref', 'pref': pref.toMap()});
       if (key.startsWith('custom:')) {
         final id = int.tryParse(key.substring(7));
         if (id != null) {
           final idx = _items.indexWhere((it) => it.id == id && it.isCustom);
           if (idx != -1) {
             _items[idx] = _items[idx].copyWith(position: i);
+            _emitSyncOp({'type': 'upsert_custom_item', 'item': _customItemPayload(_items[idx])});
           }
         }
       }
@@ -2056,6 +2124,7 @@ class InMemoryRepository implements Repository {
   @override
   Future<void> saveSetting(String name, String value) async {
     _settings[name] = value;
+    _emitSyncOp({'type': 'upsert_setting', 'key': name, 'value': value});
     _notifyMutation();
   }
 
@@ -2143,23 +2212,26 @@ class InMemoryRepository implements Repository {
       );
       if (idx != -1) {
         final old = _intentionCategories[idx];
-        _intentionCategories[idx] = IntentionCategory(
+        final updated = IntentionCategory(
           intention: parsed.key,
           categoryId: catId,
           sortOrder: i,
           isVisible: old.isVisible,
         );
+        _intentionCategories[idx] = updated;
+        _emitSyncOp({'type': 'upsert_intention_category', ...updated.toMap()});
       } else {
-        _intentionCategories.add(
-          IntentionCategory(
-            intention: parsed.key,
-            categoryId: catId,
-            sortOrder: i,
-            isVisible: true,
-          ),
+        final created = IntentionCategory(
+          intention: parsed.key,
+          categoryId: catId,
+          sortOrder: i,
+          isVisible: true,
         );
+        _intentionCategories.add(created);
+        _emitSyncOp({'type': 'upsert_intention_category', ...created.toMap()});
       }
     }
+    _notifyMutation();
   }
 
   @override
@@ -2177,22 +2249,25 @@ class InMemoryRepository implements Repository {
     );
     if (idx != -1) {
       final old = _intentionCategories[idx];
-      _intentionCategories[idx] = IntentionCategory(
+      final updated = IntentionCategory(
         intention: parsed.key,
         categoryId: categoryId,
         sortOrder: old.sortOrder,
         isVisible: visible,
       );
+      _intentionCategories[idx] = updated;
+      _emitSyncOp({'type': 'upsert_intention_category', ...updated.toMap()});
     } else {
-      _intentionCategories.add(
-        IntentionCategory(
-          intention: parsed.key,
-          categoryId: categoryId,
-          sortOrder: 0,
-          isVisible: visible,
-        ),
+      final created = IntentionCategory(
+        intention: parsed.key,
+        categoryId: categoryId,
+        sortOrder: 0,
+        isVisible: visible,
       );
+      _intentionCategories.add(created);
+      _emitSyncOp({'type': 'upsert_intention_category', ...created.toMap()});
     }
+    _notifyMutation();
   }
 
   @override
@@ -2231,7 +2306,7 @@ class InMemoryRepository implements Repository {
           ? category.slug.trim()
           : 'custom_cat_${DateTime.now().microsecondsSinceEpoch}';
       final nextOrder = category.sortOrder > 0 ? category.sortOrder : _categories.length;
-      _categories.add(Category(
+      final createdCat = Category(
         id: categoryId,
         slug: slug,
         nameAm: amName,
@@ -2241,12 +2316,14 @@ class InMemoryRepository implements Repository {
         color: category.color,
         sortOrder: nextOrder,
         icon: category.icon,
-      ));
+      );
+      _categories.add(createdCat);
+      _emitSyncOp({'type': 'upsert_category', 'category': createdCat.toMap()});
     } else {
       final idx = _categories.indexWhere((c) => c.id == category.id);
       if (idx != -1) {
         final existing = _categories[idx];
-        _categories[idx] = Category(
+        final updatedCat = Category(
           id: existing.id,
           slug: existing.slug,
           nameAm: amName,
@@ -2257,6 +2334,8 @@ class InMemoryRepository implements Repository {
           sortOrder: category.sortOrder,
           icon: category.icon,
         );
+        _categories[idx] = updatedCat;
+        _emitSyncOp({'type': 'upsert_category', 'category': updatedCat.toMap()});
       }
       categoryId = category.id;
     }
@@ -2272,12 +2351,14 @@ class InMemoryRepository implements Repository {
         final nextOrder = currentOrders.isEmpty
             ? 0
             : (currentOrders.reduce((a, b) => a > b ? a : b) + 1);
-        _intentionCategories.add(IntentionCategory(
+        final link = IntentionCategory(
           intention: parsedIntention.key,
           categoryId: categoryId,
           sortOrder: nextOrder,
           isVisible: true,
-        ));
+        );
+        _intentionCategories.add(link);
+        _emitSyncOp({'type': 'upsert_intention_category', ...link.toMap()});
       }
     }
 
@@ -2295,6 +2376,11 @@ class InMemoryRepository implements Repository {
     _intentionCategories.removeWhere(
       (ic) => ic.intention == parsed.key && ic.categoryId == categoryId,
     );
+    _emitSyncOp({
+      'type': 'delete_intention_category',
+      'intention': parsed.key,
+      'category_id': categoryId,
+    });
     _notifyMutation();
   }
 
@@ -2317,6 +2403,11 @@ class InMemoryRepository implements Repository {
       }
     }
     _itemCategories[tileKey] = categoryIds.toSet();
+    _emitSyncOp({
+      'type': 'set_item_categories',
+      'tile_key': tileKey,
+      'category_ids': categoryIds,
+    });
     _notifyMutation();
   }
 
@@ -2379,6 +2470,7 @@ class InMemoryRepository implements Repository {
     );
     _contextExpressions['${expression.tileKey}\u0000$normIntention'] =
         normalized;
+    _emitSyncOp({'type': 'upsert_context_expression', 'expression': normalized.toMap()});
     _notifyMutation();
   }
 
@@ -2387,6 +2479,11 @@ class InMemoryRepository implements Repository {
     final parsed = CommunicationIntention.tryParse(intention);
     if (parsed == null) return;
     _contextExpressions.remove('$tileKey\u0000${parsed.key}');
+    _emitSyncOp({
+      'type': 'delete_context_expression',
+      'tile_key': tileKey,
+      'intention': parsed.key,
+    });
     _notifyMutation();
   }
 
@@ -2411,7 +2508,9 @@ class InMemoryRepository implements Repository {
           ? (_folders.map((f) => f.sortOrder).reduce((a, b) => a > b ? a : b) +
               1)
           : folder.sortOrder;
-      _folders.add(folder.copyWith(id: newId, sortOrder: nextOrder));
+      final savedFolder = folder.copyWith(id: newId, sortOrder: nextOrder);
+      _folders.add(savedFolder);
+      _emitSyncOp({'type': 'upsert_folder', 'folder': savedFolder.toMap()});
       _notifyMutation();
       return newId;
     }
@@ -2421,6 +2520,7 @@ class InMemoryRepository implements Repository {
     } else {
       _folders.add(folder);
     }
+    _emitSyncOp({'type': 'upsert_folder', 'folder': folder.toMap()});
     _notifyMutation();
     return folder.id!;
   }
@@ -2429,6 +2529,7 @@ class InMemoryRepository implements Repository {
   Future<void> deleteFolder(int folderId) async {
     _folders.removeWhere((f) => f.id == folderId);
     _folderItems.remove(folderId);
+    _emitSyncOp({'type': 'delete_folder', 'id': folderId});
     _notifyMutation();
   }
 
@@ -2456,20 +2557,25 @@ class InMemoryRepository implements Repository {
     final nextOrder = list.isEmpty
         ? 0
         : (list.map((e) => e.sortOrder).reduce((a, b) => a > b ? a : b) + 1);
-    list.add(
-      FolderItem(
-        folderId: folderId,
-        tileKey: tileKey,
-        sortOrder: nextOrder,
-        addedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
+    final fi = FolderItem(
+      folderId: folderId,
+      tileKey: tileKey,
+      sortOrder: nextOrder,
+      addedAt: DateTime.now().millisecondsSinceEpoch,
     );
+    list.add(fi);
+    _emitSyncOp({'type': 'add_folder_item', 'item': fi.toMap()});
     _notifyMutation();
   }
 
   @override
   Future<void> removeTileFromFolder(int folderId, String tileKey) async {
     _folderItems[folderId]?.removeWhere((fi) => fi.tileKey == tileKey);
+    _emitSyncOp({
+      'type': 'remove_folder_item',
+      'folder_id': folderId,
+      'tile_key': tileKey,
+    });
     _notifyMutation();
   }
 
@@ -2513,39 +2619,8 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<Map<String, dynamic>> exportBackup() async {
-    final customItems = _items.where((it) => it.isCustom).map((it) => {
-      'id': it.id,
-      'category_id': it.categoryId,
-      'label_am': it.labelAm,
-      'label_en': it.labelEn,
-      'label_om': it.labelOm,
-      'label_ti': it.labelTi,
-      'symbol_path': it.symbolPath,
-      'image_path': it.effectiveImagePath,
-      'audio_path': it.audioPath,
-      'audio_en': it.audioEn,
-      'audio_am': it.audioAm,
-      'audio_om': it.audioOm,
-      'audio_ti': it.audioTi,
-      'word_type': it.wordType,
-      'communicator_category': it.communicatorCategory,
-      'template_type': it.templateType,
-      'article_en': it.articleEn,
-      'article_am': it.articleAm,
-      'article_om': it.articleOm,
-      'article_ti': it.articleTi,
-      'is_plural_en': it.isPluralEn ? 1 : 0,
-      'is_plural_am': it.isPluralAm ? 1 : 0,
-      'is_plural_om': it.isPluralOm ? 1 : 0,
-      'is_plural_ti': it.isPluralTi ? 1 : 0,
-      'sentence_override_en': it.sentenceOverrideEn,
-      'sentence_override_am': it.sentenceOverrideAm,
-      'sentence_override_om': it.sentenceOverrideOm,
-      'sentence_override_ti': it.sentenceOverrideTi,
-      'is_hidden': it.isHidden ? 1 : 0,
-      'sort_order': it.position,
-      'position': it.position,
-    }).toList();
+    final customItems =
+        _items.where((it) => it.isCustom).map(_customItemPayload).toList();
 
     final mediaFiles = _collectCustomMediaFiles(
       customItems,
@@ -2593,6 +2668,18 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<void> importBackup(
+    Map<String, dynamic> data, {
+    Directory? mediaDirOverride,
+  }) async {
+    _isImporting = true;
+    try {
+      await _importBackupBody(data, mediaDirOverride: mediaDirOverride);
+    } finally {
+      _isImporting = false;
+    }
+  }
+
+  Future<void> _importBackupBody(
     Map<String, dynamic> data, {
     Directory? mediaDirOverride,
   }) async {

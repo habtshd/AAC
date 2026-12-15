@@ -929,7 +929,8 @@ class CommunicatorScreen extends ConsumerWidget {
                             customIcon.startsWith('/') ||
                             (customIcon.length >= 3 && customIcon[1] == ':') ||
                             customIcon.startsWith('data:') ||
-                            customIcon.startsWith('blob:')))
+                            customIcon.startsWith('blob:') ||
+                            customIcon.startsWith('https://')))
                     ? customIcon
                     : _categorySymbolPath(cat.slug);
                 final changed = await showCategoryLongPressEditorDialog(
@@ -2480,7 +2481,8 @@ class CommunicatorScreen extends ConsumerWidget {
                         customIcon.startsWith('/') ||
                         (customIcon.length >= 3 && customIcon[1] == ':') ||
                         customIcon.startsWith('data:') ||
-                        customIcon.startsWith('blob:')))
+                        customIcon.startsWith('blob:') ||
+                        customIcon.startsWith('https://')))
                 ? customIcon
                 : _categorySymbolPath(cat.slug);
             final tileStyle =

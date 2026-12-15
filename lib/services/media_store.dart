@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart'
     show MethodChannel, MissingPluginException;
@@ -15,6 +16,92 @@ import 'web_media_picker.dart';
 /// Returns true when [path] is an in-memory `data:` URI or browser `blob:` URI.
 bool isInlineOrBlobMedia(String? path) =>
     path != null && (path.startsWith('data:') || path.startsWith('blob:'));
+
+/// Returns true when [path] points to Neon Object Storage (`/api/media/...`) or an HTTP(S) URL.
+bool isRemoteMediaUrl(String? path) =>
+    path != null &&
+    (path.startsWith('/api/media/') ||
+        path.startsWith('https://') ||
+        path.startsWith('http://'));
+
+/// Uploads raw media [bytes] to the Web Worker `/api/media?folder=<folder>`
+/// backed by Neon Object Storage, returning `/api/media/<object_key>` on success.
+Future<String?> uploadWebMediaBytes(
+  Uint8List bytes, {
+  required String mimeType,
+  String folder = 'images',
+}) async {
+  if (!kIsWeb || bytes.isEmpty) return null;
+  try {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+        sendTimeout: const Duration(seconds: 20),
+      ),
+    );
+    final resp = await dio.post<dynamic>(
+      '/api/media?folder=$folder',
+      data: bytes,
+      options: Options(
+        contentType: mimeType,
+        responseType: ResponseType.json,
+      ),
+    );
+    final data = resp.data;
+    if (resp.statusCode == 200 && data is Map && data['url'] is String) {
+      return data['url'] as String;
+    }
+  } catch (_) {}
+  return null;
+}
+
+/// On Web, uploads an inline `data:audio/...` or `blob:...` recording/upload to
+/// Neon Object Storage so it persists permanently across sessions.
+Future<String> persistWebAudioUrl(String path) async {
+  if (!kIsWeb || path.isEmpty || isRemoteMediaUrl(path)) return path;
+  try {
+    if (path.startsWith('data:audio/')) {
+      final commaIdx = path.indexOf(',');
+      if (commaIdx != -1 && commaIdx + 1 < path.length) {
+        final header = path.substring(5, commaIdx);
+        final mime = header.split(';').first.trim();
+        final bytes = base64Decode(path.substring(commaIdx + 1));
+        final uploaded = await uploadWebMediaBytes(
+          bytes,
+          mimeType: mime.isEmpty ? 'audio/mpeg' : mime,
+          folder: 'audio',
+        );
+        if (uploaded != null) return uploaded;
+      }
+    } else if (path.startsWith('blob:')) {
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
+      final resp = await dio.get<List<int>>(
+        path,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final raw = resp.data;
+      if (raw != null && raw.isNotEmpty) {
+        final ct = (resp.headers.value('content-type') ?? 'audio/webm')
+            .split(';')
+            .first
+            .trim();
+        final uploaded = await uploadWebMediaBytes(
+          Uint8List.fromList(raw),
+          mimeType: ct.isEmpty ? 'audio/webm' : ct,
+          folder: 'audio',
+        );
+        if (uploaded != null) return uploaded;
+      }
+    }
+  } catch (_) {}
+  return path;
+}
 
 /// User-facing media validation / storage exception with clear messages.
 class CustomMediaException implements Exception {
@@ -161,7 +248,12 @@ Future<String> processAndSaveSquareImageBytes(
     final pngBytes = pngData.buffer.asUint8List();
 
     if (kIsWeb && targetDirOverride == null) {
-      return 'data:image/png;base64,${base64Encode(pngBytes)}';
+      final uploaded = await uploadWebMediaBytes(
+        pngBytes,
+        mimeType: 'image/png',
+        folder: 'images',
+      );
+      return uploaded ?? 'data:image/png;base64,${base64Encode(pngBytes)}';
     }
 
     try {
@@ -311,7 +403,9 @@ Future<String?> pickDeviceAudioFile() async {
     if (result.error != null) {
       throw CustomMediaException(result.error!);
     }
-    return result.dataUrl;
+    final rawUrl = result.dataUrl;
+    if (rawUrl == null) return null;
+    return persistWebAudioUrl(rawUrl);
   }
   if (Platform.isWindows) {
     try {
@@ -350,7 +444,11 @@ Future<String> newAudioPath({
 
 /// Deletes the file at [path] in app storage, ignoring errors and never touching `assets/`.
 Future<void> deleteFile(String? path) async {
-  if (kIsWeb || path == null || path.isEmpty || isInlineOrBlobMedia(path)) {
+  if (kIsWeb ||
+      path == null ||
+      path.isEmpty ||
+      isInlineOrBlobMedia(path) ||
+      isRemoteMediaUrl(path)) {
     return;
   }
   final bool isAbs = path.startsWith('/') || (path.length > 2 && path[1] == ':');

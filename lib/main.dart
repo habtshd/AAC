@@ -118,19 +118,33 @@ Future<void> _hydrateAndSyncWebState(
     }
   } catch (_) {
   } finally {
+    final pendingOps = <Map<String, dynamic>>[];
     Timer? syncDebounce;
-    memRepo.onMutation = () {
+    bool flushing = false;
+
+    Future<void> flushOps() async {
+      if (flushing || pendingOps.isEmpty) return;
+      flushing = true;
+      final batch = List<Map<String, dynamic>>.from(pendingOps);
+      pendingOps.clear();
+      try {
+        await dio.post<dynamic>(
+          '/api/sync/ops',
+          data: <String, dynamic>{'ops': batch},
+          options: Options(contentType: 'application/json'),
+        );
+      } catch (_) {
+        // Re-queue failed batch once for next flush.
+        pendingOps.insertAll(0, batch);
+      } finally {
+        flushing = false;
+      }
+    }
+
+    memRepo.onSyncOp = (op) {
+      pendingOps.add(op);
       syncDebounce?.cancel();
-      syncDebounce = Timer(const Duration(milliseconds: 250), () async {
-        try {
-          final snapshot = await memRepo.exportBackup();
-          await dio.put<dynamic>(
-            '/api/web-state',
-            data: snapshot,
-            options: Options(contentType: 'application/json'),
-          );
-        } catch (_) {}
-      });
+      syncDebounce = Timer(const Duration(milliseconds: 150), flushOps);
     };
   }
 }

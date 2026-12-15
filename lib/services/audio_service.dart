@@ -178,7 +178,11 @@ class AudioService {
   }
 
   bool _isInlineOrBlobAudio(String path) =>
-      path.startsWith('blob:') || path.startsWith('data:audio/');
+      path.startsWith('blob:') ||
+      path.startsWith('data:audio/') ||
+      path.startsWith('/api/media/') ||
+      path.startsWith('https://') ||
+      path.startsWith('http://');
 
   /// Determines if a path refers to a local file on the device filesystem.
   bool _isDeviceFile(String path) {
