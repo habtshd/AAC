@@ -321,9 +321,6 @@ final movingTileProvider = StateProvider<
 
 final _activeGridKeysProvider = StateProvider<List<String>>((ref) => const []);
 
-/// Set by a tile's edit badge so the next long-press handler opens the editor
-/// instead of starting a swap.
-final tileEditorRequestProvider = StateProvider<String?>((ref) => null);
 
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
@@ -971,17 +968,37 @@ class CommunicatorScreen extends ConsumerWidget {
                     orderedKeys ?? ref.read(_activeGridKeysProvider);
                 final canReorder =
                     effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
-                // In edit mode a long-press starts a swap; the edit badge opens the editor.
-                final wantsEditor =
-                    ref.read(tileEditorRequestProvider) == tile.tileKey;
-                ref.read(tileEditorRequestProvider.notifier).state = null;
-                if (!wantsEditor && ref.read(settingsProvider).editMode && canReorder) {
-                  ref.read(movingTileProvider.notifier).state = (
-                    tile: tile,
-                    categorySlug: effectiveCatSlug,
-                    orderedKeys: List<String>.from(effectiveKeys),
+                // In edit mode a long-press asks: Edit the tile, or Move it.
+                if (ref.read(settingsProvider).editMode && canReorder) {
+                  final choice = await showDialog<String>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(
+                        lang == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const Key('tile_choice_edit'),
+                          onPressed: () => Navigator.of(ctx).pop('edit'),
+                          child: Text(lang == 'am' ? 'አስተካክል' : 'Edit'),
+                        ),
+                        TextButton(
+                          key: const Key('tile_choice_move'),
+                          onPressed: () => Navigator.of(ctx).pop('move'),
+                          child: Text(lang == 'am' ? 'አንቀሳቅስ' : 'Move'),
+                        ),
+                      ],
+                    ),
                   );
-                  return;
+                  if (!context.mounted || choice == null) return;
+                  if (choice == 'move') {
+                    ref.read(movingTileProvider.notifier).state = (
+                      tile: tile,
+                      categorySlug: effectiveCatSlug,
+                      orderedKeys: List<String>.from(effectiveKeys),
+                    );
+                    return;
+                  }
                 }
                 final changed = await showTileLongPressEditorDialog(
                   context,
@@ -3425,27 +3442,7 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
         _lastRowExtent = tileH + widget.spec.gridSpacing;
         _scheduleScrollToSelected();
         final perTileStyles = ref.watch(perTileStylesProvider);
-
-        // Triple-tap a tile: ask for the edit PIN (if set) and turn on edit mode.
-        Future<void> enterEditWithPin() async {
-          if (ref.read(settingsProvider).editMode) return;
-          final strings = CommunicatorStrings(widget.language);
-          final currentPin = ref.read(editPinProvider);
-          if (currentPin != null && currentPin.isNotEmpty) {
-            final entered = await showCommunicatorPinDialog(
-              context,
-              strings: strings,
-            );
-            if (!context.mounted || entered == null) return;
-            if (entered != currentPin) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(strings.pinWrong)));
-              return;
-            }
-          }
-          await ref.read(settingsProvider.notifier).setEditMode(true);
-        }
+        ref.watch(movingTileProvider); // rebuild when a tile is chosen to move
 
         return GridView.builder(
           key: const Key('communicator_category_grid'),
@@ -3500,16 +3497,6 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                       widget.onLongPressTile!(tile);
                     }
                   : (widget.editMode ? () => widget.onTapTile(tile) : null),
-              onTripleTap: () => enterEditWithPin(),
-              onEditBadgeTap: widget.editMode && widget.onLongPressTile != null
-                  ? () {
-                      ref.read(_activeGridKeysProvider.notifier).state =
-                          widget.tiles.map((t) => t.tileKey).toList();
-                      ref.read(tileEditorRequestProvider.notifier).state =
-                          tile.tileKey;
-                      widget.onLongPressTile!(tile);
-                    }
-                  : null,
               onActivate: () async {
                 // A tap never swaps tiles. Dragging moves them (see _wrapForDrag).
                 if (ref.read(movingTileProvider) != null) {
@@ -3536,7 +3523,11 @@ extension _TileDragGrid on _CategoryItemGridState {
     return DragTarget<String>(
       onWillAcceptWithDetails: (d) => d.data != tile.tileKey,
       onAcceptWithDetails: (d) => _moveTileTo(d.data, tile.tileKey),
-      builder: (context, candidates, rejected) => LongPressDraggable<String>(
+      builder: (context, candidates, rejected) {
+        final moving = ref.read(movingTileProvider);
+        // Only the tile chosen with "Move" can be dragged, and it drags at once.
+        if (moving == null || moving.tile.tileKey != tile.tileKey) return card;
+        return Draggable<String>(
         data: tile.tileKey,
         onDraggableCanceled: (velocity, offset) {
           ref.read(movingTileProvider.notifier).state = null;
@@ -3565,7 +3556,8 @@ extension _TileDragGrid on _CategoryItemGridState {
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: card),
         child: card,
-      ),
+        );
+      },
     );
   }
 

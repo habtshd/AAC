@@ -1150,7 +1150,6 @@ class CommunicatorTileCard extends StatefulWidget {
     this.onFavoriteTap,
     this.favoriteButtonKey,
     this.onLongPress,
-    this.onTripleTap,
     this.tileSizeOverride,
   });
 
@@ -1179,9 +1178,6 @@ class CommunicatorTileCard extends StatefulWidget {
   final Key? favoriteButtonKey;
   final VoidCallback? onLongPress;
 
-  /// Called on the third tap within [_tripleTapWindow] (opens edit mode).
-  final VoidCallback? onTripleTap;
-
   /// Optional per-tile size override (`2` = Large, `3` = Medium, `4` = Compact).
   final int? tileSizeOverride;
 
@@ -1207,30 +1203,6 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
     }
   }
 
-  static const Duration _tripleTapWindow = Duration(milliseconds: 700);
-  final List<DateTime> _tapTimes = <DateTime>[];
-
-  /// Records a tap. Returns true when it was the third tap in the window.
-  bool _registerTapIsTriple() {
-    if (widget.onTripleTap == null) return false;
-    final now = DateTime.now();
-    _tapTimes.removeWhere((t) => now.difference(t) > _tripleTapWindow);
-    _tapTimes.add(now);
-    if (_tapTimes.length >= 3) {
-      _tapTimes.clear();
-      return true;
-    }
-    return false;
-  }
-
-  void _onCardTap() {
-    if (_registerTapIsTriple()) {
-      widget.onTripleTap!();
-      return;
-    }
-    widget.onActivate();
-  }
-
   void _handlePointerDown(PointerDownEvent event) {
     if (widget.touchDelayMs <= 0 || widget.editMode) return;
     _holdTimer?.cancel();
@@ -1242,15 +1214,6 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
     });
   }
 
-  void _handlePointerUp(PointerUpEvent event) {
-    // A quick release (before the hold timer fires) is a tap that should count
-    // toward a triple tap without activating the tile.
-    final wasQuickTap = _holdTimer?.isActive ?? false;
-    _cancelHold();
-    if (wasQuickTap && _registerTapIsTriple()) {
-      widget.onTripleTap!();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1517,7 +1480,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
         ),
         child: !useHoldDelay
             ? InkWell(
-                onTap: _onCardTap,
+                onTap: widget.onActivate,
                 onLongPress: widget.onLongPress ??
                     (widget.editMode ? widget.onEditBadgeTap : null),
                 borderRadius: BorderRadius.circular(16),
@@ -1525,7 +1488,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
               )
             : Listener(
                 onPointerDown: _handlePointerDown,
-                onPointerUp: _handlePointerUp,
+                onPointerUp: (_) => _cancelHold(),
                 onPointerCancel: (_) => _cancelHold(),
                 behavior: HitTestBehavior.opaque,
                 child: cardBody,
