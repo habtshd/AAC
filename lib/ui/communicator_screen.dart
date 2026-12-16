@@ -3474,7 +3474,7 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
             final noRecording = (tile.isCustom || tile.hasOverride) &&
                 !tile.hasRecordingFor(widget.language);
             final tileStyle = perTileStyles[tile.tileKey];
-            return CommunicatorTileCard(
+            final card = CommunicatorTileCard(
               key: Key('item_tile_${tile.tileKey}'),
               tileKey: tile.tileKey,
               slug: tile.slug,
@@ -3520,27 +3520,15 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                     }
                   : null,
               onActivate: () async {
-                final moving = ref.read(movingTileProvider);
-                if (moving != null) {
-                  final next = List<String>.from(moving.orderedKeys);
-                  final idxA = next.indexOf(moving.tile.tileKey);
-                  final idxB = next.indexOf(tile.tileKey);
-                  if (idxA >= 0 && idxB >= 0 && idxA != idxB) {
-                    next[idxA] = tile.tileKey;
-                    next[idxB] = moving.tile.tileKey;
-                    await ref
-                        .read(tileRepositoryProvider)
-                        .reorderCategoryTiles(moving.categorySlug, next);
-                    ref.invalidate(communicatorCategoryTilesProvider);
-                    ref.invalidate(communicatorCategoryTilesEditProvider);
-                    ref.invalidate(communicatorHubSentenceTilesProvider);
-                  }
+                // A tap never swaps tiles. Dragging moves them (see _wrapForDrag).
+                if (ref.read(movingTileProvider) != null) {
                   ref.read(movingTileProvider.notifier).state = null;
                   return;
                 }
                 await widget.onTapTile(tile);
               },
             );
+            return _wrapForDrag(tile, card);
           },
         );
       },
@@ -3549,6 +3537,65 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
 }
 
 /// Compact, modern action sheet for caregiver tile editing.
+// Drag helpers for _CategoryItemGridState live in the extension below.
+extension _TileDragGrid on _CategoryItemGridState {
+  /// In edit mode a tile can be dragged and dropped on another tile.
+  Widget _wrapForDrag(CommunicationTile tile, Widget card) {
+    if (!widget.editMode) return card;
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != tile.tileKey,
+      onAcceptWithDetails: (d) => _moveTileTo(d.data, tile.tileKey),
+      builder: (context, candidates, rejected) => LongPressDraggable<String>(
+        data: tile.tileKey,
+        onDraggableCanceled: (velocity, offset) {
+          ref.read(movingTileProvider.notifier).state = null;
+        },
+        feedback: Material(
+          color: Colors.transparent,
+          child: Container(
+            width: 120,
+            height: 120,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDBEAFE),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              tile.displayLabel(widget.language),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(opacity: 0.35, child: card),
+        child: card,
+      ),
+    );
+  }
+
+  /// Puts [fromKey] where [toKey] is, shifting the other tiles.
+  Future<void> _moveTileTo(String fromKey, String toKey) async {
+    final moving = ref.read(movingTileProvider);
+    ref.read(movingTileProvider.notifier).state = null;
+    if (moving == null || moving.tile.tileKey != fromKey) return;
+    final next = List<String>.from(moving.orderedKeys)..remove(fromKey);
+    final idx = next.indexOf(toKey);
+    if (idx < 0) return;
+    next.insert(idx, fromKey);
+    await ref
+        .read(tileRepositoryProvider)
+        .reorderCategoryTiles(moving.categorySlug, next);
+    ref.invalidate(communicatorCategoryTilesProvider);
+    ref.invalidate(communicatorCategoryTilesEditProvider);
+    ref.invalidate(communicatorHubSentenceTilesProvider);
+  }
+}
+
 class _TileEditActionSheet extends StatelessWidget {
   const _TileEditActionSheet({
     required this.label,
