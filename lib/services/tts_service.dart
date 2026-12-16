@@ -90,7 +90,8 @@ class MethodChannelTtsService implements TtsService {
   final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
 
   @override
-  final ValueNotifier<String?> lastVisualFeedback = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> lastVisualFeedback =
+      ValueNotifier<String?>(null);
 
   Future<dynamic> _handleMethodCall(MethodCall call) async {
     switch (call.method) {
@@ -229,16 +230,21 @@ class MethodChannelTtsService implements TtsService {
       case TtsVoiceStatus.missingData:
         message = switch (language) {
           'en' => 'English voice pack missing on device: "$text"',
-          'om' => 'Sagaleen Afaan Oromoo hin fe\'amne: "$text" (Oromo voice pack missing on device)',
-          'ti' => 'ድምጺ ትግርኛ ኣብ መሳርሒ የለን: "$text" (Tigrigna voice pack missing on device)',
-          _ => 'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)',
+          'om' =>
+            'Sagaleen Afaan Oromoo hin fe\'amne: "$text" (Oromo voice pack missing on device)',
+          'ti' =>
+            'ድምጺ ትግርኛ ኣብ መሳርሒ የለን: "$text" (Tigrigna voice pack missing on device)',
+          _ =>
+            'የአማርኛ ድምፅ አልተጫነም: "$text" (Amharic voice pack missing on device)',
         };
         break;
       case TtsVoiceStatus.networkRequired:
         message = switch (language) {
           'en' => 'Offline English voice required: "$text"',
-          'om' => 'Sagaleen offline Afaan Oromoo barbaachisa: "$text" (Offline Oromo voice required)',
-          'ti' => 'ናይ ኦፍላይን ድምጺ ትግርኛ የድሊ: "$text" (Offline Tigrigna voice required)',
+          'om' =>
+            'Sagaleen offline Afaan Oromoo barbaachisa: "$text" (Offline Oromo voice required)',
+          'ti' =>
+            'ናይ ኦፍላይን ድምጺ ትግርኛ የድሊ: "$text" (Offline Tigrigna voice required)',
           _ => 'ከመስመር ውጭ ድምፅ አልተገኘም: "$text" (Offline Amharic voice required)',
         };
         break;
@@ -247,8 +253,10 @@ class MethodChannelTtsService implements TtsService {
       case TtsVoiceStatus.notInitialized:
         message = switch (language) {
           'en' => 'English speech not supported on device: "$text"',
-          'om' => 'Dubbiin Afaan Oromoo hin deeggeramu: "$text" (Oromo speech not supported on device)',
-          'ti' => 'ድምጺ ትግርኛ ኣብዚ መሳርሒ ኣይድገፍን: "$text" (Tigrigna speech not supported on device)',
+          'om' =>
+            'Dubbiin Afaan Oromoo hin deeggeramu: "$text" (Oromo speech not supported on device)',
+          'ti' =>
+            'ድምጺ ትግርኛ ኣብዚ መሳርሒ ኣይድገፍን: "$text" (Tigrigna speech not supported on device)',
           _ => 'ድምፅ አይደገፍም: "$text" (Amharic speech not supported on device)',
         };
         break;
@@ -276,6 +284,14 @@ class MethodChannelTtsService implements TtsService {
   Future<void> openTtsSettings() async {
     try {
       await _channel.invokeMethod<bool>('openTtsSettings');
+    } catch (_) {}
+  }
+
+  /// Opens the Android voice-data installer for missing voices (e.g. English).
+  /// Falls back to the general TTS settings page if the installer is missing.
+  Future<void> installVoiceData() async {
+    try {
+      await _channel.invokeMethod<bool>('installTtsData');
     } catch (_) {}
   }
 

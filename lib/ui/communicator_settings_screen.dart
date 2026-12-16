@@ -180,7 +180,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                     ? null
                     : [
                         BoxShadow(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                          color:
+                              const Color(0xFF0F172A).withValues(alpha: 0.04),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
@@ -506,7 +507,11 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 for (final opt in const [
                                   (code: 'am', label: 'አማርኛ', pro: false),
                                   (code: 'en', label: 'English', pro: false),
-                                  (code: 'om', label: 'Afaan Oromoo', pro: true),
+                                  (
+                                    code: 'om',
+                                    label: 'Afaan Oromoo',
+                                    pro: true
+                                  ),
                                   (code: 'ti', label: 'ትግርኛ', pro: true),
                                 ])
                                   Material(
@@ -631,6 +636,18 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                       ),
                                       onTap: () => tts.openTtsSettings(),
                                     ),
+                                    if (tts is MethodChannelTtsService)
+                                      actionPill(
+                                        buttonKey:
+                                            Key('settings_install_tts_$lang'),
+                                        label: t(
+                                          'Install Voice',
+                                          'ድምፅ ጫን',
+                                          'Sagalee Fe\'i',
+                                          'ድምፂ ጽዓን',
+                                        ),
+                                        onTap: () => tts.installVoiceData(),
+                                      ),
                                   ],
                                 ),
                               ],
@@ -720,7 +737,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 for (final d in [
                                   (
                                     ms: 0,
-                                    label: t('Instant', 'ፈጣን', 'Battala', 'ቅልጡፍ'),
+                                    label:
+                                        t('Instant', 'ፈጣን', 'Battala', 'ቅልጡፍ'),
                                   ),
                                   (ms: 300, label: '0.3s'),
                                   (ms: 500, label: '0.5s'),
@@ -735,7 +753,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               ],
                             ),
                             Padding(
-                              padding: const EdgeInsets.only(top: 14, bottom: 4),
+                              padding:
+                                  const EdgeInsets.only(top: 14, bottom: 4),
                               child: Divider(height: 1, color: dividerColor),
                             ),
                             SwitchListTile(
@@ -821,7 +840,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               onChanged: toggleEditMode,
                             ),
                             Padding(
-                              padding: const EdgeInsets.only(top: 6, bottom: 12),
+                              padding:
+                                  const EdgeInsets.only(top: 6, bottom: 12),
                               child: Divider(height: 1, color: dividerColor),
                             ),
                             Wrap(
@@ -874,20 +894,20 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 actionPill(
                                   buttonKey:
                                       const Key('settings_pin_action_btn'),
-                                  label: (currentPin == null ||
-                                          currentPin.isEmpty)
-                                      ? t(
-                                          'Set PIN',
-                                          'PIN አዘጋጅ',
-                                          'PIN Kaa\'i',
-                                          'PIN ኣዳሉ',
-                                        )
-                                      : t(
-                                          'Manage PIN',
-                                          'PIN አስተካክል',
-                                          'PIN Bulchi',
-                                          'PIN ኣመሓድር',
-                                        ),
+                                  label:
+                                      (currentPin == null || currentPin.isEmpty)
+                                          ? t(
+                                              'Set PIN',
+                                              'PIN አዘጋጅ',
+                                              'PIN Kaa\'i',
+                                              'PIN ኣዳሉ',
+                                            )
+                                          : t(
+                                              'Manage PIN',
+                                              'PIN አስተካክል',
+                                              'PIN Bulchi',
+                                              'PIN ኣመሓድር',
+                                            ),
                                   onTap: managePin,
                                 ),
                                 actionPill(
@@ -942,7 +962,9 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            for (int i = 0; i < _defaultHubCards.length; i++) ...[
+                            for (int i = 0;
+                                i < _defaultHubCards.length;
+                                i++) ...[
                               if (i > 0)
                                 Divider(height: 1, color: dividerColor),
                               SwitchListTile(
@@ -1025,8 +1047,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                             ),
                             Divider(height: 1, color: dividerColor),
                             SwitchListTile(
-                              key:
-                                  const Key('settings_ethiopic_keyboard_switch'),
+                              key: const Key(
+                                  'settings_ethiopic_keyboard_switch'),
                               contentPadding: EdgeInsets.zero,
                               activeThumbColor: onAccent,
                               activeTrackColor: accent,
@@ -1109,8 +1131,10 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     buttonKey: const Key(
                                         'communicator_settings_pro_btn'),
                                     label: sub.isPro
-                                        ? t('Manage', 'አስተዳድር', 'Bulchi', 'ኣመሓድር')
-                                        : t('Upgrade', 'አሻሽል', 'Olkaasi', 'ኣዕቢ'),
+                                        ? t('Manage', 'አስተዳድር', 'Bulchi',
+                                            'ኣመሓድር')
+                                        : t('Upgrade', 'አሻሽል', 'Olkaasi',
+                                            'ኣዕቢ'),
                                     primary: !sub.isPro,
                                     onTap: () {
                                       Navigator.of(context).push(

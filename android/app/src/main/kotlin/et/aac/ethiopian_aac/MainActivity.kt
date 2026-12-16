@@ -64,6 +64,10 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                     openTtsSettings()
                     result.success(true)
                 }
+                "installTtsData" -> {
+                    installTtsData()
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -372,6 +376,17 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         }
         if (current.isNotEmpty()) out.add(current.toString().trim())
         return if (out.isEmpty()) listOf(text) else out
+    }
+
+    private fun installTtsData() {
+        // Opens the system voice-data installer, so a missing voice pack can be installed.
+        try {
+            val intent = Intent("android.speech.tts.engine.INSTALL_TTS_DATA")
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            startActivity(intent)
+        } catch (_: Exception) {
+            openTtsSettings()
+        }
     }
 
     private fun openTtsSettings() {
