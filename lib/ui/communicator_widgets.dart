@@ -990,11 +990,6 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dockBg = highContrast
-        ? const Color(0xFF141414)
-        : Colors.white.withValues(alpha: 0.96);
-    final dockBorder =
-        highContrast ? Colors.white60 : const Color(0xFFD5DCE6);
     final accentBg =
         highContrast ? Colors.white : const Color(0xFF111827);
     final accentFg = highContrast ? Colors.black : Colors.white;
@@ -1053,19 +1048,12 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
       );
     }
 
+    // No dock background: the buttons float over the scrolling tiles.
     return Material(
       key: const Key('communicator_overlapped_bottom_menu'),
-      color: dockBg,
-      elevation: highContrast ? 0 : 8,
-      shadowColor: const Color(0x260F172A),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: dockBorder,
-          width: highContrast ? 2.0 : 1.2,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      elevation: 0,
+      clipBehavior: Clip.none,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
