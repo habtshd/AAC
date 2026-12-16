@@ -275,7 +275,7 @@ void main() {
       expect(saved.lastPlatform, first.platform);
     });
 
-    test('Offline Sign-In works on a fresh device without internet and preserves local PIN checks',
+    test('Offline Sign-In needs a local account; an unknown phone is told to Sign Up',
         () async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       final trialService = TrialService(
@@ -289,17 +289,21 @@ void main() {
       );
       addTearDown(syncService.dispose);
 
-      // Fresh device with no internet: Sign-In creates a local offline session cleanly
-      final firstSignIn = await syncService.signIn(
+      // Fresh device with no internet and no account for this phone: Sign-In
+      // must not create one. The user is told to Sign Up instead.
+      final unknown = await syncService.signIn(
         phone: '0987654321',
         pin: '1234',
       );
-      expect(firstSignIn.isSuccess, isTrue);
-      expect(firstSignIn.isOffline, isTrue);
-      expect(firstSignIn.trialState?.phone, '0987654321');
-      expect(firstSignIn.trialState?.isSignedIn, isTrue);
+      expect(unknown.status, AuthSignInStatus.notFound);
+      expect(unknown.isSuccess, isFalse);
 
-      // After signing out, wrong PIN is rejected offline while correct PIN succeeds
+      // Sign Up on this device, sign out, then check PINs offline
+      await trialService.registerUser(
+        name: 'Test',
+        phone: '0987654321',
+        pin: '1234',
+      );
       await trialService.signOut();
       final badPin = await syncService.signIn(
         phone: '0987654321',

@@ -417,6 +417,21 @@ class _SharedLibraryBrowserDialogState
                                               color: muted,
                                             ),
                                           ),
+                                          if (item.ownerId.isNotEmpty) ...[
+                                            const SizedBox(height: 1),
+                                            Text(
+                                              'User ID: ${item.ownerId}',
+                                              key: Key(
+                                                  'library_owner_${item.id}'),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontFamily: 'Menbere',
+                                                fontSize: 9,
+                                                color: muted,
+                                              ),
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),

@@ -821,17 +821,9 @@ class SyncService {
       // Account exists locally on this device and the PIN did not match.
       return AuthSignInResult.invalidCredentials();
     }
-    try {
-      final localState = await _trialService.registerUser(
-        name: 'ተጠቃሚ',
-        phone: phone,
-        pin: pin,
-      );
-      onSynced?.call(localState);
-      return AuthSignInResult.success(localState, isOffline: true);
-    } catch (e) {
-      return AuthSignInResult.networkError(e.toString());
-    }
+    // No local account for this phone and the server could not confirm one.
+    // Do not create an account from a sign-in attempt: send the user to Sign Up.
+    return AuthSignInResult.notFound();
   }
 
   void dispose() {
