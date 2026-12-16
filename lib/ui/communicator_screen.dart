@@ -67,7 +67,10 @@ class CommunicatorRoute {
   final Map<String, String> titlesByLang;
 
   String titleFor(String language) =>
-      titlesByLang[language] ?? titlesByLang['en'] ?? titlesByLang['am'] ?? slug;
+      titlesByLang[language] ??
+      titlesByLang['en'] ??
+      titlesByLang['am'] ??
+      slug;
 }
 
 class _MainHubDestination {
@@ -321,7 +324,6 @@ final movingTileProvider = StateProvider<
 
 final _activeGridKeysProvider = StateProvider<List<String>>((ref) => const []);
 
-
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
   return ref.watch(tileRepositoryProvider).getHomeCategories();
@@ -554,7 +556,8 @@ class CommunicatorScreen extends ConsumerWidget {
       String? activeCategorySlug, {
       bool allowHide = true,
     }) async {
-      final tileIdx = categoryTiles.indexWhere((t) => t.tileKey == tile.tileKey);
+      final tileIdx =
+          categoryTiles.indexWhere((t) => t.tileKey == tile.tileKey);
       final canMoveEarlier = activeCategorySlug != null && tileIdx > 0;
       final canMoveLater = activeCategorySlug != null &&
           tileIdx >= 0 &&
@@ -633,12 +636,14 @@ class CommunicatorScreen extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel', style: TextStyle(fontFamily: 'Menbere')),
+                  child: const Text('Cancel',
+                      style: TextStyle(fontFamily: 'Menbere')),
                 ),
                 FilledButton(
                   key: const Key('confirm_delete_custom_word'),
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Delete', style: TextStyle(fontFamily: 'Menbere')),
+                  child: const Text('Delete',
+                      style: TextStyle(fontFamily: 'Menbere')),
                 ),
               ],
             ),
@@ -734,737 +739,143 @@ class CommunicatorScreen extends ConsumerWidget {
             right: true,
             minimum: const EdgeInsets.only(bottom: 6),
             child: LayoutBuilder(
-            builder: (context, viewportConstraints) {
-              final spec = CommunicatorLayoutSpec.fromConstraints(
-                viewportSize: Size(
-                  viewportConstraints.maxWidth,
-                  viewportConstraints.maxHeight,
-                ),
-                preferredColumns: settings.gridColumns,
-                textSizeIndex: settings.textSize,
-                textScaleFactor: textScale,
-              );
-              final isMobile = !spec.isTablet;
-
-              final fixedTiles =
-                  fixedBarAsync.valueOrNull ?? const <CommunicationTile>[];
-              final yesTile = fixedTiles.isNotEmpty ? fixedTiles[0] : null;
-              final noTile = fixedTiles.length > 1 ? fixedTiles[1] : null;
-              final helpTile = fixedTiles.length > 2 ? fixedTiles[2] : null;
-
-              Future<void> handleSpeakTile(
-                CommunicationTile tile, {
-                String? selectedKeyOverride,
-                CommunicationIntention? intentionOverride,
-              }) async {
-                final targetIntention = intentionOverride ??
-                    currentRoute.intention ??
-                    _inferIntentionForTile(tile);
-                final resolved = await engine.selectTile(
-                  tile,
-                  intentionOverride: targetIntention,
-                  speakOnSelect: false,
-                  replaceExisting: true,
-                );
-                if (!context.mounted) return;
-                if (!resolved.isAvailable) {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(content: Text(strings.unavailableExpression)),
-                    );
-                } else {
-                  ref.read(communicatorSentenceProvider.notifier).setSentence(
-                        text: ref.read(communicationEngineProvider).displayText,
-                        builtSentence: resolved.sentence,
-                        activeTile: tile,
-                        selectedKey: selectedKeyOverride ?? tile.tileKey,
-                      );
-                  unawaited(
-                    ref
-                        .read(communicatorSpeechServiceProvider)
-                        .speakResolvedExpression(resolved),
-                  );
-                }
-                ref.invalidate(communicatorRecentTilesProvider);
-              }
-
-              Future<void> handleToggleFavorite(
-                CommunicationTile tile, {
-                CommunicationIntention? intentionOverride,
-              }) async {
-                final defaultIntent = intentionOverride ??
-                    currentRoute.intention ??
-                    _inferIntentionForTile(tile);
-                await ref.read(tileRepositoryProvider).toggleFavorite(
-                      tile.tileKey,
-                      defaultIntention: defaultIntent,
-                    );
-                invalidateTileProviders();
-              }
-
-              Future<void> handleOneTapSubtile(
-                CommunicatorCategoryTile sub,
-              ) async {
-                final targetSlug = sub.targetTileSlug;
-                if (targetSlug == null || targetSlug.isEmpty) return;
-                final repo = ref.read(tileRepositoryProvider);
-                final tile = await repo.getTileBySlug(targetSlug) ??
-                    await repo.getTileByKey(targetSlug);
-                if (tile != null) {
-                  await handleSpeakTile(
-                    tile,
-                    selectedKeyOverride: sub.slug,
-                    intentionOverride: CommunicationIntention.request,
-                  );
-                }
-              }
-
-              Future<void> handleSpeakSentenceBar() async {
-                if (!engineState.isEmpty) {
-                  await engine.speakMessage();
-                  return;
-                }
-                final current = ref.read(communicatorSentenceProvider);
-                if (current.text.trim().isEmpty) return;
-                final speech = ref.read(communicatorSpeechServiceProvider);
-                final built = current.builtSentence ??
-                    BuiltSentence(
-                      language: lang,
-                      text: current.text,
-                      templateType: 'response',
-                    );
-                await speech.speakSentence(built, tile: current.activeTile);
-              }
-
-              void handleDeleteLastSentenceBar() {
-                engine.deleteLast();
-                final remaining = ref.read(communicationEngineProvider);
-                if (remaining.isEmpty) {
-                  ref.read(communicatorSentenceProvider.notifier).clear();
-                } else {
-                  final last = remaining.tokens.last;
-                  ref.read(communicatorSentenceProvider.notifier).setSentence(
-                        text: remaining.displayText,
-                        builtSentence: last.resolved.sentence,
-                        activeTile: last.tile,
-                        selectedKey: last.tile.tileKey,
-                      );
-                }
-              }
-
-              void handleClearSentenceBar() {
-                engine.clear();
-                ref.read(communicatorSentenceProvider.notifier).clear();
-              }
-
-              Future<void> handleOpenKeyboard() async {
-                final typed = await showEthiopicKeyboardModal(
-                  context,
-                  initialText: ref.read(communicatorSentenceProvider).text,
-                  highContrast: hc,
-                );
-                if (typed == null || typed.trim().isEmpty || !context.mounted) {
-                  return;
-                }
-                final clean = typed.trim();
-                final built = BuiltSentence(
-                  language: lang,
-                  text: clean,
-                  templateType: 'response',
-                );
-                ref.read(communicatorSentenceProvider.notifier).setSentence(
-                      text: clean,
-                      builtSentence: built,
-                      activeTile: null,
-                      selectedKey: null,
-                    );
-                await ref.read(communicatorSpeechServiceProvider).speakSentence(built);
-              }
-
-              Future<void> handleQuickAdd() async {
-                final repo = ref.read(repositoryProvider);
-                final registry = ref.read(assetRegistryProvider);
-                bool? saved;
-
-                switch (currentRoute.kind) {
-                  case CommunicatorPageKind.home:
-                  case CommunicatorPageKind.favorites:
-                    saved = await showQuickAddFolderDialog(
-                      context,
-                      repository: repo,
-                      registry: registry,
-                      language: lang,
-                      highContrast: hc,
-                    );
-                    break;
-                  case CommunicatorPageKind.intentionCategories:
-                    saved = await showQuickAddCategoryDialog(
-                      context,
-                      repository: repo,
-                      registry: registry,
-                      intention:
-                          currentRoute.intention ?? CommunicationIntention.request,
-                      language: lang,
-                      highContrast: hc,
-                    );
-                    break;
-                  default:
-                    final catSlug =
-                        currentRoute.kind == CommunicatorPageKind.intentionItems
-                            ? (currentRoute.slug == 'pain'
-                                ? 'body'
-                                : currentRoute.slug)
-                            : (currentRoute.kind ==
-                                    CommunicatorPageKind.intentionDirect
-                                ? (currentRoute.intention ==
-                                        CommunicationIntention.greeting
-                                    ? 'greetings'
-                                    : 'responses')
-                                : null);
-                    saved = await showQuickAddSentenceDialog(
-                      context,
-                      repository: repo,
-                      registry: registry,
-                      audioService: ref.read(audioServiceProvider),
-                      defaultCategory: defaultAddCategoryForRoute(currentRoute),
-                      language: lang,
-                      highContrast: hc,
-                      intention: currentRoute.intention,
-                      intentionCategorySlug: catSlug,
-                      folderId: currentRoute.kind ==
-                              CommunicatorPageKind.folderItems
-                          ? currentRoute.folderId
-                          : null,
-                    );
-                    break;
-                }
-
-                if (saved == true && context.mounted) {
-                  invalidateTileProviders();
-                }
-              }
-
-              Future<String?> askEditOrMove() {
-                return showDialog<String>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(
-                      lang == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
-                    ),
-                    actions: [
-                      TextButton(
-                        key: const Key('tile_choice_edit'),
-                        onPressed: () => Navigator.of(ctx).pop('edit'),
-                        child: Text(lang == 'am' ? 'አስተካክል' : 'Edit'),
-                      ),
-                      TextButton(
-                        key: const Key('tile_choice_move'),
-                        onPressed: () => Navigator.of(ctx).pop('move'),
-                        child: Text(lang == 'am' ? 'አንቀሳቅስ' : 'Move'),
-                      ),
-                    ],
+              builder: (context, viewportConstraints) {
+                final spec = CommunicatorLayoutSpec.fromConstraints(
+                  viewportSize: Size(
+                    viewportConstraints.maxWidth,
+                    viewportConstraints.maxHeight,
                   ),
+                  preferredColumns: settings.gridColumns,
+                  textSizeIndex: settings.textSize,
+                  textScaleFactor: textScale,
                 );
-              }
+                final isMobile = !spec.isTablet;
 
-              Future<void> handleLongPressTile(
-                CommunicationTile tile, {
-                CommunicationIntention? intentionOverride,
-                String? categorySlug,
-                List<String>? orderedKeys,
-              }) async {
-                final styleNotifier = ref.read(perTileStylesProvider.notifier);
-                final currentStyle = ref.read(perTileStylesProvider)[tile.tileKey];
-                final effectiveCatSlug = categorySlug ??
-                    (currentRoute.kind == CommunicatorPageKind.intentionItems ||
-                            currentRoute.kind == CommunicatorPageKind.category
-                        ? currentRoute.slug
-                        : currentRoute.kind ==
-                                CommunicatorPageKind.intentionDirect
-                            ? (currentRoute.intention ==
-                                    CommunicationIntention.greeting
-                                ? 'greetings'
-                                : 'responses')
-                            : tile.communicatorCategory);
-                final List<String> effectiveKeys =
-                    orderedKeys ?? ref.read(_activeGridKeysProvider);
-                final canReorder =
-                    effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
-                // In edit mode a long-press asks: Edit the tile, or Move it.
-                if (ref.read(settingsProvider).editMode && canReorder) {
-                  final choice = await askEditOrMove();
-                  if (!context.mounted || choice == null) return;
-                  if (choice == 'move') {
-                    ref.read(movingTileProvider.notifier).state = (
-                      tile: tile,
-                      categorySlug: effectiveCatSlug,
-                      orderedKeys: List<String>.from(effectiveKeys),
-                    );
-                    return;
-                  }
-                }
-                final changed = await showTileLongPressEditorDialog(
-                  context,
-                  tile: tile,
-                  repository: ref.read(repositoryProvider),
-                  tileRepository: ref.read(tileRepositoryProvider),
-                  registry: ref.read(assetRegistryProvider),
-                  audioService: ref.read(audioServiceProvider),
-                  language: lang,
-                  highContrast: hc,
-                  gridColumns: currentStyle?.tileSize ?? 3,
-                  textSize: currentStyle?.textSize ?? 1,
-                  onUpdateGridColumns: (cols) =>
-                      styleNotifier.setStyle(tile.tileKey, tileSize: cols),
-                  onUpdateTextSize: (sz) =>
-                      styleNotifier.setStyle(tile.tileKey, textSize: sz),
-                  intention: intentionOverride ??
-                      currentRoute.intention ??
-                      _inferIntentionForTile(tile),
-                  categorySlug: effectiveCatSlug,
-                );
-                if (changed == true && context.mounted) {
-                  invalidateTileProviders();
-                }
-              }
+                final fixedTiles =
+                    fixedBarAsync.valueOrNull ?? const <CommunicationTile>[];
+                final yesTile = fixedTiles.isNotEmpty ? fixedTiles[0] : null;
+                final noTile = fixedTiles.length > 1 ? fixedTiles[1] : null;
+                final helpTile = fixedTiles.length > 2 ? fixedTiles[2] : null;
 
-              Future<void> handleLongPressCategory(
-                Category cat,
-                CommunicationIntention intention,
-              ) async {
-                if (ref.read(settingsProvider).editMode) {
-                  final choice = await askEditOrMove();
-                  if (!context.mounted || choice == null) return;
-                  if (choice == 'move') {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          lang == 'am'
-                              ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
-                              : 'Moving categories is not supported yet. Only tiles can be moved.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                }
-                final styleKey = 'cat_${intention.key}_${cat.slug}';
-                final styleNotifier = ref.read(perTileStylesProvider.notifier);
-                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
-                final customIcon = cat.icon?.trim();
-                final initialImg = (customIcon != null &&
-                        (customIcon.startsWith('symbols/') ||
-                            customIcon.startsWith('/') ||
-                            (customIcon.length >= 3 && customIcon[1] == ':') ||
-                            customIcon.startsWith('data:') ||
-                            customIcon.startsWith('blob:') ||
-                            customIcon.startsWith('https://')))
-                    ? customIcon
-                    : _categorySymbolPath(cat.slug);
-                final changed = await showCategoryLongPressEditorDialog(
-                  context,
-                  category: cat,
-                  initialImage: initialImg,
-                  intention: intention,
-                  repository: ref.read(repositoryProvider),
-                  registry: ref.read(assetRegistryProvider),
-                  language: lang,
-                  highContrast: hc,
-                  gridColumns: currentStyle?.tileSize ?? 3,
-                  textSize: currentStyle?.textSize ?? 1,
-                  onUpdateGridColumns: (cols) =>
-                      styleNotifier.setStyle(styleKey, tileSize: cols),
-                  onUpdateTextSize: (sz) =>
-                      styleNotifier.setStyle(styleKey, textSize: sz),
-                );
-                if (changed == true && context.mounted) {
-                  invalidateTileProviders();
-                }
-              }
-
-              Future<void> handleLongPressHub(
-                CommunicatorCategoryTile hubTile,
-              ) async {
-                if (ref.read(settingsProvider).editMode) {
-                  final choice = await askEditOrMove();
-                  if (!context.mounted || choice == null) return;
-                  if (choice == 'move') {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          lang == 'am'
-                              ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
-                              : 'Moving categories is not supported yet. Only tiles can be moved.',
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-                }
-                final styleKey = 'hub_${hubTile.slug}';
-                final styleNotifier = ref.read(perTileStylesProvider.notifier);
-                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
-                final prefsMap =
-                    ref.read(communicatorTilePrefsProvider).valueOrNull ??
-                        const <String, CommunicatorTilePref>{};
-                final isHidden =
-                    prefsMap['home_cat:${hubTile.slug}']?.isHidden ?? false;
-                final changed = await showHubLongPressEditorDialog(
-                  context,
-                  hubTile: hubTile,
-                  tileRepository: ref.read(tileRepositoryProvider),
-                  registry: ref.read(assetRegistryProvider),
-                  language: lang,
-                  highContrast: hc,
-                  gridColumns: currentStyle?.tileSize ?? 3,
-                  textSize: currentStyle?.textSize ?? 1,
-                  onUpdateGridColumns: (cols) =>
-                      styleNotifier.setStyle(styleKey, tileSize: cols),
-                  onUpdateTextSize: (sz) =>
-                      styleNotifier.setStyle(styleKey, textSize: sz),
-                  isHidden: isHidden,
-                );
-                if (changed == true && context.mounted) {
-                  invalidateTileProviders();
-                }
-              }
-
-              Future<void> handleLongPressFolder(
-                CommunicationFolder folder,
-              ) async {
-                final styleKey = 'folder_${folder.id}';
-                final styleNotifier = ref.read(perTileStylesProvider.notifier);
-                final currentStyle = ref.read(perTileStylesProvider)[styleKey];
-                final changed = await showFolderLongPressEditorDialog(
-                  context,
-                  folder: folder,
-                  repository: ref.read(repositoryProvider),
-                  registry: ref.read(assetRegistryProvider),
-                  language: lang,
-                  highContrast: hc,
-                  gridColumns: currentStyle?.tileSize ?? 3,
-                  textSize: currentStyle?.textSize ?? 1,
-                  onUpdateGridColumns: (cols) =>
-                      styleNotifier.setStyle(styleKey, tileSize: cols),
-                  onUpdateTextSize: (sz) =>
-                      styleNotifier.setStyle(styleKey, textSize: sz),
-                );
-                if (changed == true && context.mounted) {
-                  invalidateTileProviders();
-                }
-              }
-
-              Future<void> handleOpenSettings() async {
-                final currentPin = ref.read(editPinProvider);
-                if (currentPin != null && currentPin.isNotEmpty) {
-                  final entered = await showCommunicatorPinDialog(
-                    context,
-                    strings: strings,
-                  );
-                  if (!context.mounted || entered == null) return;
-                  if (entered != currentPin) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text(strings.pinWrong)));
-                    return;
-                  }
-                }
-                if (!context.mounted) return;
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const CommunicatorSettingsScreen(),
-                  ),
-                );
-              }
-
-              final middleContent = _buildMiddleZone(
-                context: context,
-                ref: ref,
-                route: currentRoute,
-                spec: spec,
-                language: lang,
-                strings: strings,
-                selectedKey: sentenceState.selectedKey,
-                highContrast: hc,
-                editMode: editMode,
-                onTapTile: (
-                  tile, {
+                Future<void> handleSpeakTile(
+                  CommunicationTile tile, {
                   String? selectedKeyOverride,
                   CommunicationIntention? intentionOverride,
                 }) async {
-                  if (editMode) {
-                    if (currentRoute.kind == CommunicatorPageKind.sentenceHub) {
-                      final catList = ref
-                              .read(communicatorHubSentenceTilesProvider((
-                                hubSlug: currentRoute.slug,
-                                subSlug: currentRoute.subCategorySlug ?? 'all',
-                                includeHidden: true,
-                              )))
-                              .valueOrNull ??
-                          <CommunicationTile>[tile];
-                      await openTileEditActions(tile, catList, null);
-                      return;
-                    }
-                    if (currentRoute.kind == CommunicatorPageKind.category &&
-                        currentRoute.slug.startsWith('word_sub:')) {
-                      final catList = ref
-                              .read(communicatorWordSubCategoryTilesProvider((
-                                subSlug: currentRoute.subCategorySlug ?? 'all',
-                                includeHidden: true,
-                              )))
-                              .valueOrNull ??
-                          <CommunicationTile>[tile];
-                      await openTileEditActions(tile, catList, null);
-                      return;
-                    }
-                    if (currentRoute.kind == CommunicatorPageKind.phrases &&
-                        currentRoute.subCategorySlug != null &&
-                        currentRoute.subCategorySlug != 'all') {
-                      final catList = ref
-                              .read(communicatorHubSentenceTilesProvider((
-                                hubSlug: 'all',
-                                subSlug: currentRoute.subCategorySlug!,
-                                includeHidden: true,
-                              )))
-                              .valueOrNull ??
-                          <CommunicationTile>[tile];
-                      await openTileEditActions(tile, catList, null);
-                      return;
-                    }
-                    final catSlug =
-                        currentRoute.kind == CommunicatorPageKind.category
-                            ? currentRoute.slug
-                            : (currentRoute.kind == CommunicatorPageKind.favorites
-                                ? 'favorites'
-                                : tile.communicatorCategory);
-                    final catList = currentRoute.kind ==
-                            CommunicatorPageKind.favorites
-                        ? (ref.read(communicatorFavoritesProvider).valueOrNull ??
-                            <CommunicationTile>[tile])
-                        : (ref
-                                .read(communicatorCategoryTilesEditProvider(catSlug))
-                                .valueOrNull ??
-                            <CommunicationTile>[tile]);
-                    await openTileEditActions(tile, catList, catSlug);
-                    return;
-                  }
-                  await handleSpeakTile(
+                  final targetIntention = intentionOverride ??
+                      currentRoute.intention ??
+                      _inferIntentionForTile(tile);
+                  final resolved = await engine.selectTile(
                     tile,
-                    selectedKeyOverride: selectedKeyOverride,
-                    intentionOverride: currentRoute.intention,
+                    intentionOverride: targetIntention,
+                    speakOnSelect: false,
+                    replaceExisting: true,
                   );
-                },
-                onToggleFavorite: handleToggleFavorite,
-                onLongPressTile: handleLongPressTile,
-                onLongPressCategory: handleLongPressCategory,
-                onLongPressHub: handleLongPressHub,
-                onLongPressFolder: handleLongPressFolder,
-                onTapOneTapSubtile: handleOneTapSubtile,
-                onEditHomeCategory: (cat) =>
-                    openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
-                onEditWordsCategory: (cat) =>
-                    openCategoryFolderEditor(cat, overridePrefix: 'word_cat'),
-                onEditRequestsSubtile: openRequestsSubtileEdit,
-                onInvalidate: invalidateTileProviders,
-              );
-
-              final displayedSentenceText = !engineState.isEmpty
-                  ? engineState.displayText
-                  : sentenceState.text;
-
-              final breadcrumbSegments = navStack
-                  .skip(1)
-                  .map((r) => r.titleFor(lang).trim())
-                  .where((t) => t.isNotEmpty)
-                  .toList();
-              final directoryPath = breadcrumbSegments.isEmpty
-                  ? null
-                  : '${breadcrumbSegments.join('/')}/';
-
-              Widget? directoryBar;
-              if (!isMobile) {
-                if (directoryPath != null) {
-                  directoryBar = Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      key: const Key('communicator_directory_bar'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: hc
-                            ? const Color(0xFF1F2937)
-                            : const Color(0xFFEFF4FA),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: hc ? Colors.white54 : const Color(0xFFD5DCE6),
-                        ),
-                      ),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Text(
-                          directoryPath,
-                          key: const Key('communicator_directory_path'),
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-              } else if (canPop || directoryPath != null) {
-                directoryBar = Row(
-                  key: const Key('communicator_directory_bar'),
-                  children: [
-                    if (canPop) ...[
-                      OutlinedButton(
-                        key: const Key('communicator_back_button'),
-                        onPressed: () {
-                          if (quickWordsOpen) {
-                            ref.read(quickWordsMenuOpenProvider.notifier).state =
-                                false;
-                          } else {
-                            ref
-                                .read(communicatorNavProvider.notifier)
-                                .popRoute();
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: hc
-                              ? const Color(0xFF1F2937)
-                              : Colors.white,
-                          foregroundColor: CommunicatorPalette.primaryText(
-                              highContrast: hc),
-                          side: BorderSide(
-                            color: hc
-                                ? Colors.white54
-                                : const Color(0xFFD5DCE6),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          minimumSize: const Size(0, 34),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          strings.back,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (directoryPath != null)
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: hc
-                                ? const Color(0xFF1F2937)
-                                : const Color(0xFFEFF4FA),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: hc
-                                  ? Colors.white54
-                                  : const Color(0xFFD5DCE6),
-                            ),
-                          ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Text(
-                              directoryPath,
-                              key: const Key('communicator_directory_path'),
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: CommunicatorPalette.primaryText(
-                                    highContrast: hc),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              }
-
-              final header = CommunicatorSentenceBar(
-                spec: spec,
-                strings: strings,
-                sentenceText: displayedSentenceText,
-                canPop: isMobile
-                    ? (canPop || inlineSearchOpen || quickWordsOpen)
-                    : canPop,
-                isSpeaking: isSpeaking,
-                highContrast: hc,
-                language: lang,
-                searchableTiles: searchTiles,
-                screenTitle: null,
-                showKeyboardButton: !isMobile && settings.showAmharicKeyboard,
-                onOpenKeyboard: !isMobile ? handleOpenKeyboard : null,
-                hasDeletableToken: !engineState.isEmpty,
-                onDeleteLast: handleDeleteLastSentenceBar,
-                onOpenSearch: isMobile
-                    ? null
-                    : () {
-                        ref.read(offlineSearchQueryProvider.notifier).state =
-                            '';
-                        ref.read(communicatorNavProvider.notifier).pushRoute(
-                              const CommunicatorRoute(
-                                kind: CommunicatorPageKind.search,
-                                slug: 'search',
-                                colorValue: CommunicatorPalette.neutralColor,
-                                titlesByLang: <String, String>{
-                                  'am': 'ፍለጋ',
-                                  'en': 'Search',
-                                  'om': 'Barbaacha',
-                                  'ti': 'ድለያ',
-                                },
-                              ),
-                            );
-                      },
-                onSelectSuggestion: (tile) async {
                   if (!context.mounted) return;
-                  if (editMode) {
+                  if (!resolved.isAvailable) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(content: Text(strings.unavailableExpression)),
+                      );
+                  } else {
                     ref.read(communicatorSentenceProvider.notifier).setSentence(
-                          text: tile.displayLabel(lang),
-                          builtSentence: null,
+                          text:
+                              ref.read(communicationEngineProvider).displayText,
+                          builtSentence: resolved.sentence,
                           activeTile: tile,
-                          selectedKey: tile.tileKey,
+                          selectedKey: selectedKeyOverride ?? tile.tileKey,
                         );
+                    unawaited(
+                      ref
+                          .read(communicatorSpeechServiceProvider)
+                          .speakResolvedExpression(resolved),
+                    );
+                  }
+                  ref.invalidate(communicatorRecentTilesProvider);
+                }
+
+                Future<void> handleToggleFavorite(
+                  CommunicationTile tile, {
+                  CommunicationIntention? intentionOverride,
+                }) async {
+                  final defaultIntent = intentionOverride ??
+                      currentRoute.intention ??
+                      _inferIntentionForTile(tile);
+                  await ref.read(tileRepositoryProvider).toggleFavorite(
+                        tile.tileKey,
+                        defaultIntention: defaultIntent,
+                      );
+                  invalidateTileProviders();
+                }
+
+                Future<void> handleOneTapSubtile(
+                  CommunicatorCategoryTile sub,
+                ) async {
+                  final targetSlug = sub.targetTileSlug;
+                  if (targetSlug == null || targetSlug.isEmpty) return;
+                  final repo = ref.read(tileRepositoryProvider);
+                  final tile = await repo.getTileBySlug(targetSlug) ??
+                      await repo.getTileByKey(targetSlug);
+                  if (tile != null) {
+                    await handleSpeakTile(
+                      tile,
+                      selectedKeyOverride: sub.slug,
+                      intentionOverride: CommunicationIntention.request,
+                    );
+                  }
+                }
+
+                Future<void> handleSpeakSentenceBar() async {
+                  if (!engineState.isEmpty) {
+                    await engine.speakMessage();
                     return;
                   }
-                  await handleSpeakTile(
-                    tile,
-                    selectedKeyOverride: tile.tileKey,
-                    intentionOverride: _inferIntentionForTile(tile),
+                  final current = ref.read(communicatorSentenceProvider);
+                  if (current.text.trim().isEmpty) return;
+                  final speech = ref.read(communicatorSpeechServiceProvider);
+                  final built = current.builtSentence ??
+                      BuiltSentence(
+                        language: lang,
+                        text: current.text,
+                        templateType: 'response',
+                      );
+                  await speech.speakSentence(built, tile: current.activeTile);
+                }
+
+                void handleDeleteLastSentenceBar() {
+                  engine.deleteLast();
+                  final remaining = ref.read(communicationEngineProvider);
+                  if (remaining.isEmpty) {
+                    ref.read(communicatorSentenceProvider.notifier).clear();
+                  } else {
+                    final last = remaining.tokens.last;
+                    ref.read(communicatorSentenceProvider.notifier).setSentence(
+                          text: remaining.displayText,
+                          builtSentence: last.resolved.sentence,
+                          activeTile: last.tile,
+                          selectedKey: last.tile.tileKey,
+                        );
+                  }
+                }
+
+                void handleClearSentenceBar() {
+                  engine.clear();
+                  ref.read(communicatorSentenceProvider.notifier).clear();
+                }
+
+                Future<void> handleOpenKeyboard() async {
+                  final typed = await showEthiopicKeyboardModal(
+                    context,
+                    initialText: ref.read(communicatorSentenceProvider).text,
+                    highContrast: hc,
                   );
-                },
-                onSpeakCustomText: (typedText) async {
-                  final clean = typedText.trim();
-                  if (clean.isEmpty) return;
+                  if (typed == null ||
+                      typed.trim().isEmpty ||
+                      !context.mounted) {
+                    return;
+                  }
+                  final clean = typed.trim();
                   final built = BuiltSentence(
                     language: lang,
                     text: clean,
@@ -1479,232 +890,768 @@ class CommunicatorScreen extends ConsumerWidget {
                   await ref
                       .read(communicatorSpeechServiceProvider)
                       .speakSentence(built);
-                },
-                onBack: () {
-                  if (quickWordsOpen) {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  } else if (inlineSearchOpen) {
-                    ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  } else {
-                    ref.read(communicatorNavProvider.notifier).popRoute();
+                }
+
+                Future<void> handleQuickAdd() async {
+                  final repo = ref.read(repositoryProvider);
+                  final registry = ref.read(assetRegistryProvider);
+                  bool? saved;
+
+                  switch (currentRoute.kind) {
+                    case CommunicatorPageKind.home:
+                    case CommunicatorPageKind.favorites:
+                      saved = await showQuickAddFolderDialog(
+                        context,
+                        repository: repo,
+                        registry: registry,
+                        language: lang,
+                        highContrast: hc,
+                      );
+                      break;
+                    case CommunicatorPageKind.intentionCategories:
+                      saved = await showQuickAddCategoryDialog(
+                        context,
+                        repository: repo,
+                        registry: registry,
+                        intention: currentRoute.intention ??
+                            CommunicationIntention.request,
+                        language: lang,
+                        highContrast: hc,
+                      );
+                      break;
+                    default:
+                      final catSlug = currentRoute.kind ==
+                              CommunicatorPageKind.intentionItems
+                          ? (currentRoute.slug == 'pain'
+                              ? 'body'
+                              : currentRoute.slug)
+                          : (currentRoute.kind ==
+                                  CommunicatorPageKind.intentionDirect
+                              ? (currentRoute.intention ==
+                                      CommunicationIntention.greeting
+                                  ? 'greetings'
+                                  : 'responses')
+                              : null);
+                      saved = await showQuickAddSentenceDialog(
+                        context,
+                        repository: repo,
+                        registry: registry,
+                        audioService: ref.read(audioServiceProvider),
+                        defaultCategory:
+                            defaultAddCategoryForRoute(currentRoute),
+                        language: lang,
+                        highContrast: hc,
+                        intention: currentRoute.intention,
+                        intentionCategorySlug: catSlug,
+                        folderId: currentRoute.kind ==
+                                CommunicatorPageKind.folderItems
+                            ? currentRoute.folderId
+                            : null,
+                      );
+                      break;
                   }
-                },
-                onGoHome: () {
-                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  ref.read(communicatorNavProvider.notifier).resetHome();
-                },
-                isOnSearchPage:
-                    inlineSearchOpen ||
-                        currentRoute.kind == CommunicatorPageKind.search,
-                onSpeak: handleSpeakSentenceBar,
-                onStop: () => ref.read(communicatorSpeechServiceProvider).stop(),
-                onClear: handleClearSentenceBar,
-                onQuickAdd: handleQuickAdd,
-                onSettings: handleOpenSettings,
-              );
 
-              Widget buildFixedBar(Axis axis) {
-                return CommunicatorYesNoHelpBar(
-                  axis: axis,
-                  yesLabel: yesTile?.displayLabel(lang) ??
-                      (lang == 'en' ? 'Yes' : 'አዎ'),
-                  noLabel: noTile?.displayLabel(lang) ??
-                      (lang == 'en' ? 'No' : 'አይ'),
-                  helpLabel: helpTile?.displayLabel(lang) ??
-                      (lang == 'en' ? 'Help' : 'እርዳኝ!'),
-                  yesImagePath: yesTile?.imagePath ?? 'symbols/yes.png',
-                  yesIsPlaceholder: yesTile?.placeholderSymbol ?? false,
-                  noImagePath: noTile?.imagePath ?? 'symbols/no.png',
-                  noIsPlaceholder: noTile?.placeholderSymbol ?? false,
-                  helpImagePath: helpTile?.imagePath ?? 'symbols/help_me.png',
-                  helpIsPlaceholder: helpTile?.placeholderSymbol ?? false,
-                  editMode: editMode,
-                  minButtonSize: spec.yesNoHelpHeight,
-                  labelFontSize: spec.baseLabelFontSize,
-                  selectedSlug: sentenceState.selectedKey,
-                  highContrast: hc,
-                  touchDelayMs: settings.touchDelayMs,
-                  onTapYes: () {
-                    if (yesTile == null) return;
-                    if (editMode) {
-                      openTileEditActions(
-                        yesTile,
-                        const <CommunicationTile>[],
-                        null,
-                        allowHide: false,
-                      );
-                    } else {
-                      handleSpeakTile(
-                        yesTile,
-                        intentionOverride: CommunicationIntention.response,
-                      );
-                    }
-                  },
-                  onTapNo: () {
-                    if (noTile == null) return;
-                    if (editMode) {
-                      openTileEditActions(
-                        noTile,
-                        const <CommunicationTile>[],
-                        null,
-                        allowHide: false,
-                      );
-                    } else {
-                      handleSpeakTile(
-                        noTile,
-                        intentionOverride: CommunicationIntention.response,
-                      );
-                    }
-                  },
-                  onTapHelp: () {
-                    if (helpTile == null) return;
-                    if (editMode) {
-                      openTileEditActions(
-                        helpTile,
-                        const <CommunicationTile>[],
-                        null,
-                        allowHide: false,
-                      );
-                    } else {
-                      handleSpeakTile(
-                        helpTile,
-                        intentionOverride: CommunicationIntention.request,
-                      );
-                    }
-                  },
-                );
-              }
+                  if (saved == true && context.mounted) {
+                    invalidateTileProviders();
+                  }
+                }
 
-              Widget? editBanner;
-              if (editMode) {
-                editBanner = Container(
-                  key: const Key('communicator_edit_mode_bar'),
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: hc
-                        ? const Color(0xFF1F2937)
-                        : const Color(0xFFEDE9FE),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: hc ? Colors.white54 : const Color(0xFF6A1B9A),
+                Future<String?> askEditOrMove() {
+                  return showDialog<String>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(
+                        lang == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const Key('tile_choice_edit'),
+                          onPressed: () => Navigator.of(ctx).pop('edit'),
+                          child: Text(lang == 'am' ? 'አስተካክል' : 'Edit'),
+                        ),
+                        TextButton(
+                          key: const Key('tile_choice_move'),
+                          onPressed: () => Navigator.of(ctx).pop('move'),
+                          child: Text(lang == 'am' ? 'አንቀሳቅስ' : 'Move'),
+                        ),
+                      ],
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Caregiver Edit Mode: tap any tile or Edit badge to change picture, audio & labels.',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        key: const Key('edit_bar_caregiver_dashboard'),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const CaregiverDashboardScreen(),
-                            ),
-                          );
-                        },
-                        child: Text(
-                          'Dashboard',
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight: FontWeight.w700,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      OutlinedButton(
-                        key: const Key('edit_bar_add_word'),
-                        onPressed: () => openAddCustomWord(
-                          defaultAddCategoryForRoute(currentRoute),
-                        ),
-                        child: Text(
-                          '+ Add Word',
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight: FontWeight.w700,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      OutlinedButton(
-                        key: const Key('edit_bar_done'),
-                        onPressed: () => ref
-                            .read(settingsProvider.notifier)
-                            .setEditMode(false),
-                        child: Text(
-                          'Done',
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight: FontWeight.w700,
-                            color: CommunicatorPalette.primaryText(
-                                highContrast: hc),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }
+                  );
+                }
 
-              Widget? predictionStrip;
-              if (settings.showPredictionStrip && !editMode) {
-                final predicted = ref.watch(predictedItemsProvider);
-                if (predicted.isNotEmpty) {
-                  predictionStrip = SizedBox(
-                    key: const Key('communicator_prediction_strip'),
-                    height: 40,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: predicted.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (_, i) {
-                        final pItem = predicted[i];
-                        return OutlinedButton(
-                          onPressed: () async {
-                            final slug = pItem.slug;
-                            if (slug != null && slug.isNotEmpty) {
-                              final tile = await ref
-                                  .read(tileRepositoryProvider)
-                                  .getTileBySlug(slug);
-                              if (tile != null) {
-                                await handleSpeakTile(tile);
-                                return;
-                              }
+                Future<void> handleLongPressTile(
+                  CommunicationTile tile, {
+                  CommunicationIntention? intentionOverride,
+                  String? categorySlug,
+                  List<String>? orderedKeys,
+                }) async {
+                  final styleNotifier =
+                      ref.read(perTileStylesProvider.notifier);
+                  final currentStyle =
+                      ref.read(perTileStylesProvider)[tile.tileKey];
+                  final effectiveCatSlug = categorySlug ??
+                      (currentRoute.kind ==
+                                  CommunicatorPageKind.intentionItems ||
+                              currentRoute.kind == CommunicatorPageKind.category
+                          ? currentRoute.slug
+                          : currentRoute.kind ==
+                                  CommunicatorPageKind.intentionDirect
+                              ? (currentRoute.intention ==
+                                      CommunicationIntention.greeting
+                                  ? 'greetings'
+                                  : 'responses')
+                              : tile.communicatorCategory);
+                  final List<String> effectiveKeys =
+                      orderedKeys ?? ref.read(_activeGridKeysProvider);
+                  final canReorder =
+                      effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
+                  // In edit mode a long-press asks: Edit the tile, or Move it.
+                  if (ref.read(settingsProvider).editMode && canReorder) {
+                    final choice = await askEditOrMove();
+                    if (!context.mounted || choice == null) return;
+                    if (choice == 'move') {
+                      ref.read(movingTileProvider.notifier).state = (
+                        tile: tile,
+                        categorySlug: effectiveCatSlug,
+                        orderedKeys: List<String>.from(effectiveKeys),
+                      );
+                      return;
+                    }
+                  }
+                  final changed = await showTileLongPressEditorDialog(
+                    context,
+                    tile: tile,
+                    repository: ref.read(repositoryProvider),
+                    tileRepository: ref.read(tileRepositoryProvider),
+                    registry: ref.read(assetRegistryProvider),
+                    audioService: ref.read(audioServiceProvider),
+                    language: lang,
+                    highContrast: hc,
+                    gridColumns: currentStyle?.tileSize ?? 3,
+                    textSize: currentStyle?.textSize ?? 1,
+                    onUpdateGridColumns: (cols) =>
+                        styleNotifier.setStyle(tile.tileKey, tileSize: cols),
+                    onUpdateTextSize: (sz) =>
+                        styleNotifier.setStyle(tile.tileKey, textSize: sz),
+                    intention: intentionOverride ??
+                        currentRoute.intention ??
+                        _inferIntentionForTile(tile),
+                    categorySlug: effectiveCatSlug,
+                  );
+                  if (changed == true && context.mounted) {
+                    invalidateTileProviders();
+                  }
+                }
+
+                Future<void> handleLongPressCategory(
+                  Category cat,
+                  CommunicationIntention intention,
+                ) async {
+                  if (ref.read(settingsProvider).editMode) {
+                    final choice = await askEditOrMove();
+                    if (!context.mounted || choice == null) return;
+                    if (choice == 'move') {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            lang == 'am'
+                                ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
+                                : 'Moving categories is not supported yet. Only tiles can be moved.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                  }
+                  final styleKey = 'cat_${intention.key}_${cat.slug}';
+                  final styleNotifier =
+                      ref.read(perTileStylesProvider.notifier);
+                  final currentStyle =
+                      ref.read(perTileStylesProvider)[styleKey];
+                  final customIcon = cat.icon?.trim();
+                  final initialImg = (customIcon != null &&
+                          (customIcon.startsWith('symbols/') ||
+                              customIcon.startsWith('/') ||
+                              (customIcon.length >= 3 &&
+                                  customIcon[1] == ':') ||
+                              customIcon.startsWith('data:') ||
+                              customIcon.startsWith('blob:') ||
+                              customIcon.startsWith('https://')))
+                      ? customIcon
+                      : _categorySymbolPath(cat.slug);
+                  final changed = await showCategoryLongPressEditorDialog(
+                    context,
+                    category: cat,
+                    initialImage: initialImg,
+                    intention: intention,
+                    repository: ref.read(repositoryProvider),
+                    registry: ref.read(assetRegistryProvider),
+                    language: lang,
+                    highContrast: hc,
+                    gridColumns: currentStyle?.tileSize ?? 3,
+                    textSize: currentStyle?.textSize ?? 1,
+                    onUpdateGridColumns: (cols) =>
+                        styleNotifier.setStyle(styleKey, tileSize: cols),
+                    onUpdateTextSize: (sz) =>
+                        styleNotifier.setStyle(styleKey, textSize: sz),
+                  );
+                  if (changed == true && context.mounted) {
+                    invalidateTileProviders();
+                  }
+                }
+
+                Future<void> handleLongPressHub(
+                  CommunicatorCategoryTile hubTile,
+                ) async {
+                  if (ref.read(settingsProvider).editMode) {
+                    final choice = await askEditOrMove();
+                    if (!context.mounted || choice == null) return;
+                    if (choice == 'move') {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            lang == 'am'
+                                ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
+                                : 'Moving categories is not supported yet. Only tiles can be moved.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                  }
+                  final styleKey = 'hub_${hubTile.slug}';
+                  final styleNotifier =
+                      ref.read(perTileStylesProvider.notifier);
+                  final currentStyle =
+                      ref.read(perTileStylesProvider)[styleKey];
+                  final prefsMap =
+                      ref.read(communicatorTilePrefsProvider).valueOrNull ??
+                          const <String, CommunicatorTilePref>{};
+                  final isHidden =
+                      prefsMap['home_cat:${hubTile.slug}']?.isHidden ?? false;
+                  final changed = await showHubLongPressEditorDialog(
+                    context,
+                    hubTile: hubTile,
+                    tileRepository: ref.read(tileRepositoryProvider),
+                    registry: ref.read(assetRegistryProvider),
+                    language: lang,
+                    highContrast: hc,
+                    gridColumns: currentStyle?.tileSize ?? 3,
+                    textSize: currentStyle?.textSize ?? 1,
+                    onUpdateGridColumns: (cols) =>
+                        styleNotifier.setStyle(styleKey, tileSize: cols),
+                    onUpdateTextSize: (sz) =>
+                        styleNotifier.setStyle(styleKey, textSize: sz),
+                    isHidden: isHidden,
+                  );
+                  if (changed == true && context.mounted) {
+                    invalidateTileProviders();
+                  }
+                }
+
+                Future<void> handleLongPressFolder(
+                  CommunicationFolder folder,
+                ) async {
+                  final styleKey = 'folder_${folder.id}';
+                  final styleNotifier =
+                      ref.read(perTileStylesProvider.notifier);
+                  final currentStyle =
+                      ref.read(perTileStylesProvider)[styleKey];
+                  final changed = await showFolderLongPressEditorDialog(
+                    context,
+                    folder: folder,
+                    repository: ref.read(repositoryProvider),
+                    registry: ref.read(assetRegistryProvider),
+                    language: lang,
+                    highContrast: hc,
+                    gridColumns: currentStyle?.tileSize ?? 3,
+                    textSize: currentStyle?.textSize ?? 1,
+                    onUpdateGridColumns: (cols) =>
+                        styleNotifier.setStyle(styleKey, tileSize: cols),
+                    onUpdateTextSize: (sz) =>
+                        styleNotifier.setStyle(styleKey, textSize: sz),
+                  );
+                  if (changed == true && context.mounted) {
+                    invalidateTileProviders();
+                  }
+                }
+
+                Future<void> handleOpenSettings() async {
+                  final currentPin = ref.read(editPinProvider);
+                  if (currentPin != null && currentPin.isNotEmpty) {
+                    final entered = await showCommunicatorPinDialog(
+                      context,
+                      strings: strings,
+                    );
+                    if (!context.mounted || entered == null) return;
+                    if (entered != currentPin) {
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                            SnackBar(content: Text(strings.pinWrong)));
+                      return;
+                    }
+                  }
+                  if (!context.mounted) return;
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CommunicatorSettingsScreen(),
+                    ),
+                  );
+                }
+
+                final middleContent = _buildMiddleZone(
+                  context: context,
+                  ref: ref,
+                  route: currentRoute,
+                  spec: spec,
+                  language: lang,
+                  strings: strings,
+                  selectedKey: sentenceState.selectedKey,
+                  highContrast: hc,
+                  editMode: editMode,
+                  onTapTile: (
+                    tile, {
+                    String? selectedKeyOverride,
+                    CommunicationIntention? intentionOverride,
+                  }) async {
+                    if (editMode) {
+                      if (currentRoute.kind ==
+                          CommunicatorPageKind.sentenceHub) {
+                        final catList = ref
+                                .read(communicatorHubSentenceTilesProvider((
+                                  hubSlug: currentRoute.slug,
+                                  subSlug:
+                                      currentRoute.subCategorySlug ?? 'all',
+                                  includeHidden: true,
+                                )))
+                                .valueOrNull ??
+                            <CommunicationTile>[tile];
+                        await openTileEditActions(tile, catList, null);
+                        return;
+                      }
+                      if (currentRoute.kind == CommunicatorPageKind.category &&
+                          currentRoute.slug.startsWith('word_sub:')) {
+                        final catList = ref
+                                .read(communicatorWordSubCategoryTilesProvider((
+                                  subSlug:
+                                      currentRoute.subCategorySlug ?? 'all',
+                                  includeHidden: true,
+                                )))
+                                .valueOrNull ??
+                            <CommunicationTile>[tile];
+                        await openTileEditActions(tile, catList, null);
+                        return;
+                      }
+                      if (currentRoute.kind == CommunicatorPageKind.phrases &&
+                          currentRoute.subCategorySlug != null &&
+                          currentRoute.subCategorySlug != 'all') {
+                        final catList = ref
+                                .read(communicatorHubSentenceTilesProvider((
+                                  hubSlug: 'all',
+                                  subSlug: currentRoute.subCategorySlug!,
+                                  includeHidden: true,
+                                )))
+                                .valueOrNull ??
+                            <CommunicationTile>[tile];
+                        await openTileEditActions(tile, catList, null);
+                        return;
+                      }
+                      final catSlug = currentRoute.kind ==
+                              CommunicatorPageKind.category
+                          ? currentRoute.slug
+                          : (currentRoute.kind == CommunicatorPageKind.favorites
+                              ? 'favorites'
+                              : tile.communicatorCategory);
+                      final catList = currentRoute.kind ==
+                              CommunicatorPageKind.favorites
+                          ? (ref
+                                  .read(communicatorFavoritesProvider)
+                                  .valueOrNull ??
+                              <CommunicationTile>[tile])
+                          : (ref
+                                  .read(communicatorCategoryTilesEditProvider(
+                                      catSlug))
+                                  .valueOrNull ??
+                              <CommunicationTile>[tile]);
+                      await openTileEditActions(tile, catList, catSlug);
+                      return;
+                    }
+                    await handleSpeakTile(
+                      tile,
+                      selectedKeyOverride: selectedKeyOverride,
+                      intentionOverride: currentRoute.intention,
+                    );
+                  },
+                  onToggleFavorite: handleToggleFavorite,
+                  onLongPressTile: handleLongPressTile,
+                  onLongPressCategory: handleLongPressCategory,
+                  onLongPressHub: handleLongPressHub,
+                  onLongPressFolder: handleLongPressFolder,
+                  onTapOneTapSubtile: handleOneTapSubtile,
+                  onEditHomeCategory: (cat) =>
+                      openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
+                  onEditWordsCategory: (cat) =>
+                      openCategoryFolderEditor(cat, overridePrefix: 'word_cat'),
+                  onEditRequestsSubtile: openRequestsSubtileEdit,
+                  onInvalidate: invalidateTileProviders,
+                );
+
+                final displayedSentenceText = !engineState.isEmpty
+                    ? engineState.displayText
+                    : sentenceState.text;
+
+                final breadcrumbSegments = navStack
+                    .skip(1)
+                    .map((r) => r.titleFor(lang).trim())
+                    .where((t) => t.isNotEmpty)
+                    .toList();
+                final directoryPath = breadcrumbSegments.isEmpty
+                    ? null
+                    : '${breadcrumbSegments.join('/')}/';
+
+                Widget? directoryBar;
+                if (!isMobile) {
+                  if (directoryPath != null) {
+                    directoryBar = Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        key: const Key('communicator_directory_bar'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: hc
+                              ? const Color(0xFF1F2937)
+                              : const Color(0xFFEFF4FA),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color:
+                                hc ? Colors.white54 : const Color(0xFFD5DCE6),
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Text(
+                            directoryPath,
+                            key: const Key('communicator_directory_path'),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                } else if (canPop || directoryPath != null) {
+                  directoryBar = Row(
+                    key: const Key('communicator_directory_bar'),
+                    children: [
+                      if (canPop) ...[
+                        OutlinedButton(
+                          key: const Key('communicator_back_button'),
+                          onPressed: () {
+                            if (quickWordsOpen) {
+                              ref
+                                  .read(quickWordsMenuOpenProvider.notifier)
+                                  .state = false;
+                            } else {
+                              ref
+                                  .read(communicatorNavProvider.notifier)
+                                  .popRoute();
                             }
-                            final fallbackText = pItem.primaryLabel(lang);
-                            ref
-                                .read(communicatorSentenceProvider.notifier)
-                                .setSentence(
-                                  text: fallbackText,
-                                  builtSentence: BuiltSentence(
-                                    language: lang,
-                                    text: fallbackText,
-                                    templateType: 'response',
-                                  ),
-                                );
-                            await ref.read(audioServiceProvider).speak([pItem]);
+                          },
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor:
+                                hc ? const Color(0xFF1F2937) : Colors.white,
+                            foregroundColor: CommunicatorPalette.primaryText(
+                                highContrast: hc),
+                            side: BorderSide(
+                              color:
+                                  hc ? Colors.white54 : const Color(0xFFD5DCE6),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            minimumSize: const Size(0, 34),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            strings.back,
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (directoryPath != null)
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: hc
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFEFF4FA),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: hc
+                                    ? Colors.white54
+                                    : const Color(0xFFD5DCE6),
+                              ),
+                            ),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Text(
+                                directoryPath,
+                                key: const Key('communicator_directory_path'),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'Menbere',
+                                  fontSize: spec.isPhoneLandscape ? 12.5 : 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: CommunicatorPalette.primaryText(
+                                      highContrast: hc),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }
+
+                final header = CommunicatorSentenceBar(
+                  spec: spec,
+                  strings: strings,
+                  sentenceText: displayedSentenceText,
+                  canPop: isMobile
+                      ? (canPop || inlineSearchOpen || quickWordsOpen)
+                      : canPop,
+                  isSpeaking: isSpeaking,
+                  highContrast: hc,
+                  language: lang,
+                  searchableTiles: searchTiles,
+                  screenTitle: null,
+                  showKeyboardButton: !isMobile && settings.showAmharicKeyboard,
+                  onOpenKeyboard: !isMobile ? handleOpenKeyboard : null,
+                  hasDeletableToken: !engineState.isEmpty,
+                  onDeleteLast: handleDeleteLastSentenceBar,
+                  onOpenSearch: isMobile
+                      ? null
+                      : () {
+                          ref.read(offlineSearchQueryProvider.notifier).state =
+                              '';
+                          ref.read(communicatorNavProvider.notifier).pushRoute(
+                                const CommunicatorRoute(
+                                  kind: CommunicatorPageKind.search,
+                                  slug: 'search',
+                                  colorValue: CommunicatorPalette.neutralColor,
+                                  titlesByLang: <String, String>{
+                                    'am': 'ፍለጋ',
+                                    'en': 'Search',
+                                    'om': 'Barbaacha',
+                                    'ti': 'ድለያ',
+                                  },
+                                ),
+                              );
+                        },
+                  onSelectSuggestion: (tile) async {
+                    if (!context.mounted) return;
+                    if (editMode) {
+                      ref
+                          .read(communicatorSentenceProvider.notifier)
+                          .setSentence(
+                            text: tile.displayLabel(lang),
+                            builtSentence: null,
+                            activeTile: tile,
+                            selectedKey: tile.tileKey,
+                          );
+                      return;
+                    }
+                    await handleSpeakTile(
+                      tile,
+                      selectedKeyOverride: tile.tileKey,
+                      intentionOverride: _inferIntentionForTile(tile),
+                    );
+                  },
+                  onSpeakCustomText: (typedText) async {
+                    final clean = typedText.trim();
+                    if (clean.isEmpty) return;
+                    final built = BuiltSentence(
+                      language: lang,
+                      text: clean,
+                      templateType: 'response',
+                    );
+                    ref.read(communicatorSentenceProvider.notifier).setSentence(
+                          text: clean,
+                          builtSentence: built,
+                          activeTile: null,
+                          selectedKey: null,
+                        );
+                    await ref
+                        .read(communicatorSpeechServiceProvider)
+                        .speakSentence(built);
+                  },
+                  onBack: () {
+                    if (quickWordsOpen) {
+                      ref.read(quickWordsMenuOpenProvider.notifier).state =
+                          false;
+                    } else if (inlineSearchOpen) {
+                      ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    } else {
+                      ref.read(communicatorNavProvider.notifier).popRoute();
+                    }
+                  },
+                  onGoHome: () {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    ref.read(communicatorNavProvider.notifier).resetHome();
+                  },
+                  isOnSearchPage: inlineSearchOpen ||
+                      currentRoute.kind == CommunicatorPageKind.search,
+                  onSpeak: handleSpeakSentenceBar,
+                  onStop: () =>
+                      ref.read(communicatorSpeechServiceProvider).stop(),
+                  onClear: handleClearSentenceBar,
+                  onQuickAdd: handleQuickAdd,
+                  onSettings: handleOpenSettings,
+                );
+
+                Widget buildFixedBar(Axis axis) {
+                  return CommunicatorYesNoHelpBar(
+                    axis: axis,
+                    yesLabel: yesTile?.displayLabel(lang) ??
+                        (lang == 'en' ? 'Yes' : 'አዎ'),
+                    noLabel: noTile?.displayLabel(lang) ??
+                        (lang == 'en' ? 'No' : 'አይ'),
+                    helpLabel: helpTile?.displayLabel(lang) ??
+                        (lang == 'en' ? 'Help' : 'እርዳኝ!'),
+                    yesImagePath: yesTile?.imagePath ?? 'symbols/yes.png',
+                    yesIsPlaceholder: yesTile?.placeholderSymbol ?? false,
+                    noImagePath: noTile?.imagePath ?? 'symbols/no.png',
+                    noIsPlaceholder: noTile?.placeholderSymbol ?? false,
+                    helpImagePath: helpTile?.imagePath ?? 'symbols/help_me.png',
+                    helpIsPlaceholder: helpTile?.placeholderSymbol ?? false,
+                    editMode: editMode,
+                    minButtonSize: spec.yesNoHelpHeight,
+                    labelFontSize: spec.baseLabelFontSize,
+                    selectedSlug: sentenceState.selectedKey,
+                    highContrast: hc,
+                    touchDelayMs: settings.touchDelayMs,
+                    onTapYes: () {
+                      if (yesTile == null) return;
+                      if (editMode) {
+                        openTileEditActions(
+                          yesTile,
+                          const <CommunicationTile>[],
+                          null,
+                          allowHide: false,
+                        );
+                      } else {
+                        handleSpeakTile(
+                          yesTile,
+                          intentionOverride: CommunicationIntention.response,
+                        );
+                      }
+                    },
+                    onTapNo: () {
+                      if (noTile == null) return;
+                      if (editMode) {
+                        openTileEditActions(
+                          noTile,
+                          const <CommunicationTile>[],
+                          null,
+                          allowHide: false,
+                        );
+                      } else {
+                        handleSpeakTile(
+                          noTile,
+                          intentionOverride: CommunicationIntention.response,
+                        );
+                      }
+                    },
+                    onTapHelp: () {
+                      if (helpTile == null) return;
+                      if (editMode) {
+                        openTileEditActions(
+                          helpTile,
+                          const <CommunicationTile>[],
+                          null,
+                          allowHide: false,
+                        );
+                      } else {
+                        handleSpeakTile(
+                          helpTile,
+                          intentionOverride: CommunicationIntention.request,
+                        );
+                      }
+                    },
+                  );
+                }
+
+                Widget? editBanner;
+                if (editMode) {
+                  editBanner = Container(
+                    key: const Key('communicator_edit_mode_bar'),
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: hc
+                          ? const Color(0xFF1F2937)
+                          : const Color(0xFFEDE9FE),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: hc ? Colors.white54 : const Color(0xFF6A1B9A),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Caregiver Edit Mode: tap any tile or Edit badge to change picture, audio & labels.',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          key: const Key('edit_bar_caregiver_dashboard'),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    const CaregiverDashboardScreen(),
+                              ),
+                            );
                           },
                           child: Text(
-                            pItem.primaryLabel(lang),
+                            'Dashboard',
                             style: TextStyle(
                               fontFamily: 'Menbere',
                               fontWeight: FontWeight.w700,
@@ -1712,172 +1659,264 @@ class CommunicatorScreen extends ConsumerWidget {
                                   highContrast: hc),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton(
+                          key: const Key('edit_bar_add_word'),
+                          onPressed: () => openAddCustomWord(
+                            defaultAddCategoryForRoute(currentRoute),
+                          ),
+                          child: Text(
+                            '+ Add Word',
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontWeight: FontWeight.w700,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        OutlinedButton(
+                          key: const Key('edit_bar_done'),
+                          onPressed: () => ref
+                              .read(settingsProvider.notifier)
+                              .setEditMode(false),
+                          child: Text(
+                            'Done',
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontWeight: FontWeight.w700,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 }
-              }
 
-              final bottomMenu = CommunicatorOverlappedBottomMenu(
-                spec: spec,
-                strings: strings,
-                highContrast: hc,
-                isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
-                isSearchOpen: inlineSearchOpen,
-                isQuickWordsOpen: quickWordsOpen,
-                onHome: () {
-                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  ref.read(communicatorNavProvider.notifier).resetHome();
-                },
-                onToggleSearch: () {
-                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  final next = !ref.read(inlineSearchOpenProvider);
-                  if (next) {
-                    ref.read(offlineSearchQueryProvider.notifier).state = '';
-                  }
-                  ref.read(inlineSearchOpenProvider.notifier).state = next;
-                },
-                onToggleQuickWords: () {
-                  ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  ref.read(quickWordsMenuOpenProvider.notifier).state =
-                      !ref.read(quickWordsMenuOpenProvider);
-                },
-                onQuickAdd: () {
-                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  if (inlineSearchOpen) {
-                    ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  }
-                  handleQuickAdd();
-                },
-                onSettings: () {
-                  ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-                  if (inlineSearchOpen) {
-                    ref.read(inlineSearchOpenProvider.notifier).state = false;
-                  }
-                  handleOpenSettings();
-                },
-              );
-
-              final movingTile = ref.watch(movingTileProvider);
-              final moveBanner = movingTile == null
-                  ? null
-                  : Container(
-                      key: const Key('tile_move_mode_banner'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: hc
-                            ? const Color(0xFF1F2937)
-                            : const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: hc ? Colors.white : const Color(0xFF0284C7),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
+                Widget? predictionStrip;
+                if (settings.showPredictionStrip && !editMode) {
+                  final predicted = ref.watch(predictedItemsProvider);
+                  if (predicted.isNotEmpty) {
+                    predictionStrip = SizedBox(
+                      key: const Key('communicator_prediction_strip'),
+                      height: 40,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: predicted.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (_, i) {
+                          final pItem = predicted[i];
+                          return OutlinedButton(
+                            onPressed: () async {
+                              final slug = pItem.slug;
+                              if (slug != null && slug.isNotEmpty) {
+                                final tile = await ref
+                                    .read(tileRepositoryProvider)
+                                    .getTileBySlug(slug);
+                                if (tile != null) {
+                                  await handleSpeakTile(tile);
+                                  return;
+                                }
+                              }
+                              final fallbackText = pItem.primaryLabel(lang);
+                              ref
+                                  .read(communicatorSentenceProvider.notifier)
+                                  .setSentence(
+                                    text: fallbackText,
+                                    builtSentence: BuiltSentence(
+                                      language: lang,
+                                      text: fallbackText,
+                                      templateType: 'response',
+                                    ),
+                                  );
+                              await ref
+                                  .read(audioServiceProvider)
+                                  .speak([pItem]);
+                            },
                             child: Text(
-                              lang == 'am'
-                                  ? 'ቦታ ለመቀየር ሌላ ካርድ ይንኩ'
-                                  : 'Tap another tile to swap positions',
+                              pItem.primaryLabel(lang),
                               style: TextStyle(
+                                fontFamily: 'Menbere',
                                 fontWeight: FontWeight.w700,
-                                color: hc
-                                    ? Colors.white
-                                    : const Color(0xFF0369A1),
+                                color: CommunicatorPalette.primaryText(
+                                    highContrast: hc),
                               ),
                             ),
-                          ),
-                          TextButton(
-                            key: const Key('tile_move_cancel_btn'),
-                            onPressed: () => ref
-                                .read(movingTileProvider.notifier)
-                                .state = null,
-                            child: Text(lang == 'am' ? 'ተው' : 'Cancel'),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     );
+                  }
+                }
 
-              final inlineSearchPanel = (isMobile && inlineSearchOpen)
-                  ? Positioned.fill(
-                      child: _MobileOverlappedSearchOverlay(
-                        spec: spec,
-                        strings: strings,
-                        language: lang,
-                        highContrast: hc,
-                        currentRoute: currentRoute,
-                        selectedKey: sentenceState.selectedKey,
-                        onClose: () => ref
-                            .read(inlineSearchOpenProvider.notifier)
-                            .state = false,
-                        onTapTile: (tile) => handleSpeakTile(
-                          tile,
-                          intentionOverride: _inferIntentionForTile(tile),
+                final bottomMenu = CommunicatorOverlappedBottomMenu(
+                  spec: spec,
+                  strings: strings,
+                  highContrast: hc,
+                  isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
+                  isSearchOpen: inlineSearchOpen,
+                  isQuickWordsOpen: quickWordsOpen,
+                  onHome: () {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    ref.read(communicatorNavProvider.notifier).resetHome();
+                  },
+                  onToggleSearch: () {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                    final next = !ref.read(inlineSearchOpenProvider);
+                    if (next) {
+                      ref.read(offlineSearchQueryProvider.notifier).state = '';
+                    }
+                    ref.read(inlineSearchOpenProvider.notifier).state = next;
+                  },
+                  onToggleQuickWords: () {
+                    ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    ref.read(quickWordsMenuOpenProvider.notifier).state =
+                        !ref.read(quickWordsMenuOpenProvider);
+                  },
+                  onQuickAdd: () {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                    if (inlineSearchOpen) {
+                      ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    }
+                    handleQuickAdd();
+                  },
+                  onSettings: () {
+                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
+                    if (inlineSearchOpen) {
+                      ref.read(inlineSearchOpenProvider.notifier).state = false;
+                    }
+                    handleOpenSettings();
+                  },
+                );
+
+                final movingTile = ref.watch(movingTileProvider);
+                final moveBanner = movingTile == null
+                    ? null
+                    : Container(
+                        key: const Key('tile_move_mode_banner'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
-                      ),
-                    )
-                  : null;
-
-              return Center(
-                child: ConstrainedBox(
-                  key: const Key('communicator_centered_shell'),
-                  constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
-                  child: Padding(
-                    padding: spec.outerPadding,
-                    child: !isMobile
-                        ? Column(
-                            children: [
-                              header,
-                              if (directoryBar != null) ...[
-                                const SizedBox(height: 6),
-                                directoryBar,
-                              ],
-                              if (editBanner != null) ...[
-                                const SizedBox(height: 6),
-                                editBanner,
-                              ],
-                              if (moveBanner != null) ...[
-                                const SizedBox(height: 6),
-                                moveBanner,
-                              ],
-                              if (predictionStrip != null) ...[
-                                const SizedBox(height: 6),
-                                predictionStrip,
-                              ],
-                              SizedBox(height: spec.gridSpacing),
-                              Expanded(child: middleContent),
-                              SizedBox(height: spec.gridSpacing),
-                              SizedBox(
-                                height: spec.yesNoHelpHeight,
-                                child: buildFixedBar(Axis.horizontal),
+                        decoration: BoxDecoration(
+                          color: hc
+                              ? const Color(0xFF1F2937)
+                              : const Color(0xFFE0F2FE),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: hc ? Colors.white : const Color(0xFF0284C7),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                lang == 'am'
+                                    ? 'ቦታ ለመቀየር ሌላ ካርድ ይንኩ'
+                                    : 'Tap another tile to swap positions',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: hc
+                                      ? Colors.white
+                                      : const Color(0xFF0369A1),
+                                ),
                               ),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              if (directoryBar != null) ...[
-                                directoryBar,
+                            ),
+                            TextButton(
+                              key: const Key('tile_move_cancel_btn'),
+                              onPressed: () => ref
+                                  .read(movingTileProvider.notifier)
+                                  .state = null,
+                              child: Text(lang == 'am' ? 'ተው' : 'Cancel'),
+                            ),
+                          ],
+                        ),
+                      );
+
+                final inlineSearchPanel = (isMobile && inlineSearchOpen)
+                    ? Positioned.fill(
+                        child: _MobileOverlappedSearchOverlay(
+                          spec: spec,
+                          strings: strings,
+                          language: lang,
+                          highContrast: hc,
+                          currentRoute: currentRoute,
+                          selectedKey: sentenceState.selectedKey,
+                          onClose: () => ref
+                              .read(inlineSearchOpenProvider.notifier)
+                              .state = false,
+                          onTapTile: (tile) => handleSpeakTile(
+                            tile,
+                            intentionOverride: _inferIntentionForTile(tile),
+                          ),
+                        ),
+                      )
+                    : null;
+
+                return Center(
+                  child: ConstrainedBox(
+                    key: const Key('communicator_centered_shell'),
+                    constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
+                    child: Padding(
+                      padding: spec.outerPadding,
+                      child: !isMobile
+                          ? Column(
+                              children: [
+                                header,
+                                if (directoryBar != null) ...[
+                                  const SizedBox(height: 6),
+                                  directoryBar,
+                                ],
+                                if (editBanner != null) ...[
+                                  const SizedBox(height: 6),
+                                  editBanner,
+                                ],
+                                if (moveBanner != null) ...[
+                                  const SizedBox(height: 6),
+                                  moveBanner,
+                                ],
+                                if (predictionStrip != null) ...[
+                                  const SizedBox(height: 6),
+                                  predictionStrip,
+                                ],
+                                SizedBox(height: spec.gridSpacing),
+                                Expanded(child: middleContent),
+                                SizedBox(height: spec.gridSpacing),
                                 SizedBox(
-                                    height: spec.isPhoneLandscape ? 4 : 6),
+                                  height: spec.yesNoHelpHeight,
+                                  child: buildFixedBar(Axis.horizontal),
+                                ),
                               ],
-                              if (editBanner != null) ...[
-                                editBanner,
-                                const SizedBox(height: 6),
-                              ],
-                              if (moveBanner != null) ...[
-                                moveBanner,
-                                const SizedBox(height: 6),
-                              ],
-                              Expanded(
-                                child: Stack(
+                            )
+                          : Builder(
+                              builder: (context) {
+                                // Mobile: the top bar and bottom menu float over
+                                // the tiles instead of taking space from them.
+                                // Scroll views get matching padding so the first
+                                // and last tiles can still scroll clear of them.
+                                final mq = MediaQuery.of(context);
+                                const topInset = 56.0;
+                                const bottomInset = 80.0;
+                                return Stack(
+                                  fit: StackFit.expand,
                                   children: [
-                                    Positioned.fill(child: middleContent),
+                                    Positioned.fill(
+                                      child: MediaQuery(
+                                        data: mq.copyWith(
+                                          padding: mq.padding.copyWith(
+                                            top: mq.padding.top + topInset,
+                                            bottom:
+                                                mq.padding.bottom + bottomInset,
+                                          ),
+                                        ),
+                                        child: middleContent,
+                                      ),
+                                    ),
                                     if (inlineSearchPanel != null)
                                       inlineSearchPanel,
                                     if (quickWordsOpen) ...[
@@ -1897,7 +1936,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                       Positioned(
                                         left: 0,
                                         right: 0,
-                                        bottom: 4,
+                                        bottom: bottomInset,
                                         child: Material(
                                           key: const Key(
                                             'communicator_quick_words_dropup',
@@ -1930,20 +1969,53 @@ class CommunicatorScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ],
+                                    Positioned(
+                                      top: 0,
+                                      left: 0,
+                                      right: 0,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (directoryBar != null) ...[
+                                            directoryBar,
+                                            SizedBox(
+                                                height: spec.isPhoneLandscape
+                                                    ? 4
+                                                    : 6),
+                                          ],
+                                          if (editBanner != null) ...[
+                                            editBanner,
+                                            const SizedBox(height: 6),
+                                          ],
+                                          if (moveBanner != null) ...[
+                                            moveBanner,
+                                            const SizedBox(height: 6),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      child: Padding(
+                                        padding: EdgeInsets.only(
+                                          bottom: spec.isPhoneLandscape ? 6 : 8,
+                                        ),
+                                        child: bottomMenu,
+                                      ),
+                                    ),
                                   ],
-                                ),
-                              ),
-                              SizedBox(height: spec.isPhoneLandscape ? 6 : 8),
-                              bottomMenu,
-                            ],
-                          ),
+                                );
+                              },
+                            ),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -2378,9 +2450,9 @@ class CommunicatorScreen extends ConsumerWidget {
                             final cols = spec.computeRequestsColumns(
                               constraints.maxWidth,
                             );
-                            final tileW =
-                                (constraints.maxWidth - (cols - 1) * spec.gridSpacing) /
-                                    cols;
+                            final tileW = (constraints.maxWidth -
+                                    (cols - 1) * spec.gridSpacing) /
+                                cols;
                             final tileH = spec.computeTileHeight(
                               tileW,
                               availableHeight: constraints.maxHeight,
@@ -2400,15 +2472,18 @@ class CommunicatorScreen extends ConsumerWidget {
                               itemBuilder: (ctx, index) {
                                 final folder = folders[index];
                                 final folderLabel = switch (language) {
-                                  'en' => (folder.nameEn?.trim().isNotEmpty ?? false)
-                                      ? folder.nameEn!
-                                      : folder.nameAm,
-                                  'om' => (folder.nameOm?.trim().isNotEmpty ?? false)
-                                      ? folder.nameOm!
-                                      : folder.nameAm,
-                                  'ti' => (folder.nameTi?.trim().isNotEmpty ?? false)
-                                      ? folder.nameTi!
-                                      : folder.nameAm,
+                                  'en' =>
+                                    (folder.nameEn?.trim().isNotEmpty ?? false)
+                                        ? folder.nameEn!
+                                        : folder.nameAm,
+                                  'om' =>
+                                    (folder.nameOm?.trim().isNotEmpty ?? false)
+                                        ? folder.nameOm!
+                                        : folder.nameAm,
+                                  'ti' =>
+                                    (folder.nameTi?.trim().isNotEmpty ?? false)
+                                        ? folder.nameTi!
+                                        : folder.nameAm,
                                   _ => folder.nameAm,
                                 };
                                 return CommunicatorTileCard(
@@ -2416,7 +2491,8 @@ class CommunicatorScreen extends ConsumerWidget {
                                   tileKey: 'folder_${folder.id}',
                                   slug: 'folder_${folder.id}',
                                   label: folderLabel,
-                                  imagePath: folder.iconPath ?? 'symbols/all_core.png',
+                                  imagePath:
+                                      folder.iconPath ?? 'symbols/all_core.png',
                                   isPlaceholder: false,
                                   showOneTapDot: false,
                                   categoryColorValue: folder.color,
@@ -2430,17 +2506,21 @@ class CommunicatorScreen extends ConsumerWidget {
                                         .read(communicatorNavProvider.notifier)
                                         .pushRoute(
                                           CommunicatorRoute(
-                                            kind: CommunicatorPageKind.folderItems,
+                                            kind: CommunicatorPageKind
+                                                .folderItems,
                                             slug: 'folder_${folder.id}',
                                             folderId: folder.id,
                                             colorValue: folder.color,
                                             titlesByLang: <String, String>{
                                               'am': folder.nameAm,
-                                              if (folder.nameEn?.isNotEmpty ?? false)
+                                              if (folder.nameEn?.isNotEmpty ??
+                                                  false)
                                                 'en': folder.nameEn!,
-                                              if (folder.nameOm?.isNotEmpty ?? false)
+                                              if (folder.nameOm?.isNotEmpty ??
+                                                  false)
                                                 'om': folder.nameOm!,
-                                              if (folder.nameTi?.isNotEmpty ?? false)
+                                              if (folder.nameTi?.isNotEmpty ??
+                                                  false)
                                                 'ti': folder.nameTi!,
                                             },
                                           ),
@@ -2557,7 +2637,9 @@ class CommunicatorScreen extends ConsumerWidget {
             final reqDest = _mainHubDestinations.firstWhere(
               (d) => d.slug == 'request',
             );
-            ref.read(communicatorNavProvider.notifier).setStack(<CommunicatorRoute>[
+            ref
+                .read(communicatorNavProvider.notifier)
+                .setStack(<CommunicatorRoute>[
               const CommunicatorRoute.home(),
               CommunicatorRoute(
                 kind: reqDest.kind,
@@ -2651,15 +2733,17 @@ class CommunicatorScreen extends ConsumerWidget {
     required Future<void> Function(CommunicationFolder folder)
         onLongPressFolder,
   }) {
-    final coreTiles = ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
-        const <CommunicationTile>[];
+    final coreTiles =
+        ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
+            const <CommunicationTile>[];
     final userFolders = ref.watch(communicationFoldersProvider).valueOrNull ??
         const <CommunicationFolder>[];
     final perTileStyles = ref.watch(perTileStylesProvider);
     final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
         const <String, CommunicatorTilePref>{};
     final visibleDestinations = _mainHubDestinations
-        .where((d) => editMode || tilePrefs['home_cat:${d.slug}']?.isHidden != true)
+        .where((d) =>
+            editMode || tilePrefs['home_cat:${d.slug}']?.isHidden != true)
         .toList(growable: false);
 
     return LayoutBuilder(
@@ -2674,12 +2758,12 @@ class CommunicatorScreen extends ConsumerWidget {
             spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
         final stripTotalHeight =
             coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
-        final hubAvailH = math.max(0.0, constraints.maxHeight - stripTotalHeight);
+        final hubAvailH =
+            math.max(0.0, constraints.maxHeight - stripTotalHeight);
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
-        final canFitWithoutScroll =
-            (!spec.isPhonePortrait || rowCount <= 3) &&
-                hubAvailH >= minNeededHeight;
+        final canFitWithoutScroll = (!spec.isPhonePortrait || rowCount <= 3) &&
+            hubAvailH >= minNeededHeight;
 
         Widget? freqStrip;
         if (coreTiles.isNotEmpty) {
@@ -2747,10 +2831,9 @@ class CommunicatorScreen extends ConsumerWidget {
               );
         }
 
-        final overrides = ref
-                .watch(communicatorTileOverridesProvider)
-                .valueOrNull ??
-            const <String, TileOverride>{};
+        final overrides =
+            ref.watch(communicatorTileOverridesProvider).valueOrNull ??
+                const <String, TileOverride>{};
         Widget buildRow(int r) {
           final start = r * cols;
           return Row(
@@ -2789,14 +2872,15 @@ class CommunicatorScreen extends ConsumerWidget {
                                 onLongPress: () => onLongPressFolder(folder),
                                 onActivate: () {
                                   ref
-                                      .read(communicatorSentenceProvider
-                                          .notifier)
+                                      .read(
+                                          communicatorSentenceProvider.notifier)
                                       .clearSelectedKey();
                                   ref
                                       .read(communicatorNavProvider.notifier)
                                       .pushRoute(
                                         CommunicatorRoute(
-                                          kind: CommunicatorPageKind.folderItems,
+                                          kind:
+                                              CommunicatorPageKind.folderItems,
                                           slug: 'folder_${folder.id}',
                                           folderId: folder.id,
                                           colorValue: folder.color,
@@ -2819,15 +2903,27 @@ class CommunicatorScreen extends ConsumerWidget {
                             final isHubHidden =
                                 tilePrefs['home_cat:${dest.slug}']?.isHidden ==
                                     true;
-                            final effectiveAm = ov != null ? (ov.labelAm ?? '') : dest.am;
-                            final effectiveEn = ov != null ? (ov.labelEn ?? '') : dest.en;
-                            final effectiveOm = ov != null ? (ov.labelOm ?? '') : dest.om;
-                            final effectiveTi = ov != null ? (ov.labelTi ?? '') : dest.ti;
+                            final effectiveAm =
+                                ov != null ? (ov.labelAm ?? '') : dest.am;
+                            final effectiveEn =
+                                ov != null ? (ov.labelEn ?? '') : dest.en;
+                            final effectiveOm =
+                                ov != null ? (ov.labelOm ?? '') : dest.om;
+                            final effectiveTi =
+                                ov != null ? (ov.labelTi ?? '') : dest.ti;
                             final effectiveLabel = switch (language) {
-                              'en' => effectiveEn.isNotEmpty ? effectiveEn : effectiveAm,
-                              'om' => effectiveOm.isNotEmpty ? effectiveOm : effectiveAm,
-                              'ti' => effectiveTi.isNotEmpty ? effectiveTi : effectiveAm,
-                              _ => effectiveAm.isNotEmpty ? effectiveAm : effectiveEn,
+                              'en' => effectiveEn.isNotEmpty
+                                  ? effectiveEn
+                                  : effectiveAm,
+                              'om' => effectiveOm.isNotEmpty
+                                  ? effectiveOm
+                                  : effectiveAm,
+                              'ti' => effectiveTi.isNotEmpty
+                                  ? effectiveTi
+                                  : effectiveAm,
+                              _ => effectiveAm.isNotEmpty
+                                  ? effectiveAm
+                                  : effectiveEn,
                             };
                             final effectiveImage = ov == null
                                 ? dest.symbolPath
@@ -2867,7 +2963,8 @@ class CommunicatorScreen extends ConsumerWidget {
                               editMode: editMode,
                               isHiddenTile: isHubHidden,
                               isEditedTile: ov != null,
-                              editBadgeKey: Key('edit_category_btn_${dest.slug}'),
+                              editBadgeKey:
+                                  Key('edit_category_btn_${dest.slug}'),
                               onEditBadgeTap: editMode
                                   ? () => onEditCategory(editTile)
                                   : null,
@@ -3010,8 +3107,7 @@ class CommunicatorScreen extends ConsumerWidget {
                         customIcon.startsWith('https://')))
                 ? customIcon
                 : _categorySymbolPath(cat.slug);
-            final tileStyle =
-                perTileStyles['cat_${intention.key}_${cat.slug}'];
+            final tileStyle = perTileStyles['cat_${intention.key}_${cat.slug}'];
             return CommunicatorTileCard(
               key: Key('category_tile_${cat.slug}'),
               tileKey: 'cat_${intention.key}_${cat.slug}',
@@ -3493,8 +3589,8 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
               slug: tile.slug,
               label: tile.displayLabel(widget.language),
               imagePath: tile.imagePath,
-              isPlaceholder: tile.placeholderSymbol ||
-                  (tile.imagePath?.isEmpty ?? true),
+              isPlaceholder:
+                  tile.placeholderSymbol || (tile.imagePath?.isEmpty ?? true),
               showOneTapDot: true,
               isSelected: widget.selectedKey == tile.tileKey,
               categoryColorValue: widget.colorValue,
@@ -3553,34 +3649,34 @@ extension _TileDragGrid on _CategoryItemGridState {
         // Only the tile chosen with "Move" can be dragged, and it drags at once.
         if (moving == null || moving.tile.tileKey != tile.tileKey) return card;
         return Draggable<String>(
-        data: tile.tileKey,
-        onDraggableCanceled: (velocity, offset) {
-          ref.read(movingTileProvider.notifier).state = null;
-        },
-        feedback: Material(
-          color: Colors.transparent,
-          child: Container(
-            width: 120,
-            height: 120,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFDBEAFE),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              tile.displayLabel(widget.language),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
+          data: tile.tileKey,
+          onDraggableCanceled: (velocity, offset) {
+            ref.read(movingTileProvider.notifier).state = null;
+          },
+          feedback: Material(
+            color: Colors.transparent,
+            child: Container(
+              width: 120,
+              height: 120,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDBEAFE),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                tile.displayLabel(widget.language),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
               ),
             ),
           ),
-        ),
-        childWhenDragging: Opacity(opacity: 0.35, child: card),
-        child: card,
+          childWhenDragging: Opacity(opacity: 0.35, child: card),
+          child: card,
         );
       },
     );
@@ -3624,10 +3720,8 @@ class _TileEditActionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surfaceColor = highContrast ? const Color(0xFF141414) : Colors.white;
-    final borderColor =
-        highContrast ? Colors.white54 : const Color(0xFFE2E8F0);
-    final handleColor =
-        highContrast ? Colors.white38 : const Color(0xFFCBD5E1);
+    final borderColor = highContrast ? Colors.white54 : const Color(0xFFE2E8F0);
+    final handleColor = highContrast ? Colors.white38 : const Color(0xFFCBD5E1);
     final primaryTextColor =
         highContrast ? Colors.white : const Color(0xFF0F172A);
     final closeBg =
@@ -3715,8 +3809,7 @@ class _TileEditActionSheet extends StatelessWidget {
                     minimumSize: const Size.fromHeight(48),
                     backgroundColor:
                         highContrast ? Colors.white : const Color(0xFF1565C0),
-                    foregroundColor:
-                        highContrast ? Colors.black : Colors.white,
+                    foregroundColor: highContrast ? Colors.black : Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -4133,10 +4226,11 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                 ),
                                 itemBuilder: (ctx, idx) {
                                   final tile = res.items[idx];
-                                  final isFav =
-                                      widget.favoriteRecords.containsKey(tile.tileKey);
+                                  final isFav = widget.favoriteRecords
+                                      .containsKey(tile.tileKey);
                                   return CommunicatorTileCard(
-                                    key: Key('search_result_tile_${tile.tileKey}'),
+                                    key: Key(
+                                        'search_result_tile_${tile.tileKey}'),
                                     tileKey: tile.tileKey,
                                     slug: tile.slug,
                                     label: tile.displayLabel(widget.language),
@@ -4145,9 +4239,11 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                     showOneTapDot: tile.oneTap,
                                     categoryColorValue:
                                         CommunicatorPalette.neutralColor,
-                                    isSelected: widget.selectedKey == tile.tileKey,
+                                    isSelected:
+                                        widget.selectedKey == tile.tileKey,
                                     highContrast: hc,
-                                    labelFontSize: widget.spec.baseLabelFontSize,
+                                    labelFontSize:
+                                        widget.spec.baseLabelFontSize,
                                     minTouchTarget: widget.spec.minTileSize,
                                     editMode: false,
                                     isFavoriteTile: isFav,
@@ -4237,8 +4333,7 @@ class _MobileOverlappedSearchOverlayState
   Widget build(BuildContext context) {
     final hc = widget.highContrast;
     final surface = hc ? const Color(0xFF141414) : Colors.white;
-    final borderColor =
-        hc ? Colors.white70 : const Color(0xFFCBD5E1);
+    final borderColor = hc ? Colors.white70 : const Color(0xFFCBD5E1);
     final textColor = CommunicatorPalette.primaryText(highContrast: hc);
     final muted = CommunicatorPalette.mutedText(highContrast: hc);
     final pillBg = hc ? const Color(0xFF262626) : const Color(0xFFF1F5F9);
