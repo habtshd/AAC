@@ -1283,7 +1283,6 @@ void main() {
           ),
         );
         expect(initialTiles!.length, greaterThan(1));
-        final firstKey = initialTiles[0].tileKey;
         final secondKey = initialTiles[1].tileKey;
 
         // Long-press second tile -> Move to Top
@@ -1292,10 +1291,6 @@ void main() {
         final moveTopFinder =
             find.byKey(const Key('tile_edit_move_top_btn'), skipOffstage: false);
         expect(moveTopFinder, findsOneWidget);
-        expect(
-          find.byKey(const Key('tile_edit_move_btn'), skipOffstage: false),
-          findsOneWidget,
-        );
         await tester.ensureVisible(moveTopFinder);
         await tester.tap(moveTopFinder);
         await _pumpLoaded(tester);
@@ -1307,26 +1302,7 @@ void main() {
         );
         expect(afterMoveTop!.first.tileKey, secondKey);
 
-        // Long-press first tile (secondKey) -> Move / Swap -> tap second tile (firstKey)
-        await tester.longPress(find.byKey(Key('item_tile_$secondKey')));
-        await _pumpLoaded(tester);
-        final moveSwapFinder =
-            find.byKey(const Key('tile_edit_move_btn'), skipOffstage: false);
-        await tester.ensureVisible(moveSwapFinder);
-        await tester.tap(moveSwapFinder);
-        await _pumpLoaded(tester);
-        expect(find.byKey(const Key('tile_move_mode_banner')), findsOneWidget);
-
-        await tester.tap(find.byKey(Key('item_tile_$firstKey')));
-        await _pumpLoaded(tester);
-        expect(find.byKey(const Key('tile_move_mode_banner')), findsNothing);
-
-        final afterSwap = await tester.runAsync(
-          () => tileRepo.getDirectTilesForIntention(
-            CommunicationIntention.greeting,
-          ),
-        );
-        expect(afterSwap!.first.tileKey, firstKey);
+        // Move / Swap was removed: tiles are rearranged by dragging in edit mode.
         expect(tester.takeException(), isNull);
       },
     );

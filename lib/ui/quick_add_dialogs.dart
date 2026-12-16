@@ -253,6 +253,8 @@ class _QuickAddShell extends StatelessWidget {
             ),
             Flexible(
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1217,7 +1219,6 @@ Future<bool?> showTileLongPressEditorDialog(
   CommunicationIntention? intention,
   String? categorySlug,
   Future<void> Function()? onMoveToTop,
-  VoidCallback? onStartMoveSwap,
 }) {
   return showDialog<bool>(
     context: context,
@@ -1236,7 +1237,6 @@ Future<bool?> showTileLongPressEditorDialog(
       intention: intention,
       categorySlug: categorySlug,
       onMoveToTop: onMoveToTop,
-      onStartMoveSwap: onStartMoveSwap,
     ),
   );
 }
@@ -1613,7 +1613,6 @@ class _TileLongPressEditorDialog extends StatefulWidget {
     this.intention,
     this.categorySlug,
     this.onMoveToTop,
-    this.onStartMoveSwap,
   });
 
   final CommunicationTile tile;
@@ -1630,7 +1629,6 @@ class _TileLongPressEditorDialog extends StatefulWidget {
   final CommunicationIntention? intention;
   final String? categorySlug;
   final Future<void> Function()? onMoveToTop;
-  final VoidCallback? onStartMoveSwap;
 
   @override
   State<_TileLongPressEditorDialog> createState() =>
@@ -2066,42 +2064,18 @@ class _TileLongPressEditorDialogState
             ],
           ],
         ),
-        if (widget.onMoveToTop != null || widget.onStartMoveSwap != null) ...[
+        if (widget.onMoveToTop != null) ...[
           const SizedBox(height: 8),
-          Row(
-            children: [
-              if (widget.onMoveToTop != null)
-                Expanded(
-                  child: _QuickAddSegmentButton(
-                    buttonKey: const Key('tile_edit_move_top_btn'),
-                    label: isAm ? 'ወደ ላይ' : 'Move to Top',
-                    highContrast: hc,
-                    onPressed: _saving
-                        ? null
-                        : () async {
-                            Navigator.of(context).pop(true);
-                            await widget.onMoveToTop!();
-                          },
-                  ),
-                ),
-              if (widget.onMoveToTop != null &&
-                  widget.onStartMoveSwap != null)
-                const SizedBox(width: 6),
-              if (widget.onStartMoveSwap != null)
-                Expanded(
-                  child: _QuickAddSegmentButton(
-                    buttonKey: const Key('tile_edit_move_btn'),
-                    label: isAm ? 'ቦታ ቀይር' : 'Move / Swap',
-                    highContrast: hc,
-                    onPressed: _saving
-                        ? null
-                        : () {
-                            Navigator.of(context).pop(false);
-                            widget.onStartMoveSwap!();
-                          },
-                  ),
-                ),
-            ],
+          _QuickAddSegmentButton(
+            buttonKey: const Key('tile_edit_move_top_btn'),
+            label: isAm ? 'ወደ ላይ' : 'Move to Top',
+            highContrast: hc,
+            onPressed: _saving
+                ? null
+                : () async {
+                    Navigator.of(context).pop(true);
+                    await widget.onMoveToTop!();
+                  },
           ),
         ],
         const SizedBox(height: 14),

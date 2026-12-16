@@ -1013,15 +1013,6 @@ class CommunicatorScreen extends ConsumerWidget {
                               .reorderCategoryTiles(effectiveCatSlug, next);
                           invalidateTileProviders();
                         },
-                  onStartMoveSwap: !canReorder
-                      ? null
-                      : () {
-                          ref.read(movingTileProvider.notifier).state = (
-                            tile: tile,
-                            categorySlug: effectiveCatSlug,
-                            orderedKeys: List<String>.from(effectiveKeys),
-                          );
-                        },
                 );
                 if (changed == true && context.mounted) {
                   invalidateTileProviders();
