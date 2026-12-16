@@ -1,9 +1,21 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../services/shared_library_service.dart';
 import 'symbol_widget.dart';
+
+/// Short, readable display code for an owner ID, e.g. `UA 0427`.
+/// Derived from a SHA-256 hash, so it is stable per user but not sequential.
+String shortUserCode(String ownerId) {
+  final digest = sha256.convert(utf8.encode(ownerId)).bytes;
+  final n = ((digest[0] << 24) | (digest[1] << 16) | (digest[2] << 8) | digest[3])
+      .abs() % 10000;
+  return 'UA ${n.toString().padLeft(4, '0')}';
+}
 
 /// Asks the user after saving a new item whether to also publish it to
 /// the shared Community Library (`true` = Yes, `false` = No / private only).
@@ -420,7 +432,7 @@ class _SharedLibraryBrowserDialogState
                                           if (item.ownerId.isNotEmpty) ...[
                                             const SizedBox(height: 1),
                                             Text(
-                                              'User ID: ${item.ownerId}',
+                                              shortUserCode(item.ownerId),
                                               key: Key(
                                                   'library_owner_${item.id}'),
                                               maxLines: 1,
