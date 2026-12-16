@@ -315,6 +315,13 @@ final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
 /// Controls the drop-up Quick Words (Yes / No / Help) panel above the bottom menu.
 final quickWordsMenuOpenProvider = StateProvider<bool>((ref) => false);
 
+/// The tile the user last tapped. Used to offer "Record" when it has no sound.
+final lastSpokenTileProvider = StateProvider<CommunicationTile?>((ref) => null);
+
+/// Set when the user asks to record sound for a tile; the board opens its editor.
+final recordSoundRequestProvider =
+    StateProvider<CommunicationTile?>((ref) => null);
+
 final movingTileProvider = StateProvider<
     ({
       CommunicationTile tile,
@@ -468,9 +475,23 @@ class CommunicatorScreen extends ConsumerWidget {
     ref.listen<AsyncValue<String?>>(audioFeedbackProvider, (_, next) {
       final message = next.valueOrNull;
       if (message == null || !context.mounted) return;
+      final noSoundTile = ref.read(lastSpokenTileProvider);
+      final isAmLang = ref.read(settingsProvider).resolvedLanguage == 'am';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: noSoundTile == null
+                ? null
+                : SnackBarAction(
+                    label: isAmLang ? 'ቅዳ' : 'Record',
+                    onPressed: () => ref
+                        .read(recordSoundRequestProvider.notifier)
+                        .state = noSoundTile,
+                  ),
+          ),
+        );
     });
 
     final mediaQuery = MediaQuery.of(context);
@@ -762,6 +783,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   String? selectedKeyOverride,
                   CommunicationIntention? intentionOverride,
                 }) async {
+                  ref.read(lastSpokenTileProvider.notifier).state = tile;
                   final targetIntention = intentionOverride ??
                       currentRoute.intention ??
                       _inferIntentionForTile(tile);
@@ -984,6 +1006,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   CommunicationIntention? intentionOverride,
                   String? categorySlug,
                   List<String>? orderedKeys,
+                  bool skipChooser = false,
                 }) async {
                   final styleNotifier =
                       ref.read(perTileStylesProvider.notifier);
@@ -1006,7 +1029,9 @@ class CommunicatorScreen extends ConsumerWidget {
                   final canReorder =
                       effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
                   // A long-press asks: Edit the tile, or Move it.
-                  final choice = canReorder ? await askEditOrMove() : 'edit';
+                  final choice = canReorder && !skipChooser
+                      ? await askEditOrMove()
+                      : 'edit';
                   if (!context.mounted || choice == null) return;
                   if (choice == 'move') {
                     ref.read(movingTileProvider.notifier).state = (
@@ -1851,6 +1876,16 @@ class CommunicatorScreen extends ConsumerWidget {
                         ),
                       )
                     : null;
+
+                // A Record on the no-sound message asks to open the tile editor.
+                final recordRequest = ref.watch(recordSoundRequestProvider);
+                if (recordRequest != null) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!context.mounted) return;
+                    ref.read(recordSoundRequestProvider.notifier).state = null;
+                    handleLongPressTile(recordRequest, skipChooser: true);
+                  });
+                }
 
                 return Center(
                   child: ConstrainedBox(
