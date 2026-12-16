@@ -560,9 +560,22 @@ export default {
       }
       try {
         await neonSql(env.DATABASE_URL, 'CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
+        await neonSql(
+          env.DATABASE_URL,
+          `CREATE TABLE IF NOT EXISTS aac_users (
+             id TEXT PRIMARY KEY,
+             seq BIGINT NOT NULL UNIQUE,
+             created_at BIGINT NOT NULL
+           );`,
+        );
         const res = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
         const n = Number((res.rows || [])[0]?.n ?? 0);
         const id = `UA${String(n).padStart(4, '0')}`;
+        await neonSql(
+          env.DATABASE_URL,
+          'INSERT INTO aac_users (id, seq, created_at) VALUES ($1, $2, $3);',
+          [id, n, Date.now()],
+        );
         return new Response(JSON.stringify({ id }), { status: 201, headers: jsonHeaders });
       } catch (err) {
         return new Response(JSON.stringify({ error: String(err) }), {
