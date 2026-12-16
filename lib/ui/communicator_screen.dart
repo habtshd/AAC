@@ -321,6 +321,10 @@ final movingTileProvider = StateProvider<
 
 final _activeGridKeysProvider = StateProvider<List<String>>((ref) => const []);
 
+/// Set by a tile's edit badge so the next long-press handler opens the editor
+/// instead of starting a swap.
+final tileEditorRequestProvider = StateProvider<String?>((ref) => null);
+
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
   return ref.watch(tileRepositoryProvider).getHomeCategories();
@@ -967,6 +971,18 @@ class CommunicatorScreen extends ConsumerWidget {
                     orderedKeys ?? ref.read(_activeGridKeysProvider);
                 final canReorder =
                     effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
+                // In edit mode a long-press starts a swap; the edit badge opens the editor.
+                final wantsEditor =
+                    ref.read(tileEditorRequestProvider) == tile.tileKey;
+                ref.read(tileEditorRequestProvider.notifier).state = null;
+                if (!wantsEditor && ref.read(settingsProvider).editMode && canReorder) {
+                  ref.read(movingTileProvider.notifier).state = (
+                    tile: tile,
+                    categorySlug: effectiveCatSlug,
+                    orderedKeys: List<String>.from(effectiveKeys),
+                  );
+                  return;
+                }
                 final changed = await showTileLongPressEditorDialog(
                   context,
                   tile: tile,
@@ -3494,6 +3510,15 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                     }
                   : (widget.editMode ? () => widget.onTapTile(tile) : null),
               onTripleTap: () => enterEditWithPin(),
+              onEditBadgeTap: widget.editMode && widget.onLongPressTile != null
+                  ? () {
+                      ref.read(_activeGridKeysProvider.notifier).state =
+                          widget.tiles.map((t) => t.tileKey).toList();
+                      ref.read(tileEditorRequestProvider.notifier).state =
+                          tile.tileKey;
+                      widget.onLongPressTile!(tile);
+                    }
+                  : null,
               onActivate: () async {
                 final moving = ref.read(movingTileProvider);
                 if (moving != null) {
