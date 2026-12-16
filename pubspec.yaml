@@ -47,9 +47,3 @@ flutter:
           weight: 600
         - asset: assets/fonts/Menbere-Bold.ttf
           weight: 700
-    - family: NotoSansEthiopic
-      fonts:
-        - asset: assets/fonts/Menbere-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Menbere-Bold.ttf
-          weight: 700
