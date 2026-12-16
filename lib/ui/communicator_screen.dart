@@ -18,6 +18,7 @@ import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'quick_add_dialogs.dart';
 import 'sentences_page.dart';
+import 'shared_library_dialog.dart';
 import 'symbol_widget.dart';
 
 enum CommunicatorPageKind {
@@ -193,6 +194,16 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     ti: 'ናተይ ካርድታት',
     symbolPath: 'symbols/all_core.png',
     colorValue: CommunicatorPalette.neutralColor,
+  ),
+  _MainHubDestination(
+    slug: 'shared_library',
+    kind: CommunicatorPageKind.category,
+    am: 'የጋራ ላይብረሪ',
+    en: 'Library',
+    om: 'Kuusaa Waliinii',
+    ti: 'ናይ ሓባር ላይብረሪ',
+    symbolPath: 'symbols/book.png',
+    colorValue: CommunicatorPalette.placesColor,
   ),
 ];
 
@@ -2825,7 +2836,25 @@ class CommunicatorScreen extends ConsumerWidget {
                               onEditBadgeTap: editMode
                                   ? () => onEditCategory(editTile)
                                   : null,
-                              onActivate: () => openDestination(dest),
+                              onActivate: () async {
+                                if (dest.slug == 'shared_library') {
+                                  final added =
+                                      await showSharedLibraryBrowserDialog(
+                                    context,
+                                    repository: ref.read(repositoryProvider),
+                                    language: language,
+                                    highContrast: highContrast,
+                                  );
+                                  if (added == true) {
+                                    ref.invalidate(
+                                        communicatorCategoryTilesProvider);
+                                    ref.invalidate(
+                                        communicatorCustomTilesProvider);
+                                  }
+                                  return;
+                                }
+                                openDestination(dest);
+                              },
                               onLongPress: () => onLongPressHub(editTile),
                             );
                           },

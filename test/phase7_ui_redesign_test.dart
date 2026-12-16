@@ -827,6 +827,9 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Library tile is visible on the Main Hub
+        expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
+
         // User-created Hub folder appears on Main Hub and opens folder editor on long-press
         final folderKey = Key('hub_folder_tile_$folderId');
         await tester.scrollUntilVisible(
@@ -899,6 +902,9 @@ void main() {
 
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
+
+        // Library tile is visible on the Main Hub
+        expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
         // Hide My Tiles via long-press -> Delete
         await tester.scrollUntilVisible(
@@ -974,6 +980,9 @@ void main() {
 
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
+
+        // Library tile is visible on the Main Hub
+        expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
         // Open Hub long-press editor and trigger photo upload
         await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
@@ -1205,6 +1214,9 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Library tile is visible on the Main Hub
+        expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
+
         // Navigate to Request -> Objects
         await tester.tap(find.byKey(const Key('hub_tile_request')));
         await _pumpLoaded(tester);
@@ -1257,6 +1269,9 @@ void main() {
 
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
+
+        // Library tile is visible on the Main Hub
+        expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
         // Navigate to Greeting (direct tiles grid)
         await tester.tap(find.byKey(const Key('hub_tile_greeting')));
