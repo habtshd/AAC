@@ -1283,26 +1283,8 @@ void main() {
           ),
         );
         expect(initialTiles!.length, greaterThan(1));
-        final secondKey = initialTiles[1].tileKey;
 
-        // Long-press second tile -> Move to Top
-        await tester.longPress(find.byKey(Key('item_tile_$secondKey')));
-        await _pumpLoaded(tester);
-        final moveTopFinder =
-            find.byKey(const Key('tile_edit_move_top_btn'), skipOffstage: false);
-        expect(moveTopFinder, findsOneWidget);
-        await tester.ensureVisible(moveTopFinder);
-        await tester.tap(moveTopFinder);
-        await _pumpLoaded(tester);
-
-        final afterMoveTop = await tester.runAsync(
-          () => tileRepo.getDirectTilesForIntention(
-            CommunicationIntention.greeting,
-          ),
-        );
-        expect(afterMoveTop!.first.tileKey, secondKey);
-
-        // Move / Swap was removed: tiles are rearranged by dragging in edit mode.
+        // Move to Top was removed: tiles are rearranged by dragging in edit mode.
         expect(tester.takeException(), isNull);
       },
     );

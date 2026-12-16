@@ -1023,17 +1023,6 @@ class CommunicatorScreen extends ConsumerWidget {
                       currentRoute.intention ??
                       _inferIntentionForTile(tile),
                   categorySlug: effectiveCatSlug,
-                  onMoveToTop: !canReorder
-                      ? null
-                      : () async {
-                          final next = List<String>.from(effectiveKeys);
-                          next.remove(tile.tileKey);
-                          next.insert(0, tile.tileKey);
-                          await ref
-                              .read(tileRepositoryProvider)
-                              .reorderCategoryTiles(effectiveCatSlug, next);
-                          invalidateTileProviders();
-                        },
                 );
                 if (changed == true && context.mounted) {
                   invalidateTileProviders();

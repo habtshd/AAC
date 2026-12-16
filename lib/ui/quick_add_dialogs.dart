@@ -1218,7 +1218,6 @@ Future<bool?> showTileLongPressEditorDialog(
   required Future<void> Function(int size) onUpdateTextSize,
   CommunicationIntention? intention,
   String? categorySlug,
-  Future<void> Function()? onMoveToTop,
 }) {
   return showDialog<bool>(
     context: context,
@@ -1236,7 +1235,6 @@ Future<bool?> showTileLongPressEditorDialog(
       onUpdateTextSize: onUpdateTextSize,
       intention: intention,
       categorySlug: categorySlug,
-      onMoveToTop: onMoveToTop,
     ),
   );
 }
@@ -1612,7 +1610,6 @@ class _TileLongPressEditorDialog extends StatefulWidget {
     required this.onUpdateTextSize,
     this.intention,
     this.categorySlug,
-    this.onMoveToTop,
   });
 
   final CommunicationTile tile;
@@ -1628,7 +1625,6 @@ class _TileLongPressEditorDialog extends StatefulWidget {
   final Future<void> Function(int size) onUpdateTextSize;
   final CommunicationIntention? intention;
   final String? categorySlug;
-  final Future<void> Function()? onMoveToTop;
 
   @override
   State<_TileLongPressEditorDialog> createState() =>
@@ -2064,20 +2060,6 @@ class _TileLongPressEditorDialogState
             ],
           ],
         ),
-        if (widget.onMoveToTop != null) ...[
-          const SizedBox(height: 8),
-          _QuickAddSegmentButton(
-            buttonKey: const Key('tile_edit_move_top_btn'),
-            label: isAm ? 'ወደ ላይ' : 'Move to Top',
-            highContrast: hc,
-            onPressed: _saving
-                ? null
-                : () async {
-                    Navigator.of(context).pop(true);
-                    await widget.onMoveToTop!();
-                  },
-          ),
-        ],
         const SizedBox(height: 14),
         _QuickAddSizeSection(
           gridColumns: _gridColumns,
