@@ -42,6 +42,7 @@ Future<bool> showShareToLibraryPrompt(
         key: const Key('share_to_library_dialog'),
         backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.fromLTRB(20, 24, 20, 90),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
           side: highContrast
@@ -303,7 +304,7 @@ class _SharedLibraryBrowserDialogState
       key: const Key('shared_library_browser_dialog'),
       backgroundColor: bg,
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.fromLTRB(20, 24, 20, 90),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: hc
@@ -311,7 +312,7 @@ class _SharedLibraryBrowserDialogState
             : BorderSide.none,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 540),
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 480),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
           child: Column(

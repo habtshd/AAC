@@ -6,17 +6,27 @@ import 'package:web/web.dart' as web;
 const _kStorageKey = 'aac_user_id';
 String? _cachedUserId;
 
-/// Fetches a sequential ID from the server for browsers that don't have one.
-/// Existing stored IDs are left untouched. If the server is unreachable, the
-/// browser keeps its random local ID so the app still works offline.
+/// Makes sure this browser has a sequential ID (UA0001...).
+///
+/// - No stored ID: asks the server for a new one.
+/// - Old random ID (`u_...`): sends it as `legacy_id`; the server returns the
+///   UA number its data was moved to, and the browser switches to it.
+/// - Anything else (already UA): left untouched.
+///
+/// If the server is unreachable, the browser keeps its current ID (the server
+/// still translates old IDs on every request), so the app works offline.
 Future<void> ensureWebUserIdImpl() async {
   try {
-    final existing = web.window.localStorage.getItem(_kStorageKey);
-    if (existing != null && existing.trim().isNotEmpty) return;
+    final existing = web.window.localStorage.getItem(_kStorageKey)?.trim();
+    final isLegacy = existing != null && existing.startsWith('u_');
+    if (existing != null && existing.isNotEmpty && !isLegacy) return;
     final resp = await Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 3),
       receiveTimeout: const Duration(seconds: 3),
-    )).post<dynamic>('/api/user/new');
+    )).post<dynamic>(
+      '/api/user/new',
+      data: isLegacy ? <String, dynamic>{'legacy_id': existing} : null,
+    );
     final data = resp.data;
     final id = data is Map ? data['id'] : null;
     if (id is String && id.trim().isNotEmpty) {

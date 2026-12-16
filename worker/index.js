@@ -152,6 +152,106 @@ function resolveUserId(request) {
   return 'anonymous';
 }
 
+// Tables whose rows belong to a user through an owner_id column.
+const OWNER_TABLES = [
+  'aac_categories',
+  'aac_context_expressions',
+  'aac_custom_items',
+  'aac_favorites',
+  'aac_folder_items',
+  'aac_folders',
+  'aac_intention_categories',
+  'aac_item_categories',
+  'aac_settings',
+  'aac_shared_library',
+  'aac_tile_overrides',
+  'aac_tile_prefs',
+];
+
+function isLegacyUserId(id) {
+  return typeof id === 'string' && id.startsWith('u_');
+}
+
+function formatUserId(n) {
+  return `UA${String(n).padStart(4, '0')}`;
+}
+
+async function ensureUsersSchema(env) {
+  await neonSql(env.DATABASE_URL, 'CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
+  await neonSql(
+    env.DATABASE_URL,
+    `CREATE TABLE IF NOT EXISTS aac_users (
+       id TEXT PRIMARY KEY,
+       seq BIGINT NOT NULL UNIQUE,
+       created_at BIGINT NOT NULL
+     );`,
+  );
+  await neonSql(
+    env.DATABASE_URL,
+    'ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS legacy_id TEXT UNIQUE;',
+  );
+}
+
+async function findMappedUserId(env, legacyId) {
+  const res = await neonSql(
+    env.DATABASE_URL,
+    'SELECT id FROM aac_users WHERE legacy_id = $1;',
+    [legacyId],
+  );
+  return (res.rows || [])[0]?.id || null;
+}
+
+/**
+ * Returns the sequential ID (UA0004...) for an old random `u_...` ID.
+ * The first time, it assigns the next number and moves all of that user's
+ * rows to the new ID in a single atomic statement.
+ */
+async function migrateLegacyOwner(env, legacyId) {
+  let existing;
+  try {
+    existing = await findMappedUserId(env, legacyId);
+  } catch (_) {
+    // legacy_id column or table missing: create them, then retry.
+    await ensureUsersSchema(env);
+    existing = await findMappedUserId(env, legacyId);
+  }
+  if (existing) return existing;
+
+  const seqRes = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
+  const n = Number((seqRes.rows || [])[0]?.n ?? 0);
+  const newId = formatUserId(n);
+  const moves = OWNER_TABLES.map(
+    (t, i) => `m${i} AS (UPDATE ${t} SET owner_id = $2 WHERE owner_id = $1 AND EXISTS (SELECT 1 FROM ins))`,
+  );
+  const res = await neonSql(
+    env.DATABASE_URL,
+    `WITH ins AS (
+       INSERT INTO aac_users (id, seq, created_at, legacy_id)
+       VALUES ($2, $3, $4, $1)
+       ON CONFLICT (legacy_id) DO NOTHING
+       RETURNING id
+     ),
+     ${moves.join(',\n     ')},
+     ws AS (UPDATE aac_web_state SET id = $2 WHERE id = $1 AND EXISTS (SELECT 1 FROM ins))
+     SELECT id FROM ins;`,
+    [legacyId, newId, n, Date.now()],
+  );
+  const created = (res.rows || [])[0]?.id;
+  // If another request mapped this ID at the same moment, use its result.
+  return created || (await findMappedUserId(env, legacyId)) || legacyId;
+}
+
+/** Like resolveUserId, but translates old `u_...` IDs to their UA number. */
+async function resolveUserIdAsync(request, env) {
+  const id = resolveUserId(request);
+  if (!isLegacyUserId(id) || !env.DATABASE_URL) return id;
+  try {
+    return await migrateLegacyOwner(env, id);
+  } catch (_) {
+    return id;
+  }
+}
+
 async function handleGetWebState(env, userId) {
   const [
     catsRes,
@@ -577,18 +677,24 @@ export default {
         );
       }
       try {
-        await neonSql(env.DATABASE_URL, 'CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
-        await neonSql(
-          env.DATABASE_URL,
-          `CREATE TABLE IF NOT EXISTS aac_users (
-             id TEXT PRIMARY KEY,
-             seq BIGINT NOT NULL UNIQUE,
-             created_at BIGINT NOT NULL
-           );`,
-        );
+        // A browser with an old random ID sends it as legacy_id and gets
+        // back its UA number (its data moves to that number the first time).
+        let legacyId = '';
+        try {
+          const body = await request.json();
+          legacyId = String(body?.legacy_id || '').trim().slice(0, 128);
+        } catch (_) {
+          // No body: a brand-new browser.
+        }
+        if (isLegacyUserId(legacyId)) {
+          const id = await migrateLegacyOwner(env, legacyId);
+          return new Response(JSON.stringify({ id }), { status: 200, headers: jsonHeaders });
+        }
+
+        await ensureUsersSchema(env);
         const res = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
         const n = Number((res.rows || [])[0]?.n ?? 0);
-        const id = `UA${String(n).padStart(4, '0')}`;
+        const id = formatUserId(n);
         await neonSql(
           env.DATABASE_URL,
           'INSERT INTO aac_users (id, seq, created_at) VALUES ($1, $2, $3);',
@@ -610,7 +716,7 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
-      const userId = resolveUserId(request);
+      const userId = await resolveUserIdAsync(request, env);
       if (request.method === 'GET') {
         try {
           const res = await neonSql(
@@ -686,7 +792,7 @@ export default {
         );
       }
       try {
-        const userId = resolveUserId(request);
+        const userId = await resolveUserIdAsync(request, env);
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
         for (const op of ops) {
@@ -713,7 +819,7 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
-      const userId = resolveUserId(request);
+      const userId = await resolveUserIdAsync(request, env);
       if (request.method === 'GET') {
         try {
           const state = await handleGetWebState(env, userId);
