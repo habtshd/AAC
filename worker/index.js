@@ -475,8 +475,26 @@ async function applySyncOp(env, op, userId) {
   }
 }
 
+// Allow the web app to call the API from any origin (e.g. localhost vs 127.0.0.1).
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-AAC-User-Id',
+  'Access-Control-Max-Age': '86400',
+};
+
 export default {
   async fetch(request, env) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+    const response = await this.handleRequest(request, env);
+    const headers = new Headers(response.headers);
+    for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
+    return new Response(response.body, { status: response.status, headers });
+  },
+
+  async handleRequest(request, env) {
     const url = new URL(request.url);
     const jsonHeaders = {
       'Content-Type': 'application/json',
