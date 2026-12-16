@@ -9,8 +9,10 @@ import '../data/tile_repository.dart';
 import '../services/asset_registry.dart';
 import '../services/audio_service.dart';
 import '../services/media_store.dart' as media_store;
+import '../services/shared_library_service.dart';
 import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
+import 'shared_library_dialog.dart';
 import 'symbol_widget.dart';
 
 /// Optional test override for photo upload in [_QuickAddImageSection].
@@ -954,6 +956,29 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
         await widget.repository.addTileToFolder(widget.folderId!, tileKey);
       }
 
+      if (mounted) {
+        final share = await showShareToLibraryPrompt(
+          context,
+          language: widget.language,
+          highContrast: widget.highContrast,
+        );
+        if (share == true) {
+          try {
+            await SharedLibraryService.instance.publishItem(
+              labelAm: text,
+              labelEn: text,
+              imagePath: _imagePath,
+              audioAmPath: _audioPath,
+              intention: widget.intention?.key,
+              categorySlug: widget.intentionCategorySlug,
+              communicatorCategory: widget.defaultCategory,
+            );
+          } catch (_) {
+            // Never block local save if library publish fails offline.
+          }
+        }
+      }
+
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -1139,6 +1164,30 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: _QuickAddSegmentButton(
+                  buttonKey: const Key('quick_add_open_library_btn'),
+                  label: isAm
+                      ? 'ከጋራ ላይብረሪ ምረጥ'
+                      : 'Browse Shared Library',
+                  highContrast: hc,
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final added = await showSharedLibraryBrowserDialog(
+                            context,
+                            repository: widget.repository,
+                            language: widget.language,
+                            highContrast: hc,
+                          );
+                          if (added == true && mounted) {
+                            Navigator.of(context).pop(true);
+                          }
+                        },
+                ),
+              ),
             ],
           ),
         ),
@@ -1167,6 +1216,8 @@ Future<bool?> showTileLongPressEditorDialog(
   required Future<void> Function(int size) onUpdateTextSize,
   CommunicationIntention? intention,
   String? categorySlug,
+  Future<void> Function()? onMoveToTop,
+  VoidCallback? onStartMoveSwap,
 }) {
   return showDialog<bool>(
     context: context,
@@ -1184,6 +1235,8 @@ Future<bool?> showTileLongPressEditorDialog(
       onUpdateTextSize: onUpdateTextSize,
       intention: intention,
       categorySlug: categorySlug,
+      onMoveToTop: onMoveToTop,
+      onStartMoveSwap: onStartMoveSwap,
     ),
   );
 }
@@ -1559,6 +1612,8 @@ class _TileLongPressEditorDialog extends StatefulWidget {
     required this.onUpdateTextSize,
     this.intention,
     this.categorySlug,
+    this.onMoveToTop,
+    this.onStartMoveSwap,
   });
 
   final CommunicationTile tile;
@@ -1574,6 +1629,8 @@ class _TileLongPressEditorDialog extends StatefulWidget {
   final Future<void> Function(int size) onUpdateTextSize;
   final CommunicationIntention? intention;
   final String? categorySlug;
+  final Future<void> Function()? onMoveToTop;
+  final VoidCallback? onStartMoveSwap;
 
   @override
   State<_TileLongPressEditorDialog> createState() =>
@@ -2009,6 +2066,44 @@ class _TileLongPressEditorDialogState
             ],
           ],
         ),
+        if (widget.onMoveToTop != null || widget.onStartMoveSwap != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (widget.onMoveToTop != null)
+                Expanded(
+                  child: _QuickAddSegmentButton(
+                    buttonKey: const Key('tile_edit_move_top_btn'),
+                    label: isAm ? 'ወደ ላይ' : 'Move to Top',
+                    highContrast: hc,
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            Navigator.of(context).pop(true);
+                            await widget.onMoveToTop!();
+                          },
+                  ),
+                ),
+              if (widget.onMoveToTop != null &&
+                  widget.onStartMoveSwap != null)
+                const SizedBox(width: 6),
+              if (widget.onStartMoveSwap != null)
+                Expanded(
+                  child: _QuickAddSegmentButton(
+                    buttonKey: const Key('tile_edit_move_btn'),
+                    label: isAm ? 'ቦታ ቀይር' : 'Move / Swap',
+                    highContrast: hc,
+                    onPressed: _saving
+                        ? null
+                        : () {
+                            Navigator.of(context).pop(false);
+                            widget.onStartMoveSwap!();
+                          },
+                  ),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 14),
         _QuickAddSizeSection(
           gridColumns: _gridColumns,
@@ -2159,6 +2254,30 @@ class _TileLongPressEditorDialogState
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: _QuickAddSegmentButton(
+                  buttonKey: const Key('quick_add_open_library_btn'),
+                  label: isAm
+                      ? 'ከጋራ ላይብረሪ ምረጥ'
+                      : 'Browse Shared Library',
+                  highContrast: hc,
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final added = await showSharedLibraryBrowserDialog(
+                            context,
+                            repository: widget.repository,
+                            language: widget.language,
+                            highContrast: hc,
+                          );
+                          if (added == true && mounted) {
+                            Navigator.of(context).pop(true);
+                          }
+                        },
+                ),
               ),
             ],
           ),

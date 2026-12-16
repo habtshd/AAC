@@ -301,6 +301,15 @@ final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
 /// Controls the drop-up Quick Words (Yes / No / Help) panel above the bottom menu.
 final quickWordsMenuOpenProvider = StateProvider<bool>((ref) => false);
 
+final movingTileProvider = StateProvider<
+    ({
+      CommunicationTile tile,
+      String categorySlug,
+      List<String> orderedKeys,
+    })?>((ref) => null);
+
+final _activeGridKeysProvider = StateProvider<List<String>>((ref) => const []);
+
 final communicatorHomeCategoriesProvider =
     FutureProvider<List<CommunicatorCategoryTile>>((ref) {
   return ref.watch(tileRepositoryProvider).getHomeCategories();
@@ -920,9 +929,25 @@ class CommunicatorScreen extends ConsumerWidget {
                 CommunicationTile tile, {
                 CommunicationIntention? intentionOverride,
                 String? categorySlug,
+                List<String>? orderedKeys,
               }) async {
                 final styleNotifier = ref.read(perTileStylesProvider.notifier);
                 final currentStyle = ref.read(perTileStylesProvider)[tile.tileKey];
+                final effectiveCatSlug = categorySlug ??
+                    (currentRoute.kind == CommunicatorPageKind.intentionItems ||
+                            currentRoute.kind == CommunicatorPageKind.category
+                        ? currentRoute.slug
+                        : currentRoute.kind ==
+                                CommunicatorPageKind.intentionDirect
+                            ? (currentRoute.intention ==
+                                    CommunicationIntention.greeting
+                                ? 'greetings'
+                                : 'responses')
+                            : tile.communicatorCategory);
+                final List<String> effectiveKeys =
+                    orderedKeys ?? ref.read(_activeGridKeysProvider);
+                final canReorder =
+                    effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
                 final changed = await showTileLongPressEditorDialog(
                   context,
                   tile: tile,
@@ -941,11 +966,27 @@ class CommunicatorScreen extends ConsumerWidget {
                   intention: intentionOverride ??
                       currentRoute.intention ??
                       _inferIntentionForTile(tile),
-                  categorySlug: categorySlug ??
-                      (currentRoute.kind == CommunicatorPageKind.intentionItems ||
-                              currentRoute.kind == CommunicatorPageKind.category
-                          ? currentRoute.slug
-                          : tile.communicatorCategory),
+                  categorySlug: effectiveCatSlug,
+                  onMoveToTop: !canReorder
+                      ? null
+                      : () async {
+                          final next = List<String>.from(effectiveKeys);
+                          next.remove(tile.tileKey);
+                          next.insert(0, tile.tileKey);
+                          await ref
+                              .read(tileRepositoryProvider)
+                              .reorderCategoryTiles(effectiveCatSlug, next);
+                          invalidateTileProviders();
+                        },
+                  onStartMoveSwap: !canReorder
+                      ? null
+                      : () {
+                          ref.read(movingTileProvider.notifier).state = (
+                            tile: tile,
+                            categorySlug: effectiveCatSlug,
+                            orderedKeys: List<String>.from(effectiveKeys),
+                          );
+                        },
                 );
                 if (changed == true && context.mounted) {
                   invalidateTileProviders();
@@ -1652,6 +1693,50 @@ class CommunicatorScreen extends ConsumerWidget {
                 },
               );
 
+              final movingTile = ref.watch(movingTileProvider);
+              final moveBanner = movingTile == null
+                  ? null
+                  : Container(
+                      key: const Key('tile_move_mode_banner'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hc
+                            ? const Color(0xFF1F2937)
+                            : const Color(0xFFE0F2FE),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: hc ? Colors.white : const Color(0xFF0284C7),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              lang == 'am'
+                                  ? 'ቦታ ለመቀየር ሌላ ካርድ ይንኩ'
+                                  : 'Tap another tile to swap positions',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: hc
+                                    ? Colors.white
+                                    : const Color(0xFF0369A1),
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const Key('tile_move_cancel_btn'),
+                            onPressed: () => ref
+                                .read(movingTileProvider.notifier)
+                                .state = null,
+                            child: Text(lang == 'am' ? 'ተው' : 'Cancel'),
+                          ),
+                        ],
+                      ),
+                    );
+
               final inlineSearchPanel = (isMobile && inlineSearchOpen)
                   ? Positioned.fill(
                       child: _MobileOverlappedSearchOverlay(
@@ -1690,6 +1775,10 @@ class CommunicatorScreen extends ConsumerWidget {
                                 const SizedBox(height: 6),
                                 editBanner,
                               ],
+                              if (moveBanner != null) ...[
+                                const SizedBox(height: 6),
+                                moveBanner,
+                              ],
                               if (predictionStrip != null) ...[
                                 const SizedBox(height: 6),
                                 predictionStrip,
@@ -1712,6 +1801,10 @@ class CommunicatorScreen extends ConsumerWidget {
                               ],
                               if (editBanner != null) ...[
                                 editBanner,
+                                const SizedBox(height: 6),
+                              ],
+                              if (moveBanner != null) ...[
+                                moveBanner,
                                 const SizedBox(height: 6),
                               ],
                               Expanded(
@@ -3371,9 +3464,33 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                   ? null
                   : () => widget.onToggleFavorite!(tile),
               onLongPress: widget.onLongPressTile != null
-                  ? () => widget.onLongPressTile!(tile)
+                  ? () {
+                      ref.read(_activeGridKeysProvider.notifier).state =
+                          widget.tiles.map((t) => t.tileKey).toList();
+                      widget.onLongPressTile!(tile);
+                    }
                   : (widget.editMode ? () => widget.onTapTile(tile) : null),
-              onActivate: () => widget.onTapTile(tile),
+              onActivate: () async {
+                final moving = ref.read(movingTileProvider);
+                if (moving != null) {
+                  final next = List<String>.from(moving.orderedKeys);
+                  final idxA = next.indexOf(moving.tile.tileKey);
+                  final idxB = next.indexOf(tile.tileKey);
+                  if (idxA >= 0 && idxB >= 0 && idxA != idxB) {
+                    next[idxA] = tile.tileKey;
+                    next[idxB] = moving.tile.tileKey;
+                    await ref
+                        .read(tileRepositoryProvider)
+                        .reorderCategoryTiles(moving.categorySlug, next);
+                    ref.invalidate(communicatorCategoryTilesProvider);
+                    ref.invalidate(communicatorCategoryTilesEditProvider);
+                    ref.invalidate(communicatorHubSentenceTilesProvider);
+                  }
+                  ref.read(movingTileProvider.notifier).state = null;
+                  return;
+                }
+                await widget.onTapTile(tile);
+              },
             );
           },
         );

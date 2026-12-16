@@ -15,6 +15,7 @@ import 'providers.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/subscription_service.dart';
 import 'services/trial_service.dart';
+import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,6 +107,7 @@ Future<void> _hydrateAndSyncWebState(
     BaseOptions(
       connectTimeout: const Duration(seconds: 6),
       receiveTimeout: const Duration(seconds: 12),
+      headers: <String, dynamic>{'X-AAC-User-Id': getWebUserId()},
     ),
   );
 

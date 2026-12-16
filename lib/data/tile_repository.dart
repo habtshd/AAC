@@ -1532,7 +1532,21 @@ class TileRepository {
         result.add(tile);
       }
     }
+    final prefMap = await _repo.getCommunicatorTilePrefs();
+
     result.sort((a, b) {
+      final prefA = prefMap[a.tileKey];
+      final prefB = prefMap[b.tileKey];
+      final orderA = (prefA?.communicatorCategory == categorySlug)
+          ? prefA?.customPosition
+          : null;
+      final orderB = (prefB?.communicatorCategory == categorySlug)
+          ? prefB?.customPosition
+          : null;
+      if (orderA != null || orderB != null) {
+        final cmp = (orderA ?? 1000000).compareTo(orderB ?? 1000000);
+        if (cmp != 0) return cmp;
+      }
       if (a.isCustom != b.isCustom) return a.isCustom ? 1 : -1;
       final cmp = a.position.compareTo(b.position);
       return cmp != 0 ? cmp : a.tileKey.compareTo(b.tileKey);

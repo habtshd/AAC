@@ -134,7 +134,16 @@ async function neonSql(connectionString, query, params = []) {
   return resp.json();
 }
 
-async function handleGetWebState(env) {
+function resolveUserId(request) {
+  const fromHeader = (request.headers.get('X-AAC-User-Id') || '').trim();
+  if (fromHeader) return fromHeader.slice(0, 128);
+  const url = new URL(request.url);
+  const fromQuery = (url.searchParams.get('userId') || '').trim();
+  if (fromQuery) return fromQuery.slice(0, 128);
+  return 'anonymous';
+}
+
+async function handleGetWebState(env, userId) {
   const [
     catsRes,
     customItemsRes,
@@ -148,26 +157,29 @@ async function handleGetWebState(env) {
     settingsRes,
     overridesRes,
   ] = await Promise.all([
-    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_categories ORDER BY id ASC;'),
-    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_custom_items ORDER BY id ASC;'),
+    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_categories WHERE owner_id = $1 ORDER BY id ASC;', [userId]),
+    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_custom_items WHERE owner_id = $1 ORDER BY id ASC;', [userId]),
     neonSql(
       env.DATABASE_URL,
-      'SELECT intention, category_id, sort_order, is_visible FROM aac_intention_categories ORDER BY intention, sort_order;',
+      'SELECT intention, category_id, sort_order, is_visible FROM aac_intention_categories WHERE owner_id = $1 ORDER BY intention, sort_order;',
+      [userId],
     ),
-    neonSql(env.DATABASE_URL, 'SELECT tile_key, category_id FROM aac_item_categories;'),
-    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_context_expressions;'),
+    neonSql(env.DATABASE_URL, 'SELECT tile_key, category_id FROM aac_item_categories WHERE owner_id = $1;', [userId]),
+    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_context_expressions WHERE owner_id = $1;', [userId]),
     neonSql(
       env.DATABASE_URL,
-      'SELECT tile_key, sort_order, created_at, default_intention FROM aac_favorites ORDER BY sort_order ASC;',
+      'SELECT tile_key, sort_order, created_at, default_intention FROM aac_favorites WHERE owner_id = $1 ORDER BY sort_order ASC;',
+      [userId],
     ),
-    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_folders ORDER BY id ASC;'),
+    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_folders WHERE owner_id = $1 ORDER BY id ASC;', [userId]),
     neonSql(
       env.DATABASE_URL,
-      'SELECT folder_id, tile_key, sort_order, added_at FROM aac_folder_items ORDER BY folder_id, sort_order;',
+      'SELECT folder_id, tile_key, sort_order, added_at FROM aac_folder_items WHERE owner_id = $1 ORDER BY folder_id, sort_order;',
+      [userId],
     ),
-    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_tile_prefs;'),
-    neonSql(env.DATABASE_URL, 'SELECT key, value FROM aac_settings;'),
-    neonSql(env.DATABASE_URL, 'SELECT tile_key, payload FROM aac_tile_overrides;'),
+    neonSql(env.DATABASE_URL, 'SELECT payload FROM aac_tile_prefs WHERE owner_id = $1;', [userId]),
+    neonSql(env.DATABASE_URL, 'SELECT key, value FROM aac_settings WHERE owner_id = $1;', [userId]),
+    neonSql(env.DATABASE_URL, 'SELECT tile_key, payload FROM aac_tile_overrides WHERE owner_id = $1;', [userId]),
   ]);
 
   const settings = {};
@@ -217,17 +229,17 @@ async function handleGetWebState(env) {
   };
 }
 
-async function applySyncOp(env, op) {
+async function applySyncOp(env, op, userId) {
   switch (op.type) {
     case 'upsert_custom_item': {
       const item = op.item;
       if (!item || item.id == null) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_custom_items (id, payload, updated_at)
-         VALUES ($1, $2::jsonb, now())
-         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-        [Number(item.id), JSON.stringify(item)],
+        `INSERT INTO aac_custom_items (owner_id, id, payload, updated_at)
+         VALUES ($1, $2, $3::jsonb, now())
+         ON CONFLICT (owner_id, id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+        [userId, Number(item.id), JSON.stringify(item)],
       );
       return;
     }
@@ -235,12 +247,12 @@ async function applySyncOp(env, op) {
       const id = Number(op.id);
       const tileKey = `custom:${id}`;
       await Promise.all([
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_custom_items WHERE id = $1;', [id]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_favorites WHERE tile_key = $1;', [tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_tile_prefs WHERE tile_key = $1;', [tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_item_categories WHERE tile_key = $1;', [tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE tile_key = $1;', [tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_context_expressions WHERE tile_key = $1;', [tileKey]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_custom_items WHERE owner_id = $1 AND id = $2;', [userId, id]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_favorites WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_tile_prefs WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_item_categories WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_context_expressions WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
       ]);
       return;
     }
@@ -249,21 +261,22 @@ async function applySyncOp(env, op) {
       if (!cat || cat.id == null) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_categories (id, payload, updated_at)
-         VALUES ($1, $2::jsonb, now())
-         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-        [Number(cat.id), JSON.stringify(cat)],
+        `INSERT INTO aac_categories (owner_id, id, payload, updated_at)
+         VALUES ($1, $2, $3::jsonb, now())
+         ON CONFLICT (owner_id, id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+        [userId, Number(cat.id), JSON.stringify(cat)],
       );
       return;
     }
     case 'upsert_intention_category': {
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_intention_categories (intention, category_id, sort_order, is_visible)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (intention, category_id) DO UPDATE
+        `INSERT INTO aac_intention_categories (owner_id, intention, category_id, sort_order, is_visible)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (owner_id, intention, category_id) DO UPDATE
          SET sort_order = EXCLUDED.sort_order, is_visible = EXCLUDED.is_visible;`,
         [
+          userId,
           String(op.intention),
           Number(op.category_id),
           Number(op.sort_order ?? 0),
@@ -275,8 +288,8 @@ async function applySyncOp(env, op) {
     case 'delete_intention_category': {
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_intention_categories WHERE intention = $1 AND category_id = $2;',
-        [String(op.intention), Number(op.category_id)],
+        'DELETE FROM aac_intention_categories WHERE owner_id = $1 AND intention = $2 AND category_id = $3;',
+        [userId, String(op.intention), Number(op.category_id)],
       );
       return;
     }
@@ -285,15 +298,15 @@ async function applySyncOp(env, op) {
       const ids = Array.isArray(op.category_ids) ? op.category_ids : [];
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_item_categories WHERE tile_key = $1;',
-        [tileKey],
+        'DELETE FROM aac_item_categories WHERE owner_id = $1 AND tile_key = $2;',
+        [userId, tileKey],
       );
       for (const cid of ids) {
         await neonSql(
           env.DATABASE_URL,
-          `INSERT INTO aac_item_categories (tile_key, category_id)
-           VALUES ($1, $2) ON CONFLICT DO NOTHING;`,
-          [tileKey, Number(cid)],
+          `INSERT INTO aac_item_categories (owner_id, tile_key, category_id)
+           VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;`,
+          [userId, tileKey, Number(cid)],
         );
       }
       return;
@@ -303,19 +316,19 @@ async function applySyncOp(env, op) {
       if (!expr || !expr.tile_key || !expr.intention) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_context_expressions (tile_key, intention, payload, updated_at)
-         VALUES ($1, $2, $3::jsonb, now())
-         ON CONFLICT (tile_key, intention) DO UPDATE
+        `INSERT INTO aac_context_expressions (owner_id, tile_key, intention, payload, updated_at)
+         VALUES ($1, $2, $3, $4::jsonb, now())
+         ON CONFLICT (owner_id, tile_key, intention) DO UPDATE
          SET payload = EXCLUDED.payload, updated_at = now();`,
-        [String(expr.tile_key), String(expr.intention), JSON.stringify(expr)],
+        [userId, String(expr.tile_key), String(expr.intention), JSON.stringify(expr)],
       );
       return;
     }
     case 'delete_context_expression': {
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_context_expressions WHERE tile_key = $1 AND intention = $2;',
-        [String(op.tile_key), String(op.intention)],
+        'DELETE FROM aac_context_expressions WHERE owner_id = $1 AND tile_key = $2 AND intention = $3;',
+        [userId, String(op.tile_key), String(op.intention)],
       );
       return;
     }
@@ -324,11 +337,12 @@ async function applySyncOp(env, op) {
       if (!fav || !fav.tile_key) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_favorites (tile_key, sort_order, created_at, default_intention)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (tile_key) DO UPDATE
+        `INSERT INTO aac_favorites (owner_id, tile_key, sort_order, created_at, default_intention)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (owner_id, tile_key) DO UPDATE
          SET sort_order = EXCLUDED.sort_order, default_intention = EXCLUDED.default_intention;`,
         [
+          userId,
           String(fav.tile_key),
           Number(fav.sort_order ?? 0),
           Number(fav.created_at ?? 0),
@@ -340,8 +354,8 @@ async function applySyncOp(env, op) {
     case 'delete_favorite': {
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_favorites WHERE tile_key = $1;',
-        [String(op.tile_key)],
+        'DELETE FROM aac_favorites WHERE owner_id = $1 AND tile_key = $2;',
+        [userId, String(op.tile_key)],
       );
       return;
     }
@@ -350,8 +364,8 @@ async function applySyncOp(env, op) {
       for (let i = 0; i < keys.length; i++) {
         await neonSql(
           env.DATABASE_URL,
-          'UPDATE aac_favorites SET sort_order = $2 WHERE tile_key = $1;',
-          [String(keys[i]), i],
+          'UPDATE aac_favorites SET sort_order = $3 WHERE owner_id = $1 AND tile_key = $2;',
+          [userId, String(keys[i]), i],
         );
       }
       return;
@@ -361,18 +375,18 @@ async function applySyncOp(env, op) {
       if (!folder || folder.id == null) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_folders (id, payload, updated_at)
-         VALUES ($1, $2::jsonb, now())
-         ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-        [Number(folder.id), JSON.stringify(folder)],
+        `INSERT INTO aac_folders (owner_id, id, payload, updated_at)
+         VALUES ($1, $2, $3::jsonb, now())
+         ON CONFLICT (owner_id, id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+        [userId, Number(folder.id), JSON.stringify(folder)],
       );
       return;
     }
     case 'delete_folder': {
       const id = Number(op.id);
       await Promise.all([
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folders WHERE id = $1;', [id]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE folder_id = $1;', [id]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folders WHERE owner_id = $1 AND id = $2;', [userId, id]),
+        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE owner_id = $1 AND folder_id = $2;', [userId, id]),
       ]);
       return;
     }
@@ -381,10 +395,11 @@ async function applySyncOp(env, op) {
       if (!item || item.folder_id == null || !item.tile_key) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_folder_items (folder_id, tile_key, sort_order, added_at)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (folder_id, tile_key) DO UPDATE SET sort_order = EXCLUDED.sort_order;`,
+        `INSERT INTO aac_folder_items (owner_id, folder_id, tile_key, sort_order, added_at)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (owner_id, folder_id, tile_key) DO UPDATE SET sort_order = EXCLUDED.sort_order;`,
         [
+          userId,
           Number(item.folder_id),
           String(item.tile_key),
           Number(item.sort_order ?? 0),
@@ -396,8 +411,8 @@ async function applySyncOp(env, op) {
     case 'remove_folder_item': {
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_folder_items WHERE folder_id = $1 AND tile_key = $2;',
-        [Number(op.folder_id), String(op.tile_key)],
+        'DELETE FROM aac_folder_items WHERE owner_id = $1 AND folder_id = $2 AND tile_key = $3;',
+        [userId, Number(op.folder_id), String(op.tile_key)],
       );
       return;
     }
@@ -406,10 +421,10 @@ async function applySyncOp(env, op) {
       if (!pref || !pref.tile_key) return;
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_tile_prefs (tile_key, payload, updated_at)
-         VALUES ($1, $2::jsonb, now())
-         ON CONFLICT (tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-        [String(pref.tile_key), JSON.stringify(pref)],
+        `INSERT INTO aac_tile_prefs (owner_id, tile_key, payload, updated_at)
+         VALUES ($1, $2, $3::jsonb, now())
+         ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+        [userId, String(pref.tile_key), JSON.stringify(pref)],
       );
       return;
     }
@@ -423,28 +438,28 @@ async function applySyncOp(env, op) {
         for (const [tileKey, payload] of entries) {
           await neonSql(
             env.DATABASE_URL,
-            `INSERT INTO aac_tile_overrides (tile_key, payload, updated_at)
-             VALUES ($1, $2::jsonb, now())
-             ON CONFLICT (tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-            [tileKey, JSON.stringify(payload)],
+            `INSERT INTO aac_tile_overrides (owner_id, tile_key, payload, updated_at)
+             VALUES ($1, $2, $3::jsonb, now())
+             ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+            [userId, tileKey, JSON.stringify(payload)],
           );
         }
         return;
       }
       await neonSql(
         env.DATABASE_URL,
-        `INSERT INTO aac_settings (key, value, updated_at)
-         VALUES ($1, $2, now())
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();`,
-        [key, value],
+        `INSERT INTO aac_settings (owner_id, key, value, updated_at)
+         VALUES ($1, $2, $3, now())
+         ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();`,
+        [userId, key, value],
       );
       return;
     }
     case 'delete_tile_override': {
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_tile_overrides WHERE tile_key = $1;',
-        [String(op.tile_key)],
+        'DELETE FROM aac_tile_overrides WHERE owner_id = $1 AND tile_key = $2;',
+        [userId, String(op.tile_key)],
       );
       return;
     }
@@ -526,6 +541,79 @@ export default {
       }
     }
 
+    if (url.pathname === '/api/library') {
+      if (!env.DATABASE_URL) {
+        return new Response(
+          JSON.stringify({ error: 'DATABASE_URL not configured' }),
+          { status: 500, headers: jsonHeaders },
+        );
+      }
+      const userId = resolveUserId(request);
+      if (request.method === 'GET') {
+        try {
+          const res = await neonSql(
+            env.DATABASE_URL,
+            `SELECT id, owner_id, label_am, label_en, image_path, audio_am_path,
+                    intention, category_slug, communicator_category, created_at
+             FROM aac_shared_library
+             ORDER BY created_at DESC
+             LIMIT 200;`,
+          );
+          return new Response(JSON.stringify({ items: res.rows || [] }), {
+            status: 200,
+            headers: jsonHeaders,
+          });
+        } catch (err) {
+          return new Response(
+            JSON.stringify({ error: String(err) }),
+            { status: 500, headers: jsonHeaders },
+          );
+        }
+      }
+      if (request.method === 'POST') {
+        try {
+          const body = await request.json();
+          const labelAm = String(body?.label_am || '').trim();
+          if (!labelAm) {
+            return new Response(
+              JSON.stringify({ error: 'label_am is required' }),
+              { status: 400, headers: jsonHeaders },
+            );
+          }
+          const res = await neonSql(
+            env.DATABASE_URL,
+            `INSERT INTO aac_shared_library
+               (owner_id, label_am, label_en, image_path, audio_am_path,
+                intention, category_slug, communicator_category, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             RETURNING id, owner_id, label_am, label_en, image_path, audio_am_path,
+                       intention, category_slug, communicator_category, created_at;`,
+            [
+              userId,
+              labelAm,
+              body?.label_en ? String(body.label_en).trim() : null,
+              body?.image_path ? String(body.image_path) : null,
+              body?.audio_am_path ? String(body.audio_am_path) : null,
+              body?.intention ? String(body.intention) : null,
+              body?.category_slug ? String(body.category_slug) : null,
+              body?.communicator_category ? String(body.communicator_category) : null,
+              Number(body?.created_at ?? Date.now()),
+            ],
+          );
+          return new Response(JSON.stringify({ item: (res.rows || [])[0] || null }), {
+            status: 201,
+            headers: jsonHeaders,
+          });
+        } catch (err) {
+          return new Response(
+            JSON.stringify({ error: String(err) }),
+            { status: 400, headers: jsonHeaders },
+          );
+        }
+      }
+      return new Response('Method Not Allowed', { status: 405 });
+    }
+
     if (url.pathname === '/api/sync/ops' && request.method === 'POST') {
       if (!env.DATABASE_URL) {
         return new Response(
@@ -534,11 +622,12 @@ export default {
         );
       }
       try {
+        const userId = resolveUserId(request);
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
         for (const op of ops) {
           if (op && typeof op === 'object') {
-            await applySyncOp(env, op);
+            await applySyncOp(env, op, userId);
           }
         }
         return new Response(
@@ -560,9 +649,10 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
+      const userId = resolveUserId(request);
       if (request.method === 'GET') {
         try {
-          const state = await handleGetWebState(env);
+          const state = await handleGetWebState(env, userId);
           return new Response(JSON.stringify(state), {
             status: 200,
             headers: jsonHeaders,

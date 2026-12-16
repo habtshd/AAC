@@ -9,6 +9,7 @@ import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/asset_registry.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';
 import 'package:ethiopian_aac/services/communicator_speech_service.dart';
+import 'package:ethiopian_aac/services/shared_library_service.dart';
 import 'package:ethiopian_aac/services/tts_service.dart';
 import 'package:ethiopian_aac/ui/communicator_responsive.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
@@ -626,6 +627,9 @@ void main() {
       await tester.tap(find.byKey(const Key('quick_add_save_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('share_to_library_dialog')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('share_to_library_no_btn')));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('quick_add_sentence_dialog')), findsNothing);
 
@@ -1178,6 +1182,136 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byKey(const Key('settings_back_button')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '17. Share to Library Yes/No prompt publishes item and Shared Library browser copies to destination',
+      (tester) async {
+        SharedLibraryService.instance.resetMemory();
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Navigate to Request -> Objects
+        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('category_tile_objects')));
+        await _pumpLoaded(tester);
+
+        // Open Quick Add Sentence and save + tap Yes on Share to Library
+        await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
+        await _pumpLoaded(tester);
+        await tester.enterText(
+            find.byKey(const Key('quick_add_text_field')), 'አዲስ መጽሐፍ');
+        await tester.tap(find.byKey(const Key('quick_add_save_btn')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const Key('share_to_library_dialog')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('share_to_library_yes_btn')));
+        await _pumpLoaded(tester);
+
+        // Open Quick Add -> Browse Shared Library -> Add to Mine
+        await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('quick_add_open_library_btn')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('shared_library_browser_dialog')),
+            findsOneWidget);
+        expect(find.text('አዲስ መጽሐፍ'), findsOneWidget);
+
+        final addBtn = find.byKey(const Key('library_add_item_1'));
+        expect(addBtn, findsOneWidget);
+        await tester.tap(addBtn);
+        await _pumpLoaded(tester);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '18. Long-press Move to Top and Move/Swap reorder tiles in category',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Navigate to Greeting (direct tiles grid)
+        await tester.tap(find.byKey(const Key('hub_tile_greeting')));
+        await _pumpLoaded(tester);
+
+        final initialTiles = await tester.runAsync(
+          () => tileRepo.getDirectTilesForIntention(
+            CommunicationIntention.greeting,
+          ),
+        );
+        expect(initialTiles!.length, greaterThan(1));
+        final firstKey = initialTiles[0].tileKey;
+        final secondKey = initialTiles[1].tileKey;
+
+        // Long-press second tile -> Move to Top
+        await tester.longPress(find.byKey(Key('item_tile_$secondKey')));
+        await _pumpLoaded(tester);
+        final moveTopFinder =
+            find.byKey(const Key('tile_edit_move_top_btn'), skipOffstage: false);
+        expect(moveTopFinder, findsOneWidget);
+        expect(
+          find.byKey(const Key('tile_edit_move_btn'), skipOffstage: false),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(moveTopFinder);
+        await tester.tap(moveTopFinder);
+        await _pumpLoaded(tester);
+
+        final afterMoveTop = await tester.runAsync(
+          () => tileRepo.getDirectTilesForIntention(
+            CommunicationIntention.greeting,
+          ),
+        );
+        expect(afterMoveTop!.first.tileKey, secondKey);
+
+        // Long-press first tile (secondKey) -> Move / Swap -> tap second tile (firstKey)
+        await tester.longPress(find.byKey(Key('item_tile_$secondKey')));
+        await _pumpLoaded(tester);
+        final moveSwapFinder =
+            find.byKey(const Key('tile_edit_move_btn'), skipOffstage: false);
+        await tester.ensureVisible(moveSwapFinder);
+        await tester.tap(moveSwapFinder);
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('tile_move_mode_banner')), findsOneWidget);
+
+        await tester.tap(find.byKey(Key('item_tile_$firstKey')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('tile_move_mode_banner')), findsNothing);
+
+        final afterSwap = await tester.runAsync(
+          () => tileRepo.getDirectTilesForIntention(
+            CommunicationIntention.greeting,
+          ),
+        );
+        expect(afterSwap!.first.tileKey, firstKey);
         expect(tester.takeException(), isNull);
       },
     );
