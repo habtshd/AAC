@@ -2345,12 +2345,16 @@ class CommunicatorScreen extends ConsumerWidget {
         final recentAsync = ref.watch(communicatorRecentTilesProvider);
         final foldersAsync = ref.watch(communicationFoldersProvider);
 
+        return Builder(builder: (insetCtx) {
+        // On mobile the Back/breadcrumb bar floats over this page; the
+        // inset it reserves is exposed through MediaQuery padding.
+        final topInset = MediaQuery.paddingOf(insetCtx).top;
         return Column(
           key: const Key('favorites_screen_view'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 8),
               child: Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -2454,7 +2458,10 @@ class CommunicatorScreen extends ConsumerWidget {
               ),
             SizedBox(height: spec.gridSpacing),
             Expanded(
-              child: activeTab == 'folders'
+              child: MediaQuery.removePadding(
+                context: insetCtx,
+                removeTop: true,
+                child: activeTab == 'folders'
                   ? foldersAsync.when(
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
@@ -2601,9 +2608,11 @@ class CommunicatorScreen extends ConsumerWidget {
                         },
                       ),
                     ),
+              ),
             ),
           ],
         );
+        });
 
       case CommunicatorPageKind.folderItems:
         final folderId = route.folderId;
