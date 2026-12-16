@@ -4200,20 +4200,22 @@ class _MobileOverlappedSearchOverlayState
                 children: [
                   Material(
                     color: surface,
-                    elevation: hc ? 0 : 10,
-                    shadowColor: const Color(0x2E0F172A),
+                    elevation: hc ? 0 : 4,
+                    shadowColor: const Color(0x1F0F172A),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(28),
                       side: BorderSide(
-                        color: hc ? Colors.white : const Color(0xFF2563EB),
-                        width: 1.6,
+                        color: hc ? Colors.white : borderColor,
+                        width: hc ? 1.5 : 1,
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                      padding: const EdgeInsets.only(
+                        left: 16,
+                        right: 6,
+                        top: 4,
+                        bottom: 4,
                       ),
                       child: Row(
                         children: [
@@ -4236,73 +4238,45 @@ class _MobileOverlappedSearchOverlayState
                                   fontSize: widget.spec.baseLabelFontSize,
                                   color: muted,
                                 ),
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  size: widget.spec.baseLabelFontSize + 6,
+                                  color: muted,
+                                ),
+                                prefixIconConstraints: const BoxConstraints(
+                                  minWidth: 0,
+                                  minHeight: 0,
+                                ),
                                 border: InputBorder.none,
                                 isDense: true,
                                 contentPadding:
-                                    const EdgeInsets.symmetric(vertical: 8),
+                                    const EdgeInsets.symmetric(vertical: 12),
                               ),
                             ),
                           ),
-                          if (hasQuery) ...[
-                            const SizedBox(width: 6),
-                            OutlinedButton(
+                          if (hasQuery)
+                            IconButton(
                               key: const Key('offline_search_clear_btn'),
+                              tooltip: widget.strings.clear,
                               onPressed: () {
                                 _ctrl.clear();
                                 _updateQuery('');
                               },
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: pillBg,
-                                foregroundColor: textColor,
-                                side: BorderSide(color: borderColor),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                minimumSize: const Size(0, 34),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                widget.strings.clear,
-                                style: TextStyle(
-                                  fontFamily: 'Menbere',
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
-                                ),
+                              icon: Icon(
+                                Icons.cancel_rounded,
+                                color: muted,
                               ),
                             ),
-                          ],
-                          const SizedBox(width: 6),
-                          OutlinedButton(
+                          IconButton(
                             key: const Key('inline_search_close_btn'),
                             onPressed: widget.onClose,
-                            style: OutlinedButton.styleFrom(
+                            style: IconButton.styleFrom(
                               backgroundColor: pillBg,
                               foregroundColor: textColor,
-                              side: BorderSide(color: borderColor),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              minimumSize: const Size(0, 34),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              minimumSize: const Size(44, 44),
+                              shape: const CircleBorder(),
                             ),
-                            child: Text(
-                              '×',
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: textColor,
-                              ),
-                            ),
+                            icon: const Icon(Icons.close_rounded),
                           ),
                         ],
                       ),
