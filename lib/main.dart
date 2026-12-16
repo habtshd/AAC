@@ -19,6 +19,7 @@ import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ensureWebUserId();
 
   Repository repo;
   AppSettings settings;

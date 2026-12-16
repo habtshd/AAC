@@ -550,6 +550,28 @@ export default {
       }
     }
 
+    // Assigns the next sequential display ID (UA0001, UA0002, ...).
+    if (url.pathname === '/api/user/new' && request.method === 'POST') {
+      if (!env.DATABASE_URL) {
+        return new Response(
+          JSON.stringify({ error: 'DATABASE_URL not configured' }),
+          { status: 500, headers: jsonHeaders },
+        );
+      }
+      try {
+        await neonSql(env.DATABASE_URL, 'CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
+        const res = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
+        const n = Number((res.rows || [])[0]?.n ?? 0);
+        const id = `UA${String(n).padStart(4, '0')}`;
+        return new Response(JSON.stringify({ id }), { status: 201, headers: jsonHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: String(err) }), {
+          status: 500,
+          headers: jsonHeaders,
+        });
+      }
+    }
+
     if (url.pathname === '/api/library') {
       if (!env.DATABASE_URL) {
         return new Response(
