@@ -19,9 +19,7 @@ import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Only the first web visit waits here (to fetch a new ID); the timeout keeps
-  // startup fast when offline or slow.
-  await ensureWebUserId().timeout(const Duration(seconds: 2), onTimeout: () {});
+  await ensureWebUserId();
 
   Repository repo;
   AppSettings settings;
@@ -69,10 +67,13 @@ Future<void> main() async {
     }
   }
 
-  final trialState = await TrialService(repo).loadAndCheckTrial();
-  final dedicatedState = await DedicatedModeService(repo).loadState();
-  final subState =
-      await SubscriptionService(repo).loadAndCheckSubscription();
+  // Start the three startup checks together instead of one after another.
+  final trialFuture = TrialService(repo).loadAndCheckTrial();
+  final dedicatedFuture = DedicatedModeService(repo).loadState();
+  final subFuture = SubscriptionService(repo).loadAndCheckSubscription();
+  final trialState = await trialFuture;
+  final dedicatedState = await dedicatedFuture;
+  final subState = await subFuture;
 
   // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
   if (!subState.isPro &&
