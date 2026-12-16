@@ -2349,94 +2349,93 @@ class CommunicatorScreen extends ConsumerWidget {
           key: const Key('favorites_screen_view'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ChoiceChip(
-                  key: const Key('favorites_tab_starred'),
-                  showCheckmark: false,
-                  selected: activeTab == 'starred',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    'Favorites',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'starred'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      key: const Key('favorites_tab_starred'),
+                      showCheckmark: false,
+                      selected: activeTab == 'starred',
+                      selectedColor: highContrast
+                          ? Colors.white
+                          : const Color(CommunicatorPalette.neutralColor),
+                      label: Text(
+                        'Favorites',
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontWeight: FontWeight.w700,
+                          color: activeTab == 'starred'
+                              ? (highContrast ? Colors.black : Colors.white)
+                              : CommunicatorPalette.primaryText(
+                                  highContrast: highContrast),
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          ref.read(favoritesTabProvider.notifier).state = 'starred',
                     ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'starred',
-                ),
-                ChoiceChip(
-                  key: const Key('favorites_tab_recent'),
-                  showCheckmark: false,
-                  selected: activeTab == 'recent',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    'Recent',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'recent'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
+                    const SizedBox(width: 10),
+                    ChoiceChip(
+                      key: const Key('favorites_tab_recent'),
+                      showCheckmark: false,
+                      selected: activeTab == 'recent',
+                      selectedColor: highContrast
+                          ? Colors.white
+                          : const Color(CommunicatorPalette.neutralColor),
+                      label: Text(
+                        'Recent',
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontWeight: FontWeight.w700,
+                          color: activeTab == 'recent'
+                              ? (highContrast ? Colors.black : Colors.white)
+                              : CommunicatorPalette.primaryText(
+                                  highContrast: highContrast),
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          ref.read(favoritesTabProvider.notifier).state = 'recent',
                     ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'recent',
-                ),
-                ChoiceChip(
-                  key: const Key('favorites_tab_folders'),
-                  showCheckmark: false,
-                  selected: activeTab == 'folders',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    strings.foldersTab,
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'folders'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
+                    const SizedBox(width: 10),
+                    ChoiceChip(
+                      key: const Key('favorites_tab_folders'),
+                      showCheckmark: false,
+                      selected: activeTab == 'folders',
+                      selectedColor: highContrast
+                          ? Colors.white
+                          : const Color(CommunicatorPalette.neutralColor),
+                      label: Text(
+                        strings.foldersTab,
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontWeight: FontWeight.w700,
+                          color: activeTab == 'folders'
+                              ? (highContrast ? Colors.black : Colors.white)
+                              : CommunicatorPalette.primaryText(
+                                  highContrast: highContrast),
+                        ),
+                      ),
+                      onSelected: (_) =>
+                          ref.read(favoritesTabProvider.notifier).state = 'folders',
                     ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'folders',
+                  ],
                 ),
-                if (activeTab == 'recent' && editMode)
-                  OutlinedButton(
-                    key: const Key('favorites_clear_recent_btn'),
-                    onPressed: () async {
+              ),
+            ),
+            if ((activeTab == 'recent' || activeTab == 'folders') && editMode)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: OutlinedButton(
+                  key: activeTab == 'recent'
+                      ? const Key('favorites_clear_recent_btn')
+                      : const Key('folders_manage_btn'),
+                  onPressed: () async {
+                    if (activeTab == 'recent') {
                       await ref.read(tileRepositoryProvider).clearRecents();
                       onInvalidate();
-                    },
-                    child: Text(
-                      'Clear Recent',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        color: CommunicatorPalette.primaryText(
-                            highContrast: highContrast),
-                      ),
-                    ),
-                  ),
-                if (activeTab == 'folders' && editMode)
-                  OutlinedButton(
-                    key: const Key('folders_manage_btn'),
-                    onPressed: () {
+                    } else {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const CategoryManagementScreen(
@@ -2444,18 +2443,18 @@ class CommunicatorScreen extends ConsumerWidget {
                           ),
                         ),
                       );
-                    },
-                    child: Text(
-                      'Manage Folders',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        color: CommunicatorPalette.primaryText(
-                            highContrast: highContrast),
-                      ),
+                    }
+                  },
+                  child: Text(
+                    activeTab == 'recent' ? 'Clear Recent' : 'Manage Folders',
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      color: CommunicatorPalette.primaryText(
+                          highContrast: highContrast),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
             SizedBox(height: spec.gridSpacing),
             Expanded(
               child: activeTab == 'folders'
