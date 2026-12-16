@@ -717,10 +717,10 @@ export default {
           await neonSql(
             env.DATABASE_URL,
             `INSERT INTO aac_web_state (id, state, updated_at)
-             VALUES ('default', $1::jsonb, now())
+             VALUES ($2, $1::jsonb, now())
              ON CONFLICT (id) DO UPDATE
              SET state = EXCLUDED.state, updated_at = now();`,
-            [body],
+            [body, userId],
           );
           return new Response(JSON.stringify({ ok: true }), {
             status: 200,

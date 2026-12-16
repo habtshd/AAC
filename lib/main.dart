@@ -67,13 +67,10 @@ Future<void> main() async {
     }
   }
 
-  // Start the three startup checks together instead of one after another.
-  final trialFuture = TrialService(repo).loadAndCheckTrial();
-  final dedicatedFuture = DedicatedModeService(repo).loadState();
-  final subFuture = SubscriptionService(repo).loadAndCheckSubscription();
-  final trialState = await trialFuture;
-  final dedicatedState = await dedicatedFuture;
-  final subState = await subFuture;
+  final trialState = await TrialService(repo).loadAndCheckTrial();
+  final dedicatedState = await DedicatedModeService(repo).loadState();
+  final subState =
+      await SubscriptionService(repo).loadAndCheckSubscription();
 
   // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
   if (!subState.isPro &&

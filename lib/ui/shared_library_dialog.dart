@@ -320,30 +320,14 @@ class _SharedLibraryBrowserDialogState
               Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isAm ? 'የጋራ ላይብረሪ' : 'Shared Library',
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: titleColor,
-                          ),
-                        ),
-                        Text(
-                          key: const Key('shared_library_counts'),
-                          isAm
-                              ? 'ዕቃዎች: ${_items.length} · ተጠቃሚዎች: ${_items.map((e) => e.ownerId).toSet().length}'
-                              : 'Items: ${_items.length} · Users: ${_items.map((e) => e.ownerId).toSet().length}',
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: 10,
-                            color: muted,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      isAm ? 'የጋራ ላይብረሪ' : 'Shared Library',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: titleColor,
+                      ),
                     ),
                   ),
                   OutlinedButton(
