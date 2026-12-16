@@ -8,9 +8,14 @@ import '../data/repository.dart';
 import '../services/shared_library_service.dart';
 import 'symbol_widget.dart';
 
-/// Short, readable display code for an owner ID, e.g. `UA 0427`.
-/// Derived from a SHA-256 hash, so it is stable per user but not sequential.
+/// Short, readable display code for an owner ID, e.g. `UA 0001`.
+/// Sequential IDs (`UA0001`, assigned by the server) are shown as-is.
+/// Older random IDs fall back to a stable SHA-256 based code.
 String shortUserCode(String ownerId) {
+  final seq = RegExp(r'^UA(\d+)$').firstMatch(ownerId.trim());
+  if (seq != null) {
+    return 'UA ${seq.group(1)!.padLeft(4, '0')}';
+  }
   final digest = sha256.convert(utf8.encode(ownerId)).bytes;
   final n = ((digest[0] << 24) | (digest[1] << 16) | (digest[2] << 8) | digest[3])
       .abs() % 10000;
