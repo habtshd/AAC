@@ -661,6 +661,7 @@ void main() {
 
       // 0. Long-press a Main Hub tile -> opens spotlight hub editor
       await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+      await _chooseEdit(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('hub_long_press_editor_dialog')), findsOneWidget);
@@ -688,6 +689,7 @@ void main() {
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
       await tester.longPress(find.byKey(const Key('category_tile_objects')));
+      await _chooseEdit(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('category_long_press_editor_dialog')), findsOneWidget);
@@ -730,6 +732,7 @@ void main() {
       );
       await _pumpLoaded(tester);
       await tester.longPress(find.byKey(const Key('item_tile_objects.phone')));
+      await _chooseEdit(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('tile_long_press_editor_dialog')), findsOneWidget);
@@ -870,6 +873,7 @@ void main() {
         );
         await _pumpLoaded(tester);
         await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+        await _chooseEdit(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
@@ -914,6 +918,7 @@ void main() {
         );
         await _pumpLoaded(tester);
         await tester.longPress(find.byKey(const Key('hub_tile_my_custom_tiles')));
+        await _chooseEdit(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
@@ -986,6 +991,7 @@ void main() {
 
         // Open Hub long-press editor and trigger photo upload
         await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+        await _chooseEdit(tester);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
@@ -1289,4 +1295,15 @@ void main() {
       },
     );
   });
+}
+
+/// Long-press on a hub, category or tile now asks Edit or Move first.
+/// Picks Edit so the editor opens, when the chooser is shown.
+Future<void> _chooseEdit(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 300));
+  final edit = find.byKey(const Key('tile_choice_edit'));
+  if (edit.evaluate().isNotEmpty) {
+    await tester.tap(edit);
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 }

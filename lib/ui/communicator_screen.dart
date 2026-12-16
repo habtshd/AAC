@@ -1005,18 +1005,16 @@ class CommunicatorScreen extends ConsumerWidget {
                       orderedKeys ?? ref.read(_activeGridKeysProvider);
                   final canReorder =
                       effectiveKeys.length > 1 && effectiveCatSlug.isNotEmpty;
-                  // In edit mode a long-press asks: Edit the tile, or Move it.
-                  if (ref.read(settingsProvider).editMode && canReorder) {
-                    final choice = await askEditOrMove();
-                    if (!context.mounted || choice == null) return;
-                    if (choice == 'move') {
-                      ref.read(movingTileProvider.notifier).state = (
-                        tile: tile,
-                        categorySlug: effectiveCatSlug,
-                        orderedKeys: List<String>.from(effectiveKeys),
-                      );
-                      return;
-                    }
+                  // A long-press asks: Edit the tile, or Move it.
+                  final choice = canReorder ? await askEditOrMove() : 'edit';
+                  if (!context.mounted || choice == null) return;
+                  if (choice == 'move') {
+                    ref.read(movingTileProvider.notifier).state = (
+                      tile: tile,
+                      categorySlug: effectiveCatSlug,
+                      orderedKeys: List<String>.from(effectiveKeys),
+                    );
+                    return;
                   }
                   final changed = await showTileLongPressEditorDialog(
                     context,
@@ -1047,21 +1045,19 @@ class CommunicatorScreen extends ConsumerWidget {
                   Category cat,
                   CommunicationIntention intention,
                 ) async {
-                  if (ref.read(settingsProvider).editMode) {
-                    final choice = await askEditOrMove();
-                    if (!context.mounted || choice == null) return;
-                    if (choice == 'move') {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            lang == 'am'
-                                ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
-                                : 'Moving categories is not supported yet. Only tiles can be moved.',
-                          ),
+                  final choice = await askEditOrMove();
+                  if (!context.mounted || choice == null) return;
+                  if (choice == 'move') {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          lang == 'am'
+                              ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
+                              : 'Moving categories is not supported yet. Only tiles can be moved.',
                         ),
-                      );
-                      return;
-                    }
+                      ),
+                    );
+                    return;
                   }
                   final styleKey = 'cat_${intention.key}_${cat.slug}';
                   final styleNotifier =
@@ -1103,21 +1099,19 @@ class CommunicatorScreen extends ConsumerWidget {
                 Future<void> handleLongPressHub(
                   CommunicatorCategoryTile hubTile,
                 ) async {
-                  if (ref.read(settingsProvider).editMode) {
-                    final choice = await askEditOrMove();
-                    if (!context.mounted || choice == null) return;
-                    if (choice == 'move') {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            lang == 'am'
-                                ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
-                                : 'Moving categories is not supported yet. Only tiles can be moved.',
-                          ),
+                  final choice = await askEditOrMove();
+                  if (!context.mounted || choice == null) return;
+                  if (choice == 'move') {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          lang == 'am'
+                              ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
+                              : 'Moving categories is not supported yet. Only tiles can be moved.',
                         ),
-                      );
-                      return;
-                    }
+                      ),
+                    );
+                    return;
                   }
                   final styleKey = 'hub_${hubTile.slug}';
                   final styleNotifier =
