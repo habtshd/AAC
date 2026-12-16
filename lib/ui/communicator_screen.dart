@@ -462,6 +462,14 @@ class CommunicatorScreen extends ConsumerWidget {
     final engine = ref.read(communicationEngineProvider.notifier);
     final isSpeaking = ref.watch(isSpeakingProvider);
 
+    ref.listen<AsyncValue<String?>>(audioFeedbackProvider, (_, next) {
+      final message = next.valueOrNull;
+      if (message == null || !context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    });
+
     final mediaQuery = MediaQuery.of(context);
     final textScale = mediaQuery.textScaler.scale(1.0);
     final fixedBarAsync = ref.watch(communicatorFixedBarTilesProvider);
@@ -1467,6 +1475,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   labelFontSize: spec.baseLabelFontSize,
                   selectedSlug: sentenceState.selectedKey,
                   highContrast: hc,
+                  touchDelayMs: settings.touchDelayMs,
                   onTapYes: () {
                     if (yesTile == null) return;
                     if (editMode) {

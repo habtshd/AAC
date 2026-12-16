@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -223,6 +224,19 @@ final ttsServiceProvider = Provider<TtsService>((ref) {
   final service = MethodChannelTtsService();
   ref.onDispose(service.dispose);
   return service;
+});
+
+/// Streams audio status messages (e.g. missing Oromo/Tigrigna clip) to the UI.
+final audioFeedbackProvider = StreamProvider<String?>((ref) {
+  final service = ref.watch(audioServiceProvider);
+  final controller = StreamController<String?>();
+  void onChanged() => controller.add(service.visualFeedbackNotifier.value);
+  service.visualFeedbackNotifier.addListener(onChanged);
+  ref.onDispose(() {
+    service.visualFeedbackNotifier.removeListener(onChanged);
+    controller.close();
+  });
+  return controller.stream;
 });
 
 final audioServiceProvider = Provider<AudioService>((ref) {

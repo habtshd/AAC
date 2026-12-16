@@ -634,11 +634,11 @@ class AudioService {
         break;
       case 'om':
         visualFeedbackNotifier.value =
-            'Sagaleen Afaan Oromoo hin argamne: "$text" (No Oromo audio/TTS)';
+            'No Oromo audio for "$text". Please add the Oromo recording.';
         break;
       case 'ti':
         visualFeedbackNotifier.value =
-            'ድምጺ ትግርኛ ኣይተረኽበን: "$text" (No Tigrigna audio/TTS)';
+            'No Tigrigna audio for "$text". Please add the Tigrigna recording.';
         break;
       default:
         visualFeedbackNotifier.value =
