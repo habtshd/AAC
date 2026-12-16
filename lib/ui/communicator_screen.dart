@@ -2796,8 +2796,13 @@ class CommunicatorScreen extends ConsumerWidget {
             spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
         final stripTotalHeight =
             coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
-        final hubAvailH =
-            math.max(0.0, constraints.maxHeight - stripTotalHeight);
+        // On mobile the bottom menu floats over this grid; MediaQuery padding
+        // carries the space it needs so the last tile ends above it.
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+        final hubAvailH = math.max(
+          0.0,
+          constraints.maxHeight - bottomInset - stripTotalHeight,
+        );
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
         final canFitWithoutScroll = (!spec.isPhonePortrait || rowCount <= 3) &&
@@ -3037,18 +3042,21 @@ class CommunicatorScreen extends ConsumerWidget {
         }
 
         if (canFitWithoutScroll) {
-          return Column(
-            key: const Key('communicator_home_grid'),
-            children: [
-              if (freqStrip != null) ...[
-                freqStrip,
-                SizedBox(height: gap),
+          return Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Column(
+              key: const Key('communicator_home_grid'),
+              children: [
+                if (freqStrip != null) ...[
+                  freqStrip,
+                  SizedBox(height: gap),
+                ],
+                for (int r = 0; r < rowCount; r++) ...[
+                  if (r > 0) SizedBox(height: gap),
+                  Expanded(child: buildRow(r)),
+                ],
               ],
-              for (int r = 0; r < rowCount; r++) ...[
-                if (r > 0) SizedBox(height: gap),
-                Expanded(child: buildRow(r)),
-              ],
-            ],
+            ),
           );
         }
 
@@ -3060,6 +3068,7 @@ class CommunicatorScreen extends ConsumerWidget {
 
         return SingleChildScrollView(
           key: const Key('communicator_home_grid'),
+          padding: EdgeInsets.only(bottom: bottomInset),
           child: Column(
             children: [
               if (freqStrip != null) ...[
