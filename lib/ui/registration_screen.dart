@@ -135,7 +135,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         case AuthSignInStatus.notFound:
           setState(() {
             _signInError =
-                'ይህ ስልክ ቁጥር አልተመዘገበም (Account not found. Please Sign Up).';
+                'ይህ ስልክ ቁጥር አልተመዘገበም። መለያ ከሌለዎት Sign Up ያድርጉ፤ መለያ ካለዎት ኢንተርኔት ያገናኙና ይግቡ (No account for this phone. Sign Up to create one, or connect to the internet to sign in if you already have one).';
           });
         case AuthSignInStatus.pinNotSet:
           setState(() {
