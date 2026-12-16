@@ -46,18 +46,31 @@ class SharedLibraryItem {
     return intentLabel;
   }
 
+  /// Accepts ints, doubles, or numeric strings (the API may send `"17"`).
+  static int _toInt(Object? v) {
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v.trim()) ?? 0;
+    return 0;
+  }
+
+  /// Converts any JSON scalar to a trimmed String, or null when absent.
+  static String? _toStr(Object? v) {
+    if (v == null) return null;
+    return v.toString();
+  }
+
   factory SharedLibraryItem.fromJson(Map<String, dynamic> json) {
     return SharedLibraryItem(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      ownerId: (json['owner_id'] as String?) ?? '',
-      labelAm: (json['label_am'] as String?) ?? '',
-      labelEn: json['label_en'] as String?,
-      imagePath: json['image_path'] as String?,
-      audioAmPath: json['audio_am_path'] as String?,
-      intention: json['intention'] as String?,
-      categorySlug: json['category_slug'] as String?,
-      communicatorCategory: json['communicator_category'] as String?,
-      createdAt: (json['created_at'] as num?)?.toInt() ?? 0,
+      id: _toInt(json['id']),
+      ownerId: _toStr(json['owner_id']) ?? '',
+      labelAm: _toStr(json['label_am']) ?? '',
+      labelEn: _toStr(json['label_en']),
+      imagePath: _toStr(json['image_path']),
+      audioAmPath: _toStr(json['audio_am_path']),
+      intention: _toStr(json['intention']),
+      categorySlug: _toStr(json['category_slug']),
+      communicatorCategory: _toStr(json['communicator_category']),
+      createdAt: _toInt(json['created_at']),
     );
   }
 }

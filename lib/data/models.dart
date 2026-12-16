@@ -771,7 +771,6 @@ class ProfilePreset {
     required this.defaultGridColumns,
     required this.defaultTextSize,
     required this.defaultHighContrast,
-    required this.defaultTouchDelayMs,
     required this.defaultLayoutMode,
     required this.iconName,
   });
@@ -785,7 +784,6 @@ class ProfilePreset {
   final int defaultGridColumns;
   final int defaultTextSize;
   final bool defaultHighContrast;
-  final int defaultTouchDelayMs;
   final String defaultLayoutMode;
   final String iconName;
 
@@ -800,7 +798,6 @@ class ProfilePreset {
       defaultGridColumns: 5,
       defaultTextSize: 0,
       defaultHighContrast: false,
-      defaultTouchDelayMs: 0,
       defaultLayoutMode: 'advanced',
       iconName: 'grid_view',
     ),
@@ -814,7 +811,6 @@ class ProfilePreset {
       defaultGridColumns: 4,
       defaultTextSize: 1,
       defaultHighContrast: false,
-      defaultTouchDelayMs: 0,
       defaultLayoutMode: 'basic',
       iconName: 'child_care',
     ),
@@ -828,7 +824,6 @@ class ProfilePreset {
       defaultGridColumns: 5,
       defaultTextSize: 0,
       defaultHighContrast: false,
-      defaultTouchDelayMs: 0,
       defaultLayoutMode: 'advanced',
       iconName: 'person',
     ),
@@ -842,7 +837,6 @@ class ProfilePreset {
       defaultGridColumns: 3,
       defaultTextSize: 2,
       defaultHighContrast: false,
-      defaultTouchDelayMs: 0,
       defaultLayoutMode: 'basic',
       iconName: 'elderly',
     ),
@@ -859,7 +853,6 @@ class ProfilePreset {
 class AppSettings {
   const AppSettings({
     this.gridColumns = 5,
-    this.touchDelayMs = 0,
     this.clipGapMs = 80,
     this.highContrast = false,
     this.textSize = 0,
@@ -878,8 +871,6 @@ class AppSettings {
 
   final int gridColumns;
 
-  /// 0 = select on tap. Above 0 = hold for this many ms to select.
-  final int touchDelayMs;
 
   /// Pause between clips in milliseconds (default 80, range 0 to 500).
   final int clipGapMs;
@@ -932,7 +923,6 @@ class AppSettings {
 
   AppSettings copyWith({
     int? gridColumns,
-    int? touchDelayMs,
     int? clipGapMs,
     bool? highContrast,
     int? textSize,
@@ -950,7 +940,6 @@ class AppSettings {
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
-        touchDelayMs: touchDelayMs ?? this.touchDelayMs,
         clipGapMs: clipGapMs ?? this.clipGapMs,
         highContrast: highContrast ?? this.highContrast,
         textSize: textSize ?? this.textSize,

@@ -106,7 +106,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setTouchDelay(int ms) async {
     state = state.copyWith(touchDelayMs: ms);
-    await ref.read(repositoryProvider).saveSetting('touch_delay_ms', '$ms');
   }
 
   Future<void> setClipGap(int ms) async {
@@ -133,7 +132,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       gridColumns: preset.defaultGridColumns,
       textSize: preset.defaultTextSize,
       highContrast: preset.defaultHighContrast,
-      touchDelayMs: preset.defaultTouchDelayMs,
       layoutMode: preset.defaultLayoutMode,
     );
     final repo = ref.read(repositoryProvider);
@@ -141,7 +139,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await repo.saveSetting('grid_columns', '${preset.defaultGridColumns}');
     await repo.saveSetting('text_size', '${preset.defaultTextSize}');
     await repo.saveSetting('high_contrast', '${preset.defaultHighContrast}');
-    await repo.saveSetting('touch_delay_ms', '${preset.defaultTouchDelayMs}');
     await repo.saveSetting('layout_mode', preset.defaultLayoutMode);
   }
 

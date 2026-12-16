@@ -134,6 +134,15 @@ async function neonSql(connectionString, query, params = []) {
   return resp.json();
 }
 
+// Neon returns BIGINT columns as strings; the Flutter client expects numbers.
+function libraryRowToJson(row) {
+  return {
+    ...row,
+    id: row.id == null ? 0 : Number(row.id),
+    created_at: row.created_at == null ? 0 : Number(row.created_at),
+  };
+}
+
 function resolveUserId(request) {
   const fromHeader = (request.headers.get('X-AAC-User-Id') || '').trim();
   if (fromHeader) return fromHeader.slice(0, 128);
@@ -559,7 +568,8 @@ export default {
              ORDER BY created_at DESC
              LIMIT 200;`,
           );
-          return new Response(JSON.stringify({ items: res.rows || [] }), {
+          const items = (res.rows || []).map(libraryRowToJson);
+          return new Response(JSON.stringify({ items }), {
             status: 200,
             headers: jsonHeaders,
           });
@@ -600,7 +610,8 @@ export default {
               Number(body?.created_at ?? Date.now()),
             ],
           );
-          return new Response(JSON.stringify({ item: (res.rows || [])[0] || null }), {
+          const row = (res.rows || [])[0];
+          return new Response(JSON.stringify({ item: row ? libraryRowToJson(row) : null }), {
             status: 201,
             headers: jsonHeaders,
           });

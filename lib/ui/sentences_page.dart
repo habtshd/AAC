@@ -24,7 +24,6 @@ class PhrasesCategoryView extends ConsumerStatefulWidget {
     required this.language,
     required this.highContrast,
     required this.editMode,
-    required this.touchDelayMs,
     required this.selectedKey,
     required this.customPhraseTiles,
     required this.onTapTile,
@@ -34,7 +33,6 @@ class PhrasesCategoryView extends ConsumerStatefulWidget {
   final String language;
   final bool highContrast;
   final bool editMode;
-  final int touchDelayMs;
   final String? selectedKey;
   final List<CommunicationTile> customPhraseTiles;
   final void Function(CommunicationTile tile) onTapTile;
@@ -229,7 +227,6 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
                         highContrast: hc,
                         labelFontSize: widget.spec.baseLabelFontSize,
                         minTouchTarget: widget.spec.minTileSize,
-                        touchDelayMs: widget.touchDelayMs,
                         editMode: widget.editMode,
                         needsTranslationBadge:
                             widget.editMode && missingTranslation,

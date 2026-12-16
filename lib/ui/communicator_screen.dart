@@ -1131,7 +1131,6 @@ class CommunicatorScreen extends ConsumerWidget {
                 selectedKey: sentenceState.selectedKey,
                 highContrast: hc,
                 editMode: editMode,
-                touchDelayMs: settings.touchDelayMs,
                 onTapTile: (
                   tile, {
                   String? selectedKeyOverride,
@@ -1468,7 +1467,6 @@ class CommunicatorScreen extends ConsumerWidget {
                   labelFontSize: spec.baseLabelFontSize,
                   selectedSlug: sentenceState.selectedKey,
                   highContrast: hc,
-                  touchDelayMs: settings.touchDelayMs,
                   onTapYes: () {
                     if (yesTile == null) return;
                     if (editMode) {
@@ -1902,7 +1900,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String? selectedKey,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
     required Future<void> Function(
       CommunicationTile tile, {
       String? selectedKeyOverride,
@@ -1944,7 +1941,6 @@ class CommunicatorScreen extends ConsumerWidget {
           selectedKey: selectedKey,
           highContrast: highContrast,
           editMode: editMode,
-          touchDelayMs: touchDelayMs,
           onTapTile: onTapTile,
           onLongPressTile: (tile) => onLongPressTile(
             tile,
@@ -1971,7 +1967,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
               tile,
               selectedKeyOverride: selectedKeyOverride,
@@ -2003,7 +1998,6 @@ class CommunicatorScreen extends ConsumerWidget {
             language: language,
             emptyMessage: strings.emptyCategory,
             highContrast: highContrast,
-            touchDelayMs: touchDelayMs,
             onLongPressCategory: onLongPressCategory,
           ),
         );
@@ -2029,7 +2023,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
               tile,
               selectedKeyOverride: selectedKeyOverride,
@@ -2053,7 +2046,6 @@ class CommunicatorScreen extends ConsumerWidget {
           language: language,
           highContrast: highContrast,
           editMode: editMode,
-          touchDelayMs: touchDelayMs,
         );
 
       case CommunicatorPageKind.words:
@@ -2068,7 +2060,6 @@ class CommunicatorScreen extends ConsumerWidget {
             language: language,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onEditCategory: onEditWordsCategory,
           ),
         );
@@ -2093,7 +2084,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapTile: onTapTile,
             onLongPressTile: (tile) => onLongPressTile(tile),
           ),
@@ -2112,7 +2102,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapOneTapSubtile: onTapOneTapSubtile,
             onEditSubtile: onEditRequestsSubtile,
           ),
@@ -2135,7 +2124,6 @@ class CommunicatorScreen extends ConsumerWidget {
               selectedKey: selectedKey,
               highContrast: highContrast,
               editMode: editMode,
-              touchDelayMs: touchDelayMs,
               onTapTile: onTapTile,
               onToggleFavorite: (tile) => onToggleFavorite(tile),
               onLongPressTile: (tile) => onLongPressTile(
@@ -2169,7 +2157,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapTile: onTapTile,
             onLongPressTile: (tile) => onLongPressTile(
               tile,
@@ -2378,7 +2365,6 @@ class CommunicatorScreen extends ConsumerWidget {
                                   highContrast: highContrast,
                                   labelFontSize: spec.baseLabelFontSize,
                                   minTouchTarget: spec.minTileSize,
-                                  touchDelayMs: touchDelayMs,
                                   editMode: false,
                                   onActivate: () {
                                     if (folder.id == null) return;
@@ -2424,7 +2410,6 @@ class CommunicatorScreen extends ConsumerWidget {
                         selectedKey: selectedKey,
                         highContrast: highContrast,
                         editMode: editMode,
-                        touchDelayMs: touchDelayMs,
                         onTapTile: (tile, {selectedKeyOverride}) {
                           final storedIntent = CommunicationIntention.tryParse(
                             favRecords[tile.tileKey]?.defaultIntention,
@@ -2471,7 +2456,6 @@ class CommunicatorScreen extends ConsumerWidget {
             selectedKey: selectedKey,
             highContrast: highContrast,
             editMode: editMode,
-            touchDelayMs: touchDelayMs,
             onTapTile: (tile, {selectedKeyOverride}) => onTapTile(
               tile,
               selectedKeyOverride: selectedKeyOverride,
@@ -2492,7 +2476,6 @@ class CommunicatorScreen extends ConsumerWidget {
           language: language,
           highContrast: highContrast,
           editMode: editMode,
-          touchDelayMs: touchDelayMs,
           selectedKey: selectedKey,
           favoriteRecords:
               ref.watch(communicatorFavoriteRecordsProvider).valueOrNull ??
@@ -2563,7 +2546,6 @@ class CommunicatorScreen extends ConsumerWidget {
               selectedKey: selectedKey,
               highContrast: highContrast,
               editMode: editMode,
-              touchDelayMs: touchDelayMs,
               onTapTile: onTapTile,
               onLongPressTile: (tile) => onLongPressTile(
                 tile,
@@ -2585,7 +2567,6 @@ class CommunicatorScreen extends ConsumerWidget {
           language: language,
           highContrast: highContrast,
           editMode: editMode,
-          touchDelayMs: touchDelayMs,
           selectedKey: selectedKey,
           customPhraseTiles: customPhrases,
           onTapTile: (tile) => onTapTile(tile),
@@ -2600,7 +2581,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String? selectedKey,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
     required Future<void> Function(
       CommunicationTile tile, {
       String? selectedKeyOverride,
@@ -2675,7 +2655,6 @@ class CommunicatorScreen extends ConsumerWidget {
                     ),
                     tileSizeOverride: style?.tileSize,
                     minTouchTarget: spec.minTileSize,
-                    touchDelayMs: touchDelayMs,
                     editMode: editMode,
                     isFavoriteTile: tile.isFavorite,
                     isEditedTile: editMode && tile.hasOverride,
@@ -2748,7 +2727,6 @@ class CommunicatorScreen extends ConsumerWidget {
                                 ),
                                 tileSizeOverride: folderStyle?.tileSize,
                                 minTouchTarget: spec.minTileSize,
-                                touchDelayMs: touchDelayMs,
                                 editMode: editMode,
                                 onLongPress: () => onLongPressFolder(folder),
                                 onActivate: () {
@@ -2828,7 +2806,6 @@ class CommunicatorScreen extends ConsumerWidget {
                               ),
                               tileSizeOverride: tileStyle?.tileSize,
                               minTouchTarget: spec.minTileSize,
-                              touchDelayMs: touchDelayMs,
                               editMode: editMode,
                               isHiddenTile: isHubHidden,
                               isEditedTile: ov != null,
@@ -2918,7 +2895,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String language,
     required String emptyMessage,
     required bool highContrast,
-    required int touchDelayMs,
     Future<void> Function(
       Category cat,
       CommunicationIntention intention,
@@ -2994,7 +2970,6 @@ class CommunicatorScreen extends ConsumerWidget {
               ),
               tileSizeOverride: tileStyle?.tileSize,
               minTouchTarget: spec.minTileSize,
-              touchDelayMs: touchDelayMs,
               editMode: false,
               onLongPress: onLongPressCategory == null
                   ? null
@@ -3032,7 +3007,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String language,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
   }) {
     const subCats = TileRepository.hubSubCategories;
     return LayoutBuilder(
@@ -3070,7 +3044,6 @@ class CommunicatorScreen extends ConsumerWidget {
               highContrast: highContrast,
               labelFontSize: spec.baseLabelFontSize,
               minTouchTarget: spec.minTileSize,
-              touchDelayMs: touchDelayMs,
               editMode: false,
               onActivate: () {
                 final nav = ref.read(communicatorNavProvider.notifier);
@@ -3136,7 +3109,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String language,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
     required Future<void> Function(CommunicatorCategoryTile cat) onEditCategory,
   }) {
     return LayoutBuilder(
@@ -3174,7 +3146,6 @@ class CommunicatorScreen extends ConsumerWidget {
               highContrast: highContrast,
               labelFontSize: spec.baseLabelFontSize,
               minTouchTarget: spec.minTileSize,
-              touchDelayMs: touchDelayMs,
               editMode: editMode,
               isEditedTile: editMode && cat.hasOverride,
               editBadgeKey: Key('edit_category_btn_${cat.slug}'),
@@ -3222,7 +3193,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String? selectedKey,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
     required Future<void> Function(CommunicatorCategoryTile sub)
         onTapOneTapSubtile,
     required Future<void> Function(CommunicatorCategoryTile sub) onEditSubtile,
@@ -3263,7 +3233,6 @@ class CommunicatorScreen extends ConsumerWidget {
               highContrast: highContrast,
               labelFontSize: spec.baseLabelFontSize,
               minTouchTarget: spec.minTileSize,
-              touchDelayMs: touchDelayMs,
               editMode: editMode,
               isEditedTile: editMode && sub.hasOverride,
               editBadgeKey: Key('edit_category_btn_${sub.slug}'),
@@ -3308,7 +3277,6 @@ class CommunicatorScreen extends ConsumerWidget {
     required String? selectedKey,
     required bool highContrast,
     required bool editMode,
-    required int touchDelayMs,
     required Future<void> Function(
       CommunicationTile tile, {
       String? selectedKeyOverride,
@@ -3325,7 +3293,6 @@ class CommunicatorScreen extends ConsumerWidget {
       selectedKey: selectedKey,
       highContrast: highContrast,
       editMode: editMode,
-      touchDelayMs: touchDelayMs,
       onTapTile: onTapTile,
       onToggleFavorite: onToggleFavorite,
       onLongPressTile: onLongPressTile,
@@ -3343,7 +3310,6 @@ class _CategoryItemGrid extends ConsumerStatefulWidget {
     required this.selectedKey,
     required this.highContrast,
     required this.editMode,
-    required this.touchDelayMs,
     required this.onTapTile,
     this.onToggleFavorite,
     this.onLongPressTile,
@@ -3357,7 +3323,6 @@ class _CategoryItemGrid extends ConsumerStatefulWidget {
   final String? selectedKey;
   final bool highContrast;
   final bool editMode;
-  final int touchDelayMs;
   final Future<void> Function(
     CommunicationTile tile, {
     String? selectedKeyOverride,
@@ -3481,7 +3446,6 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
               ),
               tileSizeOverride: tileStyle?.tileSize,
               minTouchTarget: widget.spec.minTileSize,
-              touchDelayMs: widget.touchDelayMs,
               editMode: widget.editMode,
               needsTranslationBadge: widget.editMode && needsTranslation,
               noRecordingBadge: widget.editMode && noRecording,
@@ -3818,7 +3782,6 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.language,
     required this.highContrast,
     required this.editMode,
-    required this.touchDelayMs,
     required this.selectedKey,
     required this.favoriteRecords,
     required this.onTapTile,
@@ -3832,7 +3795,6 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final String language;
   final bool highContrast;
   final bool editMode;
-  final int touchDelayMs;
   final String? selectedKey;
   final Map<String, FavoriteRecord> favoriteRecords;
   final Future<void> Function(CommunicationTile tile) onTapTile;
@@ -4076,7 +4038,6 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                     highContrast: hc,
                                     labelFontSize: widget.spec.baseLabelFontSize,
                                     minTouchTarget: widget.spec.minTileSize,
-                                    touchDelayMs: widget.touchDelayMs,
                                     editMode: false,
                                     isFavoriteTile: isFav,
                                     favoriteButtonKey:
