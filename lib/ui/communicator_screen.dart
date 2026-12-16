@@ -3419,6 +3419,27 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
         _scheduleScrollToSelected();
         final perTileStyles = ref.watch(perTileStylesProvider);
 
+        // Triple-tap a tile: ask for the edit PIN (if set) and turn on edit mode.
+        Future<void> enterEditWithPin() async {
+          if (ref.read(settingsProvider).editMode) return;
+          final strings = CommunicatorStrings(widget.language);
+          final currentPin = ref.read(editPinProvider);
+          if (currentPin != null && currentPin.isNotEmpty) {
+            final entered = await showCommunicatorPinDialog(
+              context,
+              strings: strings,
+            );
+            if (!context.mounted || entered == null) return;
+            if (entered != currentPin) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(strings.pinWrong)));
+              return;
+            }
+          }
+          await ref.read(settingsProvider.notifier).setEditMode(true);
+        }
+
         return GridView.builder(
           key: const Key('communicator_category_grid'),
           controller: _scrollController,
@@ -3472,6 +3493,7 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                       widget.onLongPressTile!(tile);
                     }
                   : (widget.editMode ? () => widget.onTapTile(tile) : null),
+              onTripleTap: () => enterEditWithPin(),
               onActivate: () async {
                 final moving = ref.read(movingTileProvider);
                 if (moving != null) {
