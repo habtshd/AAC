@@ -737,7 +737,7 @@ class CommunicatorScreen extends ConsumerWidget {
             bottom: true,
             left: true,
             right: true,
-            minimum: const EdgeInsets.only(bottom: 6),
+            minimum: EdgeInsets.zero,
             child: LayoutBuilder(
               builder: (context, viewportConstraints) {
                 final spec = CommunicatorLayoutSpec.fromConstraints(
@@ -1857,7 +1857,11 @@ class CommunicatorScreen extends ConsumerWidget {
                     key: const Key('communicator_centered_shell'),
                     constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
                     child: Padding(
-                      padding: spec.outerPadding,
+                      // Phones: no bottom padding, so tiles run down to the
+                      // system nav bar and the menu floats over them.
+                      padding: isMobile
+                          ? spec.outerPadding.copyWith(bottom: 0)
+                          : spec.outerPadding,
                       child: !isMobile
                           ? Column(
                               children: [
