@@ -179,6 +179,16 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.preference,
   ),
   _MainHubDestination(
+    slug: 'words',
+    kind: CommunicatorPageKind.words,
+    am: 'ቃላት',
+    en: 'Words',
+    om: 'Jechoota',
+    ti: 'ቃላት',
+    symbolPath: 'symbols/all_core.png',
+    colorValue: 0xFF37474F,
+  ),
+  _MainHubDestination(
     slug: 'favorites',
     kind: CommunicatorPageKind.favorites,
     am: 'ተወዳጆች',
