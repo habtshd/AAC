@@ -101,6 +101,9 @@ class AudioService {
   final TtsService _ttsService;
   final AssetRegistry? _assetRegistry;
   final Map<String, bool> _assetExists = {};
+
+  /// 'male' prefers `<name>_male.<ext>` clips and falls back to the female clip.
+  String voiceGender = 'female';
   late final Future<void> _initFuture;
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
@@ -655,7 +658,10 @@ class AudioService {
   }
 
   /// Resolves a non-Amharic audio source (custom device recording or `assets/audio/<lang>/` clip).
-  Future<Source?> _sourceForLanguage(Item item, String lang) async {
+  Future<Source?> _sourceForLanguage(Item item, String lang) async =>
+      _preferMaleVoice(await _sourceForLanguageFemale(item, lang));
+
+  Future<Source?> _sourceForLanguageFemale(Item item, String lang) async {
     final path = item.isCustom
         ? item.audioFor(lang)
         : (item.audioFor(lang) ?? item.audioPath);
@@ -868,7 +874,22 @@ class AudioService {
   ///
   /// Verifies file existence and non-zero size for local recordings,
   /// and bundle existence for asset audio clips.
-  Future<Source?> _sourceFor(Item item) async {
+  Future<Source?> _sourceFor(Item item) async =>
+      _preferMaleVoice(await _sourceForFemale(item));
+
+  /// Male voice: swap a bundled clip for its `_male` twin when one exists.
+  Future<Source?> _preferMaleVoice(Source? source) async {
+    if (voiceGender != 'male' || source is! AssetSource) return source;
+    final path = source.path;
+    final dot = path.lastIndexOf('.');
+    if (!path.startsWith('audio/') || dot < 0) return source;
+    final male = '${path.substring(0, dot)}_male${path.substring(dot)}';
+    final ok = _assetExists[male] ?? await _checkAsset(male);
+    _assetExists[male] = ok;
+    return ok ? AssetSource(male) : source;
+  }
+
+  Future<Source?> _sourceForFemale(Item item) async {
     final path = item.audioPath;
 
     if (path != null && _isInlineOrBlobAudio(path)) {

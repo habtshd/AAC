@@ -192,6 +192,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
         .saveSetting('show_prediction_strip', '$value');
   }
 
+  Future<void> setVoiceGender(String gender) async {
+    final valid = gender == 'male' ? 'male' : 'female';
+    state = state.copyWith(voiceGender: valid);
+    ref.read(audioServiceProvider).voiceGender = valid;
+    await ref.read(repositoryProvider).saveSetting('voice_gender', valid);
+  }
+
   Future<void> setShowAmharicKeyboard(bool value) async {
     state = state.copyWith(showAmharicKeyboard: value);
     await ref
@@ -244,6 +251,11 @@ final audioServiceProvider = Provider<AudioService>((ref) {
   final registry = ref.watch(assetRegistryProvider);
   final service = AudioService(ttsService: tts, assetRegistry: registry);
   service.language = ref.read(settingsProvider).resolvedLanguage;
+  service.voiceGender = ref.read(settingsProvider).voiceGender;
+  ref.listen<String>(
+    settingsProvider.select((s) => s.voiceGender),
+    (_, next) => service.voiceGender = next,
+  );
   ref.listen<String>(
     settingsProvider.select((s) => s.resolvedLanguage),
     (_, next) => service.language = next,
