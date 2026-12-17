@@ -1,0 +1,95 @@
+{
+ "subscription": {
+  "active": true,
+  "plan": "pro",
+  "cycle": "yearly",
+  "started_at": 1797533653374,
+  "expires_at": 1829069653374,
+  "days_left": 365
+ },
+ "open_payment": null,
+ "payments": [
+  {
+   "id": 1,
+   "cycle": "yearly",
+   "period_days": 365,
+   "price_birr": 1200,
+   "amount_birr": 12000,
+   "method": "telebirr",
+   "reference": "TB123456",
+   "status": "confirmed",
+   "created_at": 1797533653364,
+   "submitted_at": 1797533653367,
+   "decided_at": 1797533653374,
+   "note": "",
+   "period_start": 1797533653374,
+   "period_end": 1829069653374
+  }
+ ],
+ "pricing": {
+  "currency": "ETB",
+  "standard_monthly_birr": 1200,
+  "yearly_months_charged": 10,
+  "personal": {
+   "monthly_birr": 1200,
+   "yearly_birr": 12000,
+   "yearly_list_birr": 14400,
+   "yearly_saving_birr": 2400,
+   "yearly_saving_percent": 16.7,
+   "yearly_months_free": 2
+  },
+  "clinic_seat": {
+   "monthly_birr": 1200,
+   "yearly_birr": 12000,
+   "yearly_list_birr": 14400,
+   "yearly_saving_birr": 2400,
+   "yearly_saving_percent": 16.7,
+   "yearly_months_free": 2
+  },
+  "methods": [
+   {
+    "id": "telebirr",
+    "label": "Telebirr",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cbe_birr",
+    "label": "CBE Birr",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cbe_transfer",
+    "label": "Commercial Bank of Ethiopia transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "awash",
+    "label": "Awash Bank transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "dashen",
+    "label": "Dashen Bank transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "abyssinia",
+    "label": "Bank of Abyssinia transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cash",
+    "label": "Cash deposit / in person",
+    "enabled": true,
+    "instructions": ""
+   }
+  ],
+  "payment_instructions": "Telebirr 0911 000 000 (Ethiopian AAC)"
+ }
+}

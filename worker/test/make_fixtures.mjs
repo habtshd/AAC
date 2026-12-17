@@ -33,6 +33,24 @@ save('overview', (await api('GET', '/api/org/admin/overview', null, admin)).body
 save('billing', (await api('GET', '/api/org/admin/billing', null, admin)).body);
 save('me', (await api('GET', '/api/org/me', null, admin)).body);
 save('activity', (await api('GET', '/api/org/admin/activity?page=1&page_size=20', null, admin)).body);
+// Independent caregiver billing (personal subscription).
+{
+  const u = (await api('POST', '/api/auth/register', { phone: '0922000002', pin: 'carepin22', display_name: 'Selam' })).body.token;
+  save('billing_me_free', (await api('GET', '/api/auth/billing/me', null, u)).body);
+  const co = await api('POST', '/api/auth/billing/checkout', { cycle: 'yearly' }, u);
+  save('billing_me_open', co.body);
+  const pid = co.body.open_payment.id;
+  await api('POST', `/api/auth/billing/payments/${pid}/reference`, { reference: 'TB123456', method: 'telebirr' }, u);
+  save('billing_me_submitted', (await api('GET', '/api/auth/billing/me', null, u)).body);
+  await api('POST', `/api/admin/billing/payments/${pid}`, { action: 'confirm' }, owner);
+  save('billing_me_active', (await api('GET', '/api/auth/billing/me', null, u)).body);
+  save('admin_billing_payments', (await api('GET', '/api/admin/billing/payments', null, owner)).body);
+  const u2 = (await api('POST', '/api/auth/register', { phone: '0933000003', pin: 'carepin33', display_name: 'Meron' })).body.token;
+  const c2 = await api('POST', '/api/auth/billing/checkout', { cycle: 'monthly' }, u2);
+  await api('POST', `/api/auth/billing/payments/${c2.body.open_payment.id}/reference`, { reference: 'CBE778899', method: 'cbe_transfer' }, u2);
+  save('admin_billing_payments_pending', (await api('GET', '/api/admin/billing/payments', null, owner)).body);
+  save('admin_clinic_settings', (await api('GET', '/api/admin/clinic-settings', null, owner)).body);
+}
 const acts = (await api('GET', '/api/org/admin/activity?page_size=100', null, admin)).body.entries.map(e=>e.action);
 console.log([...new Set(acts)].join(' '));
 process.exit(0);

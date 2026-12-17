@@ -1,6 +1,6 @@
 {
  "organization": {
-  "id": "ORG66C87EAB45",
+  "id": "ORG3B0A4AC25A",
   "name": "ABC Clinical Center",
   "email": "abc@x.org",
   "phone": "0911222333",
@@ -11,10 +11,10 @@
   "monthly_amount_birr": 6000,
   "billing_cycle": "monthly",
   "cycle_amount_birr": 6000,
-  "created_at": 1797533529801,
-  "subscription_started_at": 1797533529844,
-  "next_billing_at": 1800125529844,
-  "grace_ends_at": 1800730329844,
+  "created_at": 1797533653186,
+  "subscription_started_at": 1797533653235,
+  "next_billing_at": 1800125653235,
+  "grace_ends_at": 1800730453235,
   "cancel_at_period_end": false,
   "has_access": true
  },
@@ -100,18 +100,18 @@
    "method": "telebirr",
    "period_days": 30,
    "status": "confirmed",
-   "created_at": 1797533529801,
-   "submitted_at": 1797533529839,
-   "decided_at": 1797533529844,
+   "created_at": 1797533653186,
+   "submitted_at": 1797533653230,
+   "decided_at": 1797533653235,
    "note": "",
-   "period_start": 1797533529844,
-   "period_end": 1800125529844
+   "period_start": 1797533653235,
+   "period_end": 1800125653235
   }
  ],
  "history": [
   {
    "id": 2,
-   "at": 1797533529945,
+   "at": 1797533653323,
    "event": "became_expired",
    "seats": 5,
    "status": "expired",
@@ -120,7 +120,7 @@
   },
   {
    "id": 1,
-   "at": 1797533529851,
+   "at": 1797533653241,
    "event": "initial_confirmed",
    "seats": 5,
    "status": "active",

@@ -455,6 +455,25 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
     return next;
   }
 
+  /// Applies a subscription confirmed by the app owner on the server.
+  Future<SubscriptionState> applyServerSubscription({
+    required bool yearly,
+    required DateTime startedAt,
+    required DateTime expiresAt,
+    required String reference,
+  }) async {
+    final phone = ref.read(trialStateProvider).phone;
+    final next = await ref.read(subscriptionServiceProvider).applyServerSubscription(
+          phone: phone,
+          yearly: yearly,
+          startedAt: startedAt,
+          expiresAt: expiresAt,
+          reference: reference,
+        );
+    state = next;
+    return next;
+  }
+
   Future<SubscriptionState> startFreeTrial() async {
     final phone = ref.read(trialStateProvider).phone;
     final next = await ref

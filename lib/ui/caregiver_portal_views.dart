@@ -7,7 +7,6 @@ import 'account_profile_screen.dart';
 import 'admin_ui.dart';
 import 'admin_widgets.dart';
 import 'clinic_common.dart';
-import 'pro_subscription_page.dart';
 
 /// Pages of the caregiver portal (independent and clinical caregivers).
 
@@ -254,44 +253,6 @@ class CaregiverClinicView extends StatelessWidget {
 }
 
 // -------------------------------------------------------------------- plan --
-
-/// Placeholder entry to the PRO page; replaced by the full billing view in the
-/// payments phase.
-class CaregiverPlanView extends ConsumerWidget {
-  const CaregiverPlanView({super.key, required this.api, required this.account});
-
-  final AccountApi api;
-  final AccountInfo? account;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sub = ref.watch(subscriptionProvider);
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 40),
-      children: [
-        const PageHeader(title: 'Subscription & billing', subtitle: 'Your PRO plan.'),
-        Panel(
-          title: sub.isPro ? (sub.isTrial ? 'Free trial' : 'PRO') : 'Free plan',
-          trailing: Pill(sub.isPro ? 'Active' : (sub.isExpired ? 'Expired' : 'Free'),
-              color: sub.isPro ? AdminColors.good : AdminColors.free, dot: true),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sub.isPro
-                ? '${sub.daysRemaining} days remaining.'
-                : 'Upgrade to unlock every caregiver tool.'),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              key: const Key('caregiver_open_pro'),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const ProSubscriptionPage())),
-              icon: const Icon(Icons.workspace_premium_outlined),
-              label: const Text('Manage subscription'),
-            ),
-          ]),
-        ),
-      ],
-    );
-  }
-}
 
 // ----------------------------------------------------------------- account --
 
