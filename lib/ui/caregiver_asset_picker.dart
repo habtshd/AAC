@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../services/asset_registry.dart';
 import '../services/audio_service.dart';
+import 'caregiver_ui.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 
@@ -213,14 +214,14 @@ class _ExistingImagePickerDialogState
     final muted = CommunicatorPalette.mutedText(highContrast: hc);
     final border = hc ? Colors.white54 : const Color(0xFFE2E8F0);
 
-    return AlertDialog(
+    return cgAlertDialog(
       key: const Key('existing_image_picker_dialog'),
       backgroundColor: surface,
       title: Text(
         'Select Existing Image',
         style: TextStyle(
           fontFamily: 'Menbere',
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           color: textColor,
         ),
       ),
@@ -233,13 +234,11 @@ class _ExistingImagePickerDialogState
               key: const Key('existing_image_search_field'),
               controller: _searchController,
               style: TextStyle(fontFamily: 'Menbere', color: textColor),
-              decoration: InputDecoration(
-                hintText: 'Filter by image name...',
-                hintStyle: TextStyle(fontFamily: 'Menbere', color: muted),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                isDense: true,
+              decoration: cgInput(
+                hint: 'Search images...',
+                hintColor: muted,
+                icon: Icons.search,
+                hc: hc,
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
@@ -290,7 +289,7 @@ class _ExistingImagePickerDialogState
                   return Column(
                     children: [
                       SizedBox(
-                        height: 36,
+                        height: 40,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: visibleCats.length,
@@ -307,14 +306,14 @@ class _ExistingImagePickerDialogState
                                   setState(() => _selectedCategory = cat.key),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
+                                  horizontal: 14,
+                                  vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
                                   color: selected
                                       ? (hc
                                           ? Colors.white
-                                          : const Color(0xFF1E293B))
+                                          : Theme.of(context).colorScheme.primary)
                                       : (hc
                                           ? const Color(0xFF1F2937)
                                           : const Color(0xFFF1F5F9)),
@@ -323,8 +322,8 @@ class _ExistingImagePickerDialogState
                                     color: selected
                                         ? (hc
                                             ? Colors.white
-                                            : const Color(0xFF1E293B))
-                                        : border,
+                                            : Theme.of(context).colorScheme.primary)
+                                        : Colors.transparent,
                                   ),
                                 ),
                                 alignment: Alignment.center,
@@ -376,22 +375,32 @@ class _ExistingImagePickerDialogState
                                     color: selected
                                         ? (hc
                                             ? const Color(0xFF1E293B)
-                                            : const Color(0xFFEFF6FF))
-                                        : surface,
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.10))
+                                        : (hc
+                                            ? surface
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.04)),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(18),
                                       side: BorderSide(
                                         color: selected
                                             ? (hc
                                                 ? Colors.white
-                                                : const Color(0xFF2563EB))
-                                            : border,
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .primary)
+                                            : (hc ? border : Colors.transparent),
                                         width: selected ? 2 : 1,
                                       ),
                                     ),
                                     child: InkWell(
                                       key: Key('pick_image_$slug'),
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(18),
                                       onTap: () =>
                                           Navigator.of(context).pop(path),
                                       child: Padding(
@@ -497,16 +506,15 @@ class _ExistingAudioPickerDialogState
     final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
     final textColor = CommunicatorPalette.primaryText(highContrast: hc);
     final muted = CommunicatorPalette.mutedText(highContrast: hc);
-    final border = hc ? Colors.white54 : const Color(0xFFE2E8F0);
 
-    return AlertDialog(
+    return cgAlertDialog(
       key: const Key('existing_audio_picker_dialog'),
       backgroundColor: surface,
       title: Text(
         'Select Existing Audio (${widget.language.toUpperCase()})',
         style: TextStyle(
           fontFamily: 'Menbere',
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           color: textColor,
         ),
       ),
@@ -519,13 +527,11 @@ class _ExistingAudioPickerDialogState
               key: const Key('existing_audio_search_field'),
               controller: _searchController,
               style: TextStyle(fontFamily: 'Menbere', color: textColor),
-              decoration: InputDecoration(
-                hintText: 'Filter by audio filename...',
-                hintStyle: TextStyle(fontFamily: 'Menbere', color: muted),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                isDense: true,
+              decoration: cgInput(
+                hint: 'Search audio...',
+                hintColor: muted,
+                icon: Icons.search,
+                hc: hc,
               ),
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             ),
@@ -559,61 +565,95 @@ class _ExistingAudioPickerDialogState
                       ),
                     );
                   }
+                  final scheme = Theme.of(context).colorScheme;
                   return ListView.separated(
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => Divider(height: 1, color: border),
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final path = filtered[index];
                       final fileName = path.split('/').last;
                       final slug = fileName.split('.').first;
                       final selected = widget.currentPath == path;
-                      return ListTile(
-                        key: Key('pick_audio_$slug'),
-                        dense: true,
-                        selected: selected,
-                        title: Text(
-                          fileName,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: textColor,
+                      return Material(
+                        color: selected
+                            ? scheme.primary.withValues(alpha: 0.10)
+                            : scheme.primary.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          key: Key('pick_audio_$slug'),
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => Navigator.of(context).pop(path),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                            child: Row(
+                              children: [
+                                cgBadge(
+                                  color: scheme.primary,
+                                  icon: selected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.audiotrack_outlined,
+                                  size: 38,
+                                  radius: 12,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        fileName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Menbere',
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        path,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Menbere',
+                                          fontSize: 11,
+                                          color: muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton.filledTonal(
+                                  key: Key('preview_audio_$slug'),
+                                  tooltip: 'Play',
+                                  onPressed: () => widget.audioService.playSinglePath(
+                                    path,
+                                    displayLabel: fileName,
+                                    languageOverride: widget.language,
+                                  ),
+                                  icon: const Icon(Icons.play_arrow_rounded),
+                                ),
+                                const SizedBox(width: 4),
+                                FilledButton(
+                                  key: Key('select_audio_$slug'),
+                                  onPressed: () => Navigator.of(context).pop(path),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 40),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Use',
+                                    style: TextStyle(fontFamily: 'Menbere'),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                        subtitle: Text(
-                          path,
-                          style: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: 11,
-                            color: muted,
-                          ),
-                        ),
-                        trailing: Wrap(
-                          spacing: 6,
-                          children: [
-                            OutlinedButton(
-                              key: Key('preview_audio_$slug'),
-                              onPressed: () => widget.audioService.playSinglePath(
-                                path,
-                                displayLabel: fileName,
-                                languageOverride: widget.language,
-                              ),
-                              child: const Text(
-                                'Play',
-                                style: TextStyle(fontFamily: 'Menbere'),
-                              ),
-                            ),
-                            FilledButton(
-                              key: Key('select_audio_$slug'),
-                              onPressed: () => Navigator.of(context).pop(path),
-                              child: const Text(
-                                'Use',
-                                style: TextStyle(fontFamily: 'Menbere'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        onTap: () => Navigator.of(context).pop(path),
                       );
                     },
                   );

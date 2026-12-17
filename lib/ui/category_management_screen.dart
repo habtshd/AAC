@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../providers.dart';
 import '../services/media_store.dart' as media_store;
 import 'caregiver_asset_picker.dart';
+import 'caregiver_ui.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 
@@ -172,11 +173,86 @@ class _CategoryManagementScreenState
     }
   }
 
+  Future<void> _addExistingCategory() async {
+    final repo = ref.read(repositoryProvider);
+    final all = await repo.categories();
+    final have = _categories.map((c) => c.id).toSet();
+    final candidates =
+        all.where((c) => !have.contains(c.id)).toList(growable: false);
+    if (!mounted) return;
+    if (candidates.isEmpty) {
+      _showSnack('Every category is already in ${_selectedIntention.key}.');
+      return;
+    }
+    final picked = await showDialog<Category>(
+      context: context,
+      builder: (ctx) => cgAlertDialog(
+        key: const Key('add_existing_category_dialog'),
+        title: Text(
+          'Add to ${_selectedIntention.key[0].toUpperCase()}${_selectedIntention.key.substring(1)}',
+          style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w800),
+        ),
+        content: SizedBox(
+          width: 420,
+          height: 360,
+          child: ListView.separated(
+            itemCount: candidates.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (_, i) {
+              final c = candidates[i];
+              return Material(
+                color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  key: Key('add_existing_cat_${c.slug}'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(ctx).pop(c),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        AacSymbol(path: _symbolForCategory(c), slug: c.slug, size: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '${c.nameAm} (${c.nameEn})',
+                            style: const TextStyle(
+                                fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const Icon(Icons.add_circle_outline),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    await repo.setIntentionCategoryVisible(_selectedIntention.key, picked.id, true);
+    await repo.updateIntentionCategoryOrder(
+      _selectedIntention.key,
+      [..._categories.map((c) => c.id), picked.id],
+    );
+    _bumpDataVersion();
+    await _reload();
+    _showSnack('"${picked.nameAm}" added to ${_selectedIntention.key}.');
+  }
+
   Future<void> _confirmDeleteCategory(Category cat) async {
     final itemCount = _categoryItemCounts[cat.id] ?? 0;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => cgAlertDialog(
         title: const Text('Remove Category?'),
         content: Text(
           'Remove "${cat.nameAm}" from ${_selectedIntention.key}? '
@@ -260,7 +336,7 @@ class _CategoryManagementScreenState
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => cgAlertDialog(
           title: Text('Items in "${folder.nameAm}"'),
           content: SizedBox(
             width: 480,
@@ -305,7 +381,7 @@ class _CategoryManagementScreenState
     if (folder.id == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => cgAlertDialog(
         title: const Text('Delete Folder?'),
         content: Text(
           'Delete folder "${folder.nameAm}"? Reusable communication items and physical assets will not be deleted.',
@@ -338,238 +414,413 @@ class _CategoryManagementScreenState
     final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
     final textColor = CommunicatorPalette.primaryText(highContrast: hc);
     final muted = CommunicatorPalette.mutedText(highContrast: hc);
+    final isCategories = _activeTab == 'categories';
 
     return Scaffold(
       key: const Key('category_management_screen'),
       backgroundColor: bg,
-      appBar: AppBar(
-        backgroundColor: surface,
-        foregroundColor: textColor,
-        title: Text(
-          _activeTab == 'categories'
-              ? 'Manage Categories'
-              : 'Content Organization (Folders)',
-          style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(
-              key: Key(_activeTab == 'categories'
-                  ? 'cat_mgmt_add_btn'
-                  : 'folder_mgmt_add_btn'),
-              onPressed: _activeTab == 'categories'
-                  ? () => _openCategoryDialog()
-                  : () => _openFolderDialog(),
-              child: Text(
-                _activeTab == 'categories' ? '+ Add Category' : '+ Add Folder',
-              ),
-            ),
-          ),
-        ],
+      appBar: cgAppBar(
+        title: 'Categories & Folders',
+        textColor: textColor,
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ChoiceChip(
-                  key: const Key('cat_mgmt_tab_categories'),
-                  selected: _activeTab == 'categories',
-                  label: const Text('Categories'),
-                  onSelected: (_) => setState(() => _activeTab = 'categories'),
-                ),
-                ChoiceChip(
-                  key: const Key('cat_mgmt_tab_folders'),
-                  selected: _activeTab == 'folders',
-                  label: const Text('Folders'),
-                  onSelected: (_) => setState(() => _activeTab = 'folders'),
-                ),
-                if (_activeTab == 'categories') ...[
-                  const SizedBox(width: 12),
-                  for (final intent in _categoryIntentions)
-                    ChoiceChip(
-                      key: Key('cat_mgmt_intent_${intent.key}'),
-                      selected: _selectedIntention == intent,
-                      label: Text(
-                        intent.key[0].toUpperCase() + intent.key.substring(1),
-                      ),
-                      onSelected: (_) {
-                        setState(() => _selectedIntention = intent);
-                        _reload();
-                      },
+      floatingActionButton: FloatingActionButton.extended(
+        key: Key(isCategories ? 'cat_mgmt_add_btn' : 'folder_mgmt_add_btn'),
+        onPressed: isCategories ? () => _openCategoryDialog() : () => _openFolderDialog(),
+        icon: const Icon(Icons.add_rounded),
+        label: Text(isCategories ? 'Add Category' : 'Add Folder'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cgChipBar(
+                      surface: surface,
+                      children: [
+                        ChoiceChip(
+                          key: const Key('cat_mgmt_tab_categories'),
+                          selected: isCategories,
+                          showCheckmark: false,
+                          avatar: const Icon(Icons.category_outlined, size: 18),
+                          shape: cgChipShape,
+                          label: const Text('Categories'),
+                          onSelected: (_) => setState(() => _activeTab = 'categories'),
+                        ),
+                        ChoiceChip(
+                          key: const Key('cat_mgmt_tab_folders'),
+                          selected: !isCategories,
+                          showCheckmark: false,
+                          avatar: const Icon(Icons.folder_open_outlined, size: 18),
+                          shape: cgChipShape,
+                          label: const Text('Folders'),
+                          onSelected: (_) => setState(() => _activeTab = 'folders'),
+                        ),
+                      ],
                     ),
-                ],
-              ],
-            ),
+                    if (isCategories) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: hc ? Border.all(color: textColor) : null,
+                        ),
+                        child: Row(
+                          children: [
+                            for (final intent in _categoryIntentions)
+                              Expanded(
+                                child: InkWell(
+                                  key: Key('cat_mgmt_intent_${intent.key}'),
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () {
+                                    setState(() => _selectedIntention = intent);
+                                    _reload();
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _selectedIntention == intent
+                                          ? Theme.of(context).colorScheme.primary
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Text(
+                                      intent.key[0].toUpperCase() +
+                                          intent.key.substring(1),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: _selectedIntention == intent
+                                            ? Colors.white
+                                            : textColor,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const Key('cat_mgmt_add_existing_btn'),
+                          onPressed: _addExistingCategory,
+                          icon: const Icon(Icons.library_add_outlined, size: 18),
+                          label: const Text('Add existing category'),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (_error != null) cgErrorNotice(_error!),
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : isCategories
+                        ? _buildCategoriesList(surface, textColor, muted, hc)
+                        : _buildFoldersList(surface, textColor, muted, hc),
+              ),
+            ],
           ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(_error!, style: const TextStyle(color: Colors.red)),
-            ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _activeTab == 'categories'
-                    ? _buildCategoriesList(surface, textColor, muted)
-                    : _buildFoldersList(surface, textColor, muted),
+        ),
+      ),
+    );
+  }
+
+  Widget _rowCard({
+    required Key key,
+    required Color surface,
+    required bool hc,
+    required Widget leading,
+    required String title,
+    required Color textColor,
+    required List<Widget> pills,
+    Widget? trailing,
+    required List<Widget> actions,
+  }) {
+    return Container(
+      key: key,
+      padding: const EdgeInsets.fromLTRB(14, 14, 10, 8),
+      decoration: cgCardDecoration(surface: surface, hc: hc),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              leading,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 6, runSpacing: 4, children: pills),
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(spacing: 2, children: actions),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCategoriesList(Color surface, Color textColor, Color muted) {
-    if (_categories.isEmpty) {
-      return Center(
-        child: Text(
-          'No categories configured for ${_selectedIntention.key}.',
-          style: TextStyle(fontFamily: 'Menbere', color: muted),
+  Widget _symbolTile(String? path, String slug) => Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(18),
         ),
+        child: AacSymbol(path: path, slug: slug, size: 42),
+      );
+
+  Widget _buildCategoriesList(
+      Color surface, Color textColor, Color muted, bool hc) {
+    if (_categories.isEmpty) {
+      return cgEmptyState(
+        icon: Icons.category_outlined,
+        message: 'No categories configured for ${_selectedIntention.key}.',
+        color: muted,
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: _categories.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final cat = _categories[index];
         final isVisible = _visibleCategoryIds.contains(cat.id);
         final itemCount = _categoryItemCounts[cat.id] ?? 0;
-        return Card(
+        return _rowCard(
           key: Key('cat_mgmt_row_${cat.slug}'),
-          color: surface,
-          child: ListTile(
-            leading: AacSymbol(
-              path: _symbolForCategory(cat),
-              slug: cat.slug,
-              size: 44,
-            ),
-            title: Text(
-              '${cat.nameAm} (${cat.nameEn})',
-              style: TextStyle(
-                fontFamily: 'Menbere',
-                fontWeight: FontWeight.w700,
-                color: textColor,
-              ),
-            ),
-            subtitle: Text(
-              '$itemCount items • ${isVisible ? "Visible" : "Hidden"}',
-              style: TextStyle(fontFamily: 'Menbere', fontSize: 12, color: muted),
-            ),
-            trailing: Wrap(
-              spacing: 4,
-              children: [
-                IconButton(
-                  tooltip: 'Move up',
-                  onPressed: index > 0 ? () => _moveCategory(index, -1) : null,
-                  icon: const Icon(Icons.arrow_upward),
-                ),
-                IconButton(
-                  tooltip: 'Move down',
-                  onPressed: index < _categories.length - 1
-                      ? () => _moveCategory(index, 1)
-                      : null,
-                  icon: const Icon(Icons.arrow_downward),
-                ),
-                Switch(
-                  key: Key('cat_visible_switch_${cat.slug}'),
-                  value: isVisible,
-                  onChanged: (val) async {
-                    await ref.read(repositoryProvider).setIntentionCategoryVisible(
-                          _selectedIntention.key,
-                          cat.id,
-                          val,
-                        );
-                    _bumpDataVersion();
-                    await _reload();
-                  },
-                ),
-                TextButton(
-                  key: Key('cat_edit_btn_${cat.slug}'),
-                  onPressed: () => _openCategoryDialog(existing: cat),
-                  child: const Text('Edit'),
-                ),
-                TextButton(
-                  key: Key('cat_delete_btn_${cat.slug}'),
-                  onPressed: () => _confirmDeleteCategory(cat),
-                  child: const Text('Remove'),
-                ),
-              ],
-            ),
+          surface: surface,
+          hc: hc,
+          textColor: textColor,
+          leading: _symbolTile(_symbolForCategory(cat), cat.slug),
+          title: '${cat.nameAm} (${cat.nameEn})',
+          pills: [
+            cgPill('$itemCount items', const Color(0xFF1565C0),
+                icon: Icons.layers_outlined),
+            cgPill(isVisible ? 'Visible' : 'Hidden',
+                isVisible ? const Color(0xFF2E7D32) : const Color(0xFF78909C),
+                icon: isVisible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
+          ],
+          trailing: Switch(
+            key: Key('cat_visible_switch_${cat.slug}'),
+            value: isVisible,
+            onChanged: (val) async {
+              await ref.read(repositoryProvider).setIntentionCategoryVisible(
+                    _selectedIntention.key,
+                    cat.id,
+                    val,
+                  );
+              _bumpDataVersion();
+              await _reload();
+            },
           ),
+          actions: [
+            IconButton(
+              tooltip: 'Move up',
+              onPressed: index > 0 ? () => _moveCategory(index, -1) : null,
+              icon: const Icon(Icons.arrow_upward_rounded),
+            ),
+            IconButton(
+              tooltip: 'Move down',
+              onPressed: index < _categories.length - 1
+                  ? () => _moveCategory(index, 1)
+                  : null,
+              icon: const Icon(Icons.arrow_downward_rounded),
+            ),
+            IconButton(
+              key: Key('cat_edit_btn_${cat.slug}'),
+              tooltip: 'Edit',
+              onPressed: () => _openCategoryDialog(existing: cat),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              key: Key('cat_delete_btn_${cat.slug}'),
+              tooltip: 'Remove',
+              color: Colors.red.shade700,
+              onPressed: () => _confirmDeleteCategory(cat),
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildFoldersList(Color surface, Color textColor, Color muted) {
+  Widget _buildFoldersList(Color surface, Color textColor, Color muted, bool hc) {
     if (_folders.isEmpty) {
-      return Center(
-        child: Text(
-          'No folders created yet. Tap "+ Add Folder" to organize items.',
-          style: TextStyle(fontFamily: 'Menbere', color: muted),
-        ),
+      return cgEmptyState(
+        icon: Icons.folder_open_outlined,
+        message: 'No folders created yet.\nTap "Add Folder" to organize items.',
+        color: muted,
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: _folders.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final folder = _folders[index];
         final count = _folderItemCounts[folder.id] ?? 0;
-        return Card(
+        return _rowCard(
           key: Key('folder_mgmt_row_${folder.id}'),
-          color: surface,
-          child: ListTile(
-            leading: AacSymbol(
-              path: folder.iconPath,
-              slug: 'folder_${folder.id}',
-              size: 44,
-            ),
-            title: Text(
-              folder.nameEn?.isNotEmpty == true
-                  ? '${folder.nameAm} (${folder.nameEn})'
-                  : folder.nameAm,
-              style: TextStyle(
-                fontFamily: 'Menbere',
-                fontWeight: FontWeight.w700,
-                color: textColor,
+          surface: surface,
+          hc: hc,
+          textColor: textColor,
+          leading: _symbolTile(folder.iconPath, 'folder_${folder.id}'),
+          title: folder.nameEn?.isNotEmpty == true
+              ? '${folder.nameAm} (${folder.nameEn})'
+              : folder.nameAm,
+          pills: [
+            cgPill('$count items', const Color(0xFF1565C0),
+                icon: Icons.layers_outlined),
+            cgPill(folder.isVisible ? 'Visible' : 'Hidden',
+                folder.isVisible ? const Color(0xFF2E7D32) : const Color(0xFF78909C),
+                icon: folder.isVisible
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
+          ],
+          actions: [
+            OutlinedButton.icon(
+              key: Key('folder_items_btn_${folder.id}'),
+              onPressed: () => _openFolderItemsDialog(folder),
+              icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
+              label: const Text('Items'),
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
             ),
-            subtitle: Text(
-              '$count items • ${folder.isVisible ? "Visible" : "Hidden"}',
-              style: TextStyle(fontFamily: 'Menbere', fontSize: 12, color: muted),
+            IconButton(
+              key: Key('folder_edit_btn_${folder.id}'),
+              tooltip: 'Edit',
+              onPressed: () => _openFolderDialog(existing: folder),
+              icon: const Icon(Icons.edit_outlined),
             ),
-            trailing: Wrap(
-              spacing: 6,
-              children: [
-                OutlinedButton(
-                  key: Key('folder_items_btn_${folder.id}'),
-                  onPressed: () => _openFolderItemsDialog(folder),
-                  child: const Text('Items'),
-                ),
-                TextButton(
-                  key: Key('folder_edit_btn_${folder.id}'),
-                  onPressed: () => _openFolderDialog(existing: folder),
-                  child: const Text('Edit'),
-                ),
-                TextButton(
-                  key: Key('folder_delete_btn_${folder.id}'),
-                  onPressed: () => _confirmDeleteFolder(folder),
-                  child: const Text('Delete'),
-                ),
-              ],
+            IconButton(
+              key: Key('folder_delete_btn_${folder.id}'),
+              tooltip: 'Delete',
+              color: Colors.red.shade700,
+              onPressed: () => _confirmDeleteFolder(folder),
+              icon: const Icon(Icons.delete_outline_rounded),
             ),
-          ),
+          ],
         );
       },
+    );
+  }
+}
+
+/// Picture chooser used by the category and folder dialogs: big preview tile,
+/// file name, and two full-width buttons (existing / upload).
+class _DialogImageChooser extends StatelessWidget {
+  const _DialogImageChooser({
+    required this.path,
+    required this.slug,
+    required this.uploading,
+    required this.pickKey,
+    required this.uploadKey,
+    required this.onPick,
+    required this.onUpload,
+  });
+
+  final String? path;
+  final String slug;
+  final bool uploading;
+  final Key pickKey;
+  final Key uploadKey;
+  final VoidCallback? onPick;
+  final VoidCallback? onUpload;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Container(
+          width: 96,
+          height: 96,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.18)),
+          ),
+          child: uploading
+              ? const CircularProgressIndicator(strokeWidth: 3)
+              : AacSymbol(path: path, slug: slug, size: 72),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          uploading ? 'Uploading image...' : (path ?? 'No image'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: pickKey,
+                onPressed: onPick,
+                icon: const Icon(Icons.collections_outlined, size: 18),
+                label: const Text('Choose'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                key: uploadKey,
+                onPressed: onUpload,
+                icon: const Icon(Icons.upload_rounded, size: 18),
+                label: Text(uploading ? 'Uploading...' : 'Upload'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -620,135 +871,133 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
     super.dispose();
   }
 
+  Future<void> _chooseExisting() async {
+    final picked = await showExistingImagePicker(
+      context,
+      registry: widget.registry,
+      currentPath: _chosenImage,
+      highContrast: widget.highContrast,
+    );
+    if (picked != null && mounted) setState(() => _chosenImage = picked);
+  }
+
+  Future<void> _upload() async {
+    try {
+      final savedPath = await _pickAndSaveCustomImage(
+        onFileSelected: () {
+          if (mounted) setState(() => _uploadingImage = true);
+        },
+      );
+      if (savedPath != null && mounted) {
+        setState(() {
+          _chosenImage = savedPath;
+          _validationError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _validationError = 'Image upload failed: $e');
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final existing = widget.existing;
+    final am = _amCtrl.text.trim();
+    if (am.isEmpty) {
+      setState(() => _validationError = 'Amharic name is required.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _validationError = null;
+    });
+    try {
+      await widget.repository.saveCategory(
+        Category(
+          id: existing?.id ?? 0,
+          slug: existing?.slug ?? '',
+          nameAm: am,
+          nameEn: _enCtrl.text.trim(),
+          nameOm: existing?.nameOm,
+          nameTi: existing?.nameTi,
+          color: existing?.color ?? CommunicatorPalette.neutralColor,
+          sortOrder: existing?.sortOrder ?? widget.defaultSortOrder,
+          icon: _chosenImage,
+        ),
+        intention: widget.intentionKey,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _validationError = e.toString();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
-    return AlertDialog(
+    final hc = widget.highContrast;
+    return cgAlertDialog(
       key: const Key('category_editor_dialog'),
       title: Text(
         existing == null ? 'Add Category' : 'Edit Category',
-        style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+        style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w800),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              key: const Key('category_name_am_field'),
-              controller: _amCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Amharic Name (Required)',
-                border: OutlineInputBorder(),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 4),
+              _DialogImageChooser(
+                path: _chosenImage,
+                slug: existing?.slug ?? 'custom_cat',
+                uploading: _uploadingImage,
+                pickKey: const Key('category_pick_image_btn'),
+                uploadKey: const Key('category_upload_image_btn'),
+                onPick: _uploadingImage ? null : _chooseExisting,
+                onUpload: _uploadingImage ? null : _upload,
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('category_name_en_field'),
-              controller: _enCtrl,
-              decoration: const InputDecoration(
-                labelText: 'English Name (Optional)',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('category_name_am_field'),
+                controller: _amCtrl,
+                decoration: cgInput(
+                  label: 'Amharic name *',
+                  icon: Icons.text_fields,
+                  hc: hc,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (_uploadingImage)
-                  const SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      ),
-                    ),
-                  )
-                else
-                  AacSymbol(
-                    path: _chosenImage,
-                    slug: existing?.slug ?? 'custom_cat',
-                    size: 44,
-                  ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _uploadingImage
-                        ? 'Uploading image...'
-                        : (_chosenImage ?? 'No image'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
-                  ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('category_name_en_field'),
+                controller: _enCtrl,
+                decoration: cgInput(
+                  label: 'English name',
+                  icon: Icons.language,
+                  hc: hc,
                 ),
-                OutlinedButton(
-                  key: const Key('category_pick_image_btn'),
-                  onPressed: _uploadingImage
-                      ? null
-                      : () async {
-                          final picked = await showExistingImagePicker(
-                            context,
-                            registry: widget.registry,
-                            currentPath: _chosenImage,
-                            highContrast: widget.highContrast,
-                          );
-                          if (picked != null && mounted) {
-                            setState(() => _chosenImage = picked);
-                          }
-                        },
-                  child: const Text('Choose Image'),
-                ),
-                const SizedBox(width: 6),
-                OutlinedButton(
-                  key: const Key('category_upload_image_btn'),
-                  onPressed: _uploadingImage
-                      ? null
-                      : () async {
-                          try {
-                            final savedPath = await _pickAndSaveCustomImage(
-                              onFileSelected: () {
-                                if (mounted) {
-                                  setState(() => _uploadingImage = true);
-                                }
-                              },
-                            );
-                            if (savedPath != null && mounted) {
-                              setState(() {
-                                _chosenImage = savedPath;
-                                _validationError = null;
-                              });
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              setState(
-                                () =>
-                                    _validationError = 'Image upload failed: $e',
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _uploadingImage = false);
-                            }
-                          }
-                        },
-                  child: Text(_uploadingImage ? 'Uploading...' : 'Upload'),
+              ),
+              if (_validationError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _validationError!,
+                  style: const TextStyle(
+                    fontFamily: 'Menbere',
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
                 ),
               ],
-            ),
-            if (_validationError != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _validationError!,
-                style: const TextStyle(
-                  fontFamily: 'Menbere',
-                  color: Colors.red,
-                  fontSize: 12.5,
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -758,42 +1007,11 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
         ),
         FilledButton(
           key: const Key('category_save_btn'),
-          onPressed: _saving
-              ? null
-              : () async {
-                  final am = _amCtrl.text.trim();
-                  if (am.isEmpty) {
-                    setState(() => _validationError = 'Amharic name is required.');
-                    return;
-                  }
-                  setState(() {
-                    _saving = true;
-                    _validationError = null;
-                  });
-                  try {
-                    await widget.repository.saveCategory(
-                      Category(
-                        id: existing?.id ?? 0,
-                        slug: existing?.slug ?? '',
-                        nameAm: am,
-                        nameEn: _enCtrl.text.trim(),
-                        nameOm: existing?.nameOm,
-                        nameTi: existing?.nameTi,
-                        color: existing?.color ?? CommunicatorPalette.neutralColor,
-                        sortOrder: existing?.sortOrder ?? widget.defaultSortOrder,
-                        icon: _chosenImage,
-                      ),
-                      intention: widget.intentionKey,
-                    );
-                    if (context.mounted) Navigator.of(context).pop(true);
-                  } catch (e) {
-                    if (!mounted) return;
-                    setState(() {
-                      _saving = false;
-                      _validationError = e.toString();
-                    });
-                  }
-                },
+          onPressed: _saving ? null : _save,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(96, 46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           child: const Text('Save'),
         ),
       ],
@@ -845,126 +1063,127 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
     super.dispose();
   }
 
+  Future<void> _chooseExisting() async {
+    final picked = await showExistingImagePicker(
+      context,
+      registry: widget.registry,
+      currentPath: _chosenImage,
+      highContrast: widget.highContrast,
+    );
+    if (picked != null && mounted) setState(() => _chosenImage = picked);
+  }
+
+  Future<void> _upload() async {
+    try {
+      final savedPath = await _pickAndSaveCustomImage(
+        onFileSelected: () {
+          if (mounted) setState(() => _uploadingImage = true);
+        },
+      );
+      if (savedPath != null && mounted) {
+        setState(() {
+          _chosenImage = savedPath;
+          _validationError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _validationError = 'Image upload failed: $e');
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final existing = widget.existing;
+    final am = _amCtrl.text.trim();
+    if (am.isEmpty) {
+      setState(() => _validationError = 'Amharic folder name is required.');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await widget.repository.saveFolder(
+        CommunicationFolder(
+          id: existing?.id,
+          nameAm: am,
+          nameEn: _enCtrl.text.trim(),
+          iconPath: _chosenImage,
+          sortOrder: existing?.sortOrder ?? widget.defaultSortOrder,
+          isVisible: existing?.isVisible ?? true,
+          createdAt:
+              existing?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _validationError = e.toString();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final existing = widget.existing;
-    return AlertDialog(
+    final hc = widget.highContrast;
+    return cgAlertDialog(
       key: const Key('folder_editor_dialog'),
       title: Text(
         existing == null ? 'Create Folder' : 'Edit Folder',
-        style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+        style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w800),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              key: const Key('folder_name_am_field'),
-              controller: _amCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Amharic Folder Name (Required)',
-                border: OutlineInputBorder(),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 4),
+              _DialogImageChooser(
+                path: _chosenImage,
+                slug: 'folder',
+                uploading: _uploadingImage,
+                pickKey: const Key('folder_pick_image_btn'),
+                uploadKey: const Key('folder_upload_image_btn'),
+                onPick: _uploadingImage ? null : _chooseExisting,
+                onUpload: _uploadingImage ? null : _upload,
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('folder_name_en_field'),
-              controller: _enCtrl,
-              decoration: const InputDecoration(
-                labelText: 'English Name (Optional)',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('folder_name_am_field'),
+                controller: _amCtrl,
+                decoration: cgInput(
+                  label: 'Amharic folder name *',
+                  icon: Icons.folder_outlined,
+                  hc: hc,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (_uploadingImage)
-                  const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      ),
-                    ),
-                  )
-                else
-                  AacSymbol(path: _chosenImage, slug: 'folder', size: 40),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _uploadingImage
-                        ? 'Uploading image...'
-                        : (_chosenImage ?? 'No image'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('folder_name_en_field'),
+                controller: _enCtrl,
+                decoration: cgInput(
+                  label: 'English name',
+                  icon: Icons.language,
+                  hc: hc,
+                ),
+              ),
+              if (_validationError != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _validationError!,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
                   ),
                 ),
-                OutlinedButton(
-                  onPressed: _uploadingImage
-                      ? null
-                      : () async {
-                          final picked = await showExistingImagePicker(
-                            context,
-                            registry: widget.registry,
-                            currentPath: _chosenImage,
-                            highContrast: widget.highContrast,
-                          );
-                          if (picked != null && mounted) {
-                            setState(() => _chosenImage = picked);
-                          }
-                        },
-                  child: const Text('Choose Image'),
-                ),
-                const SizedBox(width: 6),
-                OutlinedButton(
-                  key: const Key('folder_upload_image_btn'),
-                  onPressed: _uploadingImage
-                      ? null
-                      : () async {
-                          try {
-                            final savedPath = await _pickAndSaveCustomImage(
-                              onFileSelected: () {
-                                if (mounted) {
-                                  setState(() => _uploadingImage = true);
-                                }
-                              },
-                            );
-                            if (savedPath != null && mounted) {
-                              setState(() {
-                                _chosenImage = savedPath;
-                                _validationError = null;
-                              });
-                            }
-                          } catch (e) {
-                            if (mounted) {
-                              setState(
-                                () =>
-                                    _validationError = 'Image upload failed: $e',
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _uploadingImage = false);
-                            }
-                          }
-                        },
-                  child: Text(_uploadingImage ? 'Uploading...' : 'Upload'),
-                ),
               ],
-            ),
-            if (_validationError != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _validationError!,
-                style: const TextStyle(color: Colors.red, fontSize: 12.5),
-              ),
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -974,39 +1193,11 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
         ),
         FilledButton(
           key: const Key('folder_save_btn'),
-          onPressed: _saving
-              ? null
-              : () async {
-                  final am = _amCtrl.text.trim();
-                  if (am.isEmpty) {
-                    setState(
-                      () => _validationError = 'Amharic folder name is required.',
-                    );
-                    return;
-                  }
-                  setState(() => _saving = true);
-                  try {
-                    await widget.repository.saveFolder(
-                      CommunicationFolder(
-                        id: existing?.id,
-                        nameAm: am,
-                        nameEn: _enCtrl.text.trim(),
-                        iconPath: _chosenImage,
-                        sortOrder: existing?.sortOrder ?? widget.defaultSortOrder,
-                        isVisible: existing?.isVisible ?? true,
-                        createdAt: existing?.createdAt ??
-                            DateTime.now().millisecondsSinceEpoch,
-                      ),
-                    );
-                    if (context.mounted) Navigator.of(context).pop(true);
-                  } catch (e) {
-                    if (!mounted) return;
-                    setState(() {
-                      _saving = false;
-                      _validationError = e.toString();
-                    });
-                  }
-                },
+          onPressed: _saving ? null : _save,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(96, 46),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           child: const Text('Save'),
         ),
       ],

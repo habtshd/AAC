@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'auth_token_store.dart';
 import 'web_user_identity.dart';
@@ -13,6 +14,10 @@ class AccountInfo {
     required this.displayName,
     required this.createdAt,
     this.lastLoginAt,
+    this.username,
+    this.email,
+    this.orgId,
+    this.autoCreated = false,
   });
 
   factory AccountInfo.fromJson(Map<dynamic, dynamic> j) => AccountInfo(
@@ -23,15 +28,31 @@ class AccountInfo {
         displayName: (j['display_name'] ?? '').toString(),
         createdAt: (j['created_at'] as num?)?.toInt() ?? 0,
         lastLoginAt: (j['last_login_at'] as num?)?.toInt(),
+        username: j['username']?.toString(),
+        email: j['email']?.toString(),
+        orgId: j['org_id']?.toString(),
+        autoCreated: j['auto_created'] == true,
       );
 
   final String id;
   final String phone;
-  final String role; // caregiver | clinical | admin
+  final String role; // caregiver | clinical | admin | org_admin | org_caregiver
   final String status; // active | pending | suspended
   final String displayName;
   final int createdAt;
   final int? lastLoginAt;
+
+  /// Clinical-organization accounts sign in with a username (no phone).
+  final String? username;
+  final String? email;
+  final String? orgId;
+
+  /// Created automatically from a device that had no account.
+  final bool autoCreated;
+
+  bool get isOrgAdmin => role == 'org_admin' && status == 'active';
+  bool get isOrgCaregiver => role == 'org_caregiver';
+  bool get isOrg => role == 'org_admin' || role == 'org_caregiver';
 
   bool get isAdmin => role == 'admin' && status == 'active';
   bool get isPending => status == 'pending';
@@ -61,6 +82,34 @@ class AuditEntry {
   final String detail;
 }
 
+/// What the server says about the account created for this device.
+class DeviceAccountStatus {
+  const DeviceAccountStatus({
+    required this.confirmed,
+    required this.displayName,
+    required this.username,
+    this.tempCode,
+  });
+
+  factory DeviceAccountStatus.fromJson(Map<dynamic, dynamic> j) {
+    final acc = (j['account'] is Map) ? j['account'] as Map : const {};
+    return DeviceAccountStatus(
+      confirmed: j['state'] == 'confirmed',
+      displayName: (acc['display_name'] ?? '').toString(),
+      username: (acc['username'] ?? '').toString(),
+      tempCode: j['temp_code']?.toString(),
+    );
+  }
+
+  /// True once the person has chosen their own username and password.
+  final bool confirmed;
+  final String displayName;
+  final String username;
+
+  /// The temporary login code, shown only to the device that owns the account.
+  final String? tempCode;
+}
+
 /// Error with a message that is safe to show to the user.
 class AccountApiException implements Exception {
   AccountApiException(this.message, {this.statusCode});
@@ -70,21 +119,48 @@ class AccountApiException implements Exception {
   String toString() => message;
 }
 
+/// Where the worker lives. Empty means "the page's own origin" (production).
+/// Override with `--dart-define=AAC_API_BASE=https://...`.
+const String _kApiBaseOverride = String.fromEnvironment('AAC_API_BASE');
+
+/// The deployed worker, used only by debug builds running on localhost
+/// (e.g. `flutter run -d chrome --web-port 6005`), which have no server of
+/// their own. Accounts created there are real accounts on the live server.
+const String _kLiveWorker = 'https://ethiopian-aac.habtshdelelew.workers.dev';
+
+String _apiBase() {
+  if (_kApiBaseOverride.isNotEmpty) return _kApiBaseOverride;
+  final host = Uri.base.host;
+  final isLocal = host == 'localhost' || host == '127.0.0.1';
+  return (kDebugMode && isLocal) ? _kLiveWorker : '';
+}
+
 /// Talks to `/api/auth/*` and `/api/admin/*` on the worker.
 class AccountApi {
-  AccountApi() : _dio = Dio(BaseOptions(
-          connectTimeout: const Duration(seconds: 6),
-          receiveTimeout: const Duration(seconds: 15),
-        ));
+  AccountApi({Dio? dio})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: _apiBase(),
+              connectTimeout: const Duration(seconds: 6),
+              receiveTimeout: const Duration(seconds: 15),
+            ));
 
   final Dio _dio;
+
+  /// Full URL of a synced media file (`/api/media/...`), or null if it is not one.
+  String? mediaUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    if (path.startsWith('/api/media/')) return '${_apiBase()}$path';
+    return null;
+  }
 
   bool get hasToken => (readAuthToken() ?? '').isNotEmpty;
 
   Options _opts() {
     final token = readAuthToken();
     return Options(headers: <String, dynamic>{
-      'X-AAC-User-Id': getWebUserId(),
+      ...webIdentityHeaders(),
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     });
   }
@@ -93,11 +169,13 @@ class AccountApi {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Map<String, dynamic>? query,
   }) async {
     try {
       final resp = await _dio.request<dynamic>(
         path,
         data: body,
+        queryParameters: query,
         options: _opts().copyWith(method: method),
       );
       final data = resp.data;
@@ -170,6 +248,138 @@ class AccountApi {
         body: {'old_pin': oldPin, 'new_pin': newPin});
   }
 
+  // --- Clinical organizations ---
+
+  Map<dynamic, dynamic> _storeFull(Map<dynamic, dynamic> data) {
+    final token = data['token'];
+    if (token is String && token.isNotEmpty) writeAuthToken(token);
+    return data;
+  }
+
+  /// Public price list for clinics (price per seat, limits, payment info).
+  Future<Map<dynamic, dynamic>> orgPlans() => _send('GET', '/api/org/plans');
+
+  /// Registers an organization and its Clinical Admin. The server decides the
+  /// price, status and role; the response carries the new session.
+  Future<Map<dynamic, dynamic>> registerOrg({
+    required Map<String, String> organization,
+    required Map<String, String> admin,
+    required int seats,
+  }) async =>
+      _storeFull(await _send('POST', '/api/org/register', body: {
+        'organization': organization,
+        'admin': admin,
+        'seats': seats,
+      }));
+
+  /// Clinical sign-in. [asAdmin] picks the role the person chose on screen.
+  Future<Map<dynamic, dynamic>> orgLogin(String identifier, String password,
+          {required bool asAdmin}) async =>
+      _storeFull(await _send('POST', '/api/org/login', body: {
+        'identifier': identifier,
+        'password': password,
+        'as': asAdmin ? 'admin' : 'caregiver',
+      }));
+
+  /// First sign-in of a clinical caregiver with a one-time access code.
+  Future<Map<dynamic, dynamic>> activateCaregiver({
+    required String fullName,
+    required String username,
+    required String code,
+    required String password,
+  }) async =>
+      _storeFull(await _send('POST', '/api/org/caregiver/activate', body: {
+        'full_name': fullName,
+        'username': username,
+        'code': code,
+        'password': password,
+      }));
+
+  /// Sets a new password with the one-time reset code from the Clinical Admin.
+  Future<void> recoverCaregiver({
+    required String username,
+    required String code,
+    required String password,
+  }) async {
+    await _send('POST', '/api/org/caregiver/recover',
+        body: {'username': username, 'code': code, 'password': password});
+  }
+
+  Future<Map<dynamic, dynamic>> orgMe() => _send('GET', '/api/org/me');
+
+  Future<void> changeOrgPassword(String oldPassword, String newPassword) async {
+    await _send('POST', '/api/org/change-password',
+        body: {'old_password': oldPassword, 'new_password': newPassword});
+  }
+
+  /// Generic authenticated calls used by the clinical portal and the Clinics
+  /// section of the Admin portal. The server re-checks the role every time.
+  Future<Map<dynamic, dynamic>> getJson(String path,
+          {Map<String, dynamic>? query}) =>
+      adminGet(path, query: query);
+
+  Future<Map<dynamic, dynamic>> postJson(String path,
+          [Map<String, dynamic> body = const {}]) =>
+      _send('POST', path, body: body);
+
+  // --- Devices without an account (automatic Individual Caregiver accounts) ---
+
+  /// Asks the server about this device. The first time, it creates the
+  /// caregiver account for it (keeping all existing data) and returns the
+  /// default name, username and a temporary code. Returns null when offline or
+  /// when the server does not recognise this installation.
+  Future<DeviceAccountStatus?> deviceStatus() async {
+    try {
+      return DeviceAccountStatus.fromJson(
+          await _send('POST', '/api/device/status'));
+    } on AccountApiException {
+      return null;
+    }
+  }
+
+  /// Sets the person's own name, username and password, proving possession of
+  /// the temporary code. Signs the person in on success.
+  Future<AccountInfo> deviceConfirm({
+    required String tempCode,
+    required String displayName,
+    required String username,
+    required String password,
+  }) async =>
+      _storeSession(await _send('POST', '/api/device/confirm', body: {
+        'temp_code': tempCode,
+        'display_name': displayName,
+        'username': username,
+        'password': password,
+      }));
+
+  Future<AccountInfo> deviceLogin(String username, String password) async =>
+      _storeSession(await _send('POST', '/api/device/login',
+          body: {'username': username, 'password': password}));
+
+  /// Device replacement or switching person: moves this installation onto the
+  /// account's saved data. The caller should then [setWebUserId] and [reloadApp].
+  Future<String> deviceRecover(String username, String password,
+      {bool revokeOthers = false}) async {
+    final data = await _send('POST', '/api/device/recover', body: {
+      'username': username,
+      'password': password,
+      'revoke_others': revokeOthers,
+    });
+    _storeSession(data);
+    return (data['owner_id'] ?? '').toString();
+  }
+
+  /// A one-time code (valid 10 minutes) to link another device to this account.
+  Future<String> deviceLinkCode() async =>
+      ((await _send('POST', '/api/device/link-code'))['code'] ?? '').toString();
+
+  /// Links this installation to an account using a code from another device.
+  Future<String> deviceLink(String code) async {
+    final data = await _send('POST', '/api/device/link', body: {'code': code});
+    _storeSession(data);
+    return (data['owner_id'] ?? '').toString();
+  }
+
   // --- Admin ---
 
   Future<List<AccountInfo>> adminAccounts() async {
@@ -198,4 +408,17 @@ class AccountApi {
   }
 
   Future<Map<dynamic, dynamic>> adminStats() => _send('GET', '/api/admin/stats');
+
+  /// Admin portal reads (`/api/admin/*`). The server re-checks the admin role
+  /// on every call; empty query values are dropped.
+  Future<Map<dynamic, dynamic>> adminGet(String path,
+          {Map<String, dynamic>? query}) =>
+      _send('GET', path, query: {
+        for (final e in (query ?? const <String, dynamic>{}).entries)
+          if (e.value != null && e.value.toString().isNotEmpty) e.key: e.value,
+      });
+
+  Future<Map<dynamic, dynamic>> adminPost(
+          String path, Map<String, dynamic> body) =>
+      _send('POST', path, body: body);
 }
