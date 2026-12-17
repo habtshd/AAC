@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models.dart';
 import '../providers.dart';
 import '../services/tts_service.dart';
+import 'account_profile_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
@@ -848,6 +849,26 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
+                                actionPill(
+                                  buttonKey:
+                                      const Key('settings_open_account_profile'),
+                                  label: t(
+                                    'Profile & Account',
+                                    'መገለጫ እና መለያ',
+                                    'Ibsa fi Akkaawuntii',
+                                    'መግለጺን ኣካውንትን',
+                                  ),
+                                  primary: false,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => AccountProfileScreen(
+                                          lang: lang,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
                                 actionPill(
                                   buttonKey: const Key(
                                       'settings_open_caregiver_dashboard'),

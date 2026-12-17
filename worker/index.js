@@ -190,6 +190,14 @@ async function ensureUsersSchema(env) {
     env.DATABASE_URL,
     'ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS legacy_id TEXT UNIQUE;',
   );
+  await neonSql(
+    env.DATABASE_URL,
+    "ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS account_type TEXT NOT NULL DEFAULT 'caregiver';",
+  );
+  await neonSql(
+    env.DATABASE_URL,
+    "ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';",
+  );
 }
 
 async function findMappedUserId(env, legacyId) {
@@ -809,6 +817,74 @@ export default {
           JSON.stringify({ error: String(err) }),
           { status: 400, headers: jsonHeaders },
         );
+      }
+    }
+
+    if (url.pathname === '/api/account') {
+      if (!env.DATABASE_URL) {
+        return new Response(
+          JSON.stringify({ error: 'DATABASE_URL not configured' }),
+          { status: 500, headers: jsonHeaders },
+        );
+      }
+      const ACCOUNT_TYPES = ['caregiver', 'clinical', 'admin'];
+      const userId = await resolveUserIdAsync(request, env);
+      try {
+        await ensureUsersSchema(env);
+        if (request.method === 'GET') {
+          const res = await neonSql(
+            env.DATABASE_URL,
+            'SELECT id, account_type, display_name, created_at FROM aac_users WHERE id = $1;',
+            [userId],
+          );
+          const row = (res.rows || [])[0];
+          const body = row
+            ? {
+                id: row.id,
+                account_type: row.account_type,
+                display_name: row.display_name,
+                created_at: Number(row.created_at),
+              }
+            : { id: userId, account_type: 'caregiver', display_name: '', created_at: null };
+          return new Response(JSON.stringify(body), { status: 200, headers: jsonHeaders });
+        }
+        if (request.method === 'POST') {
+          let input;
+          try {
+            input = await request.json();
+          } catch (_) {
+            return new Response(JSON.stringify({ error: 'invalid JSON' }), { status: 400, headers: jsonHeaders });
+          }
+          const accountType = String(input.account_type ?? '');
+          if (!ACCOUNT_TYPES.includes(accountType)) {
+            return new Response(
+              JSON.stringify({ error: 'account_type must be caregiver, clinical or admin' }),
+              { status: 400, headers: jsonHeaders },
+            );
+          }
+          const displayName = String(input.display_name ?? '').trim().slice(0, 60);
+          const res = await neonSql(
+            env.DATABASE_URL,
+            'UPDATE aac_users SET account_type = $2, display_name = $3 WHERE id = $1 RETURNING id, account_type, display_name, created_at;',
+            [userId, accountType, displayName],
+          );
+          const row = (res.rows || [])[0];
+          if (!row) {
+            return new Response(JSON.stringify({ error: 'account not found' }), { status: 404, headers: jsonHeaders });
+          }
+          return new Response(
+            JSON.stringify({
+              id: row.id,
+              account_type: row.account_type,
+              display_name: row.display_name,
+              created_at: Number(row.created_at),
+            }),
+            { status: 200, headers: jsonHeaders },
+          );
+        }
+        return new Response(JSON.stringify({ error: 'method not allowed' }), { status: 405, headers: jsonHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: jsonHeaders });
       }
     }
 
