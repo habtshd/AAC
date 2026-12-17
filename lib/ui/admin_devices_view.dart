@@ -24,8 +24,8 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
   List<Map<String, dynamic>> _devices = const [];
   int _total = 0;
   int _page = 1;
-  int _allDevices = 0;
-  int _withoutAccount = 0;
+  Map<String, dynamic> _totals = const {};
+  String _status = '';
   String _query = '';
   bool _loading = true;
   String? _error;
@@ -49,14 +49,13 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
     setState(() => _loading = true);
     try {
       final r = await widget.api.adminGet('/api/admin/devices',
-          query: {'q': _query, 'page': _page, 'page_size': _pageSize});
+          query: {'q': _query, 'status': _status, 'page': _page, 'page_size': _pageSize});
       if (!mounted || gen != _gen) return;
       final totals = asMap(r['totals']);
       setState(() {
         _devices = asMaps(r['devices']);
         _total = asInt(r['total']);
-        _allDevices = asInt(totals['total']);
-        _withoutAccount = asInt(totals['without_account']);
+        _totals = totals;
         _error = null;
         _loading = false;
       });
@@ -77,30 +76,57 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PageHeader(
-            title: 'Devices without an account',
-            subtitle: 'Devices that use the app but never created an account.',
+            title: 'No-Account Devices',
+            subtitle:
+                'Devices that use the app without signing up. Each one gets a caregiver account automatically; its data stays with it.',
             actions: [
               SquareIconButton(icon: Icons.refresh, tooltip: 'Refresh', onPressed: _load),
             ],
           ),
-          CardGrid(minWidth: 230, children: [
+          CardGrid(minWidth: 210, children: [
             StatCard(
-                label: 'Without an account',
-                value: '$_withoutAccount',
+                label: 'Identified devices',
+                value: '${asInt(_totals['total'])}',
                 icon: Icons.devices_other,
                 color: AdminColors.trial,
-                hint: 'Anonymous devices'),
-            StatCard(
-                label: 'All devices',
-                value: '$_allDevices',
-                icon: Icons.tablet_mac_outlined,
                 hint: 'Every device that opened the app online'),
             StatCard(
-                label: 'Linked to an account',
-                value: '${(_allDevices - _withoutAccount).clamp(0, _allDevices)}',
+                label: 'Active devices',
+                value: '${asInt(_totals['active'])}',
+                icon: Icons.bolt,
+                color: AdminColors.good,
+                hint: 'Used in the last ${asInt(_totals['active_days'])} days'),
+            StatCard(
+                label: 'Converted to accounts',
+                value: '${asInt(_totals['converted'])}',
                 icon: Icons.link,
                 color: AdminColors.good,
-                hint: 'An account was created on them'),
+                hint:
+                    '${fmtPercent(asInt(_totals['converted']), asInt(_totals['total']))} of all devices'),
+            StatCard(
+                label: 'Credentials confirmed',
+                value: '${asInt(_totals['confirmed'])}',
+                icon: Icons.verified_user_outlined,
+                hint: '${asInt(_totals['pending'])} waiting for their owner'),
+          ]),
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final f in const [
+              ['', 'All'],
+              ['none', 'Not converted'],
+              ['pending', 'Account ready'],
+              ['confirmed', 'Confirmed'],
+              ['registered', 'Registered by hand'],
+            ])
+              ChoiceChip(
+                label: Text(f[1]),
+                selected: _status == f[0],
+                onSelected: (_) {
+                  _status = f[0];
+                  _page = 1;
+                  _load();
+                },
+              ),
           ]),
           const SizedBox(height: 18),
           SizedBox(
@@ -154,9 +180,9 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
           children: [
             Expanded(
               child: _devices.isEmpty
-                  ? EmptyState(_query.isEmpty
-                      ? 'Every device that opened the app has an account.'
-                      : 'No devices match this search.')
+                  ? EmptyState(_query.isEmpty && _status.isEmpty
+                      ? 'No device has opened the app online yet.'
+                      : 'No devices match this filter.')
                   : LayoutBuilder(builder: (context, c) {
                       return ClipRRect(
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
@@ -184,10 +210,12 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
                                   for (final h in const [
                                     'Device',
                                     'First seen',
-                                    'Type',
-                                    'Custom words',
-                                    'Categories',
-                                    'Favorites',
+                                    'Last activity',
+                                    'Images',
+                                    'Status',
+                                    'Username',
+                                    'Converted',
+                                    'Words',
                                     '',
                                   ])
                                     DataColumn(label: Text(h.toUpperCase())),
@@ -219,12 +247,13 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
                                           ],
                                         ),
                                       ])),
-                                      DataCell(Text(fmtDate(asIntOrNull(d['created_at'])))),
-                                      DataCell(Pill('${d['account_type']}',
-                                          color: AdminColors.free)),
+                                      DataCell(Text(fmtDate(asIntOrNull(d['first_seen'])))),
+                                      DataCell(Text(ago(asIntOrNull(d['last_activity'])))),
+                                      DataCell(Text(n(d['images']))),
+                                      DataCell(_conversionPill('${d['conversion']}')),
+                                      DataCell(Text('${d['username'] ?? '—'}')),
+                                      DataCell(Text(fmtDate(asIntOrNull(d['converted_at'])))),
                                       DataCell(Text(n(d['custom_words']))),
-                                      DataCell(Text(n(d['categories']))),
-                                      DataCell(Text(n(d['favorites']))),
                                       const DataCell(Icon(Icons.chevron_right, color: AdminColors.muted)),
                                     ]),
                                 ],
@@ -252,6 +281,19 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
         ),
       ),
     );
+  }
+}
+
+Widget _conversionPill(String status) {
+  switch (status) {
+    case 'confirmed':
+      return const Pill('Confirmed', color: AdminColors.good);
+    case 'pending':
+      return const Pill('Account ready', color: AdminColors.trial);
+    case 'registered':
+      return const Pill('Registered', color: AdminColors.free);
+    default:
+      return const Pill('Not converted', color: AdminColors.muted);
   }
 }
 

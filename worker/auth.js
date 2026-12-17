@@ -15,6 +15,7 @@
 import { handleAdminRoutes } from './admin.js';
 import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
+import { ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
@@ -146,7 +147,8 @@ function maskPhone(phone) {
 function publicAccount(row) {
   return {
     id: row.id,
-    phone: row.phone,
+    // Accounts created automatically from a device have no phone number.
+    phone: String(row.phone || '').startsWith('device:') ? '' : row.phone,
     role: row.role,
     status: row.status,
     display_name: row.display_name,
@@ -155,6 +157,9 @@ function publicAccount(row) {
     username: row.username ?? null,
     email: row.email ?? null,
     org_id: row.org_id ?? null,
+    auto_created: row.auto_created === true,
+    must_confirm: row.must_confirm === true,
+    account_kind: row.account_kind || '',
   };
 }
 
@@ -267,6 +272,9 @@ async function authenticate(request, env, sql) {
   const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [id]);
   const row = (res.rows || [])[0];
   if (!row || row.status === 'suspended') return null;
+  // An automatically created account has no session until its owner has set
+  // their own credentials, so it can never reach a sensitive operation.
+  if (row.must_confirm === true) return null;
   // A clinical caregiver is only valid while their membership is active and
   // their organization's subscription still grants access.
   if (row.role === 'org_caregiver') {
@@ -486,7 +494,14 @@ const billingCore = () => ({ json, audit, readJson });
  */
 export async function handleAuthRoutes(request, env, url, headers, sql) {
   const path = url.pathname;
-  if (!path.startsWith('/api/auth/') && !path.startsWith('/api/admin/') && !path.startsWith('/api/org/')) return null;
+  if (
+    !path.startsWith('/api/auth/') &&
+    !path.startsWith('/api/admin/') &&
+    !path.startsWith('/api/org/') &&
+    !path.startsWith('/api/device/')
+  ) {
+    return null;
+  }
 
   if (!env.DATABASE_URL) return json({ error: 'DATABASE_URL not configured' }, 500, headers);
   if (!env.AUTH_SECRET || String(env.AUTH_SECRET).length < 16) {
@@ -497,6 +512,23 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     await ensureAuthSchema(env, sql);
     await ensureOrgSchema(env, sql);
     await ensurePersonalSchema(env, sql);
+
+    if (path.startsWith('/api/device/')) {
+      return await handleDeviceRoutes(request, env, url, headers, sql, {
+        json,
+        audit,
+        readJson,
+        authenticate,
+        hashPin,
+        verifyPin,
+        dummyVerify,
+        signToken,
+        publicAccount,
+        MAX_FAILED,
+        LOCK_MS,
+      });
+    }
+    await ensureConversionSchema(env, sql);
 
     if (path.startsWith('/api/org/')) {
       const core = {

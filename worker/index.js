@@ -1,4 +1,5 @@
 import { handleAuthRoutes } from './auth.js';
+import { guardConvertedOwner } from './conversion.js';
 const TEXT_ENCODER = new TextEncoder();
 
 function toHex(buffer) {
@@ -640,6 +641,23 @@ export default {
              VALUES ($1, $2, $3) ON CONFLICT (object_key) DO NOTHING;`,
             [objectKey, contentType, bytes.byteLength],
           );
+          // Remember who uploaded it, so the file follows its owner (and their
+          // account once converted). Best effort: older databases lack the columns.
+          try {
+            const uploader = await resolveUserIdAsync(request, env);
+            if (uploader && uploader !== 'anonymous') {
+              await neonSql(
+                env.DATABASE_URL,
+                `UPDATE aac_media_assets m
+                    SET owner_id = $2,
+                        account_id = (SELECT account_id FROM aac_users WHERE id = $2)
+                  WHERE m.object_key = $1 AND m.owner_id IS NULL;`,
+                [objectKey, uploader],
+              );
+            }
+          } catch (_) {
+            // ownership columns not created yet
+          }
         }
         return new Response(
           JSON.stringify({ url: `/api/media/${objectKey}`, object_key: objectKey }),
@@ -727,6 +745,10 @@ export default {
         );
       }
       const userId = await resolveUserIdAsync(request, env);
+      if (request.method === 'POST') {
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
+      }
       if (request.method === 'GET') {
         try {
           const res = await neonSql(
@@ -803,6 +825,8 @@ export default {
       }
       try {
         const userId = await resolveUserIdAsync(request, env);
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
         for (const op of ops) {
@@ -833,6 +857,10 @@ export default {
         );
       }
       const userId = await resolveUserIdAsync(request, env);
+      {
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
+      }
       if (request.method === 'GET') {
         try {
           const state = await handleGetWebState(env, userId);

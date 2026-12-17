@@ -45,7 +45,7 @@ const _groups = [
     _Section('pro', 'Pro Users', Icons.workspace_premium_outlined),
     _Section('trial', 'Trial Users', Icons.hourglass_bottom),
     _Section('free', 'Free Users', Icons.person_outline),
-    _Section('devices', 'No-account Devices', Icons.devices_other),
+    _Section('devices', 'No-Account Devices', Icons.devices_other),
   ]),
   _Group('Billing', [
     _Section('payments', 'Payments', Icons.receipt_long_outlined),

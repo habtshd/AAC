@@ -199,7 +199,15 @@ class _FakeServer implements HttpClientAdapter {
         'total': 1,
         'page': 1,
         'page_size': 25,
-        'totals': {'total': 4, 'without_account': 1},
+        'totals': {
+          'total': 4,
+          'without_account': 1,
+          'active': 3,
+          'active_days': 30,
+          'converted': 2,
+          'confirmed': 1,
+          'pending': 1,
+        },
         'devices': [
           {
             'id': 'UA0042',
@@ -207,6 +215,12 @@ class _FakeServer implements HttpClientAdapter {
             'account_type': 'caregiver',
             'name': '',
             'migrated': false,
+            'first_seen': DateTime.now().millisecondsSinceEpoch,
+            'last_activity': DateTime.now().millisecondsSinceEpoch,
+            'conversion': 'confirmed',
+            'username': 'amare_k',
+            'converted_at': DateTime.now().millisecondsSinceEpoch,
+            'images': 3,
             'custom_words': 3,
             'categories': null,
             'favorites': 0,
@@ -332,13 +346,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('devices without an account are listed', (tester) async {
+  testWidgets('no-account devices are listed with their conversion status', (tester) async {
     await _pump(tester, const Size(1280, 900));
     await tester.tap(find.byKey(const Key('admin_nav_devices')));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('Devices without an account'), findsOneWidget);
+    expect(find.text('No-Account Devices'), findsWidgets);
     expect(find.text('UA0042'), findsOneWidget);
-    expect(find.text('Without an account'), findsOneWidget);
+    expect(find.text('Identified devices'), findsOneWidget);
+    expect(find.text('Converted to accounts'), findsOneWidget);
+    expect(find.text('amare_k'), findsOneWidget);
+    expect(find.text('Confirmed'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

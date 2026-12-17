@@ -241,32 +241,98 @@ async function trackingStart(q, deps) {
 
 // ----------------------------------------------------------------- devices
 
-// A device (aac_users row) counts as "without an account" when no account was
-// created from it (aac_accounts.device_user_id matches its id or legacy id).
-const DEVICES_CTE = `
+// "No-Account Devices": every anonymous device (aac_users row). A device is
+//   none       - nothing created for it yet
+//   pending    - an account was created automatically, credentials not yet confirmed
+//   confirmed  - its owner confirmed their own username and password
+//   registered - someone registered a normal account from it (no conversion row)
+const ACTIVE_DEVICE_DAYS = 30;
+
+function devicesCte(withWebState) {
+  const web = withWebState
+    ? `(SELECT (extract(epoch FROM w.updated_at) * 1000)::bigint FROM aac_web_state w WHERE w.id = u.id)`
+    : 'NULL::bigint';
+  const registered = `EXISTS (SELECT 1 FROM aac_accounts a
+                           WHERE a.device_user_id <> ''
+                             AND (a.device_user_id = u.id OR a.device_user_id = u.legacy_id))`;
+  return `
   SELECT u.id, u.created_at, u.legacy_id, u.account_type, u.display_name,
-         EXISTS (SELECT 1 FROM aac_accounts a
-                 WHERE a.device_user_id <> ''
-                   AND (a.device_user_id = u.id OR a.device_user_id = u.legacy_id)) AS has_account
-  FROM aac_users u`;
+         c.status AS conv_status, c.converted_at, c.confirmed_at, c.verified_at,
+         ca.username AS conv_username,
+         GREATEST(u.last_seen_at, ${web}, u.created_at) AS last_activity,
+         CASE WHEN c.owner_id IS NOT NULL AND c.status = 'confirmed' THEN 'confirmed'
+              WHEN c.owner_id IS NOT NULL THEN 'pending'
+              WHEN ${registered} THEN 'registered'
+              ELSE 'none' END AS conversion,
+         (c.owner_id IS NOT NULL OR ${registered}) AS has_account
+  FROM aac_users u
+  LEFT JOIN aac_device_conversions c ON c.owner_id = u.id
+  LEFT JOIN aac_accounts ca ON ca.id = c.account_id`;
+}
+
+// Falls back on databases that predate the web-state table, so the portal
+// keeps working during a rollout.
+async function withDevicesCte(fn) {
+  let lastErr;
+  for (const cte of [devicesCte(true), devicesCte(false)]) {
+    try {
+      return await fn(cte);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+const EMPTY_DEVICE_TOTALS = {
+  total: 0, without_account: 0, active: 0, unconverted: 0, registered: 0, pending: 0,
+  confirmed: 0, converted: 0, conversion_rate: 0, confirmation_rate: 0, active_days: ACTIVE_DEVICE_DAYS,
+};
 
 async function deviceTotals(q) {
   try {
-    const r = await q(
-      `WITH d AS (${DEVICES_CTE})
-       SELECT count(*) AS total, count(*) FILTER (WHERE NOT has_account) AS without_account FROM d;`,
-    );
-    const row = (r.rows || [])[0] || {};
-    return { total: Number(row.total ?? 0), without_account: Number(row.without_account ?? 0) };
+    const cutoff = Date.now() - ACTIVE_DEVICE_DAYS * 86400000;
+    return await withDevicesCte(async (cte) => {
+      const r = await q(
+        `WITH d AS (${cte})
+         SELECT count(*) AS total,
+                count(*) FILTER (WHERE NOT has_account) AS without_account,
+                count(*) FILTER (WHERE last_activity >= $1) AS active,
+                count(*) FILTER (WHERE conversion = 'pending') AS pending,
+                count(*) FILTER (WHERE conversion = 'confirmed') AS confirmed,
+                count(*) FILTER (WHERE conversion = 'registered') AS registered,
+                count(*) FILTER (WHERE conversion = 'none') AS unconverted
+         FROM d;`,
+        [cutoff],
+      );
+      const row = (r.rows || [])[0] || {};
+      const total = Number(row.total ?? 0);
+      const pending = Number(row.pending ?? 0);
+      const confirmed = Number(row.confirmed ?? 0);
+      const converted = pending + confirmed;
+      return {
+        total,
+        without_account: Number(row.without_account ?? 0),
+        active: Number(row.active ?? 0),
+        unconverted: Number(row.unconverted ?? 0),
+        registered: Number(row.registered ?? 0),
+        pending,
+        confirmed,
+        converted,
+        conversion_rate: total ? converted / total : 0,
+        confirmation_rate: converted ? confirmed / converted : 0,
+        active_days: ACTIVE_DEVICE_DAYS,
+      };
+    });
   } catch (_) {
-    return { total: 0, without_account: 0 };
+    return { ...EMPTY_DEVICE_TOTALS };
   }
 }
 
 // What a device added: custom words, categories and favourites (read-only).
 async function deviceContent(q, id) {
   const dev = (
-    await q(`WITH d AS (${DEVICES_CTE}) SELECT * FROM d WHERE id = $1 OR legacy_id = $1 LIMIT 1;`, [id])
+    await withDevicesCte((cte) => q(`WITH d AS (${cte}) SELECT * FROM d WHERE id = $1 OR legacy_id = $1 LIMIT 1;`, [id]))
   ).rows[0];
   if (!dev) return null;
   const owners = [dev.id, dev.legacy_id || dev.id];
@@ -288,6 +354,8 @@ async function deviceContent(q, id) {
       name: dev.display_name || '',
       account_type: dev.account_type || 'caregiver',
       created_at: Number(dev.created_at),
+      conversion: dev.conversion,
+      username: dev.conv_username || null,
     },
     items: items.map((r) => ({ id: Number(r.id), updated_at: r.updated_at, ...(r.payload || {}) })),
     categories: categories.map((r) => ({ id: Number(r.id), updated_at: r.updated_at, ...(r.payload || {}) })),
@@ -299,49 +367,81 @@ async function deviceContent(q, id) {
   };
 }
 
+async function devicePage(q, cte, where, params, pageParams, withContent) {
+  const lim = params.length + 1;
+  const count = await q(`WITH d AS (${cte}) SELECT count(*) AS n FROM d ${where};`, params);
+  const base = `WITH d AS (${cte}),
+    p AS (SELECT * FROM d ${where} ORDER BY created_at DESC, id LIMIT $${lim}::int OFFSET $${lim + 1}::int)`;
+  const cnt = (t) => `(SELECT count(*) FROM ${t} x WHERE x.owner_id = p.id OR x.owner_id = p.legacy_id)`;
+  const images = `(SELECT count(*) FROM (
+      SELECT object_key AS k FROM aac_media_assets
+       WHERE (owner_id = p.id OR owner_id = p.legacy_id) AND object_key LIKE 'images/%'
+      UNION
+      SELECT regexp_replace(image_path, '^.*/api/media/', '') FROM aac_shared_library
+       WHERE (owner_id = p.id OR owner_id = p.legacy_id) AND image_path IS NOT NULL AND image_path <> '') z)`;
+  const rows = withContent
+    ? (
+        await q(
+          `${base} SELECT p.*, ${images} AS images, ${cnt('aac_custom_items')} AS custom_words,
+                  ${cnt('aac_categories')} AS categories, ${cnt('aac_favorites')} AS favorites
+           FROM p ORDER BY created_at DESC, id;`,
+          pageParams,
+        )
+      ).rows
+    : (await q(`${base} SELECT * FROM p ORDER BY created_at DESC, id;`, pageParams)).rows;
+  return { total: Number((count.rows || [])[0]?.n ?? 0), rows: rows || [] };
+}
+
 async function listDevices(q, url) {
   const search = (url.searchParams.get('q') || '').trim().slice(0, 60);
+  const filter = (url.searchParams.get('status') || '').trim();
   const pageSize = intParam(url, 'page_size', 25, 5, 100);
   const page = intParam(url, 'page', 1, 1, 100000);
   const params = [];
-  let where = 'WHERE NOT has_account';
+  const clauses = [];
+  if (['none', 'pending', 'confirmed', 'registered'].includes(filter)) {
+    params.push(filter);
+    clauses.push(`conversion = $${params.length}`);
+  } else if (filter === 'converted') {
+    clauses.push(`conversion IN ('pending', 'confirmed')`);
+  }
   if (search) {
     params.push(`%${search.replace(/[%_\\]/g, (m) => `\\${m}`)}%`);
-    where += ` AND (id ILIKE $1 OR display_name ILIKE $1 OR COALESCE(legacy_id, '') ILIKE $1)`;
+    const i = params.length;
+    clauses.push(
+      `(id ILIKE $${i} OR display_name ILIKE $${i} OR COALESCE(legacy_id, '') ILIKE $${i} OR COALESCE(conv_username, '') ILIKE $${i})`,
+    );
   }
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const totals = await deviceTotals(q);
-  const count = await q(`WITH d AS (${DEVICES_CTE}) SELECT count(*) AS n FROM d ${where};`, params);
-  const lim = params.length + 1;
   const pageParams = [...params, pageSize, (page - 1) * pageSize];
-  const base = `WITH d AS (${DEVICES_CTE}),
-    p AS (SELECT * FROM d ${where} ORDER BY created_at DESC, id LIMIT $${lim}::int OFFSET $${lim + 1}::int)`;
-  let rows;
+  let out;
   try {
-    const cnt = (t) => `(SELECT count(*) FROM ${t} x WHERE x.owner_id = p.id OR x.owner_id = p.legacy_id)`;
-    rows = (
-      await q(
-        `${base} SELECT p.*, ${cnt('aac_custom_items')} AS custom_words,
-                ${cnt('aac_categories')} AS categories, ${cnt('aac_favorites')} AS favorites
-         FROM p ORDER BY created_at DESC, id;`,
-        pageParams,
-      )
-    ).rows;
+    out = await withDevicesCte((cte) => devicePage(q, cte, where, params, pageParams, true));
   } catch (_) {
     // Content tables may not exist yet; still list the devices.
-    rows = (await q(`${base} SELECT * FROM p ORDER BY created_at DESC, id;`, pageParams)).rows;
+    out = await withDevicesCte((cte) => devicePage(q, cte, where, params, pageParams, false));
   }
   const n = (v) => (v == null ? null : Number(v));
   return {
-    total: Number((count.rows || [])[0]?.n ?? 0),
+    total: out.total,
     page,
     page_size: pageSize,
     totals,
-    devices: (rows || []).map((r) => ({
+    devices: out.rows.map((r) => ({
       id: r.id,
       created_at: Number(r.created_at),
+      first_seen: Number(r.created_at),
+      last_activity: n(r.last_activity),
       account_type: r.account_type || 'caregiver',
       name: r.display_name || '',
       migrated: Boolean(r.legacy_id),
+      conversion: r.conversion,
+      username: r.conv_username || null,
+      converted_at: n(r.converted_at),
+      confirmed_at: n(r.confirmed_at),
+      verified: r.verified_at != null,
+      images: n(r.images),
       custom_words: n(r.custom_words),
       categories: n(r.categories),
       favorites: n(r.favorites),
@@ -364,6 +464,7 @@ async function overview(q, deps) {
     counts: c,
     registrations_30d: series,
     anonymous_devices: devices.without_account,
+    device_conversion: devices,
     total_devices: devices.total,
   };
 }
@@ -890,6 +991,7 @@ async function appInfo(q, env, deps) {
     first_registration_at: f.first == null ? null : Number(f.first),
     latest_registration_at: f.last == null ? null : Number(f.last),
     anonymous_devices: devices.without_account,
+    device_conversion: devices,
     subscription_records: Number((subs.rows || [])[0]?.n ?? 0),
     activity_tracking_since: track ? track.ms : null,
     health: [
