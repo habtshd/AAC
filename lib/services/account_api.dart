@@ -232,11 +232,13 @@ class AccountApi {
     required Map<String, String> organization,
     required Map<String, String> admin,
     required int seats,
+    String billingCycle = 'monthly',
   }) async =>
       _storeFull(await _send('POST', '/api/org/register', body: {
         'organization': organization,
         'admin': admin,
         'seats': seats,
+        'billing_cycle': billingCycle,
       }));
 
   /// Clinical sign-in. [asAdmin] picks the role the person chose on screen.

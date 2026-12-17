@@ -165,7 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('clinic_seats_plus')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1,200 ETB now'), findsOneWidget);
+    expect(find.textContaining('rest of your current month (up to 1,200 ETB)'), findsOneWidget);
     expect(find.textContaining('7,200 ETB'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -181,12 +181,43 @@ void main() {
   });
 
   testWidgets('unpaid organization sees a payment card and no access codes', (tester) async {
-    await _pump(tester, const Size(1280, 900), pending: true);
+    final server = await _pump(tester, const Size(1280, 900), pending: true);
     expect(find.byKey(const Key('clinic_status_notice')), findsOneWidget);
     await _nav(tester, 'billing');
     expect(find.byKey(const Key('clinic_payment_card')), findsOneWidget);
     expect(find.byKey(const Key('clinic_payment_instructions')), findsOneWidget);
+    // The server's payment methods are offered; the receipt carries the choice.
+    expect(find.byKey(const Key('pay_method_telebirr')), findsOneWidget);
+    expect(find.byKey(const Key('pay_method_cbe_transfer')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pay_method_cbe_transfer')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'FT24XYZ789');
+    await tester.ensureVisible(find.text('Submit receipt'));
+    await tester.tap(find.text('Submit receipt'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final sent = server.posts.lastWhere((p) => '${p['path']}'.endsWith('/reference'));
+    expect(sent['data'], {'reference': 'FT24XYZ789', 'method': 'cbe_transfer'});
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('starting a payment offers monthly and yearly with the saving', (tester) async {
+    final server = await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'billing');
+    await tester.ensureVisible(find.text('Pay next month early'));
+    await tester.tap(find.text('Pay next month early'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plan_cycle_monthly')), findsOneWidget);
+    expect(find.byKey(const Key('plan_cycle_yearly')), findsOneWidget);
+    // 5 seats: 5 x 1,200 monthly; 5 x 12,000 yearly (10 months charged).
+    expect(find.text('6,000 ETB'), findsWidgets);
+    expect(find.text('60,000 ETB'), findsOneWidget);
+    expect(find.textContaining('2 months free'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('plan_cycle_yearly')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('clinic_checkout_confirm')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final sent = server.posts.lastWhere((p) => p['path'] == '/api/org/admin/billing/checkout');
+    expect(sent['data'], {'billing_cycle': 'yearly'});
   });
 
   testWidgets('activity, settings and profile pages render', (tester) async {

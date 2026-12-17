@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/account_api.dart';
 import 'admin_widgets.dart';
+import 'billing_plan.dart';
 import 'clinic_common.dart';
 import 'clinic_payment.dart';
 import 'clinic_portal_screen.dart';
@@ -47,6 +48,9 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
   int _maxSeats = 500;
   int _billingDays = 30;
   String _instructions = '';
+  PlanPrices? _prices;
+  String _cycle = 'monthly';
+  List<Map<String, dynamic>> _methods = const [];
 
   Map<String, dynamic>? _payment;
   Map<String, dynamic>? _created;
@@ -82,6 +86,8 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
         _maxSeats = asInt(p['max_seats'], 500);
         _billingDays = asInt(p['billing_days'], 30);
         _instructions = (p['payment_instructions'] ?? '').toString();
+        _prices = p['clinic_seat'] is Map ? PlanPrices.fromMap(asMap(p['clinic_seat'])) : null;
+        _methods = asMaps(p['methods']);
         _loadingPlans = false;
       });
     } on AccountApiException catch (e) {
@@ -152,6 +158,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
           'password': _adminPass.text,
         },
         seats: _seats,
+        billingCycle: _cycle,
       ));
       if (!mounted) return;
       setState(() {
@@ -357,8 +364,19 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
         if (_price == null)
           const ClinicNotice(
               'Clinic pricing has not been published yet, so registration is not open. Please contact the app owner.')
-        else
-          _PriceStrip(seats: _seats, price: _price!),
+        else ...[
+          if (_prices != null) ...[
+            BillingCyclePicker(
+              prices: _prices!,
+              value: _cycle,
+              units: _seats > 0 ? _seats : 1,
+              unitName: 'seat',
+              onChanged: (c) => setState(() => _cycle = c),
+            ),
+            const SizedBox(height: 14),
+          ],
+          _PriceStrip(seats: _seats, price: _unitPrice, cycle: _cycle),
+        ],
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
@@ -375,10 +393,14 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
     );
   }
 
+  int get _unitPrice => _prices?.amount(_cycle) ?? (_price ?? 0);
+
   Widget _review() {
-    final price = _price ?? 0;
+    final price = _unitPrice;
     final total = _seats * price;
-    final next = DateTime.now().add(Duration(days: _billingDays));
+    final yearly = _cycle == 'yearly';
+    final days = yearly ? 365 : _billingDays;
+    final next = DateTime.now().add(Duration(days: days));
     Widget row(String k, String v, {Key? key, bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(children: [
@@ -394,22 +416,24 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
           ]),
         );
     return _card(
-      'Monthly subscription',
-      'Total = caregiver seats × price per seat. You pay once a month.',
+      yearly ? 'Yearly subscription' : 'Monthly subscription',
+      yearly
+          ? 'Total = caregiver seats × yearly price per seat. You pay once a year.'
+          : 'Total = caregiver seats × price per seat. You pay once a month.',
       [
         row('Organization', _orgName.text.trim()),
         const Divider(height: 1),
         row('Caregiver seats', '$_seats', key: const Key('clinic_review_seats')),
         const Divider(height: 1),
-        row('Price per caregiver seat', fmtBirr(price), key: const Key('clinic_review_price')),
+        row(yearly ? 'Yearly price per seat' : 'Price per caregiver seat', fmtBirr(price), key: const Key('clinic_review_price')),
         const Divider(height: 1),
-        row('Total monthly subscription', fmtBirr(total),
+        row(yearly ? 'Total yearly subscription' : 'Total monthly subscription', fmtBirr(total),
             key: const Key('clinic_review_total'), bold: true),
         const Divider(height: 1),
-        row('Billing cycle', 'Monthly'),
+        row('Billing cycle', cycleLabel(_cycle)),
         const Divider(height: 1),
         row('Next billing date',
-            'About ${fmtDate(next.millisecondsSinceEpoch)} ($_billingDays days after your payment is confirmed)'),
+            'About ${fmtDate(next.millisecondsSinceEpoch)} ($days days after your payment is confirmed)'),
         const Divider(height: 1),
         row('Subscription status', 'Awaiting payment'),
         const SizedBox(height: 18),
@@ -486,6 +510,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
             api: widget.api,
             payment: _payment!,
             instructions: _instructions,
+            methods: _methods,
             onChanged: _refreshPayment,
           ),
         const SizedBox(height: 16),
@@ -518,9 +543,10 @@ class _Group extends StatelessWidget {
 }
 
 class _PriceStrip extends StatelessWidget {
-  const _PriceStrip({required this.seats, required this.price});
+  const _PriceStrip({required this.seats, required this.price, required this.cycle});
   final int seats;
   final int price;
+  final String cycle;
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +565,7 @@ class _PriceStrip extends StatelessWidget {
             Text(valid ? '$seats seats × ${fmtBirr(price)}' : 'Enter a seat count',
                 style: const TextStyle(color: AdminColors.muted, fontSize: 13)),
             const SizedBox(height: 2),
-            Text(valid ? '${fmtBirr(seats * price)} / month' : '—',
+            Text(valid ? '${fmtBirr(seats * price)} / ${cycle == 'yearly' ? 'year' : 'month'}' : '—',
                 key: const Key('clinic_price_total'),
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           ]),

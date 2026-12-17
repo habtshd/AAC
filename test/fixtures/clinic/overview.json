@@ -1,6 +1,6 @@
 {
  "organization": {
-  "id": "ORG5671E02387",
+  "id": "ORG66C87EAB45",
   "name": "ABC Clinical Center",
   "email": "abc@x.org",
   "phone": "0911222333",
@@ -10,10 +10,11 @@
   "price_per_seat_birr": 1200,
   "monthly_amount_birr": 6000,
   "billing_cycle": "monthly",
-  "created_at": 1797533199518,
-  "subscription_started_at": 1797533199574,
-  "next_billing_at": 1800125199574,
-  "grace_ends_at": 1800729999574,
+  "cycle_amount_birr": 6000,
+  "created_at": 1797533529801,
+  "subscription_started_at": 1797533529844,
+  "next_billing_at": 1800125529844,
+  "grace_ends_at": 1800730329844,
   "cancel_at_period_end": false,
   "has_access": true
  },
@@ -42,44 +43,44 @@
  "recent": [
   {
    "id": 7,
-   "at": 1797533199668,
-   "actor_id": "ACCBDC9B964F2E",
+   "at": 1797533529933,
+   "actor_id": "AC25AD2F88ACD3",
    "actor_name": "Sara Tesfaye",
    "action": "caregiver_login",
-   "target": "ACCBDC9B964F2E",
+   "target": "AC25AD2F88ACD3",
    "detail": ""
   },
   {
    "id": 6,
-   "at": 1797533199647,
-   "actor_id": "ACD0022D77D3AD",
+   "at": 1797533529913,
+   "actor_id": "AC907FDCECAD99",
    "actor_name": "Dr Hana Bekele",
    "action": "caregiver_suspended",
-   "target": "AC569657E6FD92",
+   "target": "ACA4E48B251AC8",
    "detail": "Dawit Alemu (dawit)"
   },
   {
    "id": 5,
-   "at": 1797533199633,
-   "actor_id": "AC569657E6FD92",
+   "at": 1797533529900,
+   "actor_id": "ACA4E48B251AC8",
    "actor_name": "Dawit Alemu",
    "action": "caregiver_activated",
-   "target": "AC569657E6FD92",
+   "target": "ACA4E48B251AC8",
    "detail": "Dawit Alemu joined seat 2"
   },
   {
    "id": 4,
-   "at": 1797533199610,
-   "actor_id": "ACCBDC9B964F2E",
+   "at": 1797533529879,
+   "actor_id": "AC25AD2F88ACD3",
    "actor_name": "Sara Tesfaye",
    "action": "caregiver_activated",
-   "target": "ACCBDC9B964F2E",
+   "target": "AC25AD2F88ACD3",
    "detail": "Sara Tesfaye joined seat 1"
   },
   {
    "id": 3,
-   "at": 1797533199581,
-   "actor_id": "ACFEDDDC18CC1F",
+   "at": 1797533529852,
+   "actor_id": "AC3B7A449D060B",
    "actor_name": "Owner",
    "action": "payment_confirmed",
    "target": "payment 1",
@@ -87,26 +88,26 @@
   },
   {
    "id": 2,
-   "at": 1797533199569,
-   "actor_id": "ACD0022D77D3AD",
+   "at": 1797533529840,
+   "actor_id": "AC907FDCECAD99",
    "actor_name": "Dr Hana Bekele",
    "action": "payment_reference_submitted",
    "target": "payment 1",
-   "detail": "ref FT24ABC123, 6000 ETB"
+   "detail": "Telebirr ref FT24ABC123, 6000 ETB"
   },
   {
    "id": 1,
-   "at": 1797533199537,
-   "actor_id": "ACD0022D77D3AD",
+   "at": 1797533529816,
+   "actor_id": "AC907FDCECAD99",
    "actor_name": "Dr Hana Bekele",
    "action": "org_registered",
-   "target": "ORG5671E02387",
+   "target": "ORG66C87EAB45",
    "detail": "5 seats requested"
   }
  ],
  "open_payment": null,
  "admin": {
-  "id": "ACD0022D77D3AD",
+  "id": "AC907FDCECAD99",
   "name": "Dr Hana Bekele"
  }
 }

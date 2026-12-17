@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/account_api.dart';
 import 'admin_ui.dart';
 import 'admin_widgets.dart';
+import 'billing_plan.dart';
 import 'clinic_common.dart';
 import 'clinic_payment.dart';
 import 'clinic_portal_views.dart';
@@ -26,7 +27,15 @@ Future<void> showChangeSeatsDialog(BuildContext context, ClinicCtx ctx) async {
   if (!context.mounted) return;
   final org = asMap(billing['organization']);
   final current = asInt(org['seats']);
-  final price = asIntOrNull(billing['current_price_per_seat_birr']) ?? asInt(org['price_per_seat_birr']);
+  final cycle = (org['billing_cycle'] ?? 'monthly').toString();
+  final yearly = cycle == 'yearly';
+  final seatPrices = billing['pricing'] is Map && asMap(billing['pricing'])['clinic_seat'] is Map
+      ? PlanPrices.fromMap(asMap(asMap(billing['pricing'])['clinic_seat']))
+      : null;
+  final price = seatPrices?.amount(cycle) ??
+      asIntOrNull(billing['current_price_per_seat_birr']) ??
+      asInt(org['price_per_seat_birr']);
+  final per = yearly ? 'year' : 'month';
   final controller = TextEditingController(text: '$current');
   String? error;
   var busy = false;
@@ -56,7 +65,7 @@ Future<void> showChangeSeatsDialog(BuildContext context, ClinicCtx ctx) async {
         content: SizedBox(
           width: 380,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('You have $current seats at ${fmtBirr(price)} per seat per month.'),
+            Text('You have $current seats at ${fmtBirr(price)} per seat per $per.'),
             const SizedBox(height: 12),
             Row(children: [
               IconButton.filledTonal(
@@ -87,13 +96,14 @@ Future<void> showChangeSeatsDialog(BuildContext context, ClinicCtx ctx) async {
             const SizedBox(height: 12),
             if (delta > 0)
               Text(
-                  'Adding $delta seat${delta == 1 ? '' : 's'}: pay ${fmtBirr(delta * price)} now. '
+                  'Adding $delta seat${delta == 1 ? '' : 's'}: you pay only for the rest of your current '
+                  '${yearly ? 'year' : 'month'} (up to ${fmtBirr(delta * price)}); the exact amount is shown before you pay. '
                   'New codes are created when the payment is confirmed. '
-                  'Your monthly total becomes ${fmtBirr(target * price)}.',
+                  'Your ${yearly ? 'yearly' : 'monthly'} total becomes ${fmtBirr(target * price)}.',
                   key: const Key('clinic_seats_preview'))
             else if (delta < 0)
               Text(
-                  'Removing ${-delta} seat${delta == -1 ? '' : 's'}. Your monthly total becomes '
+                  'Removing ${-delta} seat${delta == -1 ? '' : 's'}. Your ${yearly ? 'yearly' : 'monthly'} total becomes '
                   '${fmtBirr(target * price)} at the next renewal. Seats in use cannot be removed.',
                   key: const Key('clinic_seats_preview'))
             else
@@ -146,10 +156,45 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
     widget.ctx.refresh();
   }
 
-  Future<void> _checkout() async {
+  Future<void> _checkout(Map<String, dynamic> org, PlanPrices? prices) async {
+    var cycle = (org['billing_cycle'] ?? 'monthly').toString();
+    if (prices != null) {
+      final picked = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          var value = cycle;
+          return StatefulBuilder(
+            builder: (context, setState) => AlertDialog(
+              title: const Text('Choose your plan'),
+              content: SizedBox(
+                width: 440,
+                child: BillingCyclePicker(
+                  prices: prices,
+                  value: value,
+                  units: asInt(org['seats'], 1),
+                  unitName: 'seat',
+                  onChanged: (c) => setState(() => value = c),
+                ),
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+                FilledButton(
+                  key: const Key('clinic_checkout_confirm'),
+                  onPressed: () => Navigator.pop(dialogContext, value),
+                  child: const Text('Continue to payment'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (picked == null) return;
+      cycle = picked;
+    }
     setState(() => _busy = true);
     try {
-      await widget.ctx.api.postJson('/api/org/admin/billing/checkout');
+      await widget.ctx.api.postJson('/api/org/admin/billing/checkout', {'billing_cycle': cycle});
       _changed();
     } on AccountApiException catch (e) {
       if (mounted) toast(context, e.message, error: true);
@@ -199,14 +244,22 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
         final history = asMaps(data['history']);
         final seats = asInt(org['seats']);
         final price = asInt(org['price_per_seat_birr']);
+        final cycle = (org['billing_cycle'] ?? 'monthly').toString();
+        final yearly = cycle == 'yearly';
+        final pricingMap = data['pricing'] is Map ? asMap(data['pricing']) : const <String, dynamic>{};
+        final seatPrices =
+            pricingMap['clinic_seat'] is Map ? PlanPrices.fromMap(asMap(pricingMap['clinic_seat'])) : null;
+        final methods = asMaps(pricingMap['methods']);
         final cancelling = org['cancel_at_period_end'] == true;
         final notice = clinicAccessNotice(status);
         return ListView(
           padding: const EdgeInsets.only(bottom: 40),
           children: [
-            const PageHeader(
+            PageHeader(
               title: 'Subscription & billing',
-              subtitle: 'Billed monthly: seats × price per seat.',
+              subtitle: yearly
+                  ? 'Billed yearly: seats × yearly price per seat.'
+                  : 'Billed monthly: seats × price per seat. Pay yearly and get months free.',
             ),
             if (notice != null)
               ClinicNotice(notice,
@@ -219,6 +272,7 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
                   api: widget.ctx.api,
                   payment: open,
                   instructions: (data['payment_instructions'] ?? '').toString(),
+                  methods: methods,
                   onChanged: _changed,
                   allowCancel: true,
                 ),
@@ -229,10 +283,12 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
                 trailing: OrgStatusPill(status),
                 child: Column(children: [
                   _kv('Caregiver seats', '$seats', key: const Key('clinic_billing_seats')),
-                  _kv('Price per seat', fmtBirr(price)),
-                  _kv('Monthly total', fmtBirr(asInt(org['monthly_amount_birr'])),
+                  _kv(yearly ? 'Yearly price per seat' : 'Price per seat',
+                      fmtBirr(seatPrices?.amount(cycle) ?? price)),
+                  _kv(yearly ? 'Yearly total' : 'Monthly total',
+                      fmtBirr(asInt(org['cycle_amount_birr'], asInt(org['monthly_amount_birr']))),
                       key: const Key('clinic_billing_total')),
-                  _kv('Billing cycle', 'Monthly'),
+                  _kv('Billing cycle', cycleLabel(cycle)),
                   _kv('Subscription started',
                       org['subscription_started_at'] == null ? '—' : fmtDate(asIntOrNull(org['subscription_started_at']))),
                   _kv(cancelling ? 'Ends on' : 'Next renewal',
@@ -253,11 +309,11 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
                       label: status == 'pending_payment'
                           ? 'Start first payment'
                           : status == 'active'
-                              ? 'Pay next month early'
+                              ? (yearly ? 'Pay next year early' : 'Pay next month early')
                               : 'Renew subscription',
                       icon: Icons.payments_outlined,
                       busy: _busy,
-                      onPressed: _checkout,
+                      onPressed: () => _checkout(org, seatPrices),
                     ),
                   const SizedBox(height: 10),
                   ClinicButton(
@@ -302,6 +358,8 @@ class _ClinicBillingViewState extends State<ClinicBillingView> {
                               '${paymentKindLabel((p['kind'] ?? '').toString())} · ${fmtBirr(asInt(p['amount_birr']))}'),
                           subtitle: Text([
                             fmtDate(asIntOrNull(p['created_at'])),
+                            cycleLabel((p['cycle'] ?? 'monthly').toString()),
+                            if ((p['method'] ?? '').toString().isNotEmpty) '${p['method']}',
                             if ((p['reference'] ?? '').toString().isNotEmpty) 'Ref ${p['reference']}',
                             if ((p['note'] ?? '').toString().isNotEmpty) '${p['note']}',
                           ].join(' · ')),
