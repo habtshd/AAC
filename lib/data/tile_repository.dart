@@ -1212,10 +1212,9 @@ class TileRepository {
     int idx = 0;
     for (final entry in kBundledSentenceAudio.entries) {
       final am = entry.key;
-      // Skip Amharic-only entries (no en/om/ti text): they exist only for
-      // question lookups. Skipping before idx++ keeps existing phrase_N keys stable.
-      if (!kBundledSentenceEn.containsKey(am) &&
-          !kBundledSentenceOm.containsKey(am) &&
+      // Skip entries without Oromo or Tigrinya text: their labels would fall
+      // back to Amharic. Skipping before idx++ keeps existing phrase_N keys stable.
+      if (!kBundledSentenceOm.containsKey(am) ||
           !kBundledSentenceTi.containsKey(am)) {
         continue;
       }
