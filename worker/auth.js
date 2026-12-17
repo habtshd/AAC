@@ -12,6 +12,9 @@
 //   * Role and status can only be changed by an active admin (audited).
 //   * 5 wrong PINs lock the account for 15 minutes.
 
+import { handleAdminRoutes } from './admin.js';
+import { caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
+
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -148,6 +151,9 @@ function publicAccount(row) {
     display_name: row.display_name,
     created_at: Number(row.created_at),
     last_login_at: row.last_login_at == null ? null : Number(row.last_login_at),
+    username: row.username ?? null,
+    email: row.email ?? null,
+    org_id: row.org_id ?? null,
   };
 }
 
@@ -182,7 +188,41 @@ async function ensureAuthSchema(env, sql) {
        detail TEXT NOT NULL DEFAULT ''
      );`,
   );
+  // Presence + daily activity (powers "online now", DAU/WAU/MAU and retention).
+  await sql(env.DATABASE_URL, 'ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS last_seen_at BIGINT;');
+  await sql(
+    env.DATABASE_URL,
+    `CREATE TABLE IF NOT EXISTS aac_activity_days (
+       account_id TEXT NOT NULL,
+       day INT NOT NULL,
+       PRIMARY KEY (account_id, day)
+     );`,
+  );
   _schemaReady = true;
+}
+
+// Reporting days are Ethiopia time (UTC+3, no daylight saving) so "today" in
+// the portal matches the owner's calendar.
+export const REPORT_TZ_MIN = 180;
+export function dayIndex(ms) {
+  return Math.floor((ms + REPORT_TZ_MIN * 60000) / 86400000);
+}
+
+const SEEN_THROTTLE_MS = 2 * 60 * 1000;
+
+/** Records that an account is active now. Throttled so it is cheap. */
+async function touchActivity(env, sql, accountId, lastSeen, now) {
+  if (lastSeen != null && now - Number(lastSeen) < SEEN_THROTTLE_MS) return;
+  try {
+    await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET last_seen_at = $2 WHERE id = $1;', [accountId, now]);
+    await sql(
+      env.DATABASE_URL,
+      'INSERT INTO aac_activity_days (account_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING;',
+      [accountId, dayIndex(now)],
+    );
+  } catch (_) {
+    // Activity tracking must never break a request.
+  }
 }
 
 async function audit(env, sql, actorId, action, target = '', detail = '') {
@@ -216,6 +256,13 @@ async function authenticate(request, env, sql) {
   const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [id]);
   const row = (res.rows || [])[0];
   if (!row || row.status === 'suspended') return null;
+  // A clinical caregiver is only valid while their membership is active and
+  // their organization's subscription still grants access.
+  if (row.role === 'org_caregiver') {
+    const access = await caregiverAccess(env, sql, row);
+    if (!access.allowed) return null;
+  }
+  await touchActivity(env, sql, row.id, row.last_seen_at, Date.now());
   return row;
 }
 
@@ -280,6 +327,7 @@ async function register(request, env, sql, h) {
     return json({ error: 'This phone number is already registered. Sign in instead.' }, 409, h);
   }
   await audit(env, sql, row.id, wantsAdmin ? 'register_first_admin' : 'register', row.id, `role=${row.role} status=${row.status}`);
+  await touchActivity(env, sql, row.id, null, Date.now());
   const token = await signToken(env, row.id);
   return json({ token, account: publicAccount(row) }, 201, h);
 }
@@ -326,6 +374,7 @@ async function login(request, env, sql, h) {
     [row.id, now],
   );
   await audit(env, sql, row.id, 'login_ok', row.id);
+  await touchActivity(env, sql, row.id, null, now);
   const token = await signToken(env, row.id);
   return json({ token, account: publicAccount((upd.rows || [])[0] || row) }, 200, h);
 }
@@ -371,6 +420,9 @@ async function adminAction(request, env, sql, h, admin, targetId) {
   const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [targetId]);
   const target = (res.rows || [])[0];
   if (!target) return json({ error: 'account not found' }, 404, h);
+  if (String(target.role).startsWith('org_')) {
+    return json({ error: 'Clinic accounts are managed from the Clinics section.' }, 400, h);
+  }
 
   let role = target.role;
   let status = target.status;
@@ -416,7 +468,7 @@ async function adminAction(request, env, sql, h, admin, targetId) {
  */
 export async function handleAuthRoutes(request, env, url, headers, sql) {
   const path = url.pathname;
-  if (!path.startsWith('/api/auth/') && !path.startsWith('/api/admin/')) return null;
+  if (!path.startsWith('/api/auth/') && !path.startsWith('/api/admin/') && !path.startsWith('/api/org/')) return null;
 
   if (!env.DATABASE_URL) return json({ error: 'DATABASE_URL not configured' }, 500, headers);
   if (!env.AUTH_SECRET || String(env.AUTH_SECRET).length < 16) {
@@ -425,6 +477,29 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
 
   try {
     await ensureAuthSchema(env, sql);
+    await ensureOrgSchema(env, sql);
+
+    if (path.startsWith('/api/org/')) {
+      const core = {
+        json,
+        audit,
+        readJson,
+        sql,
+        authenticate,
+        normalizePhone,
+        hashPin,
+        verifyPin,
+        dummyVerify,
+        signToken,
+        publicAccount,
+        touchActivity,
+        MAX_FAILED,
+        LOCK_MS,
+      };
+      const orgRes = await handleOrgRoutes(request, env, url, headers, sql, core);
+      if (orgRes) return orgRes;
+      return json({ error: 'not found' }, 404, headers);
+    }
 
     if (path === '/api/auth/register' && request.method === 'POST') return await register(request, env, sql, headers);
     if (path === '/api/auth/login' && request.method === 'POST') return await login(request, env, sql, headers);
@@ -447,6 +522,26 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         await audit(env, sql, account.id, 'admin_denied', path);
         return json({ error: 'Admin access required.' }, 403, headers);
       }
+      // Dashboard, user management, analytics, activity (see admin.js).
+      const portalRes = await handleAdminRoutes(request, env, url, headers, sql, account, {
+        json,
+        audit,
+        readJson,
+        maskPhone,
+        dayIndex,
+        reportTzMin: REPORT_TZ_MIN,
+      });
+      if (portalRes) return portalRes;
+
+      // Clinical organizations: payment verification and seat price.
+      const orgAdminRes = await handleAppAdminOrgRoutes(request, env, url, headers, sql, account, {
+        json,
+        audit,
+        readJson,
+        sql,
+      });
+      if (orgAdminRes) return orgAdminRes;
+
       if (path === '/api/admin/accounts' && request.method === 'GET') {
         const res = await sql(
           env.DATABASE_URL,

@@ -183,7 +183,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Phase 8: Caregiver Mode & Content Management', () {
-    testWidgets('1. Enter Caregiver Dashboard (PIN-gated), verify 7 cards, and exit via Preview Child Mode', (tester) async {
+    testWidgets('1. Enter Caregiver Dashboard (PIN-gated), verify the 2 tools, and exit via Preview Child Mode', (tester) async {
       tester.view.physicalSize = const Size(1024, 768);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -223,10 +223,6 @@ void main() {
       expect(find.byType(CaregiverDashboardScreen), findsOneWidget);
       expect(find.byKey(const Key('caregiver_card_categories')), findsOneWidget);
       expect(find.byKey(const Key('caregiver_card_items')), findsOneWidget);
-      expect(find.byKey(const Key('caregiver_card_images')), findsOneWidget);
-      expect(find.byKey(const Key('caregiver_card_audio')), findsOneWidget);
-      expect(find.byKey(const Key('caregiver_card_amharic_text')), findsOneWidget);
-      expect(find.byKey(const Key('caregiver_card_organization')), findsOneWidget);
       expect(find.byKey(const Key('caregiver_card_preview_child')), findsOneWidget);
 
       // Exit via Preview Child Mode -> returns to Child Mode with editMode == false
@@ -266,6 +262,11 @@ void main() {
       await tester.tap(find.byKey(const Key('caregiver_card_categories')));
       await _pumpLoaded(tester);
 
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('cat_mgmt_row_objects')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('cat_mgmt_row_objects')), findsOneWidget);
 
       // Add Category -> test empty validation first
@@ -390,6 +391,8 @@ void main() {
       await _pumpLoaded(tester);
 
       // Select existing audio (audio/am/water.mp3)
+      await tester.ensureVisible(find.byKey(const Key('item_editor_pick_audio_btn')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('item_editor_pick_audio_btn')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('select_audio_water')));
