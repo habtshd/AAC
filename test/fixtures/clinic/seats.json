@@ -1,21 +1,21 @@
 {
  "organization": {
-  "id": "ORG4E08E66A44",
+  "id": "ORG5671E02387",
   "name": "ABC Clinical Center",
   "email": "abc@x.org",
   "phone": "0911222333",
   "address": "Bole, Addis Ababa",
-  "status": "expired",
+  "status": "active",
   "seats": 5,
   "price_per_seat_birr": 1200,
   "monthly_amount_birr": 6000,
   "billing_cycle": "monthly",
-  "created_at": 1797533091821,
-  "subscription_started_at": 1797533091875,
-  "next_billing_at": 1800125091875,
-  "grace_ends_at": 1800729891875,
+  "created_at": 1797533199518,
+  "subscription_started_at": 1797533199574,
+  "next_billing_at": 1800125199574,
+  "grace_ends_at": 1800729999574,
   "cancel_at_period_end": false,
-  "has_access": false
+  "has_access": true
  },
  "seats": [
   {
@@ -24,15 +24,15 @@
    "status": "active",
    "label": "",
    "code": null,
-   "issued_at": 1797533091878,
-   "activated_at": 1797533091896,
+   "issued_at": 1797533199577,
+   "activated_at": 1797533199593,
    "member": {
     "id": 1,
     "full_name": "Sara Tesfaye",
     "username": "sara",
     "status": "active",
-    "joined_at": 1797533091896,
-    "last_active_at": 1797533091948,
+    "joined_at": 1797533199593,
+    "last_active_at": 1797533199650,
     "reset_pending": false
    }
   },
@@ -42,15 +42,15 @@
    "status": "active",
    "label": "",
    "code": null,
-   "issued_at": 1797533091878,
-   "activated_at": 1797533091919,
+   "issued_at": 1797533199577,
+   "activated_at": 1797533199616,
    "member": {
     "id": 2,
     "full_name": "Dawit Alemu",
     "username": "dawit",
     "status": "suspended",
-    "joined_at": 1797533091919,
-    "last_active_at": 1797533091919,
+    "joined_at": 1797533199616,
+    "last_active_at": 1797533199616,
     "reset_pending": false
    }
   },
@@ -59,8 +59,8 @@
    "seat_no": 3,
    "status": "pending",
    "label": "",
-   "code": "CLN-XQ6Q-H5MN-Q5FB",
-   "issued_at": 1797533091878,
+   "code": "CLN-RK5F-QX57-EFK6",
+   "issued_at": 1797533199577,
    "activated_at": null,
    "member": null
   },
@@ -69,8 +69,8 @@
    "seat_no": 4,
    "status": "pending",
    "label": "",
-   "code": "CLN-7XPM-YDCJ-2U59",
-   "issued_at": 1797533091878,
+   "code": "CLN-YSB9-778P-BP5Q",
+   "issued_at": 1797533199577,
    "activated_at": null,
    "member": null
   },
@@ -79,8 +79,8 @@
    "seat_no": 5,
    "status": "pending",
    "label": "",
-   "code": "CLN-C2XJ-CL2D-AMAD",
-   "issued_at": 1797533091878,
+   "code": "CLN-53DN-ZL6R-QLB6",
+   "issued_at": 1797533199577,
    "activated_at": null,
    "member": null
   }

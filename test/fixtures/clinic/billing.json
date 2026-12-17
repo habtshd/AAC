@@ -1,21 +1,21 @@
 {
  "organization": {
-  "id": "ORG4E08E66A44",
+  "id": "ORG5671E02387",
   "name": "ABC Clinical Center",
   "email": "abc@x.org",
   "phone": "0911222333",
   "address": "Bole, Addis Ababa",
-  "status": "expired",
+  "status": "active",
   "seats": 5,
   "price_per_seat_birr": 1200,
   "monthly_amount_birr": 6000,
   "billing_cycle": "monthly",
-  "created_at": 1797533091821,
-  "subscription_started_at": 1797533091875,
-  "next_billing_at": 1800125091875,
-  "grace_ends_at": 1800729891875,
+  "created_at": 1797533199518,
+  "subscription_started_at": 1797533199574,
+  "next_billing_at": 1800125199574,
+  "grace_ends_at": 1800729999574,
   "cancel_at_period_end": false,
-  "has_access": false
+  "has_access": true
  },
  "current_price_per_seat_birr": 1200,
  "payment_instructions": "Telebirr 0911 000 000 (Ethiopian AAC)",
@@ -30,18 +30,18 @@
    "amount_birr": 6000,
    "reference": "FT24ABC123",
    "status": "confirmed",
-   "created_at": 1797533091821,
-   "submitted_at": 1797533091869,
-   "decided_at": 1797533091875,
+   "created_at": 1797533199518,
+   "submitted_at": 1797533199568,
+   "decided_at": 1797533199574,
    "note": "",
-   "period_start": 1797533091875,
-   "period_end": 1800125091875
+   "period_start": 1797533199574,
+   "period_end": 1800125199574
   }
  ],
  "history": [
   {
    "id": 2,
-   "at": 1797533091976,
+   "at": 1797533199688,
    "event": "became_expired",
    "seats": 5,
    "status": "expired",
@@ -50,7 +50,7 @@
   },
   {
    "id": 1,
-   "at": 1797533091883,
+   "at": 1797533199581,
    "event": "initial_confirmed",
    "seats": 5,
    "status": "active",

@@ -1,6 +1,6 @@
 {
  "organization": {
-  "id": "ORG4E08E66A44",
+  "id": "ORG5671E02387",
   "name": "ABC Clinical Center",
   "email": "abc@x.org",
   "phone": "0911222333",
@@ -10,7 +10,7 @@
   "price_per_seat_birr": 1200,
   "monthly_amount_birr": 6000,
   "billing_cycle": "monthly",
-  "created_at": 1797533091821,
+  "created_at": 1797533199518,
   "subscription_started_at": null,
   "next_billing_at": null,
   "grace_ends_at": null,
@@ -32,11 +32,11 @@
  "recent": [
   {
    "id": 1,
-   "at": 1797533091839,
-   "actor_id": "AC5FCE06A8948A",
+   "at": 1797533199537,
+   "actor_id": "ACD0022D77D3AD",
    "actor_name": "Dr Hana Bekele",
    "action": "org_registered",
-   "target": "ORG4E08E66A44",
+   "target": "ORG5671E02387",
    "detail": "5 seats requested"
   }
  ],
@@ -49,7 +49,7 @@
   "amount_birr": 6000,
   "reference": "",
   "status": "awaiting_payment",
-  "created_at": 1797533091821,
+  "created_at": 1797533199518,
   "submitted_at": null,
   "decided_at": null,
   "note": "",
@@ -57,7 +57,7 @@
   "period_end": null
  },
  "admin": {
-  "id": "AC5FCE06A8948A",
+  "id": "ACD0022D77D3AD",
   "name": "Dr Hana Bekele"
  }
 }

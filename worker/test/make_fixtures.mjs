@@ -26,7 +26,7 @@ await api('POST', `/api/org/admin/members/${s2.seats[1].member.id}`, { action: '
   const keep = (await db.query('select next_billing_at from aac_orgs where id=$1', [orgId])).rows[0].next_billing_at;
   await db.query('update aac_orgs set next_billing_at=$2 where id=$1', [orgId, Date.now() - 20 * 86400000]);
   save('me_caregiver_blocked', (await api('GET', '/api/org/me', null, sara.token)).body);
-  await db.query('update aac_orgs set next_billing_at=$2 where id=$1', [orgId, keep]);
+  await db.query("update aac_orgs set next_billing_at=$2, status='active' where id=$1", [orgId, keep]);
 }
 save('seats', (await api('GET', '/api/org/admin/seats', null, admin)).body);
 save('overview', (await api('GET', '/api/org/admin/overview', null, admin)).body);
