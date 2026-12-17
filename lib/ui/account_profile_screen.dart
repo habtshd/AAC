@@ -933,14 +933,19 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     required VoidCallback onTap,
     Color? color,
   }) =>
-      ListTile(
-        key: key,
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        leading: Icon(icon, color: color),
-        title: Text(label,
-            style: TextStyle(fontWeight: FontWeight.w600, color: color)),
-        trailing: Icon(Icons.chevron_right, color: color),
+      // Own Material: the tile sits inside a decorated card, which would
+      // otherwise hide the ink and trip a ListTile assertion.
+      Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          key: key,
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          leading: Icon(icon, color: color),
+          title: Text(label,
+              style: TextStyle(fontWeight: FontWeight.w600, color: color)),
+          trailing: Icon(Icons.chevron_right, color: color),
+        ),
       );
 
   List<Widget> _signedIn(AccountInfo a, ColorScheme scheme) {
