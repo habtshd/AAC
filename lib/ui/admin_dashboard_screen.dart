@@ -6,6 +6,7 @@ import 'admin_analytics_view.dart';
 import 'admin_devices_view.dart';
 import 'admin_info_view.dart';
 import 'admin_overview_view.dart';
+import 'admin_payments_view.dart';
 import 'admin_users_view.dart';
 import 'admin_widgets.dart';
 
@@ -45,6 +46,10 @@ const _groups = [
     _Section('trial', 'Trial Users', Icons.hourglass_bottom),
     _Section('free', 'Free Users', Icons.person_outline),
     _Section('devices', 'No-account Devices', Icons.devices_other),
+  ]),
+  _Group('Billing', [
+    _Section('payments', 'Payments', Icons.receipt_long_outlined),
+    _Section('pricing', 'Pricing & Methods', Icons.sell_outlined),
   ]),
   _Group('Insights', [
     _Section('analytics', 'Analytics', Icons.insights_outlined),
@@ -113,6 +118,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'devices' => AdminDevicesView(key: key, api: widget.api),
       'analytics' => AdminAnalyticsView(key: key, api: widget.api, live: _live),
       'activity' => AdminActivityView(key: key, api: widget.api, live: _live),
+      'payments' => AdminPaymentsView(key: key, api: widget.api),
+      'pricing' => AdminPricingView(key: key, api: widget.api),
       'info' => AdminInfoView(key: key, api: widget.api),
       _ => AdminSettingsView(key: key, api: widget.api, live: _live),
     };

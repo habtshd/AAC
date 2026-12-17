@@ -1286,6 +1286,8 @@ function adminOrgRow(r) {
           amount_birr: n(r.pay_amount),
           reference: r.pay_reference,
           seats: n(r.pay_seats),
+          cycle: normalizeCycle(r.pay_cycle),
+          method: r.pay_method || '',
           submitted_at: nOrNull(r.pay_submitted_at),
         }
       : null,
@@ -1297,7 +1299,8 @@ const ADMIN_ORG_SELECT = `
          (SELECT count(*) FROM aac_org_seats s WHERE s.org_id = o.id AND s.status = 'active') AS occupied,
          (SELECT count(*) FROM aac_org_seats s WHERE s.org_id = o.id AND s.status = 'pending') AS pending,
          p.id AS pay_id, p.kind AS pay_kind, p.status AS pay_status, p.amount_birr AS pay_amount,
-         p.reference AS pay_reference, p.seats AS pay_seats, p.submitted_at AS pay_submitted_at
+         p.reference AS pay_reference, p.seats AS pay_seats, p.submitted_at AS pay_submitted_at,
+         p.cycle AS pay_cycle, p.method AS pay_method
   FROM aac_orgs o
   LEFT JOIN aac_accounts a ON a.id = o.admin_account_id
   LEFT JOIN LATERAL (
