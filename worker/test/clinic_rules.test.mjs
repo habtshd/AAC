@@ -75,7 +75,9 @@ await db.query('update aac_orgs set next_billing_at = $2 where id = $1', [A.org,
 r = await api('POST', '/api/org/login', { identifier: 'nurse0', password: 'BrandNew123', as: 'caregiver' });
 ok('expired org: caregiver blocked', r.status >= 400, r.status + JSON.stringify(r.body));
 r = await api('GET', '/api/org/me', null, cgTok);
-ok('expired org: existing caregiver token reports no access', r.body?.access?.allowed === false || r.status >= 400, JSON.stringify(r.body).slice(0, 200));
+ok('expired org: existing caregiver token is refused with the reason', r.status === 403 && r.body.code === 'clinic_access_blocked' && /subscription/i.test(r.body.error), r.status + JSON.stringify(r.body).slice(0, 200));
+r = await api('GET', '/api/auth/me', null, cgTok);
+ok('expired org: /api/auth/me also explains', r.status === 403 && r.body.code === 'clinic_access_blocked', r.status);
 r = await api('GET', '/api/org/admin/overview', null, A.t);
 ok('admin still sees portal when expired (can renew)', r.status === 200 && r.body.organization.status === 'expired', r.status + (r.body?.organization?.status));
 const kept = (await db.query("select count(*)::int c from aac_org_members where org_id=$1", [A.org])).rows[0].c;

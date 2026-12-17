@@ -435,7 +435,7 @@ export async function caregiverAccess(env, sql, account) {
   return { allowed: true, reason: '', org };
 }
 
-const ACCESS_MESSAGES = {
+export const ACCESS_MESSAGES = {
   not_member: 'This account is not linked to a clinical organization.',
   removed: 'You were removed from this clinical organization. Contact your clinic administrator.',
   suspended: 'Your access is suspended. Contact your clinic administrator.',
@@ -1236,7 +1236,7 @@ export async function handleOrgRoutes(request, env, url, headers, sql, core) {
   if (path === '/api/org/caregiver/recover' && method === 'POST') return recoverCaregiver(request, env, q, headers, core);
 
   const account = await core.authenticate(request, env, sql);
-  if (!account) return core.json({ error: 'Sign in required.' }, 401, headers);
+  if (!account) return core.unauthorized(request, headers);
   if (account.role !== 'org_admin' && account.role !== 'org_caregiver') {
     return core.json({ error: 'This area is for clinical organization accounts.' }, 403, headers);
   }

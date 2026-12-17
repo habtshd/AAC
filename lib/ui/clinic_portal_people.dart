@@ -503,7 +503,7 @@ class ClinicSeatsView extends StatelessWidget {
                 ),
               ],
             ),
-            CardGrid(height: 120, children: [
+            CardGrid(children: [
               StatCard(
                   label: 'Purchased',
                   value: '${asInt(org['seats'])}',

@@ -13,7 +13,7 @@
 //   * 5 wrong PINs lock the account for 15 minutes.
 
 import { handleAdminRoutes } from './admin.js';
-import { caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
+import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
@@ -246,6 +246,16 @@ async function readJson(request) {
   }
 }
 
+const blockedReason = new WeakMap();
+
+/** Why a signed-in clinical caregiver was refused, if that is the reason. */
+function unauthorized(request, headers) {
+  const why = blockedReason.get(request);
+  return why
+    ? json({ error: why, code: 'clinic_access_blocked' }, 403, headers)
+    : json({ error: 'Sign in required.' }, 401, headers);
+}
+
 /** Resolves the signed-in, still-valid account for a request, or null. */
 async function authenticate(request, env, sql) {
   const header = request.headers.get('Authorization') || '';
@@ -260,7 +270,12 @@ async function authenticate(request, env, sql) {
   // their organization's subscription still grants access.
   if (row.role === 'org_caregiver') {
     const access = await caregiverAccess(env, sql, row);
-    if (!access.allowed) return null;
+    if (!access.allowed) {
+      // Remember why, so the caller can answer 403 with a reason instead of a
+      // bare "sign in" (the person IS signed in; their clinic access is paused).
+      blockedReason.set(request, ACCESS_MESSAGES[access.reason] || 'Your clinic access is paused.');
+      return null;
+    }
   }
   await touchActivity(env, sql, row.id, row.last_seen_at, Date.now());
   return row;
@@ -486,6 +501,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         readJson,
         sql,
         authenticate,
+        unauthorized,
         normalizePhone,
         hashPin,
         verifyPin,
@@ -505,7 +521,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     if (path === '/api/auth/login' && request.method === 'POST') return await login(request, env, sql, headers);
 
     const account = await authenticate(request, env, sql);
-    if (!account) return json({ error: 'Sign in required.' }, 401, headers);
+    if (!account) return unauthorized(request, headers);
 
     if (path === '/api/auth/me' && request.method === 'GET') {
       return json({ account: publicAccount(account) }, 200, headers);
