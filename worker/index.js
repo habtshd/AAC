@@ -671,6 +671,7 @@ export default {
           upstream.headers.get('Content-Type') || 'application/octet-stream',
         );
         respHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+        respHeaders.set('Access-Control-Allow-Origin', '*');
         return new Response(upstream.body, { status: 200, headers: respHeaders });
       } catch (err) {
         return new Response(String(err), { status: 500 });
