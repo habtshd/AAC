@@ -7900,6 +7900,54 @@
         "symbol": "symbols/run.png",
         "placeholder_symbol": false,
         "needs_native_review": true
+      },
+      {
+        "slug": "requests_food",
+        "en": "Food",
+        "am": "ምግብ",
+        "om": "Nyaata",
+        "ti": "መግቢ",
+        "color": "#EF6C00",
+        "color_role": "orange",
+        "symbol": "symbols/injera.png",
+        "placeholder_symbol": false,
+        "needs_native_review": false
+      },
+      {
+        "slug": "requests_drink",
+        "en": "Drink",
+        "am": "መጠጥ",
+        "om": "Dhugaatii",
+        "ti": "መስተ",
+        "color": "#0277BD",
+        "color_role": "blue",
+        "symbol": "symbols/water.png",
+        "placeholder_symbol": false,
+        "needs_native_review": false
+      },
+      {
+        "slug": "requests_pain",
+        "en": "Pain",
+        "am": "ህመም",
+        "om": "Dhukkubbii",
+        "ti": "ቃንዛ",
+        "color": "#B71C1C",
+        "color_role": "red",
+        "symbol": "symbols/pain.png",
+        "placeholder_symbol": false,
+        "needs_native_review": false
+      },
+      {
+        "slug": "requests_help",
+        "en": "Help",
+        "am": "እርዳኝ",
+        "om": "Na gargaari",
+        "ti": "ሓግዘኒ",
+        "color": "#6D4C41",
+        "color_role": "brown",
+        "symbol": "symbols/help_me.png",
+        "placeholder_symbol": false,
+        "needs_native_review": false
       }
     ],
     "requests_grid": [
