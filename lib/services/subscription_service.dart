@@ -642,6 +642,28 @@ class SubscriptionService {
     return _persistRecord(record);
   }
 
+  /// Applies a subscription the app owner confirmed on the server (receipt
+  /// verified). The server, not this device, decides that the person paid.
+  Future<SubscriptionState> applyServerSubscription({
+    required String phone,
+    required bool yearly,
+    required DateTime startedAt,
+    required DateTime expiresAt,
+    required String reference,
+  }) {
+    final now = DateTime.now().toUtc();
+    return _persistRecord(SubscriptionReceiptRecord(
+      phone: phone.trim().isNotEmpty ? phone.trim() : '0900000000',
+      plan: yearly ? SubscriptionPlan.yearly : SubscriptionPlan.monthly,
+      status: SubscriptionStatus.active,
+      purchaseToken: 'server_verified',
+      transactionId: reference,
+      purchasedAt: startedAt.toUtc(),
+      expiresAt: expiresAt.toUtc(),
+      serverNow: now,
+    ));
+  }
+
   Future<SubscriptionState> _persistRecord(
     SubscriptionReceiptRecord record,
   ) async {

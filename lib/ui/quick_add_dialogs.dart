@@ -210,7 +210,7 @@ class _QuickAddShell extends StatelessWidget {
       key: dialogKey,
       backgroundColor: bgColor,
       surfaceTintColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      insetPadding: const EdgeInsets.fromLTRB(20, 24, 20, 90),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: highContrast
@@ -218,7 +218,7 @@ class _QuickAddShell extends StatelessWidget {
             : BorderSide.none,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 480),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

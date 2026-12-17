@@ -960,7 +960,7 @@ class PredictionService {
         final relSlug = ((language == 'om' || language == 'ti') && baseSlug.isNotEmpty)
             ? '${baseSlug}_rel_$rIdx'
             : null;
-        final audioExt = language == 'ti' ? 'wav' : 'mp3';
+        final audioExt = 'mp3';
         localByLang.putIfAbsent(
           clean,
           () => it.copyWith(
@@ -996,7 +996,7 @@ class PredictionService {
         (text: 'ሓግዙኒ', slug: 'help_me'),
       ];
       final responses = language == 'om' ? omResponses : tiResponses;
-      final audioExt = language == 'ti' ? 'wav' : 'mp3';
+      final audioExt = 'mp3';
       for (final r in responses) {
         localByLang.putIfAbsent(
           r.text,
@@ -1045,7 +1045,7 @@ class PredictionService {
           'ti' => kTigrignaGrammarAudioSlug[normalizeLangKey(w)],
           _ => null,
         };
-        final audioExt = language == 'ti' ? 'wav' : 'mp3';
+        final audioExt = 'mp3';
         out.add(Item(
           id: -96000 - (w.hashCode.abs() % 60000) - i,
           categoryId: -1,

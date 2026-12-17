@@ -1,0 +1,24 @@
+{
+ "payments": [
+  {
+   "id": 1,
+   "cycle": "yearly",
+   "period_days": 365,
+   "price_birr": 1200,
+   "amount_birr": 12000,
+   "method": "telebirr",
+   "reference": "TB123456",
+   "status": "confirmed",
+   "created_at": 1797533653364,
+   "submitted_at": 1797533653367,
+   "decided_at": 1797533653374,
+   "note": "",
+   "period_start": 1797533653374,
+   "period_end": 1829069653374,
+   "account_id": "ACB75C9FA12FE2",
+   "name": "Selam",
+   "phone": "***002"
+  }
+ ],
+ "awaiting_review": 0
+}

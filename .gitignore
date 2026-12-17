@@ -59,3 +59,7 @@ key.properties
 
 *.apk
 android/build/
+
+# Local Worker secrets
+.dev.vars
+.wrangler/

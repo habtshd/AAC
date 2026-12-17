@@ -19,7 +19,9 @@ import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await ensureWebUserId();
+  // Only the first web visit waits here (to fetch a new ID); the timeout keeps
+  // startup fast when offline or slow.
+  await ensureWebUserId().timeout(const Duration(seconds: 2), onTimeout: () {});
 
   Repository repo;
   AppSettings settings;
@@ -111,7 +113,7 @@ Future<void> _hydrateAndSyncWebState(
     BaseOptions(
       connectTimeout: const Duration(seconds: 6),
       receiveTimeout: const Duration(seconds: 12),
-      headers: <String, dynamic>{'X-AAC-User-Id': getWebUserId()},
+      headers: webIdentityHeaders(),
     ),
   );
 

@@ -1,0 +1,4 @@
+{
+ "error": "Your clinic's subscription is not active. Contact your clinic administrator.",
+ "code": "clinic_access_blocked"
+}

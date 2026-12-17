@@ -179,6 +179,16 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.preference,
   ),
   _MainHubDestination(
+    slug: 'words',
+    kind: CommunicatorPageKind.hubSubCategories,
+    am: 'ቃላት',
+    en: 'Words',
+    om: 'Jechoota',
+    ti: 'ቃላት',
+    symbolPath: 'symbols/all_core.png',
+    colorValue: 0xFF37474F,
+  ),
+  _MainHubDestination(
     slug: 'favorites',
     kind: CommunicatorPageKind.favorites,
     am: 'ተወዳጆች',
@@ -784,6 +794,27 @@ class CommunicatorScreen extends ConsumerWidget {
                   CommunicationIntention? intentionOverride,
                 }) async {
                   ref.read(lastSpokenTileProvider.notifier).state = tile;
+                  if (currentRoute.slug.startsWith('word_sub:')) {
+                    // Words hub: speak and show only the word, e.g. "Water".
+                    final word = tile.displayLabel(lang);
+                    ref.read(communicatorSentenceProvider.notifier).setSentence(
+                          text: word,
+                          builtSentence: BuiltSentence(
+                            language: lang,
+                            text: word,
+                            templateType: 'response',
+                          ),
+                          activeTile: tile,
+                          selectedKey: selectedKeyOverride ?? tile.tileKey,
+                        );
+                    unawaited(
+                      ref
+                          .read(communicatorSpeechServiceProvider)
+                          .speakWordOnly(tile, languageOverride: lang),
+                    );
+                    ref.invalidate(communicatorRecentTilesProvider);
+                    return;
+                  }
                   final targetIntention = intentionOverride ??
                       currentRoute.intention ??
                       _inferIntentionForTile(tile);
@@ -2345,98 +2376,98 @@ class CommunicatorScreen extends ConsumerWidget {
         final recentAsync = ref.watch(communicatorRecentTilesProvider);
         final foldersAsync = ref.watch(communicationFoldersProvider);
 
+        return Builder(builder: (insetCtx) {
+        // On mobile the Back/breadcrumb bar floats over this page; the
+        // inset it reserves is exposed through MediaQuery padding.
+        final topInset = MediaQuery.paddingOf(insetCtx).top;
         return Column(
           key: const Key('favorites_screen_view'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ChoiceChip(
-                  key: const Key('favorites_tab_starred'),
-                  showCheckmark: false,
-                  selected: activeTab == 'starred',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    'Favorites',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'starred'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
-                    ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'starred',
-                ),
-                ChoiceChip(
-                  key: const Key('favorites_tab_recent'),
-                  showCheckmark: false,
-                  selected: activeTab == 'recent',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    'Recent',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'recent'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
-                    ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'recent',
-                ),
-                ChoiceChip(
-                  key: const Key('favorites_tab_folders'),
-                  showCheckmark: false,
-                  selected: activeTab == 'folders',
-                  selectedColor: highContrast
-                      ? Colors.white
-                      : const Color(CommunicatorPalette.neutralColor),
-                  label: Text(
-                    strings.foldersTab,
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontWeight: FontWeight.w700,
-                      color: activeTab == 'folders'
-                          ? (highContrast ? Colors.black : Colors.white)
-                          : CommunicatorPalette.primaryText(
-                              highContrast: highContrast),
-                    ),
-                  ),
-                  onSelected: (_) =>
-                      ref.read(favoritesTabProvider.notifier).state = 'folders',
-                ),
-                if (activeTab == 'recent' && editMode)
-                  OutlinedButton(
-                    key: const Key('favorites_clear_recent_btn'),
-                    onPressed: () async {
-                      await ref.read(tileRepositoryProvider).clearRecents();
-                      onInvalidate();
-                    },
-                    child: Text(
-                      'Clear Recent',
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 8),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  ChoiceChip(
+                    key: const Key('favorites_tab_starred'),
+                    showCheckmark: false,
+                    selected: activeTab == 'starred',
+                    selectedColor: highContrast
+                        ? Colors.white
+                        : const Color(CommunicatorPalette.neutralColor),
+                    label: Text(
+                      'Favorites',
                       style: TextStyle(
                         fontFamily: 'Menbere',
-                        color: CommunicatorPalette.primaryText(
-                            highContrast: highContrast),
+                        fontWeight: FontWeight.w700,
+                        color: activeTab == 'starred'
+                            ? (highContrast ? Colors.black : Colors.white)
+                            : CommunicatorPalette.primaryText(
+                                highContrast: highContrast),
                       ),
                     ),
+                    onSelected: (_) =>
+                        ref.read(favoritesTabProvider.notifier).state = 'starred',
                   ),
-                if (activeTab == 'folders' && editMode)
-                  OutlinedButton(
-                    key: const Key('folders_manage_btn'),
-                    onPressed: () {
+                  ChoiceChip(
+                    key: const Key('favorites_tab_recent'),
+                    showCheckmark: false,
+                    selected: activeTab == 'recent',
+                    selectedColor: highContrast
+                        ? Colors.white
+                        : const Color(CommunicatorPalette.neutralColor),
+                    label: Text(
+                      'Recent',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        color: activeTab == 'recent'
+                            ? (highContrast ? Colors.black : Colors.white)
+                            : CommunicatorPalette.primaryText(
+                                highContrast: highContrast),
+                      ),
+                    ),
+                    onSelected: (_) =>
+                        ref.read(favoritesTabProvider.notifier).state = 'recent',
+                  ),
+                  ChoiceChip(
+                    key: const Key('favorites_tab_folders'),
+                    showCheckmark: false,
+                    selected: activeTab == 'folders',
+                    selectedColor: highContrast
+                        ? Colors.white
+                        : const Color(CommunicatorPalette.neutralColor),
+                    label: Text(
+                      strings.foldersTab,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        color: activeTab == 'folders'
+                            ? (highContrast ? Colors.black : Colors.white)
+                            : CommunicatorPalette.primaryText(
+                                highContrast: highContrast),
+                      ),
+                    ),
+                    onSelected: (_) =>
+                        ref.read(favoritesTabProvider.notifier).state = 'folders',
+                  ),
+                ],
+              ),
+            ),
+            if ((activeTab == 'recent' || activeTab == 'folders') && editMode)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: OutlinedButton(
+                  key: activeTab == 'recent'
+                      ? const Key('favorites_clear_recent_btn')
+                      : const Key('folders_manage_btn'),
+                  onPressed: () async {
+                    if (activeTab == 'recent') {
+                      await ref.read(tileRepositoryProvider).clearRecents();
+                      onInvalidate();
+                    } else {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const CategoryManagementScreen(
@@ -2444,21 +2475,24 @@ class CommunicatorScreen extends ConsumerWidget {
                           ),
                         ),
                       );
-                    },
-                    child: Text(
-                      'Manage Folders',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        color: CommunicatorPalette.primaryText(
-                            highContrast: highContrast),
-                      ),
+                    }
+                  },
+                  child: Text(
+                    activeTab == 'recent' ? 'Clear Recent' : 'Manage Folders',
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      color: CommunicatorPalette.primaryText(
+                          highContrast: highContrast),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
             SizedBox(height: spec.gridSpacing),
             Expanded(
-              child: activeTab == 'folders'
+              child: MediaQuery.removePadding(
+                context: insetCtx,
+                removeTop: true,
+                child: activeTab == 'folders'
                   ? foldersAsync.when(
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
@@ -2605,9 +2639,11 @@ class CommunicatorScreen extends ConsumerWidget {
                         },
                       ),
                     ),
+              ),
             ),
           ],
         );
+        });
 
       case CommunicatorPageKind.folderItems:
         final folderId = route.folderId;
@@ -2791,8 +2827,13 @@ class CommunicatorScreen extends ConsumerWidget {
             spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
         final stripTotalHeight =
             coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
-        final hubAvailH =
-            math.max(0.0, constraints.maxHeight - stripTotalHeight);
+        // On mobile the bottom menu floats over this grid; MediaQuery padding
+        // carries the space it needs so the last tile ends above it.
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+        final hubAvailH = math.max(
+          0.0,
+          constraints.maxHeight - bottomInset - stripTotalHeight,
+        );
         final minNeededHeight =
             rowCount * spec.minTileSize + (rowCount - 1) * gap;
         final canFitWithoutScroll = (!spec.isPhonePortrait || rowCount <= 3) &&
@@ -3032,18 +3073,21 @@ class CommunicatorScreen extends ConsumerWidget {
         }
 
         if (canFitWithoutScroll) {
-          return Column(
-            key: const Key('communicator_home_grid'),
-            children: [
-              if (freqStrip != null) ...[
-                freqStrip,
-                SizedBox(height: gap),
+          return Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: Column(
+              key: const Key('communicator_home_grid'),
+              children: [
+                if (freqStrip != null) ...[
+                  freqStrip,
+                  SizedBox(height: gap),
+                ],
+                for (int r = 0; r < rowCount; r++) ...[
+                  if (r > 0) SizedBox(height: gap),
+                  Expanded(child: buildRow(r)),
+                ],
               ],
-              for (int r = 0; r < rowCount; r++) ...[
-                if (r > 0) SizedBox(height: gap),
-                Expanded(child: buildRow(r)),
-              ],
-            ],
+            ),
           );
         }
 
@@ -3055,6 +3099,7 @@ class CommunicatorScreen extends ConsumerWidget {
 
         return SingleChildScrollView(
           key: const Key('communicator_home_grid'),
+          padding: EdgeInsets.only(bottom: bottomInset),
           child: Column(
             children: [
               if (freqStrip != null) ...[
@@ -3195,7 +3240,9 @@ class CommunicatorScreen extends ConsumerWidget {
     required bool highContrast,
     required bool editMode,
   }) {
-    const subCats = TileRepository.hubSubCategories;
+    final subCats = parentRoute.slug == 'words'
+        ? TileRepository.wordsHubSubCategories
+        : TileRepository.hubSubCategories;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);

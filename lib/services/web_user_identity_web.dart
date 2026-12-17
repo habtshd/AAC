@@ -4,19 +4,73 @@ import 'package:dio/dio.dart';
 import 'package:web/web.dart' as web;
 
 const _kStorageKey = 'aac_user_id';
+const _kInstallKey = 'aac_install_id';
 String? _cachedUserId;
+String? _cachedInstallId;
 
-/// Fetches a sequential ID from the server for browsers that don't have one.
-/// Existing stored IDs are left untouched. If the server is unreachable, the
-/// browser keeps its random local ID so the app still works offline.
+/// Random 128-bit installation ID, created once and persisted in localStorage.
+String getInstallIdImpl() {
+  if (_cachedInstallId != null && _cachedInstallId!.isNotEmpty) {
+    return _cachedInstallId!;
+  }
+  try {
+    final existing = web.window.localStorage.getItem(_kInstallKey)?.trim();
+    if (existing != null && RegExp(r'^[a-f0-9]{32}$').hasMatch(existing)) {
+      _cachedInstallId = existing;
+      return existing;
+    }
+    final rng = Random.secure();
+    final created = List<int>.generate(16, (_) => rng.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    web.window.localStorage.setItem(_kInstallKey, created);
+    _cachedInstallId = created;
+    return created;
+  } catch (_) {
+    // Storage blocked (private mode): an in-memory ID still works for this visit.
+    return _cachedInstallId ??= List<int>.generate(
+            16, (_) => Random.secure().nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+  }
+}
+
+void setWebUserIdImpl(String id) {
+  final clean = id.trim();
+  if (clean.isEmpty) return;
+  try {
+    web.window.localStorage.setItem(_kStorageKey, clean);
+  } catch (_) {}
+  _cachedUserId = clean;
+}
+
+void reloadAppImpl() {
+  try {
+    web.window.location.reload();
+  } catch (_) {}
+}
+
+/// Makes sure this browser has a sequential ID (UA0001...).
+///
+/// - No stored ID: asks the server for a new one.
+/// - Old random ID (`u_...`): sends it as `legacy_id`; the server returns the
+///   UA number its data was moved to, and the browser switches to it.
+/// - Anything else (already UA): left untouched.
+///
+/// If the server is unreachable, the browser keeps its current ID (the server
+/// still translates old IDs on every request), so the app works offline.
 Future<void> ensureWebUserIdImpl() async {
   try {
-    final existing = web.window.localStorage.getItem(_kStorageKey);
-    if (existing != null && existing.trim().isNotEmpty) return;
+    final existing = web.window.localStorage.getItem(_kStorageKey)?.trim();
+    final isLegacy = existing != null && existing.startsWith('u_');
+    if (existing != null && existing.isNotEmpty && !isLegacy) return;
     final resp = await Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 3),
       receiveTimeout: const Duration(seconds: 3),
-    )).post<dynamic>('/api/user/new');
+    )).post<dynamic>(
+      '/api/user/new',
+      data: isLegacy ? <String, dynamic>{'legacy_id': existing} : null,
+    );
     final data = resp.data;
     final id = data is Map ? data['id'] : null;
     if (id is String && id.trim().isNotEmpty) {

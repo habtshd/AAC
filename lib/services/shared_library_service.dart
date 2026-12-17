@@ -95,7 +95,7 @@ class SharedLibraryService {
         BaseOptions(
           connectTimeout: const Duration(seconds: 6),
           receiveTimeout: const Duration(seconds: 12),
-          headers: <String, dynamic>{'X-AAC-User-Id': getWebUserId()},
+          headers: webIdentityHeaders(),
         ),
       );
 

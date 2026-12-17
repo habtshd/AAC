@@ -1,0 +1,43 @@
+{
+ "payments": [
+  {
+   "id": 2,
+   "cycle": "monthly",
+   "period_days": 30,
+   "price_birr": 1200,
+   "amount_birr": 1200,
+   "method": "cbe_transfer",
+   "reference": "CBE778899",
+   "status": "submitted",
+   "created_at": 1797533653398,
+   "submitted_at": 1797533653401,
+   "decided_at": null,
+   "note": "",
+   "period_start": null,
+   "period_end": null,
+   "account_id": "AC7821FB8CDC28",
+   "name": "Meron",
+   "phone": "***003"
+  },
+  {
+   "id": 1,
+   "cycle": "yearly",
+   "period_days": 365,
+   "price_birr": 1200,
+   "amount_birr": 12000,
+   "method": "telebirr",
+   "reference": "TB123456",
+   "status": "confirmed",
+   "created_at": 1797533653364,
+   "submitted_at": 1797533653367,
+   "decided_at": 1797533653374,
+   "note": "",
+   "period_start": 1797533653374,
+   "period_end": 1829069653374,
+   "account_id": "ACB75C9FA12FE2",
+   "name": "Selam",
+   "phone": "***002"
+  }
+ ],
+ "awaiting_review": 1
+}
