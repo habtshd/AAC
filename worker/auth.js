@@ -13,6 +13,7 @@
 //   * 5 wrong PINs lock the account for 15 minutes.
 
 import { handleAdminRoutes } from './admin.js';
+import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
@@ -477,6 +478,8 @@ async function adminAction(request, env, sql, h, admin, targetId) {
   return json({ account: publicAccount((upd.rows || [])[0]) }, 200, h);
 }
 
+const billingCore = () => ({ json, audit, readJson });
+
 /**
  * Handles /api/auth/* and /api/admin/*. Returns a Response, or null when the
  * path is not one of ours.
@@ -493,6 +496,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
   try {
     await ensureAuthSchema(env, sql);
     await ensureOrgSchema(env, sql);
+    await ensurePersonalSchema(env, sql);
 
     if (path.startsWith('/api/org/')) {
       const core = {
@@ -521,8 +525,14 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     if (path === '/api/auth/login' && request.method === 'POST') return await login(request, env, sql, headers);
 
     const account = await authenticate(request, env, sql);
+    if (path === '/api/auth/billing/plans' && request.method === 'GET') {
+      return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
     if (!account) return unauthorized(request, headers);
 
+    if (path.startsWith('/api/auth/billing/')) {
+      return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
     if (path === '/api/auth/me' && request.method === 'GET') {
       return json({ account: publicAccount(account) }, 200, headers);
     }
@@ -548,6 +558,10 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         reportTzMin: REPORT_TZ_MIN,
       });
       if (portalRes) return portalRes;
+
+      // Caregiver subscription payments: receipt review.
+      const billRes = await handleAdminBillingRoutes(request, env, url, headers, sql, account, { ...billingCore(), maskPhone });
+      if (billRes) return billRes;
 
       // Clinical organizations: payment verification and seat price.
       const orgAdminRes = await handleAppAdminOrgRoutes(request, env, url, headers, sql, account, {

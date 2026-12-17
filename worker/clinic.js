@@ -21,6 +21,17 @@
 //     reference; only an app Admin can confirm it. Confirmation (payment,
 //     org status and billing date) is one atomic statement.
 
+import {
+  cycleDays,
+  findMethod,
+  loadPricing,
+  normalizeCycle,
+  parseOwnerSettings,
+  pricingPublic,
+  saveSettings,
+  unitAmount,
+} from './billing.js';
+
 const DAY_MS = 86400000;
 export const BILLING_DAYS = 30;
 export const GRACE_DAYS = 7;
@@ -30,8 +41,6 @@ const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 64;
 const RESET_TTL_MS = 48 * 3600 * 1000;
 const ACCESS_STATUSES = ['active', 'past_due'];
-const SEAT_PRICE_KEY = 'clinic_seat_price_birr';
-const PAY_INSTRUCTIONS_KEY = 'clinic_payment_instructions';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -162,6 +171,7 @@ export async function ensureOrgSchema(env, sql) {
     cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
     admin_account_id TEXT
   );`);
+  await run("ALTER TABLE aac_orgs ADD COLUMN IF NOT EXISTS billing_cycle TEXT NOT NULL DEFAULT 'monthly';");
   await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_orgs_email_uq ON aac_orgs (lower(email));');
   await run(`DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'aac_accounts_org_fk') THEN
@@ -218,6 +228,9 @@ export async function ensureOrgSchema(env, sql) {
     period_start BIGINT,
     period_end BIGINT
   );`);
+  await run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS cycle TEXT NOT NULL DEFAULT 'monthly';");
+  await run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT '';");
+  await run('ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS period_days INT NOT NULL DEFAULT 30;');
   await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_open_uq ON aac_org_payments (org_id)
     WHERE status IN ('awaiting_payment', 'submitted');`);
   await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_ref_uq ON aac_org_payments (lower(reference))
@@ -252,16 +265,7 @@ export async function ensureOrgSchema(env, sql) {
 
 // ----------------------------------------------------------------- queries
 
-async function getSettings(env, q) {
-  const res = await q('SELECT key, value FROM aac_app_settings WHERE key IN ($1, $2);', [SEAT_PRICE_KEY, PAY_INSTRUCTIONS_KEY]);
-  const map = Object.fromEntries((res.rows || []).map((r) => [r.key, r.value]));
-  const rawPrice = map[SEAT_PRICE_KEY] ?? env.CLINIC_SEAT_PRICE_BIRR ?? '';
-  const price = Number.parseInt(String(rawPrice), 10);
-  return {
-    seat_price_birr: Number.isFinite(price) && price > 0 ? price : null,
-    payment_instructions: map[PAY_INSTRUCTIONS_KEY] ?? String(env.CLINIC_PAYMENT_INSTRUCTIONS ?? ''),
-  };
-}
+const getSettings = (env, q) => loadPricing(env, q);
 
 async function loadOrg(q, orgId) {
   const res = await q('SELECT * FROM aac_orgs WHERE id = $1;', [orgId]);
@@ -319,7 +323,8 @@ function orgSummary(o) {
     seats,
     price_per_seat_birr: price,
     monthly_amount_birr: seats * price,
-    billing_cycle: 'monthly',
+    billing_cycle: normalizeCycle(o.billing_cycle),
+    cycle_amount_birr: seats * unitAmount(price, o.billing_cycle),
     created_at: n(o.created_at),
     subscription_started_at: nOrNull(o.subscription_started_at),
     next_billing_at: due,
@@ -338,6 +343,9 @@ function paymentRow(r) {
     price_per_seat_birr: n(r.price_per_seat_birr),
     amount_birr: n(r.amount_birr),
     reference: r.reference,
+    cycle: normalizeCycle(r.cycle),
+    method: r.method || '',
+    period_days: n(r.period_days) || 30,
     status: r.status,
     created_at: n(r.created_at),
     submitted_at: nOrNull(r.submitted_at),
@@ -445,16 +453,16 @@ export const ACCESS_MESSAGES = {
 // ------------------------------------------------------------ public routes
 
 async function plans(env, q, h, core) {
-  const s = await getSettings(env, q);
+  const p = await getSettings(env, q);
   return core.json(
     {
-      currency: 'ETB',
-      seat_price_birr: s.seat_price_birr,
-      billing_days: BILLING_DAYS,
+      ...pricingPublic(p),
+      seat_price_birr: p.seat_price_birr,
+      billing_days: cycleDays('monthly'),
+      yearly_days: cycleDays('yearly'),
       grace_days: GRACE_DAYS,
       min_seats: MIN_SEATS,
       max_seats: MAX_SEATS,
-      payment_instructions: s.payment_instructions,
     },
     200,
     h,
@@ -479,6 +487,7 @@ async function registerOrg(request, env, q, h, core) {
   const adminEmail = cleanText(adm.email, 120).toLowerCase();
   const password = String(adm.password ?? '');
   const seats = Number(body.seats);
+  const cycle = normalizeCycle(body.billing_cycle);
 
   if (orgName.length < 2) return core.json({ error: 'Enter the organization name.' }, 400, h);
   if (!EMAIL_RE.test(orgEmail)) return core.json({ error: 'Enter a valid organization email.' }, 400, h);
@@ -501,6 +510,7 @@ async function registerOrg(request, env, q, h, core) {
     return core.json({ error: 'Clinic pricing has not been configured yet. Please contact the app owner.' }, 503, h);
   }
   const price = settings.seat_price_birr;
+  const termUnit = unitAmount(price, cycle, settings.yearly_months_charged);
 
   const taken = await q('SELECT 1 FROM aac_accounts WHERE lower(username) = lower($1) OR lower(email) = lower($2);', [username, adminEmail]);
   if ((taken.rows || []).length) return core.json({ error: 'That username or email is already in use.' }, 409, h);
@@ -514,19 +524,19 @@ async function registerOrg(request, env, q, h, core) {
   try {
     res = await q(
       `WITH org AS (
-         INSERT INTO aac_orgs (id, name, email, phone, address, status, seats, price_per_seat_birr, created_at, admin_account_id)
-         VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, 'pending_payment', $6::int, $7::int, $8::bigint, $9::text)
+         INSERT INTO aac_orgs (id, name, email, phone, address, status, seats, price_per_seat_birr, created_at, admin_account_id, billing_cycle)
+         VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, 'pending_payment', $6::int, $7::int, $8::bigint, $9::text, $15::text)
          RETURNING id),
        acct AS (
          INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, username, email, org_id)
          SELECT $9::text, NULL, $10::text, 'org_admin', 'active', $11::text, $12::text, $8::bigint, $13::text, $14::text, org.id FROM org
          RETURNING id),
        pay AS (
-         INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at)
-         SELECT org.id, 'initial', $6::int, $6::int, $7::int, $6::int * $7::int, $8::bigint FROM org
+         INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at, cycle, period_days)
+         SELECT org.id, 'initial', $6::int, $6::int, $7::int, $6::int * $16::int, $8::bigint, $15::text, $17::int FROM org
          RETURNING id)
        SELECT (SELECT id FROM pay) AS payment_id;`,
-      [orgId, orgName, orgEmail, orgPhone, address, seats, price, now, accountId, hash, fullName, deviceId, username, adminEmail],
+      [orgId, orgName, orgEmail, orgPhone, address, seats, price, now, accountId, hash, fullName, deviceId, username, adminEmail, cycle, termUnit, cycleDays(cycle)],
     );
   } catch (err) {
     const msg = friendlyConflict(err);
@@ -990,6 +1000,7 @@ async function billingView(env, q, org) {
   return {
     organization: orgSummary(org),
     current_price_per_seat_birr: settings.seat_price_birr,
+    pricing: pricingPublic(settings),
     payment_instructions: settings.payment_instructions,
     open_payment: open,
     payments: (payments.rows || []).map(paymentRow),
@@ -1014,11 +1025,13 @@ async function newCheckout(request, env, q, h, core, org, account) {
   const settings = await getSettings(env, q);
   if (!settings.seat_price_birr) return core.json({ error: 'Clinic pricing has not been configured yet.' }, 503, h);
   const seats = n(org.seats);
+  const cycle = normalizeCycle(body.billing_cycle, normalizeCycle(org.billing_cycle));
+  const unit = unitAmount(settings.seat_price_birr, cycle, settings.yearly_months_charged);
   try {
     await q(
-      `INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7);`,
-      [org.id, kind, seats, kind === 'initial' ? seats : 0, settings.seat_price_birr, seats * settings.seat_price_birr, Date.now()],
+      `INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at, cycle, period_days)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);`,
+      [org.id, kind, seats, kind === 'initial' ? seats : 0, settings.seat_price_birr, seats * unit, Date.now(), cycle, cycleDays(cycle)],
     );
   } catch (err) {
     const msg = friendlyConflict(err);
@@ -1032,15 +1045,18 @@ async function newCheckout(request, env, q, h, core, org, account) {
 async function submitReference(request, env, q, h, core, org, account, paymentId) {
   const body = await core.readJson(request);
   const reference = cleanText(body?.reference, 64);
+  const pricing = await getSettings(env, q);
+  const method = findMethod(pricing, body?.method);
+  if (!method) return core.json({ error: 'Choose how you paid (one of the listed payment methods).' }, 400, h);
   if (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference)) {
     return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, h);
   }
   let res;
   try {
     res = await q(
-      `UPDATE aac_org_payments SET reference = $3, status = 'submitted', submitted_at = $4
+      `UPDATE aac_org_payments SET reference = $3, status = 'submitted', submitted_at = $4, method = $5
        WHERE id = $1 AND org_id = $2 AND status = 'awaiting_payment' RETURNING *;`,
-      [paymentId, org.id, reference, Date.now()],
+      [paymentId, org.id, reference, Date.now(), method.id],
     );
   } catch (err) {
     const msg = friendlyConflict(err);
@@ -1049,7 +1065,7 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   }
   const row = (res.rows || [])[0];
   if (!row) return core.json({ error: 'This payment cannot accept a reference.' }, 409, h);
-  await logOrg(q, org.id, account, 'payment_reference_submitted', `payment ${paymentId}`, `ref ${reference}, ${row.amount_birr} ETB`);
+  await logOrg(q, org.id, account, 'payment_reference_submitted', `payment ${paymentId}`, `${method.label} ref ${reference}, ${row.amount_birr} ETB`);
   return core.json(await billingView(env, q, org), 200, h);
 }
 
@@ -1082,11 +1098,18 @@ async function changeSeats(request, env, q, h, core, org, account) {
     const settings = await getSettings(env, q);
     if (!settings.seat_price_birr) return core.json({ error: 'Clinic pricing has not been configured yet.' }, 503, h);
     const delta = target - current;
+    // Extra seats are charged for the rest of the current term only
+    // (whole days, rounded up), never more than a full term.
+    const cycle = normalizeCycle(org.billing_cycle);
+    const term = cycleDays(cycle);
+    const left = Math.min(term, Math.max(1, Math.ceil((n(org.next_billing_at) - Date.now()) / DAY_MS)));
+    const fullUnit = unitAmount(settings.seat_price_birr, cycle, settings.yearly_months_charged);
+    const amount = Math.ceil((delta * fullUnit * left) / term);
     try {
       await q(
-        `INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at)
-         VALUES ($1, 'seat_increase', $2, $3, $4, $5, $6);`,
-        [org.id, target, delta, settings.seat_price_birr, delta * settings.seat_price_birr, Date.now()],
+        `INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at, cycle, period_days)
+         VALUES ($1, 'seat_increase', $2, $3, $4, $5, $6, $7, $8);`,
+        [org.id, target, delta, settings.seat_price_birr, amount, Date.now(), cycle, left],
       );
     } catch (err) {
       const msg = friendlyConflict(err);
@@ -1308,19 +1331,20 @@ async function decidePayment(request, env, q, h, core, admin, orgId, paymentId) 
        UPDATE aac_org_payments SET status = 'confirmed', decided_at = $3::bigint, decided_by = $4::text, note = $5::text,
               period_start = CASE WHEN kind = 'seat_increase' THEN NULL ELSE $3::bigint END,
               period_end = CASE WHEN kind = 'seat_increase' THEN NULL
-                           ELSE GREATEST($3::bigint, COALESCE((SELECT next_billing_at FROM aac_orgs WHERE id = $2::text), 0)) + $6::bigint END
+                           ELSE GREATEST($3::bigint, COALESCE((SELECT next_billing_at FROM aac_orgs WHERE id = $2::text), 0)) + period_days::bigint * $6::bigint END
        WHERE id = $1::bigint AND org_id = $2::text AND status = 'submitted' RETURNING *),
      o AS (
        UPDATE aac_orgs SET
          status = CASE WHEN p.kind IN ('initial', 'renewal') THEN 'active' ELSE aac_orgs.status END,
          seats = CASE WHEN p.kind = 'seat_increase' THEN p.seats ELSE aac_orgs.seats END,
          price_per_seat_birr = CASE WHEN p.kind IN ('initial', 'renewal') THEN p.price_per_seat_birr ELSE aac_orgs.price_per_seat_birr END,
+         billing_cycle = CASE WHEN p.kind IN ('initial', 'renewal') THEN p.cycle ELSE aac_orgs.billing_cycle END,
          subscription_started_at = COALESCE(aac_orgs.subscription_started_at, CASE WHEN p.kind = 'initial' THEN $3::bigint END),
          next_billing_at = CASE WHEN p.kind IN ('initial', 'renewal') THEN p.period_end ELSE aac_orgs.next_billing_at END,
          cancel_at_period_end = CASE WHEN p.kind IN ('initial', 'renewal') THEN false ELSE aac_orgs.cancel_at_period_end END
        FROM p WHERE aac_orgs.id = p.org_id RETURNING aac_orgs.*)
      SELECT o.*, (SELECT kind FROM p) AS pay_kind, (SELECT amount_birr FROM p) AS pay_amount FROM o;`,
-    [paymentId, orgId, now, admin.id, note, BILLING_DAYS * DAY_MS],
+    [paymentId, orgId, now, admin.id, note, DAY_MS],
   );
   const org = (res.rows || [])[0];
   if (!org) return core.json({ error: 'That payment is not waiting for review.' }, 409, h);
@@ -1329,6 +1353,11 @@ async function decidePayment(request, env, q, h, core, admin, orgId, paymentId) 
   await logOrg(q, orgId, admin, 'payment_confirmed', `payment ${paymentId}`, `${org.pay_kind}, ${org.pay_amount} ETB`);
   await core.audit(env, core.sql, admin.id, 'admin_org_payment_confirm', orgId, `payment ${paymentId} ${org.pay_kind}`);
   return core.json({ ok: true, organization: orgSummary(org) }, 200, h);
+}
+
+export async function ownerSettingsView(env, q) {
+  const p = await getSettings(env, q);
+  return { ...p, ...pricingPublic(p), methods: p.methods };
 }
 
 /** /api/admin/orgs*, /api/admin/clinic-settings. Caller is an active app admin. */
@@ -1341,35 +1370,20 @@ export async function handleAppAdminOrgRoutes(request, env, url, headers, sql, a
 
   if (path === '/api/admin/clinic-settings') {
     if (method === 'GET') {
-      const s = await getSettings(env, q);
-      return core.json({ ...s, currency: 'ETB' }, 200, headers);
+      return core.json(await ownerSettingsView(env, q), 200, headers);
     }
     if (method === 'POST') {
       const body = await core.readJson(request);
       if (!body) return core.json({ error: 'invalid JSON' }, 400, headers);
-      if (body.seat_price_birr !== undefined) {
-        const price = Number(body.seat_price_birr);
-        if (!Number.isInteger(price) || price < 1 || price > 1000000) {
-          return core.json({ error: 'Seat price must be a whole number of birr (1 or more).' }, 400, headers);
-        }
-        await q(
-          `INSERT INTO aac_app_settings (key, value, updated_at) VALUES ($1, $2, $3)
-           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at;`,
-          [SEAT_PRICE_KEY, String(price), Date.now()],
-        );
-        await core.audit(env, core.sql, admin.id, 'admin_clinic_price', SEAT_PRICE_KEY, `${price} ETB per seat`);
+      let updates;
+      try {
+        updates = parseOwnerSettings(body);
+      } catch (err) {
+        return core.json({ error: err.message }, 400, headers);
       }
-      if (body.payment_instructions !== undefined) {
-        const text = String(body.payment_instructions ?? '').trim().slice(0, 600);
-        await q(
-          `INSERT INTO aac_app_settings (key, value, updated_at) VALUES ($1, $2, $3)
-           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at;`,
-          [PAY_INSTRUCTIONS_KEY, text, Date.now()],
-        );
-        await core.audit(env, core.sql, admin.id, 'admin_clinic_payment_info', PAY_INSTRUCTIONS_KEY);
-      }
-      const s = await getSettings(env, q);
-      return core.json({ ...s, currency: 'ETB' }, 200, headers);
+      await saveSettings(q, updates);
+      await core.audit(env, core.sql, admin.id, 'admin_billing_settings', Object.keys(updates).join(','));
+      return core.json({ ...(await ownerSettingsView(env, q)) }, 200, headers);
     }
   }
 

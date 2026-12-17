@@ -9,8 +9,8 @@ ok('owner admin bootstrap', r.status === 201 || r.status === 200, JSON.stringify
 const owner = r.body.token;
 // price unset -> register blocked
 const orgBody = (n, suffix, seats) => ({ organization: { name: n, email: `org${suffix}@x.org`, phone: '0911222333', address: 'Bole, Addis' }, admin: { full_name: 'Dr Admin' + suffix, username: 'admin' + suffix, email: `adm${suffix}@x.org`, password: 'Password123' }, seats });
-r = await api('POST', '/api/org/register', orgBody('ABC Clinic', 'a', 5));
-ok('register blocked without price', r.status === 503, JSON.stringify(r));
+r = await api('GET', '/api/org/plans');
+ok('default standard price is 1200 monthly / 12000 yearly', r.body.seat_price_birr === 1200 && r.body.clinic_seat.yearly_birr === 12000, JSON.stringify(r.body).slice(0, 300));
 r = await api('POST', '/api/admin/clinic-settings', { seat_price_birr: 1000, payment_instructions: 'CBE 1000123' }, owner);
 ok('owner sets price', r.status === 200 && r.body.seat_price_birr === 1000, JSON.stringify(r));
 
@@ -25,7 +25,7 @@ console.log('  overview', JSON.stringify(r.body).slice(0, 500));
 r = await api('GET', '/api/org/admin/seats', null, adminA);
 ok('no codes before payment', r.status === 200 && (r.body.seats || []).length === 0, JSON.stringify(r.body).slice(0, 300));
 // submit receipt (frontend alone must not activate)
-r = await api('POST', `/api/org/admin/billing/payments/${payA}/reference`, { reference: 'FT24ABC123' }, adminA);
+r = await api('POST', `/api/org/admin/billing/payments/${payA}/reference`, { reference: 'FT24ABC123', method: 'telebirr' }, adminA);
 ok('submit reference', r.status === 200, JSON.stringify(r));
 r = await api('GET', '/api/org/admin/overview', null, adminA);
 ok('still not active after receipt', r.body.organization?.status !== 'active', r.body.organization?.status);
@@ -69,7 +69,7 @@ console.log('  member', JSON.stringify(used[0]));
 // Org B isolation
 r = await api('POST', '/api/org/register', orgBody('XYZ Clinic', 'b', 2));
 const adminB = r.body.token; const orgB = r.body.organization.id; const payB = r.body.payment.id;
-await api('POST', `/api/org/admin/billing/payments/${payB}/reference`, { reference: 'FT99' }, adminB);
+await api('POST', `/api/org/admin/billing/payments/${payB}/reference`, { reference: 'FT99', method: 'telebirr' }, adminB);
 await api('POST', `/api/admin/orgs/${orgB}/payments/${payB}`, { action: 'confirm' }, owner);
 const bSeats = (await api('GET', '/api/org/admin/seats', null, adminB)).body.seats;
 ok('B has 2 seats', bSeats.length === 2);

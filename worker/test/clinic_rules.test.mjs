@@ -7,7 +7,7 @@ await api('POST', '/api/admin/clinic-settings', { seat_price_birr: 1200 }, owner
 const mk = async (s, seats) => {
   const r = await api('POST', '/api/org/register', { organization: { name: 'Clinic ' + s, email: `o${s}@x.org`, phone: '0911222333', address: 'Addis' }, admin: { full_name: 'Admin ' + s, username: 'adm' + s, email: `a${s}@x.org`, password: 'Password123' }, seats });
   const t = r.body.token, org = r.body.organization.id, pay = r.body.payment.id;
-  await api('POST', `/api/org/admin/billing/payments/${pay}/reference`, { reference: 'REF' + s }, t);
+  await api('POST', `/api/org/admin/billing/payments/${pay}/reference`, { reference: 'REF' + s, method: 'telebirr' }, t);
   await api('POST', `/api/admin/orgs/${org}/payments/${pay}`, { action: 'confirm' }, owner);
   return { t, org };
 };
@@ -43,7 +43,7 @@ ok('seat increase needs payment', r.status === 201 && r.body.outcome === 'paymen
 let list = (await api('GET', '/api/org/admin/seats', null, A.t)).body.seats;
 ok('still 3 seats before payment confirmed', list.length === 3);
 const pid = r.body.open_payment.id;
-await api('POST', `/api/org/admin/billing/payments/${pid}/reference`, { reference: 'UPG1' }, A.t);
+await api('POST', `/api/org/admin/billing/payments/${pid}/reference`, { reference: 'UPG1', method: 'telebirr' }, A.t);
 // reject then re-pay
 r = await api('POST', `/api/admin/orgs/${A.org}/payments/${pid}`, { action: 'reject', note: 'amount mismatch' }, owner);
 ok('owner can reject payment', r.status === 200, JSON.stringify(r));
@@ -51,7 +51,7 @@ list = (await api('GET', '/api/org/admin/seats', null, A.t)).body.seats;
 ok('rejected payment adds no seats', list.length === 3);
 r = await api('POST', '/api/org/admin/billing/seats', { seats: 5 }, A.t);
 const pid2 = r.body.open_payment.id;
-await api('POST', `/api/org/admin/billing/payments/${pid2}/reference`, { reference: 'UPG2' }, A.t);
+await api('POST', `/api/org/admin/billing/payments/${pid2}/reference`, { reference: 'UPG2', method: 'telebirr' }, A.t);
 await api('POST', `/api/admin/orgs/${A.org}/payments/${pid2}`, { action: 'confirm' }, owner);
 list = (await api('GET', '/api/org/admin/seats', null, A.t)).body.seats;
 ok('confirmed upgrade -> 5 seats, 2 new codes', list.length === 5 && list.filter((s) => s.status === 'pending').length === 2, list.map((s) => s.status).join());
@@ -85,7 +85,7 @@ ok('no caregiver data deleted on expiry', kept === 3, kept);
 r = await api('POST', '/api/org/admin/billing/checkout', {}, A.t);
 ok('renewal checkout opens', r.status === 201 && r.body.open_payment?.kind === 'renewal', JSON.stringify(r.body).slice(0, 200));
 const rp = r.body.open_payment.id;
-await api('POST', `/api/org/admin/billing/payments/${rp}/reference`, { reference: 'RENEW1' }, A.t);
+await api('POST', `/api/org/admin/billing/payments/${rp}/reference`, { reference: 'RENEW1', method: 'telebirr' }, A.t);
 await api('POST', `/api/admin/orgs/${A.org}/payments/${rp}`, { action: 'confirm' }, owner);
 r = await api('POST', '/api/org/login', { identifier: 'nurse0', password: 'BrandNew123', as: 'caregiver' });
 ok('after renewal caregiver can sign in again', r.status === 200, r.status);

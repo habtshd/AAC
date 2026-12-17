@@ -10,7 +10,7 @@ const admin = r.body.token; const orgId = r.body.organization.id; const pay = r.
 save('overview_pending', (await api('GET', '/api/org/admin/overview', null, admin)).body);
 save('billing_pending', (await api('GET', '/api/org/admin/billing', null, admin)).body);
 save('me_pending', (await api('GET', '/api/org/me', null, admin)).body);
-await api('POST', `/api/org/admin/billing/payments/${pay}/reference`, { reference: 'FT24ABC123' }, admin);
+await api('POST', `/api/org/admin/billing/payments/${pay}/reference`, { reference: 'FT24ABC123', method: 'telebirr' }, admin);
 await api('POST', `/api/admin/orgs/${orgId}/payments/${pay}`, { action: 'confirm' }, owner);
 const seats = (await api('GET', '/api/org/admin/seats', null, admin)).body.seats;
 const cgLogin = async (u) => (await api('POST', '/api/org/login', { identifier: u, password: 'CarePass123', as: 'caregiver' })).body;
