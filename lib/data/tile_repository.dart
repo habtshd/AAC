@@ -336,6 +336,90 @@ class TileRepository {
     'favorites',
   };
 
+  /// Words hub: vocabulary-only subcategories (no sentences, no "All").
+  static const List<CommunicatorCategoryTile> wordsHubSubCategories = [
+    CommunicatorCategoryTile(
+      slug: 'feeling',
+      en: 'Feelings',
+      am: 'ስሜቶች',
+      om: 'Miira',
+      ti: 'ስምዒታት',
+      color: 0xFFF9A825,
+      colorRole: 'yellow',
+      imagePath: 'symbols/happy.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'food_drink',
+      en: 'Food & Drink',
+      am: 'ምግብ እና መጠጥ',
+      om: 'Nyaataa fi Dhugaatii',
+      ti: 'መግብን መስተን',
+      color: 0xFF2E7D32,
+      colorRole: 'green',
+      imagePath: 'symbols/injera.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'object',
+      en: 'Objects',
+      am: 'ነገሮች',
+      om: 'Meeshaalee',
+      ti: 'ኣቕሑት',
+      color: 0xFF00838F,
+      colorRole: 'aqua',
+      imagePath: 'symbols/bag.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'people',
+      en: 'Family & People',
+      am: 'ቤተሰብ እና ሰዎች',
+      om: 'Maatii fi Namoota',
+      ti: 'ስድራቤትን ሰባትን',
+      color: 0xFFC2185B,
+      colorRole: 'magenta',
+      imagePath: 'symbols/family.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'place',
+      en: 'Places',
+      am: 'ቦታዎች',
+      om: 'Bakkaalee',
+      ti: 'ቦታታት',
+      color: 0xFFE65100,
+      colorRole: 'orange',
+      imagePath: 'symbols/house.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'action',
+      en: 'Actions',
+      am: 'ተግባራት',
+      om: 'Gochaalee',
+      ti: 'ተግባራት',
+      color: 0xFF2E7D32,
+      colorRole: 'green',
+      imagePath: 'symbols/run.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'animal',
+      en: 'Animals',
+      am: 'እንስሳት',
+      om: 'Bineensota',
+      ti: 'እንስሳት',
+      color: 0xFFE65100,
+      colorRole: 'orange',
+      imagePath: 'symbols/dog.png',
+    ),
+    CommunicatorCategoryTile(
+      slug: 'body',
+      en: 'Body Parts',
+      am: 'የሰውነት ክፍሎች',
+      om: 'Qaama',
+      ti: 'ኣካላት',
+      color: 0xFFC62828,
+      colorRole: 'red',
+      imagePath: 'symbols/hand.png',
+    ),
+  ];
+
   static const List<CommunicatorCategoryTile> hubSubCategories = [
     CommunicatorCategoryTile(
       slug: 'food_drink',
@@ -1191,6 +1275,18 @@ class TileRepository {
         return t.wordType == 'body' ||
             t.communicatorCategory == 'requests_pain' ||
             t.alsoInCategories.contains('requests_pain');
+      case 'feeling':
+        return t.wordType == 'feeling' ||
+            t.communicatorCategory == 'feelings' ||
+            t.alsoInCategories.contains('feelings');
+      case 'place':
+        return t.wordType == 'place' ||
+            t.communicatorCategory == 'places' ||
+            t.alsoInCategories.contains('places');
+      case 'action':
+        return t.wordType == 'verb' ||
+            t.communicatorCategory == 'actions' ||
+            t.alsoInCategories.contains('actions');
       default:
         return true;
     }

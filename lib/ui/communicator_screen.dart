@@ -180,7 +180,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
   ),
   _MainHubDestination(
     slug: 'words',
-    kind: CommunicatorPageKind.words,
+    kind: CommunicatorPageKind.hubSubCategories,
     am: 'ቃላት',
     en: 'Words',
     om: 'Jechoota',
@@ -3219,7 +3219,9 @@ class CommunicatorScreen extends ConsumerWidget {
     required bool highContrast,
     required bool editMode,
   }) {
-    const subCats = TileRepository.hubSubCategories;
+    final subCats = parentRoute.slug == 'words'
+        ? TileRepository.wordsHubSubCategories
+        : TileRepository.hubSubCategories;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cols = spec.computeRequestsColumns(constraints.maxWidth);
