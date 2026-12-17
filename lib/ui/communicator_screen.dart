@@ -794,6 +794,27 @@ class CommunicatorScreen extends ConsumerWidget {
                   CommunicationIntention? intentionOverride,
                 }) async {
                   ref.read(lastSpokenTileProvider.notifier).state = tile;
+                  if (currentRoute.slug.startsWith('word_sub:')) {
+                    // Words hub: speak and show only the word, e.g. "Water".
+                    final word = tile.displayLabel(lang);
+                    ref.read(communicatorSentenceProvider.notifier).setSentence(
+                          text: word,
+                          builtSentence: BuiltSentence(
+                            language: lang,
+                            text: word,
+                            templateType: 'response',
+                          ),
+                          activeTile: tile,
+                          selectedKey: selectedKeyOverride ?? tile.tileKey,
+                        );
+                    unawaited(
+                      ref
+                          .read(communicatorSpeechServiceProvider)
+                          .speakWordOnly(tile, languageOverride: lang),
+                    );
+                    ref.invalidate(communicatorRecentTilesProvider);
+                    return;
+                  }
                   final targetIntention = intentionOverride ??
                       currentRoute.intention ??
                       _inferIntentionForTile(tile);

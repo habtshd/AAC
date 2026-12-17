@@ -112,6 +112,39 @@ class CommunicatorSpeechService {
 
   /// Builds the sentence for [tile] in [languageOverride] (or active language)
   /// and speaks it according to Phase 3 resolution rules.
+  /// Speaks only the word of [tile] (its own word clip, else TTS of the label).
+  /// Used by the Words hub so taps say "X", not "I want X".
+  Future<SpeechPlaybackResult> speakWordOnly(
+    CommunicationTile tile, {
+    String? languageOverride,
+  }) async {
+    final lang = _normalizeLang(languageOverride ?? _audioService.language);
+    final label = tile.displayLabel(lang);
+    final clip = await _findFirstPlayableWordClip(tile, lang);
+    if (clip != null) {
+      final played = await _audioService.playSinglePath(
+        clip,
+        displayLabel: label,
+        languageOverride: lang,
+      );
+      if (played) {
+        return SpeechPlaybackResult(
+          played: true,
+          source: 'word_clip',
+          resolvedPath: clip,
+        );
+      }
+    }
+    final ttsOk = await _audioService.speakTtsOnly(
+      label,
+      languageOverride: lang,
+    );
+    return SpeechPlaybackResult(
+      played: ttsOk,
+      source: ttsOk ? 'tts' : 'none',
+    );
+  }
+
   Future<SpeechPlaybackResult> speakTile(
     CommunicationTile tile, {
     String? languageOverride,
