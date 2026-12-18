@@ -260,6 +260,9 @@ class AdminLive extends ChangeNotifier {
   bool enabled = true;
   Duration interval = const Duration(seconds: 10);
   AdminCounts? counts;
+
+  /// Feedback messages nobody has opened yet (sidebar badge).
+  int feedbackNew = 0;
   String? error;
   int? lastOkAt;
   int unread = 0;
@@ -310,6 +313,7 @@ class AdminLive extends ChangeNotifier {
       });
       if (_disposed) return;
       counts = AdminCounts(asMap(r['counts']));
+      feedbackNew = asInt(r['feedback_new']);
       _since = asInt(r['now'], _since);
       final latest = asInt(r['audit_latest_id']);
       final changed = !_first && latest > _auditLatest;

@@ -877,9 +877,10 @@ class AudioService {
   /// and bundle existence for asset audio clips.
   Future<Source?> _sourceFor(Item item) async {
     final base = await _sourceForFemale(item);
-    // Oromo and Tigrinya have no male recordings: the server makes them.
+    // Amharic, Oromo and Tigrinya male voices come from the server (Addis AI);
+    // English uses bundled `_male` clips.
     if (voiceGender == 'male' &&
-        (language == 'om' || language == 'ti') &&
+        (language == 'am' || language == 'om' || language == 'ti') &&
         (base == null || base is AssetSource)) {
       final male = await _serverMaleVoice(item);
       if (male != null) return male;
@@ -890,8 +891,13 @@ class AudioService {
   final Map<String, Uint8List> _maleVoiceCache = {};
 
   Future<Source?> _serverMaleVoice(Item item) async {
-    final text =
-        ((language == 'om' ? item.labelOm : item.labelTi) ?? '').trim();
+    final text = (switch (language) {
+              'am' => item.labelAm,
+              'om' => item.labelOm,
+              _ => item.labelTi,
+            } ??
+            '')
+        .trim();
     if (text.isEmpty) return null;
     final key = '$language:$text';
     var bytes = _maleVoiceCache[key];

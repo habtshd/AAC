@@ -942,18 +942,21 @@ async function live(q, url, deps) {
   const now = Date.now();
   const since = intParam(url, 'since', now, 0, now + DAY_MS);
   const auditAfter = intParam(url, 'audit_after', 0, 0, Number.MAX_SAFE_INTEGER);
-  const [c, fresh, last] = await Promise.all([
+  const [c, fresh, last, feedbackNew] = await Promise.all([
     counts(q, now, deps),
     q(
       `WITH u AS (${USERS_CTE}) SELECT * FROM u WHERE created_at > $1::bigint ORDER BY created_at ASC LIMIT 25;`,
       [since],
     ),
     q('SELECT COALESCE(max(id), 0) AS id FROM aac_audit_log;'),
+    // Unread feedback for the sidebar badge; never lets a feedback problem break the live poll.
+    q("SELECT count(*) AS n FROM aac_feedback WHERE status = 'new';").catch(() => ({ rows: [] })),
   ]);
   const latest = Number((last.rows || [])[0]?.id ?? 0);
   return {
     now,
     counts: c,
+    feedback_new: Number((feedbackNew.rows || [])[0]?.n ?? 0),
     new_users: (fresh.rows || []).map((r) => userRow(r, deps, now)),
     audit_latest_id: latest,
     audit_changed: latest > auditAfter,

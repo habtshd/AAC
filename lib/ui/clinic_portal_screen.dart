@@ -6,6 +6,7 @@ import 'clinic_common.dart';
 import 'clinic_portal_billing.dart';
 import 'clinic_portal_people.dart';
 import 'clinic_portal_views.dart';
+import 'feedback_view.dart';
 import 'portal_shell.dart';
 
 /// Clinical Admin Portal.
@@ -30,6 +31,7 @@ const _sections = [
   PortalSection('billing', 'Subscription & Billing', Icons.credit_card_outlined),
   PortalSection('activity', 'Activity & Logs', Icons.history),
   PortalSection('settings', 'Organization Settings', Icons.apartment_outlined),
+  PortalSection('feedback', 'Send Feedback', Icons.feedback_outlined),
   PortalSection('profile', 'Admin Profile', Icons.person_outline),
 ];
 
@@ -97,6 +99,7 @@ class _ClinicPortalScreenState extends State<ClinicPortalScreen> {
       'billing' => ClinicBillingView(key: key, ctx: ctx),
       'activity' => ClinicActivityView(key: key, ctx: ctx),
       'settings' => ClinicSettingsView(key: key, ctx: ctx),
+      'feedback' => FeedbackView(key: key, api: widget.api),
       _ => ClinicProfileView(key: key, ctx: ctx),
     };
   }

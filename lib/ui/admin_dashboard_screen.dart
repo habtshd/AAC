@@ -4,6 +4,7 @@ import '../services/account_api.dart';
 import 'admin_activity_view.dart';
 import 'admin_analytics_view.dart';
 import 'admin_devices_view.dart';
+import 'admin_feedback_view.dart';
 import 'admin_info_view.dart';
 import 'admin_overview_view.dart';
 import 'admin_payments_view.dart';
@@ -54,6 +55,9 @@ const _groups = [
   _Group('Insights', [
     _Section('analytics', 'Analytics', Icons.insights_outlined),
     _Section('activity', 'Activity Logs', Icons.history),
+  ]),
+  _Group('Support', [
+    _Section('feedback', 'Feedback', Icons.forum_outlined),
   ]),
   _Group('System', [
     _Section('info', 'Application Information', Icons.info_outline),
@@ -119,6 +123,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'analytics' => AdminAnalyticsView(key: key, api: widget.api, live: _live),
       'activity' => AdminActivityView(key: key, api: widget.api, live: _live),
       'payments' => AdminPaymentsView(key: key, api: widget.api),
+      'feedback' => AdminFeedbackView(key: key, api: widget.api, live: _live),
       'pricing' => AdminPricingView(key: key, api: widget.api),
       'info' => AdminInfoView(key: key, api: widget.api),
       _ => AdminSettingsView(key: key, api: widget.api, live: _live),
@@ -132,6 +137,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'pro' => c?.pro,
       'trial' => c?.trial,
       'free' => c?.free,
+      'feedback' => _live.feedbackNew == 0 ? null : _live.feedbackNew,
       _ => null,
     };
     if (n == null) return const SizedBox.shrink();

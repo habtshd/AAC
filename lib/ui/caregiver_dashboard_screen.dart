@@ -7,6 +7,7 @@ import 'admin_widgets.dart';
 import 'caregiver_billing_view.dart';
 import 'caregiver_portal_views.dart';
 import 'category_management_screen.dart';
+import 'feedback_view.dart';
 import 'item_management_screen.dart';
 import 'portal_shell.dart';
 
@@ -82,6 +83,7 @@ class _CaregiverDashboardScreenState extends ConsumerState<CaregiverDashboardScr
           const PortalSection('clinic', 'My Clinic', Icons.local_hospital_outlined)
         else
           const PortalSection('plan', 'Subscription & Billing', Icons.credit_card_outlined),
+        const PortalSection('feedback', 'Send Feedback', Icons.feedback_outlined),
         const PortalSection('account', 'Profile & Security', Icons.person_outline),
       ];
 
@@ -112,6 +114,7 @@ class _CaregiverDashboardScreenState extends ConsumerState<CaregiverDashboardScr
       'clinic' => CaregiverClinicView(
           key: key, clinic: _clinic, error: _clinicError, onRefresh: _loadClinic),
       'plan' => CaregiverPlanView(key: key, api: _api, account: _account),
+      'feedback' => FeedbackView(key: key, api: _api),
       'account' => CaregiverAccountView(
           key: key,
           api: _api,

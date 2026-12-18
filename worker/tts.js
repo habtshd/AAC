@@ -1,10 +1,10 @@
-// Male Oromo / Tigrinya voice through Addis AI. The API key stays on the
+// Male Amharic / Oromo / Tigrinya voice through Addis AI. The API key stays on the
 // server (secret ADDIS_API_KEY); the app never sees it. Audio is cached by
 // text so a repeated word costs nothing, and each installation has a daily cap.
 import { ensureConversionSchema, proveInstallation } from './conversion.js';
 
 const ADDIS = 'https://api.addisassistant.com/api/v1/voice/generations';
-const VOICES = { om: 'om-bikila', ti: 'ti-berhane' };
+const VOICES = { am: 'am-hamen', om: 'om-bikila', ti: 'ti-berhane' };
 const MAX_TEXT = 160;
 const DAILY_CAP = 300;
 
@@ -25,7 +25,7 @@ export async function handleTts(request, env, headers, sql, json, readJson) {
   const text = String(body.text || '').trim();
   const language = String(body.language || '');
   const voice = VOICES[language];
-  if (!voice) return json({ error: 'Male voice is available for Oromo and Tigrinya.' }, 400, headers);
+  if (!voice) return json({ error: 'Server male voice is available for Amharic, Oromo and Tigrinya.' }, 400, headers);
   if (!text || text.length > MAX_TEXT) return json({ error: 'Text is empty or too long.' }, 400, headers);
 
   const key = new Request(`https://tts.cache/${voice}/${await sha256Hex(text)}`);

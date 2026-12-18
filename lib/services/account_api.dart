@@ -412,6 +412,22 @@ class AccountApi {
     return (data['owner_id'] ?? '').toString();
   }
 
+  /// Sends feedback to the app owner. The server decides who the sender is
+  /// (the signed-in account, or this device's recognised installation).
+  Future<void> sendFeedback({
+    required String category,
+    required String message,
+    int? rating,
+    String appVersion = '',
+  }) async {
+    await _send('POST', '/api/auth/feedback', body: {
+      'category': category,
+      'message': message,
+      if (rating != null) 'rating': rating,
+      if (appVersion.isNotEmpty) 'app_version': appVersion,
+    });
+  }
+
   // --- Admin ---
 
   Future<List<AccountInfo>> adminAccounts() async {

@@ -17,6 +17,7 @@ import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } f
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 import { handleTts } from './tts.js';
 import { convertDevice, ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
+import { ensureFeedbackSchema, handleAdminFeedbackRoutes, handleSendFeedback } from './feedback.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
@@ -513,6 +514,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     await ensureAuthSchema(env, sql);
     await ensureOrgSchema(env, sql);
     await ensurePersonalSchema(env, sql);
+    await ensureFeedbackSchema(env, sql);
 
     if (path === '/api/device/tts') return await handleTts(request, env, headers, sql, json, readJson);
     if (path.startsWith('/api/device/')) {
@@ -561,6 +563,10 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     const account = await authenticate(request, env, sql);
     if (path === '/api/auth/billing/plans' && request.method === 'GET') {
       return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
+    // Feedback is open to a signed-in account or a recognised device.
+    if (path === '/api/auth/feedback') {
+      return await handleSendFeedback(request, env, headers, sql, account, { json, audit, readJson });
     }
     if (!account) return unauthorized(request, headers);
 
@@ -626,6 +632,15 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
       // Caregiver subscription payments: receipt review.
       const billRes = await handleAdminBillingRoutes(request, env, url, headers, sql, account, { ...billingCore(), maskPhone });
       if (billRes) return billRes;
+
+      // Feedback inbox.
+      const feedbackRes = await handleAdminFeedbackRoutes(request, env, url, headers, sql, account, {
+        json,
+        audit,
+        readJson,
+        maskPhone,
+      });
+      if (feedbackRes) return feedbackRes;
 
       // Clinical organizations: payment verification and seat price.
       const orgAdminRes = await handleAppAdminOrgRoutes(request, env, url, headers, sql, account, {

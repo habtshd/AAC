@@ -328,7 +328,8 @@ void main() {
   });
 
   testWidgets('analytics, activity and info pages render', (tester) async {
-    await _pump(tester, const Size(1280, 900));
+    // Tall enough for the whole sidebar (it scrolls on shorter windows).
+    await _pump(tester, const Size(1280, 1000));
     await tester.tap(find.byKey(const Key('admin_nav_analytics')));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('Daily active users'), findsWidgets);
