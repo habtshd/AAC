@@ -177,7 +177,7 @@ class _AdminOverviewViewState extends State<AdminOverviewView> {
           );
           final plans = Panel(
             title: 'Plan distribution',
-            subtitle: devices > 0 ? 'Plus $devices no-account device(s) not converted yet' : 'All registered accounts',
+            subtitle: devices > 0 ? 'Plus $devices device(s) using the app without an account' : 'All registered accounts',
             child: AdminDonut(slices: [
               DonutSlice('PRO', c.pro, AdminColors.pro),
               DonutSlice('Trial', c.trial, AdminColors.trial),

@@ -73,7 +73,7 @@ class AdminInfoView extends StatelessWidget {
             _kv('Version (this build)', version),
             _kv('Total registered accounts', '${c.total}'),
             _kv('Active accounts', '${c.activeAccounts} (status active) · ${c.active30d} seen in 30 days'),
-            if (devices != null) _kv('No-Account Devices not converted yet', '$devices'),
+            if (devices != null) _kv('No-Account Devices', '$devices (not converted to an account yet)'),
             _kv('Subscription records', '${asInt(d['subscription_records'])}'),
             _kv('Activity tracking since', tracking == null ? 'No activity recorded yet' : fmtDate(tracking)),
           ]),

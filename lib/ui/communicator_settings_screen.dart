@@ -572,6 +572,41 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                             ),
                             Wrap(
                               spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                Text(
+                                  t('Voice', 'ድምፅ', 'Sagalee', 'ድምፂ'),
+                                  style: TextStyle(
+                                    fontFamily: 'Menbere',
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: muted,
+                                  ),
+                                ),
+                                actionPill(
+                                  buttonKey: const Key('settings_voice_female'),
+                                  label: (settings.voiceGender != 'male'
+                                          ? '● '
+                                          : '') +
+                                      t('Female', 'ሴት', 'Dubartii', 'ሴት'),
+                                  onTap: () => ref
+                                      .read(settingsProvider.notifier)
+                                      .setVoiceGender('female'),
+                                ),
+                                actionPill(
+                                  buttonKey: const Key('settings_voice_male'),
+                                  label: (settings.voiceGender == 'male'
+                                          ? '● '
+                                          : '') +
+                                      t('Male', 'ወንድ', 'Dhiira', 'ወንድ'),
+                                  onTap: () => ref
+                                      .read(settingsProvider.notifier)
+                                      .setVoiceGender('male'),
+                                ),
+                              ],
+                            ),
+                            Wrap(
+                              spacing: 8,
                               runSpacing: 10,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               alignment: WrapAlignment.spaceBetween,

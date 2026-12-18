@@ -13,24 +13,15 @@ import 'data/models.dart';
 import 'data/repository.dart';
 import 'providers.dart';
 import 'services/dedicated_mode_service.dart';
-import 'services/device_account_service.dart';
-import 'services/device_identity.dart';
-import 'services/web_user_identity.dart';
 import 'services/subscription_service.dart';
 import 'services/trial_service.dart';
+import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Only the first web visit waits here (to fetch a new ID); the timeout keeps
   // startup fast when offline or slow.
   await ensureWebUserId().timeout(const Duration(seconds: 2), onTimeout: () {});
-  // This installation's random identity, then ask the server who we are. A
-  // device without an account is turned into a caregiver account here; the
-  // short timeout keeps startup fast and the app fully usable offline.
-  await DeviceIdentity.init();
-  final DeviceClaim? deviceClaim = await DeviceAccountService()
-      .claim()
-      .timeout(const Duration(seconds: 3), onTimeout: () => null);
 
   Repository repo;
   AppSettings settings;
@@ -101,7 +92,6 @@ Future<void> main() async {
       initialDedicatedModeProvider.overrideWithValue(dedicatedState),
       initialSubscriptionProvider.overrideWithValue(subState),
       editPinProvider.overrideWith((ref) => pin),
-      deviceClaimProvider.overrideWith((ref) => deviceClaim),
     ],
   );
 
@@ -123,7 +113,7 @@ Future<void> _hydrateAndSyncWebState(
     BaseOptions(
       connectTimeout: const Duration(seconds: 6),
       receiveTimeout: const Duration(seconds: 12),
-      headers: deviceHeaders(),
+      headers: webIdentityHeaders(),
     ),
   );
 

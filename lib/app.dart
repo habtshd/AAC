@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
 import 'ui/communicator_screen.dart';
-import 'ui/first_access_screen.dart';
+import 'ui/device_account_gate.dart';
 
 class AacApp extends ConsumerWidget {
   const AacApp({super.key});
@@ -44,7 +44,7 @@ class AacApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const FirstAccessGate(child: CommunicatorScreen()),
+      home: const DeviceAccountGate(child: CommunicatorScreen()),
     );
   }
 }

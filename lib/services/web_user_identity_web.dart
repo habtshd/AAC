@@ -4,7 +4,51 @@ import 'package:dio/dio.dart';
 import 'package:web/web.dart' as web;
 
 const _kStorageKey = 'aac_user_id';
+const _kInstallKey = 'aac_install_id';
 String? _cachedUserId;
+String? _cachedInstallId;
+
+/// Random 128-bit installation ID, created once and persisted in localStorage.
+String getInstallIdImpl() {
+  if (_cachedInstallId != null && _cachedInstallId!.isNotEmpty) {
+    return _cachedInstallId!;
+  }
+  try {
+    final existing = web.window.localStorage.getItem(_kInstallKey)?.trim();
+    if (existing != null && RegExp(r'^[a-f0-9]{32}$').hasMatch(existing)) {
+      _cachedInstallId = existing;
+      return existing;
+    }
+    final rng = Random.secure();
+    final created = List<int>.generate(16, (_) => rng.nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    web.window.localStorage.setItem(_kInstallKey, created);
+    _cachedInstallId = created;
+    return created;
+  } catch (_) {
+    // Storage blocked (private mode): an in-memory ID still works for this visit.
+    return _cachedInstallId ??= List<int>.generate(
+            16, (_) => Random.secure().nextInt(256))
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+  }
+}
+
+void setWebUserIdImpl(String id) {
+  final clean = id.trim();
+  if (clean.isEmpty) return;
+  try {
+    web.window.localStorage.setItem(_kStorageKey, clean);
+  } catch (_) {}
+  _cachedUserId = clean;
+}
+
+void reloadAppImpl() {
+  try {
+    web.window.location.reload();
+  } catch (_) {}
+}
 
 /// Makes sure this browser has a sequential ID (UA0001...).
 ///
@@ -59,18 +103,4 @@ String getWebUserIdImpl() {
   } catch (_) {
     return 'web_anon';
   }
-}
-
-void adoptDeviceUserIdImpl(String id) {
-  try {
-    web.window.localStorage.setItem(_kStorageKey, id);
-  } catch (_) {}
-  _cachedUserId = id;
-}
-
-void forgetDeviceUserIdImpl() {
-  try {
-    web.window.localStorage.removeItem(_kStorageKey);
-  } catch (_) {}
-  _cachedUserId = null;
 }

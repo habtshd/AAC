@@ -9,7 +9,6 @@ import 'data/tile_repository.dart';
 import 'services/asset_registry.dart';
 import 'services/audio_service.dart';
 import 'services/communicator_speech_service.dart';
-import 'services/device_account_service.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/device_info_service.dart';
 import 'services/prediction_service.dart';
@@ -193,6 +192,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
         .saveSetting('show_prediction_strip', '$value');
   }
 
+  Future<void> setVoiceGender(String gender) async {
+    final valid = gender == 'male' ? 'male' : 'female';
+    state = state.copyWith(voiceGender: valid);
+    ref.read(audioServiceProvider).voiceGender = valid;
+    await ref.read(repositoryProvider).saveSetting('voice_gender', valid);
+  }
+
   Future<void> setShowAmharicKeyboard(bool value) async {
     state = state.copyWith(showAmharicKeyboard: value);
     await ref
@@ -245,6 +251,11 @@ final audioServiceProvider = Provider<AudioService>((ref) {
   final registry = ref.watch(assetRegistryProvider);
   final service = AudioService(ttsService: tts, assetRegistry: registry);
   service.language = ref.read(settingsProvider).resolvedLanguage;
+  service.voiceGender = ref.read(settingsProvider).voiceGender;
+  ref.listen<String>(
+    settingsProvider.select((s) => s.voiceGender),
+    (_, next) => service.voiceGender = next,
+  );
   ref.listen<String>(
     settingsProvider.select((s) => s.resolvedLanguage),
     (_, next) => service.language = next,
@@ -451,6 +462,25 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
           phone: phone,
           plan: plan,
           paymentReference: paymentReference,
+        );
+    state = next;
+    return next;
+  }
+
+  /// Applies a subscription confirmed by the app owner on the server.
+  Future<SubscriptionState> applyServerSubscription({
+    required bool yearly,
+    required DateTime startedAt,
+    required DateTime expiresAt,
+    required String reference,
+  }) async {
+    final phone = ref.read(trialStateProvider).phone;
+    final next = await ref.read(subscriptionServiceProvider).applyServerSubscription(
+          phone: phone,
+          yearly: yearly,
+          startedAt: startedAt,
+          expiresAt: expiresAt,
+          reference: reference,
         );
     state = next;
     return next;
@@ -1038,7 +1068,3 @@ final communicatorCoreHomeTilesProvider =
   }
   return result;
 });
-
-/// What the server said about this installation at startup (null while
-/// offline). Holds the first-access welcome until the user finishes setup.
-final deviceClaimProvider = StateProvider<DeviceClaim?>((ref) => null);

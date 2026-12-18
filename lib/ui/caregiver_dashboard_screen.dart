@@ -2,251 +2,157 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
-import 'caregiver_ui.dart';
+import '../services/account_api.dart';
+import 'admin_widgets.dart';
+import 'caregiver_billing_view.dart';
+import 'caregiver_portal_views.dart';
 import 'category_management_screen.dart';
-import 'clinic_auth.dart';
-import 'communicator_responsive.dart';
 import 'item_management_screen.dart';
+import 'portal_shell.dart';
 
-/// Caregiver management hub. Two tools:
-///  * Words & Items: add/edit/hide items and set their pictures, sounds and
-///    Amharic text in one editor.
-///  * Categories & Folders: create, order, hide and organize.
-/// Plus a safe way back to Child Mode.
-class CaregiverDashboardScreen extends ConsumerWidget {
-  const CaregiverDashboardScreen({super.key});
+/// Caregiver portal. One layout for two kinds of caregiver:
+///
+///  * Independent caregiver (phone + PIN, or no account yet): Overview, Words &
+///    Items, Categories & Folders, Subscription & Billing, Profile & Security.
+///  * Clinical caregiver (signed in with a clinic access code): the same tools,
+///    but billing is the clinic's, so My Clinic replaces it.
+///
+/// What a person may do is decided by the server (their role, their clinic's
+/// subscription). This screen only chooses which entries to show.
+class CaregiverDashboardScreen extends ConsumerStatefulWidget {
+  const CaregiverDashboardScreen({super.key, this.api});
+
+  /// Test hook; the app uses the default client.
+  final AccountApi? api;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final hc = settings.highContrast;
-    final bg = CommunicatorPalette.scaffoldBackground(highContrast: hc);
-    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
-    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
-    final muted = CommunicatorPalette.mutedText(highContrast: hc);
-    final scheme = Theme.of(context).colorScheme;
+  ConsumerState<CaregiverDashboardScreen> createState() => _CaregiverDashboardScreenState();
+}
 
-    final tools = <({
-      Key key,
-      String title,
-      String subtitle,
-      IconData icon,
-      Color accent,
-      List<(IconData, String)> features,
-      VoidCallback onTap,
-    })>[
-      (
-        key: const Key('caregiver_card_items'),
-        title: 'Words & Items',
-        subtitle: 'Everything about the words your child uses, in one place.',
-        icon: Icons.dashboard_customize_outlined,
-        accent: const Color(CommunicatorPalette.responsesColor),
-        features: const [
-          (Icons.add_circle_outline, 'Add & edit'),
-          (Icons.image_outlined, 'Pictures'),
-          (Icons.graphic_eq_rounded, 'Sounds'),
-          (Icons.translate_rounded, 'Amharic text'),
-          (Icons.visibility_off_outlined, 'Hide / delete'),
-        ],
-        onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const ItemManagementScreen(),
-              ),
-            ),
-      ),
-      (
-        key: const Key('caregiver_card_categories'),
-        title: 'Categories & Folders',
-        subtitle: 'Decide where words appear and keep them organized.',
-        icon: Icons.category_outlined,
-        accent: const Color(CommunicatorPalette.requestsColor),
-        features: const [
-          (Icons.add_circle_outline, 'Create'),
-          (Icons.swap_vert_rounded, 'Reorder'),
-          (Icons.visibility_outlined, 'Show / hide'),
-          (Icons.folder_open_outlined, 'Folders'),
-        ],
-        onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const CategoryManagementScreen(
-                  initialTab: 'categories',
-                ),
-              ),
-            ),
-      ),
-    ];
+class _CaregiverDashboardScreenState extends ConsumerState<CaregiverDashboardScreen> {
+  late final AccountApi _api = widget.api ?? AccountApi();
+  String _section = 'overview';
+  AccountInfo? _account;
+  Map<String, dynamic>? _clinic; // /api/org/me for clinical caregivers
+  String? _clinicError;
+  String? _blocked; // why a clinical caregiver's access is paused (server text)
 
-    return OrgAccessGate(
-        child: Scaffold(
-      key: const Key('caregiver_dashboard_screen'),
-      backgroundColor: bg,
-      appBar: cgAppBar(title: 'Caregiver Dashboard', textColor: textColor),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-            children: [
-              // Hero header.
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: LinearGradient(
-                    colors: [scheme.primary, scheme.tertiary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Icon(Icons.tune_rounded,
-                          color: Colors.white, size: 28),
-                    ),
-                    const SizedBox(width: 16),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Caregiver tools',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Manage the words, pictures and sounds your child uses.',
-                            style: TextStyle(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              for (final tool in tools) ...[
-                Material(
-                  color: Colors.transparent,
-                  child: Ink(
-                    decoration: cgCardDecoration(surface: surface, hc: hc),
-                    child: InkWell(
-                      key: tool.key,
-                      borderRadius: BorderRadius.circular(22),
-                      onTap: tool.onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                cgBadge(
-                                  color: tool.accent,
-                                  icon: tool.icon,
-                                  size: 58,
-                                  radius: 18,
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        tool.title,
-                                        style: TextStyle(
-                                          fontFamily: 'Menbere',
-                                          fontSize: 19,
-                                          fontWeight: FontWeight.w800,
-                                          color: textColor,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        tool.subtitle,
-                                        style: TextStyle(
-                                          fontFamily: 'Menbere',
-                                          fontSize: 13,
-                                          color: muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(Icons.chevron_right_rounded, color: muted),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final f in tool.features)
-                                  cgPill(f.$2, tool.accent, icon: f.$1),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-              const SizedBox(height: 4),
-              // Exit action.
-              SizedBox(
-                height: 64,
-                child: FilledButton.icon(
-                  key: const Key('caregiver_card_preview_child'),
-                  onPressed: () async {
-                    await ref
-                        .read(settingsProvider.notifier)
-                        .setEditMode(false);
-                    if (context.mounted) {
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                  ),
-                  icon: const Icon(Icons.child_care_outlined),
-                  label: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Preview Child Mode',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        'Exit Caregiver Mode and return to the child board',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+  bool get _isClinical => _account?.isOrgCaregiver == true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccount();
+  }
+
+  /// Only asks the server when there is a session, so a signed-out device (and
+  /// every offline test) makes no request.
+  Future<void> _loadAccount() async {
+    if (!_api.hasToken) return;
+    try {
+      final me = await _api.me();
+      if (!mounted || me == null) return;
+      setState(() => _account = me);
+      if (me.isOrgCaregiver) await _loadClinic();
+    } on AccountApiException catch (e) {
+      // 403 = signed in, but the clinic access is paused; anything else is
+      // just offline, and the local tools keep working.
+      if (mounted && e.statusCode == 403) setState(() => _blocked = e.message);
+    }
+  }
+
+  Future<void> _loadClinic() async {
+    try {
+      final res = asMap(await _api.orgMe());
+      if (!mounted) return;
+      setState(() {
+        _clinic = res;
+        _clinicError = null;
+      });
+    } on AccountApiException catch (e) {
+      if (mounted) setState(() => _clinicError = e.message);
+    }
+  }
+
+  List<PortalSection> get _sections => [
+        const PortalSection('overview', 'Overview', Icons.space_dashboard_outlined),
+        const PortalSection('words', 'Words & Items', Icons.dashboard_customize_outlined),
+        const PortalSection('categories', 'Categories & Folders', Icons.category_outlined),
+        if (_isClinical)
+          const PortalSection('clinic', 'My Clinic', Icons.local_hospital_outlined)
+        else
+          const PortalSection('plan', 'Subscription & Billing', Icons.credit_card_outlined),
+        const PortalSection('account', 'Profile & Security', Icons.person_outline),
+      ];
+
+  void _openWords() => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const ItemManagementScreen()),
+      );
+
+  void _openCategories() => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+            builder: (_) => const CategoryManagementScreen(initialTab: 'categories')),
+      );
+
+  void _select(String id) {
+    // The two editors are full screens of their own; the rest stay in the portal.
+    if (id == 'words') return _openWords();
+    if (id == 'categories') return _openCategories();
+    setState(() => _section = id);
+  }
+
+  Future<void> _exitToChild() async {
+    await ref.read(settingsProvider.notifier).setEditMode(false);
+    if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  Widget _content() {
+    final key = ValueKey(_section);
+    return switch (_section) {
+      'clinic' => CaregiverClinicView(
+          key: key, clinic: _clinic, error: _clinicError, onRefresh: _loadClinic),
+      'plan' => CaregiverPlanView(key: key, api: _api, account: _account),
+      'account' => CaregiverAccountView(
+          key: key,
+          api: _api,
+          account: _account,
+          onChanged: _loadAccount,
+          onSignedOut: () => setState(() {
+            _account = null;
+            _clinic = null;
+            _section = 'overview';
+          })),
+      _ => CaregiverOverviewView(
+          key: key,
+          account: _account,
+          clinic: _clinic,
+          blockedMessage: _blocked,
+          onWords: _openWords,
+          onCategories: _openCategories,
+          onPreviewChild: _exitToChild,
+          onGo: _select,
         ),
-      ),
-    ));
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PortalShell(
+      key: const Key('caregiver_dashboard_screen'),
+      keyPrefix: 'caregiver',
+      sections: _sections,
+      current: _section,
+      onSelect: _select,
+      content: _content(),
+      brandTitle: 'Caregiver',
+      brandSubtitle: _isClinical
+          ? ((_clinic?['organization'] as Map?)?['name']?.toString() ?? 'Clinical caregiver')
+          : 'Ethiopian AAC',
+      brandIcon: Icons.tune_rounded,
+      footerLabel: 'Preview child mode',
+      footerIcon: Icons.child_care_outlined,
+      onFooter: _exitToChild,
+      maxContentWidth: 1000,
+    );
   }
 }

@@ -716,7 +716,7 @@ class _StatsTab extends StatelessWidget {
               _blue),
           tile('Admins', total((r) => r['role'] == 'admin'),
               Icons.admin_panel_settings_outlined, const Color(0xFF6A1B9A)),
-          tile('No-Account Devices', stats['devices'] ?? 0,
+          tile('Devices (no account)', stats['devices'] ?? 0,
               Icons.devices_outlined, scheme.outline),
         ];
 

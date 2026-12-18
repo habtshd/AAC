@@ -1,0 +1,57 @@
+{
+ "account": {
+  "id": "AC4847DF56825D",
+  "phone": null,
+  "role": "org_admin",
+  "status": "active",
+  "display_name": "Dr Hana Bekele",
+  "created_at": 1797533653186,
+  "last_login_at": null,
+  "username": "hana",
+  "email": "hana@x.org",
+  "org_id": "ORG3B0A4AC25A"
+ },
+ "organization": {
+  "id": "ORG3B0A4AC25A",
+  "name": "ABC Clinical Center",
+  "email": "abc@x.org",
+  "phone": "0911222333",
+  "address": "Bole, Addis Ababa",
+  "status": "pending_payment",
+  "seats": 5,
+  "price_per_seat_birr": 1200,
+  "monthly_amount_birr": 6000,
+  "billing_cycle": "monthly",
+  "cycle_amount_birr": 6000,
+  "created_at": 1797533653186,
+  "subscription_started_at": null,
+  "next_billing_at": null,
+  "grace_ends_at": null,
+  "cancel_at_period_end": false,
+  "has_access": false
+ },
+ "access": {
+  "allowed": true,
+  "reason": "",
+  "message": ""
+ },
+ "payment": {
+  "id": 1,
+  "kind": "initial",
+  "seats": 5,
+  "seats_delta": 5,
+  "price_per_seat_birr": 1200,
+  "amount_birr": 6000,
+  "reference": "",
+  "cycle": "monthly",
+  "method": "",
+  "period_days": 30,
+  "status": "awaiting_payment",
+  "created_at": 1797533653186,
+  "submitted_at": null,
+  "decided_at": null,
+  "note": "",
+  "period_start": null,
+  "period_end": null
+ }
+}

@@ -118,8 +118,7 @@ Future<void> showSecretDialog(
             decoration: BoxDecoration(
               color: AdminColors.brand.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(12),
-              border:
-                  Border.all(color: AdminColors.brand.withValues(alpha: 0.25)),
+              border: Border.all(color: AdminColors.brand.withValues(alpha: 0.25)),
             ),
             child: SelectableText(code,
                 key: const Key('clinic_secret_code'),
@@ -138,8 +137,7 @@ Future<void> showSecretDialog(
           icon: const Icon(Icons.copy, size: 18),
           label: const Text('Copy'),
         ),
-        FilledButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
       ],
     ),
   );
@@ -196,8 +194,7 @@ class ClinicField extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: AdminColors.brand, width: 1.6),
           ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
         ),
       ),
     );
@@ -228,22 +225,17 @@ class ClinicButton extends StatelessWidget {
             width: 22,
             height: 22,
             child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: outlined ? AdminColors.brand : Colors.white),
+                strokeWidth: 2.5, color: outlined ? AdminColors.brand : Colors.white),
           )
         : Row(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20),
-                const SizedBox(width: 8)
-              ],
+              if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
               Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           );
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     const text = TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700);
     return SizedBox(
       height: 54,

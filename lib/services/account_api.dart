@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'auth_token_store.dart';
-import 'device_identity.dart';
+import 'web_user_identity.dart';
 
 /// A signed-in server account (phone + PIN). Roles are decided by the server.
 class AccountInfo {
@@ -17,8 +17,7 @@ class AccountInfo {
     this.username,
     this.email,
     this.orgId,
-    this.credentialsConfirmed = true,
-    this.accountType = '',
+    this.autoCreated = false,
   });
 
   factory AccountInfo.fromJson(Map<dynamic, dynamic> j) => AccountInfo(
@@ -32,8 +31,7 @@ class AccountInfo {
         username: j['username']?.toString(),
         email: j['email']?.toString(),
         orgId: j['org_id']?.toString(),
-        credentialsConfirmed: j['credentials_confirmed'] != false,
-        accountType: (j['account_type'] ?? '').toString(),
+        autoCreated: j['auto_created'] == true,
       );
 
   final String id;
@@ -49,12 +47,8 @@ class AccountInfo {
   final String? email;
   final String? orgId;
 
-  /// False while an account created automatically from a device still uses its
-  /// temporary code. Sensitive operations wait until the user sets their own.
-  final bool credentialsConfirmed;
-
-  /// `individual_caregiver` for accounts that plain caregivers use.
-  final String accountType;
+  /// Created automatically from a device that had no account.
+  final bool autoCreated;
 
   bool get isOrgAdmin => role == 'org_admin' && status == 'active';
   bool get isOrgCaregiver => role == 'org_caregiver';
@@ -88,14 +82,39 @@ class AuditEntry {
   final String detail;
 }
 
+/// What the server says about the account created for this device.
+class DeviceAccountStatus {
+  const DeviceAccountStatus({
+    required this.confirmed,
+    required this.displayName,
+    required this.username,
+    this.tempCode,
+  });
+
+  factory DeviceAccountStatus.fromJson(Map<dynamic, dynamic> j) {
+    final acc = (j['account'] is Map) ? j['account'] as Map : const {};
+    return DeviceAccountStatus(
+      confirmed: j['state'] == 'confirmed',
+      displayName: (acc['display_name'] ?? '').toString(),
+      username: (acc['username'] ?? '').toString(),
+      tempCode: j['temp_code']?.toString(),
+    );
+  }
+
+  /// True once the person has chosen their own username and password.
+  final bool confirmed;
+  final String displayName;
+  final String username;
+
+  /// The temporary login code, shown only to the device that owns the account.
+  final String? tempCode;
+}
+
 /// Error with a message that is safe to show to the user.
 class AccountApiException implements Exception {
-  AccountApiException(this.message, {this.statusCode, this.code});
+  AccountApiException(this.message, {this.statusCode});
   final String message;
   final int? statusCode;
-
-  /// Machine-readable reason from the server (e.g. `device_conflict`).
-  final String? code;
   @override
   String toString() => message;
 }
@@ -138,7 +157,13 @@ class AccountApi {
 
   bool get hasToken => (readAuthToken() ?? '').isNotEmpty;
 
-  Options _opts() => Options(headers: deviceHeaders());
+  Options _opts() {
+    final token = readAuthToken();
+    return Options(headers: <String, dynamic>{
+      ...webIdentityHeaders(),
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    });
+  }
 
   Future<Map<dynamic, dynamic>> _send(
     String method,
@@ -159,16 +184,12 @@ class AccountApi {
     } on DioException catch (e) {
       final data = e.response?.data;
       final status = e.response?.statusCode;
-      if (status == 401 &&
-          path != '/api/auth/login' &&
-          !path.startsWith('/api/device/')) {
+      if (status == 401 && path != '/api/auth/login') {
         // Token expired, revoked, or account suspended.
         writeAuthToken(null);
       }
       if (data is Map && data['error'] is String) {
-        throw AccountApiException(data['error'] as String,
-            statusCode: status,
-            code: data['code'] is String ? data['code'] as String : null);
+        throw AccountApiException(data['error'] as String, statusCode: status);
       }
       throw AccountApiException(
         'Could not reach the server. Check your connection and try again.',
@@ -227,50 +248,6 @@ class AccountApi {
         body: {'old_pin': oldPin, 'new_pin': newPin});
   }
 
-  // --- No-account devices -> caregiver accounts ---
-
-  /// Tells the server this installation is here. The first time, a device that
-  /// has no account gets one; the answer carries the first-access details.
-  Future<Map<dynamic, dynamic>> claimDevice() =>
-      _send('POST', '/api/device/claim');
-
-  /// Sets the user's own name, username and password in place of the
-  /// temporary code. Signs the account in.
-  Future<AccountInfo> confirmCredentials({
-    required String tempCode,
-    required String displayName,
-    required String username,
-    required String newPassword,
-  }) async =>
-      _storeSession(await _send('POST', '/api/device/confirm', body: {
-        'temp_code': tempCode,
-        'display_name': displayName,
-        'username': username,
-        'new_password': newPassword,
-      }));
-
-  /// Sign in with the username and password (or temporary code) of an account.
-  Future<AccountInfo> loginWithUsername(String username, String password) async =>
-      _storeSession(await _send('POST', '/api/auth/login',
-          body: {'username': username, 'pin': password}));
-
-  /// Makes this device use the signed-in account's words and images.
-  Future<Map<dynamic, dynamic>> linkThisDevice() =>
-      _send('POST', '/api/device/link');
-
-  Future<AccountInfo> updateProfile({
-    required String name,
-    String? username,
-    String? currentPassword,
-  }) async {
-    final data = await _send('POST', '/api/auth/profile', body: {
-      'display_name': name,
-      if (username != null) 'username': username,
-      if (currentPassword != null) 'current_password': currentPassword,
-    });
-    return AccountInfo.fromJson(data['account'] as Map);
-  }
-
   // --- Clinical organizations ---
 
   Map<dynamic, dynamic> _storeFull(Map<dynamic, dynamic> data) {
@@ -288,11 +265,13 @@ class AccountApi {
     required Map<String, String> organization,
     required Map<String, String> admin,
     required int seats,
+    String billingCycle = 'monthly',
   }) async =>
       _storeFull(await _send('POST', '/api/org/register', body: {
         'organization': organization,
         'admin': admin,
         'seats': seats,
+        'billing_cycle': billingCycle,
       }));
 
   /// Clinical sign-in. [asAdmin] picks the role the person chose on screen.
@@ -344,6 +323,64 @@ class AccountApi {
   Future<Map<dynamic, dynamic>> postJson(String path,
           [Map<String, dynamic> body = const {}]) =>
       _send('POST', path, body: body);
+
+  // --- Devices without an account (automatic Individual Caregiver accounts) ---
+
+  /// Asks the server about this device. The first time, it creates the
+  /// caregiver account for it (keeping all existing data) and returns the
+  /// default name, username and a temporary code. Returns null when offline or
+  /// when the server does not recognise this installation.
+  Future<DeviceAccountStatus?> deviceStatus() async {
+    try {
+      return DeviceAccountStatus.fromJson(
+          await _send('POST', '/api/device/status'));
+    } on AccountApiException {
+      return null;
+    }
+  }
+
+  /// Sets the person's own name, username and password, proving possession of
+  /// the temporary code. Signs the person in on success.
+  Future<AccountInfo> deviceConfirm({
+    required String tempCode,
+    required String displayName,
+    required String username,
+    required String password,
+  }) async =>
+      _storeSession(await _send('POST', '/api/device/confirm', body: {
+        'temp_code': tempCode,
+        'display_name': displayName,
+        'username': username,
+        'password': password,
+      }));
+
+  Future<AccountInfo> deviceLogin(String username, String password) async =>
+      _storeSession(await _send('POST', '/api/device/login',
+          body: {'username': username, 'password': password}));
+
+  /// Device replacement or switching person: moves this installation onto the
+  /// account's saved data. The caller should then [setWebUserId] and [reloadApp].
+  Future<String> deviceRecover(String username, String password,
+      {bool revokeOthers = false}) async {
+    final data = await _send('POST', '/api/device/recover', body: {
+      'username': username,
+      'password': password,
+      'revoke_others': revokeOthers,
+    });
+    _storeSession(data);
+    return (data['owner_id'] ?? '').toString();
+  }
+
+  /// A one-time code (valid 10 minutes) to link another device to this account.
+  Future<String> deviceLinkCode() async =>
+      ((await _send('POST', '/api/device/link-code'))['code'] ?? '').toString();
+
+  /// Links this installation to an account using a code from another device.
+  Future<String> deviceLink(String code) async {
+    final data = await _send('POST', '/api/device/link', body: {'code': code});
+    _storeSession(data);
+    return (data['owner_id'] ?? '').toString();
+  }
 
   // --- Admin ---
 

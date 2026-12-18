@@ -9,8 +9,24 @@ String getWebUserId() => getWebUserIdImpl();
 /// new browsers. Existing IDs are kept. Falls back silently when offline.
 Future<void> ensureWebUserId() => ensureWebUserIdImpl();
 
-/// Adopts the device id the server assigned (web: stored in `localStorage`).
-void adoptDeviceUserId(String id) => adoptDeviceUserIdImpl(id);
+/// A random 128-bit ID generated once per app installation and kept on the
+/// device. It proves which installation is asking, so a stranger who guesses a
+/// device ID (UA0001...) still cannot read or change that device's data. It is
+/// random, not derived from hardware. Empty on native builds.
+String getInstallId() => getInstallIdImpl();
 
-/// Forgets the stored device id so the server can register a fresh device.
-void forgetDeviceUserId() => forgetDeviceUserIdImpl();
+/// Switches this installation to another device's data after a verified
+/// account recovery or link (call [reloadApp] afterwards).
+void setWebUserId(String id) => setWebUserIdImpl(id);
+
+/// Reloads the web app so it loads the data of the (new) device ID.
+void reloadApp() => reloadAppImpl();
+
+/// Headers that identify this device and installation to the server.
+Map<String, String> webIdentityHeaders() {
+  final install = getInstallId();
+  return <String, String>{
+    'X-AAC-User-Id': getWebUserId(),
+    if (install.isNotEmpty) 'X-AAC-Install-Id': install,
+  };
+}

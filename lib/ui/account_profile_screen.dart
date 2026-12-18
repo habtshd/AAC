@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/account_api.dart';
+import '../services/web_user_identity.dart';
 import 'admin_dashboard_screen.dart';
 import 'caregiver_dashboard_screen.dart';
-import 'clinic_auth.dart';
+import 'clinic_login_screen.dart';
 import 'clinic_portal_screen.dart';
 import 'clinic_register_screen.dart';
 
@@ -37,9 +38,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _registerMode = false;
-
-  /// Signed-out stage: landing | form | clinicalRole | clinicAdmin | clinicCaregiver
-  String _stage = 'landing';
+  bool _showForm = false; // false: the two-way chooser (caregiver / clinical)
   bool _clinical = false;
   bool _showAdminCode = false;
   bool _changingPin = false;
@@ -55,9 +54,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
 
   String _roleLabel(String role) => switch (role) {
         'clinical' => t('Clinical', 'ክሊኒካዊ', 'Kiliinikaa', 'ክሊኒካዊ'),
-        'admin' => t('Admin', 'አስተዳዳሪ', 'Bulchaa', 'ኣመሓዳሪ'),
         'org_admin' => 'Clinical Administrator',
         'org_caregiver' => 'Clinical Caregiver',
+        'admin' => t('Admin', 'አስተዳዳሪ', 'Bulchaa', 'ኣመሓዳሪ'),
         _ => t('Caregiver', 'አሳዳጊ', 'Kunuunsaa', 'ኣላዪ'),
       };
 
@@ -127,9 +126,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             clinical: _clinical,
             adminCode: _showAdminCode ? _adminCode.text.trim() : '',
           );
-        } else if (_looksLikeUsername(phone)) {
-          // Accounts created from a device sign in with a username.
-          acct = await _api.loginWithUsername(phone, pin);
         } else {
           acct = await _api.login(phone, pin);
         }
@@ -142,176 +138,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         });
       });
 
-  /// A phone number is digits (and + - spaces); anything else is a username.
-  bool _looksLikeUsername(String id) =>
-      !_registerMode && !RegExp(r'^\+?[0-9 ()\-]+$').hasMatch(id);
-
-  Future<void> _linkThisDevice() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('Use this device with your account?', 'ይህን መሣሪያ ከመለያዎ ጋር ይጠቀሙ?',
-            'Meeshaa kana akkaawuntii kee waliin fayyadamtaa?', 'ነዚ መሳርሒ ምስ ኣካውንትካ ትጥቀም?')),
-        content: Text(t(
-          'This device will show the words and images saved in your account. Anything already saved on this device stays saved and is not deleted.',
-          'ይህ መሣሪያ በመለያዎ ውስጥ የተቀመጡትን ቃላት እና ምስሎች ያሳያል። በዚህ መሣሪያ ላይ ቀድሞ የተቀመጠው አይሰረዝም።',
-          'Meeshaan kun jechoota fi suuraawwan akkaawuntii kee keessa kuufame agarsiisa. Wanti meeshaa kana irratti duraan kuufame hin haqamu.',
-          'እዚ መሳርሒ ኣብ ኣካውንትካ ዝተሓለዉ ቃላትን ስእልታትን የርኢ። ኣብዚ መሳርሒ ዝነበረ ኣይጠፍእን።',
-        )),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'))),
-          FilledButton(
-              key: const Key('account_link_confirm'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(t('Use this device', 'ይህን መሣሪያ ተጠቀም', 'Meeshaa kana fayyadami', 'ነዚ መሳርሒ ተጠቐም'))),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await _run(() async {
-      await _api.linkThisDevice();
-      if (!mounted) return;
-      setState(() => _status = t('This device now uses your account.',
-          'ይህ መሣሪያ አሁን መለያዎን ይጠቀማል።', 'Meeshaan kun amma akkaawuntii kee fayyadama.',
-          'እዚ መሳርሒ ሕጂ ኣካውንትካ ይጥቀም።'));
-    });
-  }
-
-  Future<void> _finishSetup(AccountInfo a) async {
-    final code = TextEditingController();
-    final name = TextEditingController(text: a.displayName);
-    final user = TextEditingController(text: a.username ?? '');
-    final pass = TextEditingController();
-    String? err;
-    var busy = false;
-    final done = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(t('Choose your own sign-in', 'የራስዎን መግቢያ ይምረጡ', 'Seensa kee filadhu', 'ናይ ባዕልኻ መእተዊ ምረጽ')),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (err != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(err!, style: const TextStyle(color: Color(0xFFD32F2F))),
-                ),
-              TextField(
-                  key: const Key('setup_temp_code'),
-                  controller: code,
-                  decoration: InputDecoration(
-                      labelText: t('Temporary login code', 'ጊዜያዊ የመግቢያ ኮድ', 'Koodii seensa yeroo', 'ግዝያዊ ኮድ'))),
-              TextField(
-                  key: const Key('setup_name'),
-                  controller: name,
-                  decoration: InputDecoration(labelText: t('Display name', 'የሚታየው ስም', 'Maqaa agarsiifamu', 'ዝረኤ ስም'))),
-              TextField(
-                  key: const Key('setup_username'),
-                  controller: user,
-                  decoration: InputDecoration(labelText: t('Username', 'የተጠቃሚ ስም', 'Maqaa fayyadamaa', 'ስም ተጠቃሚ'))),
-              TextField(
-                  key: const Key('setup_password'),
-                  controller: pass,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                      labelText: t('New password (6+ characters)', 'አዲስ የይለፍ ቃል (6+ ቁምፊ)',
-                          'Jecha darbii haaraa (mallattoo 6+)', 'ሓድሽ ቃል ሕላፈ (6+ ፊደል)'))),
-            ]),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'))),
-            FilledButton(
-              key: const Key('setup_save'),
-              onPressed: busy
-                  ? null
-                  : () async {
-                      setD(() {
-                        busy = true;
-                        err = null;
-                      });
-                      try {
-                        final acct = await _api.confirmCredentials(
-                          tempCode: code.text.trim(),
-                          displayName: name.text.trim(),
-                          username: user.text.trim(),
-                          newPassword: pass.text,
-                        );
-                        if (!mounted) return;
-                        setState(() {
-                          _account = acct;
-                          _name.text = acct.displayName;
-                        });
-                        if (ctx.mounted) Navigator.of(ctx).pop(true);
-                      } on AccountApiException catch (e) {
-                        setD(() {
-                          busy = false;
-                          err = e.message;
-                        });
-                      }
-                    },
-              child: Text(t('Save', 'አስቀምጥ', 'Kuusi', 'ቐምጥ')),
-            ),
-          ],
-        ),
-      ),
-    );
-    for (final c in [code, name, user, pass]) {
-      c.dispose();
-    }
-    if (done == true && mounted) {
-      setState(() => _status = t('Saved.', 'ተቀምጧል።', 'Kuufameera.', 'ተቐሚጡ።'));
-    }
-  }
-
-  Future<void> _changeUsername(AccountInfo a) async {
-    final user = TextEditingController(text: a.username ?? '');
-    final pass = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('Change username', 'የተጠቃሚ ስም ቀይር', 'Maqaa fayyadamaa jijjiiri', 'ስም ተጠቃሚ ቀይር')),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-              key: const Key('change_username_field'),
-              controller: user,
-              decoration: InputDecoration(labelText: t('New username', 'አዲስ የተጠቃሚ ስም', 'Maqaa fayyadamaa haaraa', 'ሓድሽ ስም ተጠቃሚ'))),
-          TextField(
-              key: const Key('change_username_password'),
-              controller: pass,
-              obscureText: true,
-              decoration: InputDecoration(labelText: t('Current password', 'አሁን ያለው የይለፍ ቃል', 'Jecha darbii amma', 'ናይ ሕጂ ቃል ሕላፈ'))),
-        ]),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'))),
-          FilledButton(
-              key: const Key('change_username_save'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(t('Save', 'አስቀምጥ', 'Kuusi', 'ቐምጥ'))),
-        ],
-      ),
-    );
-    final newUser = user.text.trim();
-    final password = pass.text;
-    user.dispose();
-    pass.dispose();
-    if (ok != true) return;
-    await _run(() async {
-      final acct = await _api.updateProfile(
-          name: a.displayName, username: newUser, currentPassword: password);
-      if (!mounted) return;
-      setState(() {
-        _account = acct;
-        _status = t('Saved.', 'ተቀምጧል።', 'Kuufameera.', 'ተቐሚጡ።');
-      });
-    });
-  }
-
   Future<void> _saveName() => _run(() async {
         final acct = await _api.updateName(_name.text.trim());
         if (!mounted) return;
@@ -322,7 +148,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       });
 
   Future<void> _savePin() => _run(() async {
-        if (_account?.isOrg ?? false) {
+        if (_account?.isOrg == true) {
           await _api.changeOrgPassword(_oldPin.text, _newPin.text);
         } else {
           await _api.changePin(_oldPin.text, _newPin.text);
@@ -337,45 +163,23 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
         });
       });
 
-  /// A clinical sign-in or registration succeeded: show the right workspace.
-  Future<void> _onClinicalSignedIn(Map<dynamic, dynamic> session) async {
-    final acct = sessionAccount(session);
-    setState(() {
-      _account = acct;
-      _name.text = acct.displayName;
-      _stage = 'landing';
-      _error = null;
-    });
-    await _openWorkspace(acct);
-  }
-
-  Future<void> _openWorkspace(AccountInfo acct) async {
-    if (acct.isOrgAdmin) {
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ClinicPortalScreen(api: _api)));
-    } else if (acct.isOrgCaregiver) {
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => const CaregiverDashboardScreen()));
-    }
-    if (mounted) _load();
-  }
-
-  Future<void> _registerClinic() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => ClinicRegistrationScreen(api: _api)));
-    if (mounted) _load();
-  }
-
   void _signOut() {
     _api.signOut();
     setState(() {
-      _stage = 'landing';
       _account = null;
       _status = null;
       _error = null;
       _name.clear();
       _changingPin = false;
+      _showForm = false;
     });
+  }
+
+  /// Opens a clinical screen and re-reads the session when it comes back, since
+  /// signing in or registering there changes who is signed in.
+  Future<void> _openClinical(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) await _load();
   }
 
   String _date(int ms) => DateTime.fromMillisecondsSinceEpoch(ms)
@@ -574,64 +378,185 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     );
   }
 
+  Widget _chooseCard({
+    required Key key,
+    required ColorScheme scheme,
+    required IconData icon,
+    required String title,
+    required String body,
+    required String cta,
+    required VoidCallback onTap,
+    bool primary = false,
+  }) {
+    final fg = primary ? Colors.white : scheme.onSurface;
+    return Material(
+      color: primary ? scheme.primary : scheme.surface,
+      borderRadius: BorderRadius.circular(24),
+      elevation: primary ? 0 : 1,
+      shadowColor: Colors.black26,
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: (primary ? Colors.white : scheme.primary).withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: primary ? Colors.white : scheme.primary, size: 28),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title,
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: fg)),
+                const SizedBox(height: 4),
+                Text(body,
+                    style: TextStyle(fontSize: 13, color: fg.withValues(alpha: 0.78))),
+                const SizedBox(height: 8),
+                Text(cta,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: primary ? Colors.white : scheme.primary)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: fg.withValues(alpha: 0.7)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _chooser(ColorScheme scheme) => [
+        const SizedBox(height: 4),
+        Center(
+          child: Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [scheme.primary, scheme.tertiary],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: const Icon(Icons.person_rounded, color: Colors.white, size: 38),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Text(
+            t('Get started', 'ይጀምሩ', 'Jalqabi', 'ጀምር'),
+            style: Theme.of(context)
+                .textTheme
+                .headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: Text(
+            t('Choose how you will use the app.', 'መተግበሪያውን እንዴት እንደሚጠቀሙ ይምረጡ።',
+                'Akkamitti akka itti fayyadamtu filadhu.', 'ከመይ ከም እትጥቀም ምረጽ።'),
+            style: TextStyle(color: scheme.outline),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _chooseCard(
+          key: const Key('account_register_caregiver'),
+          scheme: scheme,
+          icon: Icons.favorite_outline,
+          title: t('Register as Caregiver', 'እንደ አሳዳጊ ይመዝገቡ', 'Akka Kunuunsaatti galmaa\'i',
+              'ከም ኣላዪ ተመዝገብ'),
+          body: t('For a parent or carer using the app on their own.',
+              'መተግበሪያውን በግል ለሚጠቀም ወላጅ ወይም አሳዳጊ።',
+              'Maatii ykn kunuunsaa dhuunfaadhaaf.', 'ንውልቀ-ሰብ ወላዲ ወይ ኣላዪ።'),
+          cta: t('Create caregiver account', 'የአሳዳጊ መለያ ፍጠር', 'Akkaawuntii uumi',
+              'ኣካውንት ፍጠር'),
+          primary: true,
+          onTap: () => setState(() {
+            _showForm = true;
+            _registerMode = true;
+            _clinical = false;
+            _error = null;
+          }),
+        ),
+        const SizedBox(height: 12),
+        _chooseCard(
+          key: const Key('account_register_clinical_org'),
+          scheme: scheme,
+          icon: Icons.local_hospital_outlined,
+          title: t('Register as Clinical Organization', 'እንደ ክሊኒካዊ ድርጅት ይመዝገቡ',
+              'Akka Dhaabbata Kiliinikaatti galmaa\'i', 'ከም ክሊኒካዊ ትካል ተመዝገብ'),
+          body: t('For a clinic that manages several caregivers under one monthly subscription.',
+              'ብዙ አሳዳጊዎችን በአንድ ወርሃዊ ክፍያ ለሚያስተዳድር ክሊኒክ።',
+              'Kiliinikii kunuunsaa baay\'ee jiʼaan tokko kaffaluun bulchu.',
+              'ንብዙሓት ኣላይቲ ብሓደ ወርሓዊ ክፍሊት ዘመሓድር ክሊኒክ።'),
+          cta: t('Set up organization', 'ድርጅት አዋቅር', 'Dhaabbata qindeessi', 'ትካል ኣቕድም'),
+          onTap: () => _openClinical(ClinicRegistrationScreen(api: _api)),
+        ),
+        const SizedBox(height: 22),
+        Center(
+          child: Text(
+            t('Already have an account?', 'መለያ አለዎት?', 'Akkaawuntii qabduu?', 'ኣካውንት ኣለካ?'),
+            style: TextStyle(color: scheme.outline, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('account_login_caregiver'),
+              onPressed: () => setState(() {
+                _showForm = true;
+                _registerMode = false;
+                _error = null;
+              }),
+              icon: const Icon(Icons.favorite_outline, size: 18),
+              label: Text(t('Login as Caregiver', 'እንደ አሳዳጊ ግባ', 'Kunuunsaatti seeni',
+                  'ከም ኣላዪ እተው')),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const Key('account_login_clinical'),
+              onPressed: () => _openClinical(ClinicLoginScreen(api: _api)),
+              icon: const Icon(Icons.local_hospital_outlined, size: 18),
+              label: Text(t('Login as Clinical', 'እንደ ክሊኒካዊ ግባ', 'Kiliinikaatti seeni',
+                  'ከም ክሊኒካዊ እተው')),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+            ),
+          ),
+        ]),
+      ];
+
   List<Widget> _signedOut(ColorScheme scheme) {
-    switch (_stage) {
-      case 'landing':
-        return [
-          AuthLanding(
-            onRegisterCaregiver: () => setState(() {
-              _stage = 'form';
-              _registerMode = true;
-              _error = null;
-            }),
-            onRegisterClinic: _registerClinic,
-            onLoginCaregiver: () => setState(() {
-              _stage = 'form';
-              _registerMode = false;
-              _error = null;
-            }),
-            onLoginClinical: () => setState(() {
-              _stage = 'clinicalRole';
-              _error = null;
-            }),
-          ),
-        ];
-      case 'clinicalRole':
-        return [
-          ClinicalRoleChooser(
-            onBack: () => setState(() => _stage = 'landing'),
-            onAdmin: () => setState(() => _stage = 'clinicAdmin'),
-            onCaregiver: () => setState(() => _stage = 'clinicCaregiver'),
-          ),
-        ];
-      case 'clinicAdmin':
-        return [
-          ClinicalAdminLogin(
-            api: _api,
-            onBack: () => setState(() => _stage = 'clinicalRole'),
-            onSignedIn: _onClinicalSignedIn,
-          ),
-        ];
-      case 'clinicCaregiver':
-        return [
-          ClinicalCaregiverLogin(
-            api: _api,
-            onBack: () => setState(() => _stage = 'clinicalRole'),
-            onSignedIn: _onClinicalSignedIn,
-          ),
-        ];
-    }
+    if (!_showForm) return _chooser(scheme);
     return [
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          key: const Key('account_back_to_landing'),
+          key: const Key('account_back_to_choice'),
           onPressed: () => setState(() {
-            _stage = 'landing';
+            _showForm = false;
             _error = null;
           }),
           icon: const Icon(Icons.arrow_back, size: 18),
-          label: Text(t('Back', 'ተመለስ', 'Deebi\'i', 'ተመለስ')),
+          label: Text(t('Back', 'ተመለስ', 'Duubatti', 'ተመለስ')),
         ),
       ),
       const SizedBox(height: 4),
@@ -700,12 +625,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             _field(
               const Key('account_phone'),
               _phone,
-              _registerMode
-                  ? t('Phone number', 'ስልክ ቁጥር', 'Lakkoofsa bilbilaa', 'ቁጽሪ ስልኪ')
-                  : t('Phone number or username', 'ስልክ ቁጥር ወይም የተጠቃሚ ስም',
-                      'Lakkoofsa bilbilaa ykn maqaa fayyadamaa', 'ቁጽሪ ስልኪ ወይ ስም ተጠቃሚ'),
+              t('Phone number', 'ስልክ ቁጥር', 'Lakkoofsa bilbilaa', 'ቁጽሪ ስልኪ'),
               Icons.phone_outlined,
-              type: _registerMode ? TextInputType.phone : TextInputType.text,
+              type: TextInputType.phone,
             ),
             _field(
               const Key('account_pin'),
@@ -734,8 +656,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     key: const Key('account_type_clinical'),
                     icon: Icons.medical_services_outlined,
                     title: _roleLabel('clinical'),
-                    subtitle: t('Independent clinician', 'ገለልተኛ ክሊኒሻን',
-                        'Kiliiniishaana of-danda\'e', 'ናጻ ክሊኒሻን'),
+                    subtitle: t('Needs approval', 'ፈቃድ ያስፈልጋል',
+                        'Eeyyama barbaada', 'ምርጋጽ የድሊ'),
                     selected: _clinical,
                     onTap: () => setState(() => _clinical = true),
                     scheme: scheme,
@@ -778,10 +700,191 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                   : t('Sign in', 'ግባ', 'Seeni', 'እተው'),
               _busy ? null : _submitAuth,
             ),
+            const Divider(height: 24),
+            _actionTile(
+              key: const Key('account_username_signin_btn'),
+              icon: Icons.badge_outlined,
+              label: t('Sign in with username', 'በተጠቃሚ ስም ግባ',
+                  'Maqaa fayyadamaatiin seeni', 'ብስም ተጠቃሚ እተው'),
+              onTap: _usernameSignIn,
+            ),
+            const Divider(height: 1),
+            _actionTile(
+              key: const Key('account_enter_link_code_btn'),
+              icon: Icons.qr_code_2,
+              label: t('I have a link code', 'የማገናኛ ኮድ አለኝ',
+                  'Koodii wal-qabsiisaa qaba', 'ኮድ ምርኻብ ኣለኒ'),
+              onTap: _enterLinkCode,
+            ),
           ],
         ),
       ),
     ];
+  }
+
+  /// Sign in with the username and password chosen when the automatically
+  /// created account was set up.
+  Future<void> _usernameSignIn() async {
+    final user = TextEditingController();
+    final pass = TextEditingController();
+    String? error;
+    final acct = await showDialog<AccountInfo>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(t('Sign in with username', 'በተጠቃሚ ስም ግባ',
+              'Maqaa fayyadamaatiin seeni', 'ብስም ተጠቃሚ እተው')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: user,
+                autocorrect: false,
+                decoration: InputDecoration(
+                    labelText: t('Username', 'የተጠቃሚ ስም', 'Maqaa', 'ስም ተጠቃሚ')),
+              ),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: InputDecoration(
+                    labelText: t('Password or code', 'የይለፍ ቃል ወይም ኮድ',
+                        'Jecha iccitii', 'ቃል ሕፍሽሽ')),
+              ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(error!,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ')),
+            ),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  final a = await _api.deviceLogin(user.text.trim(), pass.text);
+                  if (ctx.mounted) Navigator.of(ctx).pop(a);
+                } on AccountApiException catch (e) {
+                  setLocal(() => error = e.message);
+                }
+              },
+              child: Text(t('Sign in', 'ግባ', 'Seeni', 'እተው')),
+            ),
+          ],
+        ),
+      ),
+    );
+    user.dispose();
+    pass.dispose();
+    if (acct == null || !mounted) return;
+    setState(() {
+      _account = acct;
+      _name.text = acct.displayName;
+      _error = null;
+    });
+  }
+
+  /// Shows a one-time code that links another device to this account.
+  Future<void> _linkAnotherDevice() async {
+    String? code;
+    String? error;
+    try {
+      code = await _api.deviceLinkCode();
+    } on AccountApiException catch (e) {
+      error = e.message;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('Link another device', 'ሌላ መሣሪያ አገናኝ',
+            'Meeshaa biraa wal-qabsiisi', 'ካልእ መሳርሒ ኣራኽብ')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (code != null) ...[
+              Text(t(
+                  'On the other device, open Profile, choose "I have a link code" and enter this code within 10 minutes. It works once.',
+                  'በሌላው መሣሪያ ላይ ይህን ኮድ በ10 ደቂቃ ውስጥ ያስገቡ። አንድ ጊዜ ብቻ ይሰራል።',
+                  'Meeshaa biraa irratti koodii kana daqiiqaa 10 keessatti galchi. al tokko qofa hojjeta.',
+                  'ኣብቲ ካልእ መሳርሒ እዚ ኮድ ኣብ 10 ደቒቕ ኣእትዉ። ሓንሳብ ጥራይ ይሰርሕ።')),
+              const SizedBox(height: 12),
+              SelectableText(code,
+                  key: const Key('account_link_code'),
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(letterSpacing: 4)),
+            ] else
+              Text(error ?? ''),
+          ],
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(t('Done', 'ተጠናቋል', 'Xumurame', 'ተወዲኡ')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// On a new device: enter a link code from a signed-in device.
+  Future<void> _enterLinkCode() async {
+    final ctrl = TextEditingController();
+    String? error;
+    final owner = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(t('Link code', 'የማገናኛ ኮድ', 'Koodii wal-qabsiisaa',
+              'ኮድ ምርኻብ')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctrl,
+                autocorrect: false,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: '8-character code'),
+              ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(error!,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ')),
+            ),
+            FilledButton(
+              onPressed: () async {
+                try {
+                  final o = await _api.deviceLink(ctrl.text.trim());
+                  if (ctx.mounted) Navigator.of(ctx).pop(o);
+                } on AccountApiException catch (e) {
+                  setLocal(() => error = e.message);
+                }
+              },
+              child: Text(t('Link', 'አገናኝ', 'Wal-qabsiisi', 'ኣራኽብ')),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (owner == null || owner.isEmpty) return;
+    setWebUserId(owner);
+    reloadApp();
   }
 
   // ------------------------------------------------------------ signed in --
@@ -830,18 +933,24 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     required VoidCallback onTap,
     Color? color,
   }) =>
-      ListTile(
-        key: key,
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-        leading: Icon(icon, color: color),
-        title: Text(label,
-            style: TextStyle(fontWeight: FontWeight.w600, color: color)),
-        trailing: Icon(Icons.chevron_right, color: color),
+      // Own Material: the tile sits inside a decorated card, which would
+      // otherwise hide the ink and trip a ListTile assertion.
+      Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          key: key,
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          leading: Icon(icon, color: color),
+          title: Text(label,
+              style: TextStyle(fontWeight: FontWeight.w600, color: color)),
+          trailing: Icon(Icons.chevron_right, color: color),
+        ),
       );
 
   List<Widget> _signedIn(AccountInfo a, ColorScheme scheme) {
-    final initial = (a.displayName.isNotEmpty ? a.displayName : a.phone)
+    final initial = [a.displayName, a.username ?? '', a.phone, '?']
+        .firstWhere((v) => v.isNotEmpty)
         .characters
         .first
         .toUpperCase();
@@ -870,7 +979,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              a.displayName.isEmpty ? a.phone : a.displayName,
+              a.displayName.isEmpty ? (a.phone.isNotEmpty ? a.phone : (a.username ?? '')) : a.displayName,
               style: const TextStyle(
                   color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
               textAlign: TextAlign.center,
@@ -916,33 +1025,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             ],
           ),
         ),
-      if (!a.credentialsConfirmed)
-        Container(
-          key: const Key('account_unconfirmed_banner'),
-          margin: const EdgeInsets.only(top: 14),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF9A825).withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t(
-                'You are still using a temporary code. Choose your own username and password to protect your account.',
-                'አሁንም ጊዜያዊ ኮድ እየተጠቀሙ ነው። መለያዎን ለመጠበቅ የራስዎን የተጠቃሚ ስም እና የይለፍ ቃል ይምረጡ።',
-                'Ammallee koodii yeroo fayyadamaa jirta. Akkaawuntii kee eegsisuuf maqaa fayyadamaa fi jecha darbii kee filadhu.',
-                'ሕጂ ውን ግዝያዊ ኮድ ትጥቀም ኣለኻ። ኣካውንትካ ንምሕላው ናይ ባዕልኻ ስምን ቃል ሕላፈን ምረጽ።',
-              )),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const Key('account_finish_setup_btn'),
-                onPressed: () => _finishSetup(a),
-                child: Text(t('Set up now', 'አሁን አዘጋጅ', 'Amma qopheessi', 'ሕጂ ኣዳሉ')),
-              ),
-            ],
-          ),
-        ),
       const SizedBox(height: 16),
       // Details.
       _card(
@@ -955,22 +1037,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                     'ቁጽሪ ኣካውንት'),
                 a.id,
                 key: const Key('account_user_id')),
-            if ((a.username ?? '').isNotEmpty && !a.isOrg) ...[
-              const Divider(height: 1),
-              _detailRow(
-                  Icons.alternate_email,
-                  t('Username', 'የተጠቃሚ ስም', 'Maqaa fayyadamaa', 'ስም ተጠቃሚ'),
-                  a.username!,
-                  key: const Key('account_username')),
-            ],
-            if (a.accountType == 'individual_caregiver') ...[
-              const Divider(height: 1),
-              _detailRow(
-                  Icons.favorite_outline,
-                  t('Account type', 'የመለያ አይነት', 'Gosa akkaawuntii', 'ዓይነት ኣካውንት'),
-                  t('Individual Caregiver', 'ግለሰብ አሳዳጊ', 'Kunuunsaa Dhuunfaa', 'ውልቀ ኣላዪ'),
-                  key: const Key('account_type_label')),
-            ],
             if (a.createdAt > 0) ...[
               const Divider(height: 1),
               _detailRow(
@@ -1051,41 +1117,24 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                 label: t('Change PIN', 'ፒን ቀይር', 'PIN jijjiiri', 'ፒን ቀይር'),
                 onTap: () => setState(() => _changingPin = true),
               ),
-            if (!a.isOrg && a.credentialsConfirmed && (a.username ?? '').isNotEmpty) ...[
-              const Divider(height: 1),
-              _actionTile(
-                key: const Key('account_change_username_btn'),
-                icon: Icons.alternate_email,
-                label: t('Change username', 'የተጠቃሚ ስም ቀይር', 'Maqaa fayyadamaa jijjiiri', 'ስም ተጠቃሚ ቀይር'),
-                onTap: () => _changeUsername(a),
-              ),
-            ],
-            if (!a.isOrg && a.credentialsConfirmed) ...[
-              const Divider(height: 1),
-              _actionTile(
-                key: const Key('account_link_device_btn'),
-                icon: Icons.devices_other_outlined,
-                label: t('Use this device with my account', 'ይህን መሣሪያ ከመለያዬ ጋር ተጠቀም',
-                    'Meeshaa kana akkaawuntii kiyya waliin fayyadami', 'ነዚ መሳርሒ ምስ ኣካውንተይ ተጠቐም'),
-                onTap: _linkThisDevice,
-              ),
-            ],
             if (a.isOrgAdmin) ...[
               const Divider(height: 1),
               _actionTile(
                 key: const Key('account_open_clinic_portal_btn'),
                 icon: Icons.local_hospital_outlined,
                 label: 'Clinical Portal',
-                onTap: () => _openWorkspace(a),
+                onTap: () => _openClinical(ClinicPortalScreen(api: _api)),
               ),
             ],
-            if (a.isOrgCaregiver) ...[
+            if (a.isOrgCaregiver && a.status == 'active') ...[
               const Divider(height: 1),
               _actionTile(
                 key: const Key('account_open_caregiver_dashboard_btn'),
-                icon: Icons.tune_rounded,
-                label: 'Caregiver Dashboard',
-                onTap: () => _openWorkspace(a),
+                icon: Icons.dashboard_customize_outlined,
+                label: t('Caregiver Dashboard', 'የአሳዳጊ ዳሽቦርድ', 'Daashboordii Kunuunsaa',
+                    'ዳሽቦርድ ኣላዪ'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const CaregiverDashboardScreen())),
               ),
             ],
             if (a.isAdmin) ...[
@@ -1101,6 +1150,14 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                 ),
               ),
             ],
+            const Divider(height: 1),
+            _actionTile(
+              key: const Key('account_link_device_btn'),
+              icon: Icons.devices_outlined,
+              label: t('Link another device', 'ሌላ መሣሪያ አገናኝ',
+                  'Meeshaa biraa wal-qabsiisi', 'ካልእ መሳርሒ ኣራኽብ'),
+              onTap: _linkAnotherDevice,
+            ),
             const Divider(height: 1),
             _actionTile(
               key: const Key('account_sign_out_btn'),

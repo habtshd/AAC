@@ -1,195 +1,59 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:ethiopian_aac/services/account_api.dart';
-import 'package:ethiopian_aac/ui/account_profile_screen.dart';
-import 'package:ethiopian_aac/ui/admin_clinics_view.dart';
 import 'package:ethiopian_aac/ui/clinic_portal_screen.dart';
-import 'package:ethiopian_aac/ui/clinic_register_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Serves the `/api/org/*` and `/api/admin/orgs*` shapes from worker/clinic.js.
-class _FakeClinicServer implements HttpClientAdapter {
+/// Serves responses captured from the real worker (test/fixtures/clinic, made
+/// by running worker/clinic.js against a local Postgres), so the portal is
+/// tested against the shapes the server really sends.
+Map<String, dynamic> _fx(String name) =>
+    jsonDecode(File('test/fixtures/clinic/$name.json').readAsStringSync())
+        as Map<String, dynamic>;
+
+class _FakeServer implements HttpClientAdapter {
+  _FakeServer({this.pending = false});
+  final bool pending;
   final List<String> requests = [];
-  final List<Map<String, dynamic>> bodies = [];
-  int? price = 120;
-  String orgStatus = 'active';
-
-  static int now() => DateTime.now().millisecondsSinceEpoch;
-
-  Map<String, dynamic> org() => {
-        'id': 'ORGTEST0001',
-        'name': 'ABC Clinical Center',
-        'email': 'abc@clinic.test',
-        'phone': '0911223344',
-        'address': 'Bole, Addis Ababa',
-        'status': orgStatus,
-        'seats': 5,
-        'price_per_seat_birr': 120,
-        'monthly_amount_birr': 600,
-        'billing_cycle': 'monthly',
-        'created_at': now() - 86400000,
-        'subscription_started_at': now() - 86400000,
-        'next_billing_at': now() + 20 * 86400000,
-        'grace_ends_at': now() + 27 * 86400000,
-        'cancel_at_period_end': false,
-        'has_access': orgStatus == 'active' || orgStatus == 'past_due',
-      };
-
-  Map<String, dynamic> account(String role) => {
-        'id': 'ACADMIN01',
-        'phone': null,
-        'role': role,
-        'status': 'active',
-        'display_name': 'Dr Abebe',
-        'created_at': now(),
-        'username': 'abebe.admin',
-        'email': 'abebe@abc.test',
-        'org_id': 'ORGTEST0001',
-      };
-
-  List<Map<String, dynamic>> seats() => [
-        {
-          'id': 1,
-          'seat_no': 1,
-          'status': 'active',
-          'label': '',
-          'code': null,
-          'member': {
-            'id': 11,
-            'full_name': 'Hana Tesfaye',
-            'username': 'hana',
-            'status': 'active',
-            'joined_at': now() - 3600000,
-            'last_active_at': now() - 60000,
-            'reset_pending': false,
-          },
-        },
-        {'id': 2, 'seat_no': 2, 'status': 'pending', 'label': 'Night nurse', 'code': 'CLN-AAAA-BBBB-CCCC', 'member': null},
-        {'id': 3, 'seat_no': 3, 'status': 'available', 'label': '', 'code': null, 'member': null},
-      ];
+  final List<Map<String, dynamic>> posts = [];
 
   Map<String, dynamic>? route(RequestOptions o) {
     final p = o.path;
-    final day = DateTime.now().millisecondsSinceEpoch ~/ 86400000;
-    switch (p) {
-      case '/api/org/plans':
-        return {
-          'currency': 'ETB',
-          'seat_price_birr': price,
-          'billing_days': 30,
-          'min_seats': 1,
-          'max_seats': 500,
-          'payment_instructions': 'Telebirr 0911000000 (ABC Owner)',
-        };
-      case '/api/org/register':
-        return {
-          'token': 'tok',
-          'account': account('org_admin'),
-          'organization': {...org(), 'status': 'pending_payment'},
-          'payment': {
-            'id': 7,
-            'kind': 'initial',
-            'seats': 5,
-            'seats_delta': 5,
-            'price_per_seat_birr': 120,
-            'amount_birr': 600,
-            'reference': '',
-            'status': 'awaiting_payment',
-          },
-          'payment_instructions': 'Telebirr 0911000000 (ABC Owner)',
-        };
-      case '/api/org/admin/billing/payments/7/reference':
-        return {'ok': true};
-      case '/api/org/me':
-        return {'account': account('org_admin'), 'organization': org(), 'access': {'allowed': true}, 'payment': null};
-      case '/api/org/admin/overview':
-        return {
-          'organization': org(),
-          'seats': {
-            'purchased': 5,
-            'active_caregivers': 3,
-            'suspended_caregivers': 0,
-            'occupied': 3,
-            'available': 2,
-            'pending_invitations': 2,
-            'unissued': 0,
-          },
-          'today': day,
-          'joins_by_day': [
-            {'day': day - 1, 'count': 2}
-          ],
-          'activity_by_day': [
-            {'day': day, 'count': 1}
-          ],
-          'recent': [
-            {'id': 1, 'at': now(), 'actor_id': 'AC1', 'actor_name': 'Hana', 'action': 'caregiver_activated', 'target': 'AC1', 'detail': 'Hana joined seat 1'}
-          ],
-          'open_payment': null,
-          'admin': {'id': 'ACADMIN01', 'name': 'Dr Abebe'},
-        };
-      case '/api/org/admin/seats':
-        return {'organization': org(), 'seats': seats()};
-      case '/api/org/admin/seats/3/issue':
-        return {'seat_no': 3, 'code': 'CLN-NEWW-CODE-2345'};
-      case '/api/org/admin/members/11':
-        return {'ok': true, 'status': 'suspended'};
-      case '/api/org/admin/billing':
-        return {
-          'organization': org(),
-          'current_price_per_seat_birr': 120,
-          'payment_instructions': 'Telebirr 0911000000',
-          'open_payment': null,
-          'payments': [
-            {'id': 1, 'kind': 'initial', 'seats': 5, 'seats_delta': 5, 'price_per_seat_birr': 120, 'amount_birr': 600, 'reference': 'TXN-1', 'status': 'confirmed', 'created_at': now(), 'note': ''}
-          ],
-          'history': [
-            {'id': 1, 'at': now(), 'event': 'initial_confirmed', 'seats': 5, 'status': 'active', 'amount_birr': 600, 'detail': '5 seat code(s) generated'}
-          ],
-        };
-      case '/api/org/admin/activity':
-        return {
-          'total': 1,
-          'page': 1,
-          'page_size': 25,
-          'entries': [
-            {'id': 1, 'at': now(), 'actor_id': 'AC1', 'actor_name': 'Hana', 'action': 'caregiver_login', 'target': 'AC1', 'detail': ''}
-          ],
-        };
-      case '/api/admin/clinic-settings':
-        return {'seat_price_birr': 120, 'payment_instructions': 'Telebirr 0911000000', 'currency': 'ETB'};
-      case '/api/admin/orgs':
-        return {
-          'awaiting_review': 1,
-          'organizations': [
-            {
-              ...org(),
-              'status': 'pending_payment',
-              'admin_name': 'Dr Abebe',
-              'admin_username': 'abebe.admin',
-              'seats_occupied': 0,
-              'seats_pending': 0,
-              'open_payment': {'id': 7, 'kind': 'initial', 'status': 'submitted', 'amount_birr': 600, 'reference': 'TXN-A-1001', 'seats': 5},
-            }
-          ],
-        };
-      case '/api/admin/orgs/ORGTEST0001/payments/7':
-        return {'ok': true};
+    if (p == '/api/org/me') return _fx(pending ? 'me_pending' : 'me');
+    if (p == '/api/org/admin/overview') return _fx(pending ? 'overview_pending' : 'overview');
+    if (p == '/api/org/admin/seats') return _fx('seats');
+    if (p == '/api/org/admin/billing') return _fx(pending ? 'billing_pending' : 'billing');
+    if (p == '/api/org/admin/activity') return _fx('activity');
+    if (o.method == 'POST') {
+      posts.add({'path': p, 'data': o.data});
+      if (p.endsWith('/reset_access') || (o.data is Map && o.data['action'] == 'reset_access')) {
+        return {'ok': true, 'code': 'RST-ABCD-EFGH-JKLM', 'expires_at': 1};
+      }
+      if (p.endsWith('/revoke')) return {'ok': true};
+      if (p.endsWith('/issue')) return {'seat_no': 3, 'code': 'CLN-NEW1-NEW2-NEW3'};
+      if (p == '/api/org/admin/billing/seats') {
+        return {..._fx('billing'), 'outcome': 'payment_required'};
+      }
+      return {'ok': true};
     }
     return null;
   }
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream,
+      Future<void>? cancelFuture) async {
     requests.add('${options.method} ${options.path}');
-    if (options.data is Map) bodies.add(Map<String, dynamic>.from(options.data as Map));
     final headers = {
       Headers.contentTypeHeader: ['application/json'],
     };
     final body = route(options);
-    if (body == null) return ResponseBody.fromString(jsonEncode({'error': 'not found'}), 404, headers: headers);
+    if (body == null) {
+      return ResponseBody.fromString(jsonEncode({'error': 'not found'}), 404, headers: headers);
+    }
     return ResponseBody.fromString(jsonEncode(body), 200, headers: headers);
   }
 
@@ -197,221 +61,186 @@ class _FakeClinicServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-(_FakeClinicServer, AccountApi) _api() {
-  final server = _FakeClinicServer();
-  return (server, AccountApi(dio: Dio()..httpClientAdapter = server));
-}
-
-Future<void> _size(WidgetTester tester, Size size) async {
+Future<_FakeServer> _pump(WidgetTester tester, Size size, {bool pending = false}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final server = _FakeServer(pending: pending);
+  final api = AccountApi(dio: Dio()..httpClientAdapter = server);
+  await tester.pumpWidget(MaterialApp(home: ClinicPortalScreen(api: api)));
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  return server;
 }
 
-Future<void> _enter(WidgetTester tester, String label, String text) async {
-  final f = find.widgetWithText(TextField, label);
-  await tester.ensureVisible(f);
-  await tester.enterText(f, text);
+Future<void> _nav(WidgetTester tester, String id) async {
+  await tester.tap(find.byKey(Key('clinic_nav_$id')));
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
 }
 
 void main() {
-  testWidgets('first screen offers caregiver and clinic registration, and both logins', (tester) async {
-    await _size(tester, const Size(900, 1400));
-    await tester.pumpWidget(const MaterialApp(home: AccountProfileScreen(lang: 'en')));
-    await tester.pumpAndSettle();
-    expect(find.text('Register as Caregiver'), findsOneWidget);
-    expect(find.text('Register as Clinical Organization'), findsOneWidget);
-    expect(find.byKey(const Key('auth_login_caregiver')), findsOneWidget);
-    expect(find.byKey(const Key('auth_login_clinical')), findsOneWidget);
-
-    // Login as Clinical -> choose a clinical role.
-    await tester.tap(find.byKey(const Key('auth_login_clinical')));
-    await tester.pumpAndSettle();
-    expect(find.text('Select your clinical role'), findsOneWidget);
-    expect(find.text('Clinical Administrator'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinical_role_caregiver')));
-    await tester.pumpAndSettle();
-    // Caregiver: full name, username and access code (plus a new password).
-    expect(find.widgetWithText(TextField, 'Full name'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Choose a username'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Clinical access code'), findsOneWidget);
-
-    // Independent caregiver registration is still the existing phone + PIN form.
-    await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('auth_register_caregiver')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('account_phone')), findsOneWidget);
-    expect(find.byKey(const Key('account_submit_btn')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('clinic registration: seats x server price, then payment waits for verification', (tester) async {
-    await _size(tester, const Size(900, 1600));
-    final (server, api) = _api();
-    await tester.pumpWidget(MaterialApp(home: ClinicRegistrationScreen(api: api)));
-    await tester.pumpAndSettle();
-
-    await _enter(tester, 'Clinical organization name', 'ABC Clinical Center');
-    await _enter(tester, 'Organization email', 'abc@clinic.test');
-    await _enter(tester, 'Contact phone number', '0911223344');
-    await _enter(tester, 'Organization address', 'Bole, Addis Ababa');
-    await _enter(tester, "Administrator's full name", 'Dr Abebe');
-    await _enter(tester, 'Administrator username', 'abebe.admin');
-    await _enter(tester, 'Administrator email', 'abebe@abc.test');
-    await _enter(tester, 'Password (8+ characters)', 'strong-pass-1');
-    await _enter(tester, 'Confirm password', 'different-pass');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('clinic_register_error')), findsOneWidget); // passwords differ
-    await _enter(tester, 'Confirm password', 'strong-pass-1');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
-    // Seats step: the price comes from the server, not the app.
-    expect(find.text('How many caregivers do you want to manage?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinic_seats_10')));
-    await tester.pumpAndSettle();
-    expect(find.text('1,200 ETB / month'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinic_seats_5')));
-    await tester.pumpAndSettle();
-    expect(find.text('600 ETB / month'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
-    // Review step shows the full calculation.
-    expect(find.byKey(const Key('clinic_review_seats')), findsOneWidget);
-    expect(find.text('120 ETB'), findsOneWidget);
-    expect(find.byKey(const Key('clinic_review_total')), findsOneWidget);
-    expect(find.text('600 ETB'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinic_create_btn')));
-    await tester.pumpAndSettle();
-
-    final reg = server.bodies.firstWhere((b) => b.containsKey('organization'));
-    expect(reg['seats'], 5);
-    expect(reg.containsKey('price'), isFalse); // the client never sends a price or status
-
-    // Payment: instructions + receipt reference; nothing is activated by the app.
-    expect(find.byKey(const Key('clinic_payment_card')), findsOneWidget);
-    expect(find.text('600 ETB'), findsWidgets);
-    expect(find.textContaining('Telebirr 0911000000'), findsOneWidget);
-    expect(find.text('Awaiting payment'), findsWidgets);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('registration is closed while the server has no seat price', (tester) async {
-    await _size(tester, const Size(900, 1600));
-    final (server, api) = _api();
-    server.price = null;
-    await tester.pumpWidget(MaterialApp(home: ClinicRegistrationScreen(api: api)));
-    await tester.pumpAndSettle();
-    await _enter(tester, 'Clinical organization name', 'ABC Clinical Center');
-    await _enter(tester, 'Organization email', 'abc@clinic.test');
-    await _enter(tester, 'Contact phone number', '0911223344');
-    await _enter(tester, 'Organization address', 'Bole');
-    await _enter(tester, "Administrator's full name", 'Dr Abebe');
-    await _enter(tester, 'Administrator username', 'abebe.admin');
-    await _enter(tester, 'Administrator email', 'abebe@abc.test');
-    await _enter(tester, 'Password (8+ characters)', 'strong-pass-1');
-    await _enter(tester, 'Confirm password', 'strong-pass-1');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('pricing has not been published'), findsOneWidget);
-  });
-
-  testWidgets('clinical portal: overview, caregivers, invitations and invite flow', (tester) async {
-    await _size(tester, const Size(1300, 1000));
-    final (server, api) = _api();
-    await tester.pumpWidget(MaterialApp(home: ClinicPortalScreen(api: api)));
-    await tester.pumpAndSettle();
-
-    // Sidebar has the 8 required sections.
-    for (final k in ['overview', 'caregivers', 'invitations', 'seats', 'billing', 'activity', 'settings', 'profile']) {
-      expect(find.byKey(Key('clinic_nav_$k')), findsOneWidget, reason: k);
+  testWidgets('sidebar lists the eight portal sections and overview shows real numbers',
+      (tester) async {
+    await _pump(tester, const Size(1280, 900));
+    for (final label in const [
+      'Overview',
+      'Caregivers',
+      'Invitations & Access Codes',
+      'Seat Management',
+      'Subscription & Billing',
+      'Activity & Logs',
+      'Organization Settings',
+      'Admin Profile',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
     }
+    expect(find.text('ABC Clinical Center'), findsWidgets);
     expect(find.text('Purchased seats'), findsOneWidget);
     expect(find.text('Active caregivers'), findsOneWidget);
     expect(find.text('Available seats'), findsOneWidget);
     expect(find.text('Pending invitations'), findsOneWidget);
-    expect(find.text('600 ETB'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('clinic_nav_caregivers')));
-    await tester.pumpAndSettle();
-    expect(find.text('Hana Tesfaye'), findsOneWidget);
-    expect(find.text('@hana'), findsOneWidget);
-    expect(find.text('Activated'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('clinic_nav_invitations')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('clinic_code_2')), findsOneWidget);
-    expect(find.text('CLN-AAAA-BBBB-CCCC'), findsOneWidget);
-    expect(find.byKey(const Key('clinic_issue_3')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinic_issue_3')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clinic_invite_confirm')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('clinic_secret_code')), findsOneWidget);
-    expect(find.text('CLN-NEWW-CODE-2345'), findsOneWidget);
-    expect(server.requests, contains('POST /api/org/admin/seats/3/issue'));
+    expect(find.text('6,000 ETB'), findsWidgets); // 5 seats x 1,200 from the server
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('clinical portal: suspending a caregiver asks first, then calls the server', (tester) async {
-    await _size(tester, const Size(1300, 1000));
-    final (server, api) = _api();
-    await tester.pumpWidget(MaterialApp(home: ClinicPortalScreen(api: api)));
+  testWidgets('caregivers table shows members, statuses and manage actions', (tester) async {
+    final server = await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'caregivers');
+    expect(find.text('Sara Tesfaye'), findsOneWidget);
+    expect(find.text('Dawit Alemu'), findsOneWidget);
+    expect(find.text('Suspended'), findsWidgets);
+    expect(find.text('Assigned'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('clinic_filter_suspended')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clinic_nav_caregivers')));
+    expect(find.text('Dawit Alemu'), findsOneWidget);
+    expect(find.text('Sara Tesfaye'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('clinic_filter_all')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clinic_member_menu_11')));
+    await tester.tap(find.byKey(const Key('clinic_member_menu_1')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suspend access'));
     await tester.pumpAndSettle();
-    expect(find.text('Suspend Hana Tesfaye?'), findsOneWidget);
-    expect(server.requests.where((r) => r.contains('/members/')), isEmpty);
-    await tester.tap(find.text('Suspend'));
+    await tester.tap(find.text('Suspend').last);
     await tester.pumpAndSettle();
-    expect(server.requests, contains('POST /api/org/admin/members/11'));
-    expect(server.bodies.last['action'], 'suspend');
-  });
-
-  testWidgets('billing and activity pages render real server data; narrow screens use a drawer', (tester) async {
-    await _size(tester, const Size(1300, 1000));
-    final (_, api) = _api();
-    await tester.pumpWidget(MaterialApp(home: ClinicPortalScreen(api: api)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('clinic_nav_billing')));
-    await tester.pumpAndSettle();
-    expect(find.text('Current subscription'), findsOneWidget);
-    expect(find.byKey(const Key('clinic_bill_total')), findsOneWidget);
-    expect(find.text('Payment history'), findsOneWidget);
-    expect(find.text('Subscription started'), findsWidgets);
-    await tester.tap(find.byKey(const Key('clinic_nav_activity')));
-    await tester.pumpAndSettle();
-    expect(find.text('Caregiver signed in'), findsOneWidget);
-
-    await _size(tester, const Size(420, 900));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('clinic_nav_overview')), findsNothing); // collapsed into a drawer
+    expect(server.posts.any((p) => (p['data'] as Map?)?['action'] == 'suspend'), isTrue);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('owner Clinics section: confirm a submitted payment', (tester) async {
-    await _size(tester, const Size(1300, 1000));
-    final (server, api) = _api();
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AdminClinicsView(api: api))));
+  testWidgets('wide screens show the caregiver table with the manage menu on screen',
+      (tester) async {
+    await _pump(tester, const Size(1800, 900));
+    await _nav(tester, 'caregivers');
+    expect(find.byKey(const Key('clinic_caregiver_table')), findsOneWidget);
+    expect(find.text('Activated'), findsWidgets);
+    final menu = tester.getCenter(find.byKey(const Key('clinic_member_menu_1')));
+    expect(menu.dx, lessThan(1800));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('access codes: unused codes can be copied and revoked, used ones are cleared',
+      (tester) async {
+    final server = await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'codes');
+    expect(find.textContaining('CLN-'), findsWidgets);
+    expect(find.byKey(const Key('clinic_copy_all')), findsOneWidget);
+    expect(find.textContaining('code used and cleared'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('clinic_revoke_3')));
     await tester.pumpAndSettle();
-    expect(find.text('ABC Clinical Center'), findsOneWidget);
-    expect(find.byKey(const Key('admin_clinic_waiting')), findsOneWidget);
-    expect(find.textContaining('TXN-A-1001'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('admin_org_confirm_ORGTEST0001')));
+    await tester.tap(find.text('Revoke code'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Only confirm after you have seen this money arrive'), findsOneWidget);
-    await tester.tap(find.text('Payment received'));
+    expect(server.posts.any((p) => (p['path'] as String).endsWith('/revoke')), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('seat management shows every seat and the capacity dialog previews cost',
+      (tester) async {
+    await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'seats');
+    expect(find.byKey(const Key('clinic_seat_1')), findsOneWidget);
+    expect(find.byKey(const Key('clinic_seat_5')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('clinic_change_seats')));
     await tester.pumpAndSettle();
-    expect(server.requests, contains('POST /api/admin/orgs/ORGTEST0001/payments/7'));
-    expect(server.bodies.last['action'], 'confirm');
+    await tester.tap(find.byKey(const Key('clinic_seats_plus')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('rest of your current month (up to 1,200 ETB)'), findsOneWidget);
+    expect(find.textContaining('7,200 ETB'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('billing shows plan, total and payment history', (tester) async {
+    await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'billing');
+    expect(find.byKey(const Key('clinic_billing_seats')), findsOneWidget);
+    expect(find.byKey(const Key('clinic_billing_total')), findsOneWidget);
+    expect(find.text('PAYMENT HISTORY'), findsOneWidget);
+    expect(find.text('Cancel subscription'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unpaid organization sees a payment card and no access codes', (tester) async {
+    final server = await _pump(tester, const Size(1280, 900), pending: true);
+    expect(find.byKey(const Key('clinic_status_notice')), findsOneWidget);
+    await _nav(tester, 'billing');
+    expect(find.byKey(const Key('clinic_payment_card')), findsOneWidget);
+    expect(find.byKey(const Key('clinic_payment_instructions')), findsOneWidget);
+    // The server's payment methods are offered; the receipt carries the choice.
+    expect(find.byKey(const Key('pay_method_telebirr')), findsOneWidget);
+    expect(find.byKey(const Key('pay_method_cbe_transfer')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pay_method_cbe_transfer')));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).last, 'FT24XYZ789');
+    await tester.ensureVisible(find.text('Submit receipt'));
+    await tester.tap(find.text('Submit receipt'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final sent = server.posts.lastWhere((p) => '${p['path']}'.endsWith('/reference'));
+    expect(sent['data'], {'reference': 'FT24XYZ789', 'method': 'cbe_transfer'});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('starting a payment offers monthly and yearly with the saving', (tester) async {
+    final server = await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'billing');
+    await tester.ensureVisible(find.text('Pay next month early'));
+    await tester.tap(find.text('Pay next month early'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('plan_cycle_monthly')), findsOneWidget);
+    expect(find.byKey(const Key('plan_cycle_yearly')), findsOneWidget);
+    // 5 seats: 5 x 1,200 monthly; 5 x 12,000 yearly (10 months charged).
+    expect(find.text('6,000 ETB'), findsWidgets);
+    expect(find.text('60,000 ETB'), findsOneWidget);
+    expect(find.textContaining('2 months free'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('plan_cycle_yearly')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('clinic_checkout_confirm')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    final sent = server.posts.lastWhere((p) => p['path'] == '/api/org/admin/billing/checkout');
+    expect(sent['data'], {'billing_cycle': 'yearly'});
+  });
+
+  testWidgets('activity, settings and profile pages render', (tester) async {
+    await _pump(tester, const Size(1280, 900));
+    await _nav(tester, 'activity');
+    expect(find.text('Organization registered'), findsOneWidget);
+    await _nav(tester, 'settings');
+    expect(find.text('Save changes'), findsOneWidget);
+    await _nav(tester, 'profile');
+    expect(find.text('Clinical Administrator'), findsWidgets);
+    expect(find.text('Change password'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('phone layout uses a drawer and does not overflow', (tester) async {
+    await _pump(tester, const Size(390, 800));
+    expect(find.byKey(const Key('clinic_nav_overview')), findsNothing); // drawer closed
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('clinic_nav_codes')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('clinic_nav_caregivers')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.text('Sara Tesfaye'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

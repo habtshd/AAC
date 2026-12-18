@@ -1,0 +1,131 @@
+{
+ "organization": {
+  "id": "ORG3B0A4AC25A",
+  "name": "ABC Clinical Center",
+  "email": "abc@x.org",
+  "phone": "0911222333",
+  "address": "Bole, Addis Ababa",
+  "status": "active",
+  "seats": 5,
+  "price_per_seat_birr": 1200,
+  "monthly_amount_birr": 6000,
+  "billing_cycle": "monthly",
+  "cycle_amount_birr": 6000,
+  "created_at": 1797533653186,
+  "subscription_started_at": 1797533653235,
+  "next_billing_at": 1800125653235,
+  "grace_ends_at": 1800730453235,
+  "cancel_at_period_end": false,
+  "has_access": true
+ },
+ "current_price_per_seat_birr": 1200,
+ "pricing": {
+  "currency": "ETB",
+  "standard_monthly_birr": 1200,
+  "yearly_months_charged": 10,
+  "personal": {
+   "monthly_birr": 1200,
+   "yearly_birr": 12000,
+   "yearly_list_birr": 14400,
+   "yearly_saving_birr": 2400,
+   "yearly_saving_percent": 16.7,
+   "yearly_months_free": 2
+  },
+  "clinic_seat": {
+   "monthly_birr": 1200,
+   "yearly_birr": 12000,
+   "yearly_list_birr": 14400,
+   "yearly_saving_birr": 2400,
+   "yearly_saving_percent": 16.7,
+   "yearly_months_free": 2
+  },
+  "methods": [
+   {
+    "id": "telebirr",
+    "label": "Telebirr",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cbe_birr",
+    "label": "CBE Birr",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cbe_transfer",
+    "label": "Commercial Bank of Ethiopia transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "awash",
+    "label": "Awash Bank transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "dashen",
+    "label": "Dashen Bank transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "abyssinia",
+    "label": "Bank of Abyssinia transfer",
+    "enabled": true,
+    "instructions": ""
+   },
+   {
+    "id": "cash",
+    "label": "Cash deposit / in person",
+    "enabled": true,
+    "instructions": ""
+   }
+  ],
+  "payment_instructions": "Telebirr 0911 000 000 (Ethiopian AAC)"
+ },
+ "payment_instructions": "Telebirr 0911 000 000 (Ethiopian AAC)",
+ "open_payment": null,
+ "payments": [
+  {
+   "id": 1,
+   "kind": "initial",
+   "seats": 5,
+   "seats_delta": 5,
+   "price_per_seat_birr": 1200,
+   "amount_birr": 6000,
+   "reference": "FT24ABC123",
+   "cycle": "monthly",
+   "method": "telebirr",
+   "period_days": 30,
+   "status": "confirmed",
+   "created_at": 1797533653186,
+   "submitted_at": 1797533653230,
+   "decided_at": 1797533653235,
+   "note": "",
+   "period_start": 1797533653235,
+   "period_end": 1800125653235
+  }
+ ],
+ "history": [
+  {
+   "id": 2,
+   "at": 1797533653323,
+   "event": "became_expired",
+   "seats": 5,
+   "status": "expired",
+   "amount_birr": 0,
+   "detail": "Billing date passed (active -> expired)"
+  },
+  {
+   "id": 1,
+   "at": 1797533653241,
+   "event": "initial_confirmed",
+   "seats": 5,
+   "status": "active",
+   "amount_birr": 6000,
+   "detail": "5 seat code(s) generated"
+  }
+ ]
+}

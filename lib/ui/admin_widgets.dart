@@ -1133,10 +1133,10 @@ class DonutSlice {
 
 class AdminDonut extends StatelessWidget {
   const AdminDonut(
-      {super.key, required this.slices, this.size = 150, this.centerLabel = 'accounts'});
+      {super.key, required this.slices, this.size = 150, this.unit = 'accounts'});
   final List<DonutSlice> slices;
   final double size;
-  final String centerLabel;
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
@@ -1157,7 +1157,7 @@ class AdminDonut extends StatelessWidget {
                 children: [
                   Text('$total',
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                  Text(centerLabel,
+                  Text(unit,
                       style: const TextStyle(fontSize: 11, color: AdminColors.muted)),
                 ],
               ),

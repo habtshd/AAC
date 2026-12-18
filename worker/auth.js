@@ -13,15 +13,9 @@
 //   * 5 wrong PINs lock the account for 15 minutes.
 
 import { handleAdminRoutes } from './admin.js';
-import { caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
-import {
-  adminResetTempCode,
-  deviceOwner,
-  ensureAccountColumns,
-  handleDeviceRoutes,
-  tempCodeExpired,
-  unconfirmed,
-} from './device_accounts.js';
+import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
+import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
+import { ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
@@ -153,7 +147,8 @@ function maskPhone(phone) {
 function publicAccount(row) {
   return {
     id: row.id,
-    phone: row.phone,
+    // Accounts created automatically from a device have no phone number.
+    phone: String(row.phone || '').startsWith('device:') ? '' : row.phone,
     role: row.role,
     status: row.status,
     display_name: row.display_name,
@@ -162,10 +157,9 @@ function publicAccount(row) {
     username: row.username ?? null,
     email: row.email ?? null,
     org_id: row.org_id ?? null,
-    // Individual caregiver = the plain 'caregiver' role (clinic seats are org_caregiver).
-    account_type: row.role === 'caregiver' ? 'individual_caregiver' : row.role,
-    credentials_confirmed: row.credentials_confirmed !== false,
-    origin: row.account_origin ?? 'registered',
+    auto_created: row.auto_created === true,
+    must_confirm: row.must_confirm === true,
+    account_kind: row.account_kind || '',
   };
 }
 
@@ -258,8 +252,18 @@ async function readJson(request) {
   }
 }
 
+const blockedReason = new WeakMap();
+
+/** Why a signed-in clinical caregiver was refused, if that is the reason. */
+function unauthorized(request, headers) {
+  const why = blockedReason.get(request);
+  return why
+    ? json({ error: why, code: 'clinic_access_blocked' }, 403, headers)
+    : json({ error: 'Sign in required.' }, 401, headers);
+}
+
 /** Resolves the signed-in, still-valid account for a request, or null. */
-async function authenticate(request, env, sql, { allowBlockedCaregiver = false } = {}) {
+async function authenticate(request, env, sql) {
   const header = request.headers.get('Authorization') || '';
   const m = /^Bearer\s+(.+)$/i.exec(header);
   if (!m) return null;
@@ -267,16 +271,20 @@ async function authenticate(request, env, sql, { allowBlockedCaregiver = false }
   if (!id) return null;
   const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [id]);
   const row = (res.rows || [])[0];
-  if (!row) return null;
-  // /api/org/me lets a blocked clinical caregiver learn WHY (removed, suspended,
-  // subscription lapsed) so the app can show it. It exposes no data.
-  if (allowBlockedCaregiver && row.role === 'org_caregiver') return row;
-  if (row.status === 'suspended') return null;
+  if (!row || row.status === 'suspended') return null;
+  // An automatically created account has no session until its owner has set
+  // their own credentials, so it can never reach a sensitive operation.
+  if (row.must_confirm === true) return null;
   // A clinical caregiver is only valid while their membership is active and
   // their organization's subscription still grants access.
   if (row.role === 'org_caregiver') {
     const access = await caregiverAccess(env, sql, row);
-    if (!access.allowed) return null;
+    if (!access.allowed) {
+      // Remember why, so the caller can answer 403 with a reason instead of a
+      // bare "sign in" (the person IS signed in; their clinic access is paused).
+      blockedReason.set(request, ACCESS_MESSAGES[access.reason] || 'Your clinic access is paused.');
+      return null;
+    }
   }
   await touchActivity(env, sql, row.id, row.last_seen_at, Date.now());
   return row;
@@ -352,26 +360,15 @@ async function login(request, env, sql, h) {
   const body = await readJson(request);
   if (!body) return json({ error: 'invalid JSON' }, 400, h);
   const phone = normalizePhone(body.phone);
-  const username = String(body.username ?? '').trim().slice(0, 40);
-  const byUsername = !phone && username.length > 0;
   const pin = String(body.pin ?? '');
-  const generic = () =>
-    json({ error: byUsername ? 'Username or password is not correct.' : 'Phone number or PIN is not correct.' }, 401, h);
-  if ((!phone && !byUsername) || pin.length === 0 || pin.length > MAX_PIN_LENGTH) return generic();
+  const generic = () => json({ error: 'Phone number or PIN is not correct.' }, 401, h);
+  if (!phone || pin.length === 0 || pin.length > MAX_PIN_LENGTH) return generic();
 
-  // Caregiver accounts created from a device sign in with username + code.
-  // Clinic accounts keep their own /api/org/login.
-  const res = byUsername
-    ? await sql(
-        env.DATABASE_URL,
-        "SELECT * FROM aac_accounts WHERE lower(username) = lower($1) AND role IN ('caregiver', 'clinical', 'admin');",
-        [username],
-      )
-    : await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE phone = $1;', [phone]);
+  const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE phone = $1;', [phone]);
   const row = (res.rows || [])[0];
   if (!row) {
     await dummyVerify(pin);
-    await audit(env, sql, '', 'login_unknown_phone', byUsername ? `user:${username.slice(0, 3)}***` : maskPhone(phone));
+    await audit(env, sql, '', 'login_unknown_phone', maskPhone(phone));
     return generic();
   }
   const now = Date.now();
@@ -395,9 +392,6 @@ async function login(request, env, sql, h) {
     await audit(env, sql, row.id, lock ? 'login_locked' : 'login_failed', row.id);
     return generic();
   }
-  if (tempCodeExpired(row, now)) {
-    return json({ error: 'This temporary code has expired. Ask an administrator for a new one.' }, 401, h);
-  }
   const upd = await sql(
     env.DATABASE_URL,
     'UPDATE aac_accounts SET failed_attempts = 0, locked_until = 0, last_login_at = $2 WHERE id = $1 RETURNING *;',
@@ -410,7 +404,6 @@ async function login(request, env, sql, h) {
 }
 
 async function changePin(request, env, sql, h, account) {
-  if (account.credentials_confirmed === false) return json(unconfirmed(), 403, h);
   const body = await readJson(request);
   if (!body) return json({ error: 'invalid JSON' }, 400, h);
   const oldPin = String(body.old_pin ?? '');
@@ -435,34 +428,13 @@ async function updateProfile(request, env, sql, h, account) {
   if (!body) return json({ error: 'invalid JSON' }, 400, h);
   const displayName = String(body.display_name ?? '').trim().slice(0, 60);
   if (!displayName) return json({ error: 'Enter your name.' }, 400, h);
-  const wantsUsername = body.username != null && String(body.username).trim() !== '';
-  const username = wantsUsername ? String(body.username).trim() : null;
-  const changingUsername = wantsUsername && username.toLowerCase() !== String(account.username ?? '').toLowerCase();
-  if (changingUsername) {
-    // Changing how you sign in is sensitive: needs permanent credentials and the current password.
-    if (account.credentials_confirmed === false) return json(unconfirmed(), 403, h);
-    if (!/^[A-Za-z0-9._-]{3,30}$/.test(username)) {
-      return json({ error: 'Username must be 3-30 letters, numbers, dots, dashes or underscores.' }, 400, h);
-    }
-    if (!(await verifyPin(String(body.current_password ?? ''), account.pin_hash))) {
-      await audit(env, sql, account.id, 'change_username_failed', account.id);
-      return json({ error: 'Current password is not correct.' }, 401, h);
-    }
-  }
-  try {
-    const res = await sql(
-      env.DATABASE_URL,
-      'UPDATE aac_accounts SET display_name = $2, username = CASE WHEN $4::boolean THEN $3::text ELSE username END WHERE id = $1 RETURNING *;',
-      [account.id, displayName, username, changingUsername],
-    );
-    await audit(env, sql, account.id, changingUsername ? 'change_username' : 'update_profile', account.id);
-    return json({ account: publicAccount((res.rows || [])[0]) }, 200, h);
-  } catch (err) {
-    if (String(err?.message ?? err).includes('aac_accounts_username_uq')) {
-      return json({ error: 'That username is already taken.' }, 409, h);
-    }
-    throw err;
-  }
+  const res = await sql(
+    env.DATABASE_URL,
+    'UPDATE aac_accounts SET display_name = $2 WHERE id = $1 RETURNING *;',
+    [account.id, displayName],
+  );
+  await audit(env, sql, account.id, 'update_profile', account.id);
+  return json({ account: publicAccount((res.rows || [])[0]) }, 200, h);
 }
 
 async function adminAction(request, env, sql, h, admin, targetId) {
@@ -514,6 +486,8 @@ async function adminAction(request, env, sql, h, admin, targetId) {
   return json({ account: publicAccount((upd.rows || [])[0]) }, 200, h);
 }
 
+const billingCore = () => ({ json, audit, readJson });
+
 /**
  * Handles /api/auth/* and /api/admin/*. Returns a Response, or null when the
  * path is not one of ours.
@@ -537,35 +511,45 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
   try {
     await ensureAuthSchema(env, sql);
     await ensureOrgSchema(env, sql);
-    await ensureAccountColumns(env, sql);
-
-    const core = {
-      json,
-      audit,
-      readJson,
-      sql,
-      authenticate,
-      authenticateAny: (req, e, q) => authenticate(req, e, q, { allowBlockedCaregiver: true }),
-      normalizePhone,
-      hashPin,
-      verifyPin,
-      dummyVerify,
-      signToken,
-      publicAccount,
-      touchActivity,
-      MAX_FAILED,
-      LOCK_MS,
-    };
-
-    if (path.startsWith('/api/org/')) {
-      const orgRes = await handleOrgRoutes(request, env, url, headers, sql, core);
-      if (orgRes) return orgRes;
-      return json({ error: 'not found' }, 404, headers);
-    }
+    await ensurePersonalSchema(env, sql);
 
     if (path.startsWith('/api/device/')) {
-      const deviceRes = await handleDeviceRoutes(request, env, url, headers, core);
-      if (deviceRes) return deviceRes;
+      return await handleDeviceRoutes(request, env, url, headers, sql, {
+        json,
+        audit,
+        readJson,
+        authenticate,
+        hashPin,
+        verifyPin,
+        dummyVerify,
+        signToken,
+        publicAccount,
+        MAX_FAILED,
+        LOCK_MS,
+      });
+    }
+    await ensureConversionSchema(env, sql);
+
+    if (path.startsWith('/api/org/')) {
+      const core = {
+        json,
+        audit,
+        readJson,
+        sql,
+        authenticate,
+        unauthorized,
+        normalizePhone,
+        hashPin,
+        verifyPin,
+        dummyVerify,
+        signToken,
+        publicAccount,
+        touchActivity,
+        MAX_FAILED,
+        LOCK_MS,
+      };
+      const orgRes = await handleOrgRoutes(request, env, url, headers, sql, core);
+      if (orgRes) return orgRes;
       return json({ error: 'not found' }, 404, headers);
     }
 
@@ -573,8 +557,14 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     if (path === '/api/auth/login' && request.method === 'POST') return await login(request, env, sql, headers);
 
     const account = await authenticate(request, env, sql);
-    if (!account) return json({ error: 'Sign in required.' }, 401, headers);
+    if (path === '/api/auth/billing/plans' && request.method === 'GET') {
+      return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
+    if (!account) return unauthorized(request, headers);
 
+    if (path.startsWith('/api/auth/billing/')) {
+      return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
     if (path === '/api/auth/me' && request.method === 'GET') {
       return json({ account: publicAccount(account) }, 200, headers);
     }
@@ -601,6 +591,10 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
       });
       if (portalRes) return portalRes;
 
+      // Caregiver subscription payments: receipt review.
+      const billRes = await handleAdminBillingRoutes(request, env, url, headers, sql, account, { ...billingCore(), maskPhone });
+      if (billRes) return billRes;
+
       // Clinical organizations: payment verification and seat price.
       const orgAdminRes = await handleAppAdminOrgRoutes(request, env, url, headers, sql, account, {
         json,
@@ -618,10 +612,6 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
            LIMIT 500;`,
         );
         return json({ accounts: (res.rows || []).map(publicAccount) }, 200, headers);
-      }
-      const resetMatch = /^\/api\/admin\/device-accounts\/([A-Za-z0-9]+)\/reset-code$/.exec(path);
-      if (resetMatch && request.method === 'POST') {
-        return await adminResetTempCode(env, headers, core, account, resetMatch[1]);
       }
       const m = /^\/api\/admin\/accounts\/([A-Za-z0-9]+)$/.exec(path);
       if (m && request.method === 'POST') return await adminAction(request, env, sql, headers, account, m[1]);
@@ -671,12 +661,4 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     console.error('auth route error', String(err));
     return json({ error: 'Server error. Please try again.' }, 500, headers);
   }
-}
-
-/** Used by the data routes in index.js: who owns this request's data? */
-export async function resolveOwner(request, env, sql, deviceId) {
-  return deviceOwner(request, env, sql, deviceId, async (req) => {
-    const m = /^Bearer\s+(.+)$/i.exec(req.headers.get('Authorization') || '');
-    return m && env.AUTH_SECRET ? await verifyToken(env, m[1].trim()) : null;
-  });
 }

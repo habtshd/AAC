@@ -874,6 +874,7 @@ class AppSettings {
     this.language = 'am',
     this.showPredictionStrip = false,
     this.showAmharicKeyboard = false,
+    this.voiceGender = 'female',
   });
 
   final int gridColumns;
@@ -925,6 +926,9 @@ class AppSettings {
   /// Optional in-app Amharic / Ethiopic keyboard toggle in Settings (OFF by default).
   final bool showAmharicKeyboard;
 
+  /// 'female' (the current clips) or 'male' (`<name>_male` clips when present).
+  final String voiceGender;
+
   static const Set<String> supportedLanguages = {'am', 'en', 'om', 'ti'};
 
   String get resolvedLanguage =>
@@ -947,6 +951,7 @@ class AppSettings {
     String? language,
     bool? showPredictionStrip,
     bool? showAmharicKeyboard,
+    String? voiceGender,
   }) =>
       AppSettings(
         gridColumns: gridColumns ?? this.gridColumns,
@@ -968,6 +973,7 @@ class AppSettings {
         language: language ?? this.language,
         showPredictionStrip: showPredictionStrip ?? this.showPredictionStrip,
         showAmharicKeyboard: showAmharicKeyboard ?? this.showAmharicKeyboard,
+        voiceGender: voiceGender ?? this.voiceGender,
       );
 }
 

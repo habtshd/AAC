@@ -1,0 +1,68 @@
+{
+ "seat_price_birr": 1200,
+ "personal_price_birr": 1200,
+ "yearly_months_charged": 10,
+ "methods": [
+  {
+   "id": "telebirr",
+   "label": "Telebirr",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "cbe_birr",
+   "label": "CBE Birr",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "cbe_transfer",
+   "label": "Commercial Bank of Ethiopia transfer",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "awash",
+   "label": "Awash Bank transfer",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "dashen",
+   "label": "Dashen Bank transfer",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "abyssinia",
+   "label": "Bank of Abyssinia transfer",
+   "enabled": true,
+   "instructions": ""
+  },
+  {
+   "id": "cash",
+   "label": "Cash deposit / in person",
+   "enabled": true,
+   "instructions": ""
+  }
+ ],
+ "payment_instructions": "Telebirr 0911 000 000 (Ethiopian AAC)",
+ "currency": "ETB",
+ "standard_monthly_birr": 1200,
+ "personal": {
+  "monthly_birr": 1200,
+  "yearly_birr": 12000,
+  "yearly_list_birr": 14400,
+  "yearly_saving_birr": 2400,
+  "yearly_saving_percent": 16.7,
+  "yearly_months_free": 2
+ },
+ "clinic_seat": {
+  "monthly_birr": 1200,
+  "yearly_birr": 12000,
+  "yearly_list_birr": 14400,
+  "yearly_saving_birr": 2400,
+  "yearly_saving_percent": 16.7,
+  "yearly_months_free": 2
+ }
+}

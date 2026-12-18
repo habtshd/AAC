@@ -202,40 +202,30 @@ class _FakeServer implements HttpClientAdapter {
         'totals': {
           'total': 4,
           'without_account': 1,
-          'converted': 2,
-          'linked': 1,
-          'registered': 0,
           'active': 3,
-          'awaiting_setup': 1,
+          'active_days': 30,
+          'converted': 2,
+          'confirmed': 1,
+          'pending': 1,
         },
         'devices': [
           {
             'id': 'UA0042',
             'created_at': DateTime.now().millisecondsSinceEpoch,
-            'first_seen_at': DateTime.now().millisecondsSinceEpoch,
-            'last_activity': DateTime.now().millisecondsSinceEpoch - 60000,
             'account_type': 'caregiver',
             'name': '',
             'migrated': false,
-            'status': 'converted',
-            'username': 'caregiver_007',
+            'first_seen': DateTime.now().millisecondsSinceEpoch,
+            'last_activity': DateTime.now().millisecondsSinceEpoch,
+            'conversion': 'confirmed',
+            'username': 'amare_k',
             'converted_at': DateTime.now().millisecondsSinceEpoch,
-            'images': 5,
+            'images': 3,
             'custom_words': 3,
             'categories': null,
             'favorites': 0,
           }
         ],
-      };
-    }
-    if (p == '/api/admin/devices/analytics') {
-      final day = DateTime.now().millisecondsSinceEpoch ~/ 86400000;
-      return {
-        'conversion_rate': 0.5,
-        'converted_30d': [
-          for (var i = 0; i < 30; i++) {'day': day - 29 + i, 'count': i % 3},
-        ],
-        'migrations': {'verified': 2, 'needs_review': 0, 'applied': 0, 'images_moved': 7},
       };
     }
     if (p == '/api/admin/app-info') {
@@ -356,7 +346,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('no-account devices show conversion status and analytics', (tester) async {
+  testWidgets('no-account devices are listed with their conversion status', (tester) async {
     await _pump(tester, const Size(1280, 900));
     await tester.tap(find.byKey(const Key('admin_nav_devices')));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
@@ -364,9 +354,8 @@ void main() {
     expect(find.text('UA0042'), findsOneWidget);
     expect(find.text('Identified devices'), findsOneWidget);
     expect(find.text('Converted to accounts'), findsOneWidget);
-    expect(find.text('caregiver_007'), findsOneWidget);
-    expect(find.text('Converted'), findsWidgets);
-    expect(find.byKey(const Key('admin_devices_conversion_panel')), findsOneWidget);
+    expect(find.text('amare_k'), findsOneWidget);
+    expect(find.text('Confirmed'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/account_api.dart';
 import 'admin_widgets.dart';
+import 'billing_plan.dart';
 import 'clinic_common.dart';
 import 'clinic_payment.dart';
 import 'clinic_portal_screen.dart';
@@ -18,8 +19,7 @@ class ClinicRegistrationScreen extends StatefulWidget {
   final AccountApi api;
 
   @override
-  State<ClinicRegistrationScreen> createState() =>
-      _ClinicRegistrationScreenState();
+  State<ClinicRegistrationScreen> createState() => _ClinicRegistrationScreenState();
 }
 
 class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
@@ -48,6 +48,9 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
   int _maxSeats = 500;
   int _billingDays = 30;
   String _instructions = '';
+  PlanPrices? _prices;
+  String _cycle = 'monthly';
+  List<Map<String, dynamic>> _methods = const [];
 
   Map<String, dynamic>? _payment;
   Map<String, dynamic>? _created;
@@ -78,12 +81,13 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
       final p = asMap(await widget.api.orgPlans());
       if (!mounted) return;
       setState(() {
-        _price =
-            p['seat_price_birr'] is num ? asInt(p['seat_price_birr']) : null;
+        _price = p['seat_price_birr'] is num ? asInt(p['seat_price_birr']) : null;
         _minSeats = asInt(p['min_seats'], 1);
         _maxSeats = asInt(p['max_seats'], 500);
         _billingDays = asInt(p['billing_days'], 30);
         _instructions = (p['payment_instructions'] ?? '').toString();
+        _prices = p['clinic_seat'] is Map ? PlanPrices.fromMap(asMap(p['clinic_seat'])) : null;
+        _methods = asMaps(p['methods']);
         _loadingPlans = false;
       });
     } on AccountApiException catch (e) {
@@ -100,24 +104,18 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
 
   String? _validateDetails() {
     if (_orgName.text.trim().length < 2) return 'Enter the organization name.';
-    if (!_emailRe.hasMatch(_orgEmail.text.trim()))
-      return 'Enter a valid organization email.';
+    if (!_emailRe.hasMatch(_orgEmail.text.trim())) return 'Enter a valid organization email.';
     if (_orgPhone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 7) {
       return 'Enter a valid contact phone number.';
     }
-    if (_orgAddress.text.trim().length < 3)
-      return 'Enter the organization address.';
-    if (_adminName.text.trim().length < 2)
-      return "Enter the administrator's full name.";
+    if (_orgAddress.text.trim().length < 3) return 'Enter the organization address.';
+    if (_adminName.text.trim().length < 2) return "Enter the administrator's full name.";
     if (!_userRe.hasMatch(_adminUser.text.trim())) {
       return 'Username: 3-30 letters, numbers, dots, dashes or underscores.';
     }
-    if (!_emailRe.hasMatch(_adminEmail.text.trim()))
-      return 'Enter a valid administrator email.';
-    if (_adminPass.text.length < 8)
-      return 'Password must be at least 8 characters.';
-    if (_adminPass.text != _adminPass2.text)
-      return 'The two passwords do not match.';
+    if (!_emailRe.hasMatch(_adminEmail.text.trim())) return 'Enter a valid administrator email.';
+    if (_adminPass.text.length < 8) return 'Password must be at least 8 characters.';
+    if (_adminPass.text != _adminPass2.text) return 'The two passwords do not match.';
     return null;
   }
 
@@ -160,6 +158,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
           'password': _adminPass.text,
         },
         seats: _seats,
+        billingCycle: _cycle,
       ));
       if (!mounted) return;
       setState(() {
@@ -192,8 +191,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
 
   void _openPortal() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-          builder: (_) => ClinicPortalScreen(api: widget.api)),
+      MaterialPageRoute<void>(builder: (_) => ClinicPortalScreen(api: widget.api)),
     );
   }
 
@@ -225,9 +223,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
               children: [
                 _Stepper(step: _step),
                 const SizedBox(height: 20),
-                if (_error != null)
-                  ClinicNotice(_error!,
-                      noticeKey: const Key('clinic_register_error')),
+                if (_error != null) ClinicNotice(_error!, noticeKey: const Key('clinic_register_error')),
                 if (_loadingPlans)
                   const Padding(
                     padding: EdgeInsets.all(40),
@@ -252,8 +248,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
         title: title,
         subtitle: subtitle,
         padding: const EdgeInsets.all(22),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
 
   Widget _details() => _card(
@@ -308,8 +303,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
               icon: Icons.lock_outline,
               obscure: true),
           const SizedBox(height: 4),
-          ClinicButton(
-              label: 'Continue', icon: Icons.arrow_forward, onPressed: _next),
+          ClinicButton(label: 'Continue', icon: Icons.arrow_forward, onPressed: _next),
         ],
       );
 
@@ -362,8 +356,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
               filled: true,
               fillColor: const Color(0xFFF1F4F8),
               border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none),
+                  borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
           ),
         ],
@@ -371,15 +364,24 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
         if (_price == null)
           const ClinicNotice(
               'Clinic pricing has not been published yet, so registration is not open. Please contact the app owner.')
-        else
-          _PriceStrip(seats: _seats, price: _price!),
+        else ...[
+          if (_prices != null) ...[
+            BillingCyclePicker(
+              prices: _prices!,
+              value: _cycle,
+              units: _seats > 0 ? _seats : 1,
+              unitName: 'seat',
+              onChanged: (c) => setState(() => _cycle = c),
+            ),
+            const SizedBox(height: 14),
+          ],
+          _PriceStrip(seats: _seats, price: _unitPrice, cycle: _cycle),
+        ],
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
               child: ClinicButton(
-                  label: 'Back',
-                  outlined: true,
-                  onPressed: () => setState(() => _step = 0))),
+                  label: 'Back', outlined: true, onPressed: () => setState(() => _step = 0))),
           const SizedBox(width: 12),
           Expanded(
               child: ClinicButton(
@@ -391,16 +393,18 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
     );
   }
 
+  int get _unitPrice => _prices?.amount(_cycle) ?? (_price ?? 0);
+
   Widget _review() {
-    final price = _price ?? 0;
+    final price = _unitPrice;
     final total = _seats * price;
-    final next = DateTime.now().add(Duration(days: _billingDays));
+    final yearly = _cycle == 'yearly';
+    final days = yearly ? 365 : _billingDays;
+    final next = DateTime.now().add(Duration(days: days));
     Widget row(String k, String v, {Key? key, bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(children: [
-            Expanded(
-                child:
-                    Text(k, style: const TextStyle(color: AdminColors.muted))),
+            Expanded(child: Text(k, style: const TextStyle(color: AdminColors.muted))),
             Flexible(
               child: Text(v,
                   key: key,
@@ -412,24 +416,24 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
           ]),
         );
     return _card(
-      'Monthly subscription',
-      'Total = caregiver seats × price per seat. You pay once a month.',
+      yearly ? 'Yearly subscription' : 'Monthly subscription',
+      yearly
+          ? 'Total = caregiver seats × yearly price per seat. You pay once a year.'
+          : 'Total = caregiver seats × price per seat. You pay once a month.',
       [
         row('Organization', _orgName.text.trim()),
         const Divider(height: 1),
-        row('Caregiver seats', '$_seats',
-            key: const Key('clinic_review_seats')),
+        row('Caregiver seats', '$_seats', key: const Key('clinic_review_seats')),
         const Divider(height: 1),
-        row('Price per caregiver seat', fmtBirr(price),
-            key: const Key('clinic_review_price')),
+        row(yearly ? 'Yearly price per seat' : 'Price per caregiver seat', fmtBirr(price), key: const Key('clinic_review_price')),
         const Divider(height: 1),
-        row('Total monthly subscription', fmtBirr(total),
+        row(yearly ? 'Total yearly subscription' : 'Total monthly subscription', fmtBirr(total),
             key: const Key('clinic_review_total'), bold: true),
         const Divider(height: 1),
-        row('Billing cycle', 'Monthly'),
+        row('Billing cycle', cycleLabel(_cycle)),
         const Divider(height: 1),
         row('Next billing date',
-            'About ${fmtDate(next.millisecondsSinceEpoch)} ($_billingDays days after your payment is confirmed)'),
+            'About ${fmtDate(next.millisecondsSinceEpoch)} ($days days after your payment is confirmed)'),
         const Divider(height: 1),
         row('Subscription status', 'Awaiting payment'),
         const SizedBox(height: 18),
@@ -489,18 +493,13 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        '${_created?['name'] ?? 'Your organization'} is registered',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 2),
-                    Text('Administrator account: ${_adminUser.text.trim()}',
-                        style: const TextStyle(
-                            color: AdminColors.muted, fontSize: 13)),
-                  ]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${_created?['name'] ?? 'Your organization'} is registered',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text('Administrator account: ${_adminUser.text.trim()}',
+                    style: const TextStyle(color: AdminColors.muted, fontSize: 13)),
+              ]),
             ),
             OrgStatusPill(status),
           ]),
@@ -511,13 +510,13 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
             api: widget.api,
             payment: _payment!,
             instructions: _instructions,
+            methods: _methods,
             onChanged: _refreshPayment,
           ),
         const SizedBox(height: 16),
         ClinicButton(
           key: const Key('clinic_open_portal_btn'),
-          label:
-              active ? 'Open the Clinical Portal' : 'Go to the Clinical Portal',
+          label: active ? 'Open the Clinical Portal' : 'Go to the Clinical Portal',
           icon: Icons.dashboard_outlined,
           outlined: !active,
           onPressed: _openPortal,
@@ -544,9 +543,10 @@ class _Group extends StatelessWidget {
 }
 
 class _PriceStrip extends StatelessWidget {
-  const _PriceStrip({required this.seats, required this.price});
+  const _PriceStrip({required this.seats, required this.price, required this.cycle});
   final int seats;
   final int price;
+  final String cycle;
 
   @override
   Widget build(BuildContext context) {
@@ -561,18 +561,13 @@ class _PriceStrip extends StatelessWidget {
       ),
       child: Row(children: [
         Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-                valid
-                    ? '$seats seats × ${fmtBirr(price)}'
-                    : 'Enter a seat count',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(valid ? '$seats seats × ${fmtBirr(price)}' : 'Enter a seat count',
                 style: const TextStyle(color: AdminColors.muted, fontSize: 13)),
             const SizedBox(height: 2),
-            Text(valid ? '${fmtBirr(seats * price)} / month' : '—',
+            Text(valid ? '${fmtBirr(seats * price)} / ${cycle == 'yearly' ? 'year' : 'month'}' : '—',
                 key: const Key('clinic_price_total'),
-                style:
-                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           ]),
         ),
         const Icon(Icons.calendar_month_outlined, color: AdminColors.brand),

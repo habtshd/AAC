@@ -1,0 +1,89 @@
+{
+ "organization": {
+  "id": "ORG3B0A4AC25A",
+  "name": "ABC Clinical Center",
+  "email": "abc@x.org",
+  "phone": "0911222333",
+  "address": "Bole, Addis Ababa",
+  "status": "active",
+  "seats": 5,
+  "price_per_seat_birr": 1200,
+  "monthly_amount_birr": 6000,
+  "billing_cycle": "monthly",
+  "cycle_amount_birr": 6000,
+  "created_at": 1797533653186,
+  "subscription_started_at": 1797533653235,
+  "next_billing_at": 1800125653235,
+  "grace_ends_at": 1800730453235,
+  "cancel_at_period_end": false,
+  "has_access": true
+ },
+ "seats": [
+  {
+   "id": 1,
+   "seat_no": 1,
+   "status": "active",
+   "label": "",
+   "code": null,
+   "issued_at": 1797533653238,
+   "activated_at": 1797533653249,
+   "member": {
+    "id": 1,
+    "full_name": "Sara Tesfaye",
+    "username": "sara",
+    "status": "active",
+    "joined_at": 1797533653249,
+    "last_active_at": 1797533653298,
+    "reset_pending": false
+   }
+  },
+  {
+   "id": 2,
+   "seat_no": 2,
+   "status": "active",
+   "label": "",
+   "code": null,
+   "issued_at": 1797533653238,
+   "activated_at": 1797533653269,
+   "member": {
+    "id": 2,
+    "full_name": "Dawit Alemu",
+    "username": "dawit",
+    "status": "suspended",
+    "joined_at": 1797533653269,
+    "last_active_at": 1797533653269,
+    "reset_pending": false
+   }
+  },
+  {
+   "id": 3,
+   "seat_no": 3,
+   "status": "pending",
+   "label": "",
+   "code": "CLN-4GYY-BSWB-ABR6",
+   "issued_at": 1797533653238,
+   "activated_at": null,
+   "member": null
+  },
+  {
+   "id": 4,
+   "seat_no": 4,
+   "status": "pending",
+   "label": "",
+   "code": "CLN-NDBW-FUGF-7PND",
+   "issued_at": 1797533653238,
+   "activated_at": null,
+   "member": null
+  },
+  {
+   "id": 5,
+   "seat_no": 5,
+   "status": "pending",
+   "label": "",
+   "code": "CLN-RQ8L-RQRP-UF2Q",
+   "issued_at": 1797533653238,
+   "activated_at": null,
+   "member": null
+  }
+ ]
+}

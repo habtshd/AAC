@@ -1,5 +1,5 @@
-import { handleAuthRoutes, resolveOwner } from './auth.js';
-import { OWNER_TABLES } from './device_accounts.js';
+import { handleAuthRoutes } from './auth.js';
+import { guardConvertedOwner } from './conversion.js';
 const TEXT_ENCODER = new TextEncoder();
 
 function toHex(buffer) {
@@ -154,6 +154,22 @@ function resolveUserId(request) {
   return 'anonymous';
 }
 
+// Tables whose rows belong to a user through an owner_id column.
+const OWNER_TABLES = [
+  'aac_categories',
+  'aac_context_expressions',
+  'aac_custom_items',
+  'aac_favorites',
+  'aac_folder_items',
+  'aac_folders',
+  'aac_intention_categories',
+  'aac_item_categories',
+  'aac_settings',
+  'aac_shared_library',
+  'aac_tile_overrides',
+  'aac_tile_prefs',
+];
+
 function isLegacyUserId(id) {
   return typeof id === 'string' && id.startsWith('u_');
 }
@@ -243,36 +259,6 @@ async function resolveUserIdAsync(request, env) {
     return await migrateLegacyOwner(env, id);
   } catch (_) {
     return id;
-  }
-}
-
-/**
- * Whose data does this request touch? Starts from the id the app sends, then
- * lets the device layer decide: a claimed device must prove itself with its
- * device key (or an account token), and a device that was converted to an
- * account reads and writes that account's rows.
- */
-async function ownerOrDeny(request, env, headers) {
-  const id = await resolveUserIdAsync(request, env);
-  try {
-    const r = await resolveOwner(request, env, neonSql, id);
-    if (r.denied) {
-      return {
-        response: new Response(JSON.stringify({ error: r.error, code: 'device_not_authorized' }), {
-          status: 403,
-          headers,
-        }),
-      };
-    }
-    return { userId: r.ownerId };
-  } catch (err) {
-    console.error('owner resolution failed', String(err));
-    return {
-      response: new Response(JSON.stringify({ error: 'Could not verify this device. Try again.' }), {
-        status: 503,
-        headers,
-      }),
-    };
   }
 }
 
@@ -603,7 +589,7 @@ async function applySyncOp(env, op, userId) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-AAC-User-Id, X-AAC-Device-Key, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, X-AAC-User-Id, Authorization',
   'Access-Control-Max-Age': '86400',
 };
 
@@ -633,12 +619,6 @@ export default {
             { status: 500, headers: jsonHeaders },
           );
         }
-        let mediaOwner = null;
-        if (env.DATABASE_URL) {
-          const who = await ownerOrDeny(request, env, jsonHeaders);
-          if (who.response) return who.response;
-          mediaOwner = who.userId;
-        }
         const folder = url.searchParams.get('folder') === 'audio' ? 'audio' : 'images';
         const contentType =
           (request.headers.get('Content-Type') || '').split(';')[0].trim() ||
@@ -657,10 +637,27 @@ export default {
         if (env.DATABASE_URL) {
           await neonSql(
             env.DATABASE_URL,
-            `INSERT INTO aac_media_assets (object_key, mime_type, byte_size, owner_id)
-             VALUES ($1, $2, $3, $4) ON CONFLICT (object_key) DO NOTHING;`,
-            [objectKey, contentType, bytes.byteLength, mediaOwner],
+            `INSERT INTO aac_media_assets (object_key, mime_type, byte_size)
+             VALUES ($1, $2, $3) ON CONFLICT (object_key) DO NOTHING;`,
+            [objectKey, contentType, bytes.byteLength],
           );
+          // Remember who uploaded it, so the file follows its owner (and their
+          // account once converted). Best effort: older databases lack the columns.
+          try {
+            const uploader = await resolveUserIdAsync(request, env);
+            if (uploader && uploader !== 'anonymous') {
+              await neonSql(
+                env.DATABASE_URL,
+                `UPDATE aac_media_assets m
+                    SET owner_id = $2,
+                        account_id = (SELECT account_id FROM aac_users WHERE id = $2)
+                  WHERE m.object_key = $1 AND m.owner_id IS NULL;`,
+                [objectKey, uploader],
+              );
+            }
+          } catch (_) {
+            // ownership columns not created yet
+          }
         }
         return new Response(
           JSON.stringify({ url: `/api/media/${objectKey}`, object_key: objectKey }),
@@ -747,6 +744,11 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
+      const userId = await resolveUserIdAsync(request, env);
+      if (request.method === 'POST') {
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
+      }
       if (request.method === 'GET') {
         try {
           const res = await neonSql(
@@ -770,9 +772,6 @@ export default {
         }
       }
       if (request.method === 'POST') {
-        const who = await ownerOrDeny(request, env, jsonHeaders);
-        if (who.response) return who.response;
-        const userId = who.userId;
         try {
           const body = await request.json();
           const labelAm = String(body?.label_am || '').trim();
@@ -824,10 +823,10 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
-      const who = await ownerOrDeny(request, env, jsonHeaders);
-      if (who.response) return who.response;
       try {
-        const userId = who.userId;
+        const userId = await resolveUserIdAsync(request, env);
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
         for (const op of ops) {
@@ -857,9 +856,11 @@ export default {
           { status: 500, headers: jsonHeaders },
         );
       }
-      const who = await ownerOrDeny(request, env, jsonHeaders);
-      if (who.response) return who.response;
-      const userId = who.userId;
+      const userId = await resolveUserIdAsync(request, env);
+      {
+        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        if (denied) return denied;
+      }
       if (request.method === 'GET') {
         try {
           const state = await handleGetWebState(env, userId);
