@@ -3,8 +3,9 @@ import worker from '../index.js';
 import { env, db } from './harness.mjs';
 let bad = 0;
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}`, c ? '' : x); if (!c) bad++; };
-const call = async (method, path, user, install, body) => {
+const call = async (method, path, user, install, body, ip) => {
   const h = { 'content-type': 'application/json' };
+  if (ip) h['CF-Connecting-IP'] = ip;
   if (user) h['X-AAC-User-Id'] = user;
   if (install) h['X-AAC-Install-Id'] = install;
   const res = await worker.fetch(new Request('https://t.test' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), env, {});
@@ -25,5 +26,17 @@ ok('owner installation is accepted', (await call('GET', '/api/web-state', id, ow
 ok('another installation is refused', (await call('GET', '/api/web-state', id, other)) === 403);
 ok('another installation cannot write', (await call('POST', '/api/sync/ops', id, other, { ops: [] })) === 403);
 ok('unknown device is refused', (await call('GET', '/api/web-state', 'UA9999', other)) === 404);
+// One network can claim at most 5 new devices an hour.
+const ids = [];
+for (let i = 0; i < 7; i++) {
+  const res = await worker.fetch(new Request('https://t.test/api/user/new', { method: 'POST' }), env, {});
+  ids.push((await res.json()).id);
+}
+const codes = [];
+for (let i = 0; i < 6; i++) codes.push(await call('GET', '/api/web-state', ids[i], String(i).repeat(32), null, '1.2.3.4'));
+ok('first 5 claims from one network work', codes.slice(0, 5).every((c) => c === 200), codes.join(','));
+ok('6th claim from that network is refused', codes[5] === 429, codes.join(','));
+ok('a claimed device still opens after the limit', (await call('GET', '/api/web-state', ids[0], '0'.repeat(32), null, '1.2.3.4')) === 200);
+ok('another network can still claim', (await call('GET', '/api/web-state', ids[6], 'c'.repeat(32), null, '5.6.7.8')) === 200);
 console.log(bad ? 'FAILED' : 'ALL PASSED');
 process.exit(bad ? 1 : 0);

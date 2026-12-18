@@ -359,6 +359,7 @@ class DeviceContentDialog extends StatelessWidget {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 ),
                 IconButton(
+                    tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close)),
               ]),

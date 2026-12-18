@@ -208,6 +208,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       onPressed: () => Navigator.of(sheetContext).pop(),
                       icon: const Icon(Icons.close_rounded),
                     ),
@@ -569,6 +570,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                             icon: Icons.lock_outline_rounded,
                             errorText: _pinErrorFor(_signInPinController.text),
                             suffixIcon: IconButton(
+                              tooltip: _obscureSignInPin ? 'Show PIN' : 'Hide PIN',
                               icon: Icon(_obscureSignInPin
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined),
@@ -650,6 +652,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                             icon: Icons.lock_outline_rounded,
                             errorText: _pinErrorFor(_pinController.text),
                             suffixIcon: IconButton(
+                              tooltip: _obscurePin ? 'Show PIN' : 'Hide PIN',
                               icon: Icon(_obscurePin
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined),

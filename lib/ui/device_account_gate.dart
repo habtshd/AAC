@@ -215,6 +215,7 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
                   icon: Icons.lock_outline,
                   helper: 'Your login code is filled in. Keep it, or choose your own.',
                   suffix: IconButton(
+                    tooltip: _hide ? 'Show password' : 'Hide password',
                     icon: Icon(_hide ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                     onPressed: () => setState(() => _hide = !_hide),
                   ),

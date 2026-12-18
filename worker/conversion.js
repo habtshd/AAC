@@ -34,6 +34,11 @@ const MIN_PASSWORD = 6;
 const MAX_PASSWORD = 64;
 const LINK_TTL_MS = 10 * 60 * 1000;
 const SEEN_THROTTLE_MS = 5 * 60 * 1000;
+// A device that has never been seen can be claimed by the first installation
+// that asks (old devices have no other secret). Limit how many such claims one
+// internet address may try, so nobody can sweep UA0001, UA0002, ... in bulk.
+const CLAIM_LIMIT = 5;
+const CLAIM_WINDOW_MS = 60 * 60 * 1000;
 const LINK_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const OWNER_TABLES = [
@@ -99,6 +104,8 @@ export async function ensureConversionSchema(env, sql) {
   if (_ready) return;
   const run = (text) => sql(env.DATABASE_URL, text);
   await run('CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
+  await run('CREATE TABLE IF NOT EXISTS aac_claim_attempts (ip_hash TEXT NOT NULL, at BIGINT NOT NULL);');
+  await run('CREATE INDEX IF NOT EXISTS aac_claim_attempts_idx ON aac_claim_attempts (ip_hash, at);');
   await run(
     `CREATE TABLE IF NOT EXISTS aac_users (
        id TEXT PRIMARY KEY, seq BIGINT NOT NULL UNIQUE, created_at BIGINT NOT NULL
@@ -215,6 +222,18 @@ export async function proveInstallation(request, env, sql, { bindIfNew = true } 
   if (!bindIfNew) {
     return { ok: false, status: 403, error: 'This installation is not recognised for this device.' };
   }
+  // Claiming a device: limited per internet address.
+  const ipHash = await sha256Hex(`claim:${request.headers.get('CF-Connecting-IP') || 'unknown'}`);
+  const recent = await sql(
+    env.DATABASE_URL,
+    'SELECT count(*) AS n FROM aac_claim_attempts WHERE ip_hash = $1 AND at > $2;',
+    [ipHash, now - CLAIM_WINDOW_MS],
+  );
+  if (Number((recent.rows || [])[0]?.n ?? 0) >= CLAIM_LIMIT) {
+    return { ok: false, status: 429, error: 'Too many new devices from this network. Try again in an hour.' };
+  }
+  await sql(env.DATABASE_URL, 'INSERT INTO aac_claim_attempts (ip_hash, at) VALUES ($1, $2);', [ipHash, now]);
+  await sql(env.DATABASE_URL, 'DELETE FROM aac_claim_attempts WHERE at < $1;', [now - 24 * CLAIM_WINDOW_MS]);
   // First installation ever seen for this device: bind it (atomic).
   const bound = await sql(
     env.DATABASE_URL,
