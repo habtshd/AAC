@@ -1,5 +1,6 @@
 import { handleAuthRoutes } from './auth.js';
 import { guardConvertedOwner } from './conversion.js';
+import { handleLegacyRoutes } from './legacy.js';
 const TEXT_ENCODER = new TextEncoder();
 
 function toHex(buffer) {
@@ -845,6 +846,9 @@ export default {
         );
       }
     }
+
+    const legacyResponse = await handleLegacyRoutes(request, env, url, jsonHeaders, neonSql);
+    if (legacyResponse) return legacyResponse;
 
     const authResponse = await handleAuthRoutes(request, env, url, jsonHeaders, neonSql);
     if (authResponse) return authResponse;

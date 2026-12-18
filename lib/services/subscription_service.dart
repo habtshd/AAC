@@ -173,141 +173,20 @@ abstract class SubscriptionBackend {
   });
 }
 
-/// Production Neon PostgreSQL backend for verifying, persisting, and restoring
-/// PRO subscriptions over HTTPS (`/sql`).
-class NeonPostgresSubscriptionBackend implements SubscriptionBackend {
-  NeonPostgresSubscriptionBackend({
-    String connectionString = kNeonDatabaseUrl,
-    Dio? dio,
-  })  : _connectionString = connectionString.trim(),
-        _dio = dio ??
+/// Production backend: the Cloudflare Worker's `/api/legacy/pro/*` routes.
+/// Only the Worker holds the database credentials.
+class WorkerSubscriptionBackend implements SubscriptionBackend {
+  WorkerSubscriptionBackend({String? baseUrl, Dio? dio})
+      : _dio = dio ??
             Dio(
               BaseOptions(
+                baseUrl: baseUrl ?? aacWorkerBase(),
                 connectTimeout: const Duration(seconds: 20),
                 receiveTimeout: const Duration(seconds: 20),
               ),
             );
 
-  final String _connectionString;
   final Dio _dio;
-  bool _tableInitialized = false;
-
-  String get normalizedHeaderConnectionString {
-    final uri = Uri.parse(_connectionString);
-    final cleanQuery = Map<String, String>.from(uri.queryParameters)
-      ..remove('channel_binding');
-    return uri
-        .replace(
-          queryParameters: cleanQuery.isEmpty ? null : cleanQuery,
-        )
-        .toString();
-  }
-
-  String get sqlEndpointUrl {
-    final uri = Uri.parse(_connectionString);
-    return 'https://${uri.host}/sql';
-  }
-
-  static const String createTableSql = '''
-CREATE TABLE IF NOT EXISTS aac_pro_subscriptions (
-  id SERIAL PRIMARY KEY,
-  phone VARCHAR(20) NOT NULL UNIQUE,
-  plan VARCHAR(32) NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'active',
-  purchase_token TEXT NOT NULL,
-  transaction_id TEXT NOT NULL,
-  amount_birr INTEGER NOT NULL,
-  purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  expires_at TIMESTAMPTZ NOT NULL,
-  verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-''';
-
-  static const String upsertSubscriptionSql = r'''
-INSERT INTO aac_pro_subscriptions (
-  phone, plan, status, purchase_token, transaction_id, amount_birr, purchased_at, expires_at, verified_at, updated_at
-) VALUES (
-  $1,
-  $2,
-  'active',
-  $3,
-  $4,
-  $5,
-  NOW(),
-  NOW() + ($6::int * INTERVAL '1 day'),
-  NOW(),
-  NOW()
-)
-ON CONFLICT (phone) DO UPDATE SET
-  plan = EXCLUDED.plan,
-  status = 'active',
-  purchase_token = EXCLUDED.purchase_token,
-  transaction_id = EXCLUDED.transaction_id,
-  amount_birr = EXCLUDED.amount_birr,
-  purchased_at = NOW(),
-  expires_at = CASE
-    WHEN aac_pro_subscriptions.expires_at > NOW()
-      THEN aac_pro_subscriptions.expires_at + ($6::int * INTERVAL '1 day')
-    ELSE NOW() + ($6::int * INTERVAL '1 day')
-  END,
-  verified_at = NOW(),
-  updated_at = NOW()
-RETURNING
-  phone,
-  plan,
-  status,
-  purchase_token,
-  transaction_id,
-  purchased_at::text AS purchased_at,
-  expires_at::text AS expires_at,
-  NOW()::text AS server_now;
-''';
-
-  static const String selectSubscriptionSql = r'''
-SELECT
-  phone,
-  plan,
-  CASE WHEN expires_at > NOW() THEN 'active' ELSE 'expired' END AS status,
-  purchase_token,
-  transaction_id,
-  purchased_at::text AS purchased_at,
-  expires_at::text AS expires_at,
-  NOW()::text AS server_now
-FROM aac_pro_subscriptions
-WHERE phone = $1
-LIMIT 1;
-''';
-
-  Future<Map<String, dynamic>> _executeSql(
-    String query, [
-    List<Object?> params = const [],
-  ]) async {
-    final response = await _dio.post<dynamic>(
-      sqlEndpointUrl,
-      data: jsonEncode({'query': query, 'params': params}),
-      options: Options(
-        responseType: ResponseType.plain,
-        contentType: Headers.textPlainContentType,
-        headers: {
-          'Neon-Connection-String': normalizedHeaderConnectionString,
-        },
-      ),
-    );
-    if (response.statusCode != 200 || response.data == null) {
-      throw StateError('Neon SQL request failed with ${response.statusCode}');
-    }
-    if (response.data is Map<String, dynamic>) {
-      return response.data as Map<String, dynamic>;
-    }
-    return jsonDecode(response.data.toString()) as Map<String, dynamic>;
-  }
-
-  Future<void> ensureTableExists() async {
-    if (_tableInitialized) return;
-    await _executeSql(createTableSql);
-    _tableInitialized = true;
-  }
 
   static String computePurchaseToken(
     String phone,
@@ -318,6 +197,36 @@ LIMIT 1;
     return sha256
         .convert(utf8.encode('${phone.trim()}:${plan.id}:$cleanRef'))
         .toString();
+  }
+
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: jsonEncode(body),
+        options: Options(
+          responseType: ResponseType.plain,
+          contentType: Headers.jsonContentType,
+        ),
+      );
+      final data = response.data;
+      if (data is Map<String, dynamic>) return data;
+      return jsonDecode(data.toString()) as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 400) {
+        final raw = e.response?.data;
+        try {
+          final decoded = raw is Map ? raw : jsonDecode(raw.toString());
+          final message = decoded is Map ? decoded['error'] : null;
+          if (message is String && message.isNotEmpty) {
+            throw SubscriptionValidationException(message);
+          }
+        } on FormatException {
+          // Fall through to the original error.
+        }
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -332,24 +241,16 @@ LIMIT 1;
         'Please enter a valid payment/receipt reference (at least 4 characters).',
       );
     }
-    await ensureTableExists();
-    final token = computePurchaseToken(phone, plan, cleanRef);
-    final result = await _executeSql(
-      upsertSubscriptionSql,
-      [
-        phone.trim(),
-        plan.id,
-        token,
-        cleanRef,
-        plan.priceBirr,
-        plan.durationDays,
-      ],
-    );
-    final rows = result['rows'] as List<dynamic>?;
-    if (rows == null || rows.isEmpty) {
-      throw StateError('Neon subscription upsert returned no rows.');
+    final result = await _post('/api/legacy/pro/activate', {
+      'phone': phone.trim(),
+      'plan': plan.id,
+      'paymentReference': cleanRef,
+    });
+    final row = result['record'];
+    if (row is! Map) {
+      throw StateError('Subscription activation returned no record.');
     }
-    return _rowToRecord(Map<String, dynamic>.from(rows.first as Map));
+    return _rowToRecord(Map<String, dynamic>.from(row));
   }
 
   @override
@@ -358,21 +259,10 @@ LIMIT 1;
   }) async {
     final normalizedPhone = phone.trim();
     if (normalizedPhone.isEmpty) return null;
-    Map<String, dynamic> result;
-    try {
-      result = await _executeSql(selectSubscriptionSql, [normalizedPhone]);
-    } on DioException catch (e) {
-      final body = e.response?.data?.toString() ?? '';
-      if (body.contains('42P01')) {
-        await ensureTableExists();
-        result = await _executeSql(selectSubscriptionSql, [normalizedPhone]);
-      } else {
-        rethrow;
-      }
-    }
-    final rows = result['rows'] as List<dynamic>?;
-    if (rows == null || rows.isEmpty) return null;
-    return _rowToRecord(Map<String, dynamic>.from(rows.first as Map));
+    final result = await _post('/api/legacy/pro/restore', {'phone': normalizedPhone});
+    final row = result['record'];
+    if (row is! Map) return null;
+    return _rowToRecord(Map<String, dynamic>.from(row));
   }
 
   SubscriptionReceiptRecord _rowToRecord(Map<String, dynamic> row) {
@@ -440,7 +330,7 @@ class InMemorySubscriptionBackend implements SubscriptionBackend {
       plan: plan,
       status: SubscriptionStatus.active,
       purchaseToken:
-          NeonPostgresSubscriptionBackend.computePurchaseToken(phone, plan, cleanRef),
+          WorkerSubscriptionBackend.computePurchaseToken(phone, plan, cleanRef),
       transactionId: cleanRef,
       purchasedAt: now,
       expiresAt: base.add(Duration(days: plan.durationDays)),
@@ -497,7 +387,7 @@ class SubscriptionService {
     if (_isFlutterTestEnv) {
       return InMemorySubscriptionBackend(isAvailable: false);
     }
-    return NeonPostgresSubscriptionBackend();
+    return WorkerSubscriptionBackend();
   }
 
   static const String keyStatus = 'sub_status';
@@ -605,7 +495,7 @@ class SubscriptionService {
         phone: effectivePhone,
         plan: SubscriptionPlan.freeTrial,
         status: SubscriptionStatus.active,
-        purchaseToken: NeonPostgresSubscriptionBackend.computePurchaseToken(
+        purchaseToken: WorkerSubscriptionBackend.computePurchaseToken(
           effectivePhone,
           SubscriptionPlan.freeTrial,
           'FREE_TRIAL_30D',

@@ -20,7 +20,7 @@ class AuthInvalidCredentialsException implements Exception {
   String toString() => message;
 }
 
-/// Thrown when an existing legacy account on Neon has no PIN/password set yet.
+/// Thrown when an existing legacy account has no PIN/password set yet.
 class AuthPinNotSetException implements Exception {
   const AuthPinNotSetException([this.message = 'No PIN/password set for this account.']);
   final String message;
@@ -143,207 +143,23 @@ abstract class SyncRemoteBackend {
   });
 }
 
-/// Production backend that connects directly to Neon Serverless PostgreSQL
-/// (`kNeonDatabaseUrl`) over HTTPS (`https://<neon-host>/sql`).
+/// Production backend: the Cloudflare Worker's `/api/legacy/trial/*` routes.
 ///
-/// Automatically creates the `aac_trial_users` table if needed and performs
-/// an atomic `INSERT ... ON CONFLICT (phone) DO UPDATE` to record:
-/// - `phone` (UNIQUE), `name`, `agreed_at`
-/// - `start_date`, `end_date`, `last_opened_date`
-/// - `days_used`, `days_remaining`, `trial_status` ('active' / 'expired')
-class NeonPostgresSyncBackend implements SyncRemoteBackend {
-  NeonPostgresSyncBackend({
-    String connectionString = kNeonDatabaseUrl,
-    Dio? dio,
-  })  : _connectionString = connectionString.trim(),
-        _dio = dio ??
+/// Older builds queried the database directly with a connection string that
+/// was compiled into the app. Now only the Worker talks to the database, the
+/// PIN is checked on the server, and PIN hashes never come back to the app.
+class WorkerSyncBackend implements SyncRemoteBackend {
+  WorkerSyncBackend({String? baseUrl, Dio? dio})
+      : _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 4),
-                receiveTimeout: const Duration(seconds: 4),
+                baseUrl: baseUrl ?? aacWorkerBase(),
+                connectTimeout: const Duration(seconds: 6),
+                receiveTimeout: const Duration(seconds: 10),
               ),
             );
 
-  final String _connectionString;
   final Dio _dio;
-  bool _tableInitialized = false;
-
-  /// Normalizes the connection string for Neon's HTTPS SQL driver header.
-  String get normalizedHeaderConnectionString {
-    final uri = Uri.parse(_connectionString);
-    final cleanQuery = Map<String, String>.from(uri.queryParameters)
-      ..remove('channel_binding');
-    return uri
-        .replace(
-          queryParameters: cleanQuery.isEmpty ? null : cleanQuery,
-        )
-        .toString();
-  }
-
-  /// Derives the HTTPS SQL endpoint (`https://<host>/sql`) from the Neon URL.
-  String get sqlEndpointUrl {
-    final uri = Uri.parse(_connectionString);
-    return 'https://${uri.host}/sql';
-  }
-
-  static const String createTableSql = '''
-CREATE TABLE IF NOT EXISTS aac_trial_users (
-  id SERIAL PRIMARY KEY,
-  phone VARCHAR(20) NOT NULL UNIQUE,
-  name TEXT NOT NULL,
-  pin_hash TEXT,
-  last_device_id TEXT,
-  last_device_name TEXT,
-  last_platform TEXT,
-  last_login_at TIMESTAMPTZ,
-  agreed_at TIMESTAMPTZ NOT NULL,
-  start_date DATE NOT NULL,
-  end_date DATE NOT NULL,
-  last_opened_date DATE NOT NULL DEFAULT CURRENT_DATE,
-  days_used INTEGER NOT NULL DEFAULT 0,
-  days_remaining INTEGER NOT NULL DEFAULT 60,
-  trial_status VARCHAR(20) NOT NULL DEFAULT 'active',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-''';
-
-  static const String addPinHashColumnSql = '''
-ALTER TABLE aac_trial_users
-ADD COLUMN IF NOT EXISTS pin_hash TEXT,
-ADD COLUMN IF NOT EXISTS last_device_id TEXT,
-ADD COLUMN IF NOT EXISTS last_device_name TEXT,
-ADD COLUMN IF NOT EXISTS last_platform TEXT,
-ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
-''';
-
-  static const String createDevicesTableSql = '''
-CREATE TABLE IF NOT EXISTS aac_user_devices (
-  id SERIAL PRIMARY KEY,
-  phone VARCHAR(20) NOT NULL,
-  device_id TEXT NOT NULL,
-  device_name TEXT NOT NULL,
-  platform VARCHAR(32) NOT NULL,
-  first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (phone, device_id)
-);
-''';
-
-  static const String upsertDeviceSql = r'''
-INSERT INTO aac_user_devices (phone, device_id, device_name, platform, first_seen_at, last_seen_at)
-VALUES ($1, $2, $3, $4, NOW(), NOW())
-ON CONFLICT (phone, device_id) DO UPDATE SET
-  device_name = EXCLUDED.device_name,
-  platform = EXCLUDED.platform,
-  last_seen_at = NOW();
-''';
-
-  static const String selectUserForAuthSql = r'''
-SELECT
-  phone,
-  name,
-  pin_hash,
-  last_device_id,
-  last_device_name,
-  last_platform,
-  agreed_at::text AS agreed_at,
-  start_date::text AS start_date,
-  end_date::text AS end_date,
-  CURRENT_DATE::text AS server_now,
-  days_used,
-  days_remaining,
-  trial_status
-FROM aac_trial_users
-WHERE phone = $1
-LIMIT 1;
-''';
-
-  static const String upsertTrialUserSql = r'''
-INSERT INTO aac_trial_users (
-  phone, name, agreed_at, start_date, end_date, last_opened_date, days_used, days_remaining, trial_status, pin_hash, last_device_id, last_device_name, last_platform, last_login_at, updated_at
-) VALUES (
-  $1,
-  $2,
-  $3::timestamptz,
-  LEAST($4::date, CURRENT_DATE),
-  (LEAST($4::date, CURRENT_DATE) + ($5::int * INTERVAL '1 day'))::date,
-  CURRENT_DATE,
-  GREATEST(0, CURRENT_DATE - LEAST($4::date, CURRENT_DATE)),
-  GREATEST(0, (LEAST($4::date, CURRENT_DATE) + ($5::int * INTERVAL '1 day'))::date - CURRENT_DATE),
-  CASE WHEN CURRENT_DATE < (LEAST($4::date, CURRENT_DATE) + ($5::int * INTERVAL '1 day'))::date THEN 'active' ELSE 'expired' END,
-  $6,
-  $7,
-  $8,
-  $9,
-  CASE WHEN $7 IS NOT NULL THEN NOW() ELSE NULL END,
-  NOW()
-)
-ON CONFLICT (phone) DO UPDATE SET
-  name = EXCLUDED.name,
-  pin_hash = COALESCE($6, aac_trial_users.pin_hash),
-  last_device_id = COALESCE($7, aac_trial_users.last_device_id),
-  last_device_name = COALESCE($8, aac_trial_users.last_device_name),
-  last_platform = COALESCE($9, aac_trial_users.last_platform),
-  last_login_at = CASE WHEN $7 IS NOT NULL THEN NOW() ELSE aac_trial_users.last_login_at END,
-  end_date = (aac_trial_users.start_date + ($5::int * INTERVAL '1 day'))::date,
-  last_opened_date = GREATEST(aac_trial_users.last_opened_date, CURRENT_DATE),
-  days_used = GREATEST(0, CURRENT_DATE - aac_trial_users.start_date),
-  days_remaining = GREATEST(0, (aac_trial_users.start_date + ($5::int * INTERVAL '1 day'))::date - CURRENT_DATE),
-  trial_status = CASE WHEN CURRENT_DATE < (aac_trial_users.start_date + ($5::int * INTERVAL '1 day'))::date THEN 'active' ELSE 'expired' END,
-  updated_at = NOW()
-RETURNING
-  phone,
-  name,
-  pin_hash,
-  last_device_id,
-  last_device_name,
-  last_platform,
-  agreed_at::text AS agreed_at,
-  start_date::text AS start_date,
-  end_date::text AS end_date,
-  CURRENT_DATE::text AS server_now,
-  days_used,
-  days_remaining,
-  trial_status;
-''';
-
-  Future<Map<String, dynamic>> _executeSql(
-    String query, [
-    List<Object?> params = const [],
-  ]) async {
-    final response = await _dio.post<dynamic>(
-      sqlEndpointUrl,
-      data: jsonEncode({
-        'query': query,
-        'params': params,
-      }),
-      options: Options(
-        responseType: ResponseType.plain,
-        contentType: Headers.jsonContentType,
-        headers: {
-          'Neon-Connection-String': normalizedHeaderConnectionString,
-        },
-      ),
-    );
-
-    if (response.statusCode != 200 || response.data == null) {
-      throw StateError('Neon SQL request failed with ${response.statusCode}');
-    }
-
-    if (response.data is Map<String, dynamic>) {
-      return response.data as Map<String, dynamic>;
-    }
-    return jsonDecode(response.data.toString()) as Map<String, dynamic>;
-  }
-
-  Future<void> ensureTableExists() async {
-    if (_tableInitialized) return;
-    await _executeSql(createTableSql);
-    await _executeSql(addPinHashColumnSql);
-    await _executeSql(createDevicesTableSql);
-    _tableInitialized = true;
-  }
 
   static String _formatDateOnly(DateTime dt) {
     final d = TrialService.dateOnly(dt);
@@ -351,6 +167,29 @@ RETURNING
     final m = d.month.toString().padLeft(2, '0');
     final day = d.day.toString().padLeft(2, '0');
     return '$y-$m-$day';
+  }
+
+  static Map<String, dynamic>? _deviceJson(DeviceSessionInfo? info) {
+    if (info == null) return null;
+    return {
+      'deviceId': info.deviceId,
+      'deviceName': info.deviceName,
+      'platform': info.platform,
+    };
+  }
+
+  Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) async {
+    final response = await _dio.post<dynamic>(
+      path,
+      data: jsonEncode(body),
+      options: Options(
+        responseType: ResponseType.plain,
+        contentType: Headers.jsonContentType,
+      ),
+    );
+    final data = response.data;
+    if (data is Map<String, dynamic>) return data;
+    return jsonDecode(data.toString()) as Map<String, dynamic>;
   }
 
   @override
@@ -363,45 +202,22 @@ RETURNING
     String? pinHash,
     DeviceSessionInfo? deviceInfo,
   }) async {
-    await ensureTableExists();
-
     final normalizedPhone = phone.trim();
     final trimmedName = name.trim();
-    final startDateStr = _formatDateOnly(startDate);
-
-    final result = await _executeSql(
-      upsertTrialUserSql,
-      [
-        normalizedPhone,
-        trimmedName,
-        agreedAt.toUtc().toIso8601String(),
-        startDateStr,
-        kTrialDurationDays,
-        pinHash,
-        deviceInfo?.deviceId,
-        deviceInfo?.deviceName,
-        deviceInfo?.platform,
-      ],
-    );
-
-    final rows = result['rows'] as List<dynamic>?;
-    if (rows == null || rows.isEmpty) {
-      throw StateError('Neon upsert returned no rows.');
+    final result = await _post('/api/legacy/trial/sync', {
+      'phone': normalizedPhone,
+      'name': trimmedName,
+      'agreedAt': agreedAt.toUtc().toIso8601String(),
+      'startDate': _formatDateOnly(startDate),
+      'pinHash': pinHash,
+      'device': _deviceJson(deviceInfo),
+    });
+    final row = result['record'];
+    if (row is! Map) {
+      throw StateError('Trial sync returned no record.');
     }
-
-    if (deviceInfo != null) {
-      unawaited(
-        _executeSql(upsertDeviceSql, [
-          normalizedPhone,
-          deviceInfo.deviceId,
-          deviceInfo.deviceName,
-          deviceInfo.platform,
-        ]).then<void>((_) {}, onError: (_) {}),
-      );
-    }
-
     return _rowToRecord(
-      Map<String, dynamic>.from(rows.first as Map),
+      Map<String, dynamic>.from(row),
       fallbackName: trimmedName,
       fallbackPhone: normalizedPhone,
       fallbackAgreedAt: agreedAt,
@@ -417,52 +233,31 @@ RETURNING
     final normalizedPhone = phone.trim();
     Map<String, dynamic> result;
     try {
-      result = await _executeSql(selectUserForAuthSql, [normalizedPhone]);
+      result = await _post('/api/legacy/trial/auth', {
+        'phone': normalizedPhone,
+        'pin': pin,
+        'device': _deviceJson(deviceInfo),
+      });
     } on DioException catch (e) {
-      final body = e.response?.data?.toString() ?? '';
-      if (body.contains('42P01') || body.contains('42703')) {
-        await ensureTableExists();
-        result = await _executeSql(selectUserForAuthSql, [normalizedPhone]);
-      } else {
-        rethrow;
+      final status = e.response?.statusCode;
+      if (status == 401) throw const AuthInvalidCredentialsException();
+      if (status == 409) throw const AuthPinNotSetException();
+      if (status == 429) {
+        throw const AuthInvalidCredentialsException(
+          'Too many wrong attempts. Try again in a few minutes.',
+        );
       }
+      rethrow;
     }
-
-    final rows = result['rows'] as List<dynamic>?;
-    if (rows == null || rows.isEmpty) {
-      return null;
-    }
-
-    final row = Map<String, dynamic>.from(rows.first as Map);
-    final storedHash = row['pin_hash']?.toString().trim() ?? '';
-    if (storedHash.isEmpty) {
-      throw const AuthPinNotSetException();
-    }
-    if (!AuthSecurity.verifySecret(pin, storedHash)) {
-      throw const AuthInvalidCredentialsException();
-    }
-
-    final record = _rowToRecord(
-      row,
-      fallbackName: (row['name'] ?? '').toString(),
+    if (result['found'] != true) return null;
+    final row = result['record'];
+    if (row is! Map) return null;
+    return _rowToRecord(
+      Map<String, dynamic>.from(row),
+      fallbackName: '',
       fallbackPhone: normalizedPhone,
       fallbackAgreedAt: DateTime.now().toUtc(),
     );
-
-    // Best-effort non-blocking refresh of last_opened_date & device metadata.
-    unawaited(
-      upsertByPhone(
-        name: record.name,
-        phone: record.phone,
-        agreedAt: record.agreedAt,
-        startDate: record.startDate,
-        endDate: record.endDate,
-        pinHash: storedHash,
-        deviceInfo: deviceInfo,
-      ).then<void>((_) {}, onError: (_) {}),
-    );
-
-    return record;
   }
 
   ServerRegistrationRecord _rowToRecord(
@@ -678,7 +473,7 @@ class SyncService {
     if (_isFlutterTestEnv) {
       return InMemorySyncBackend(isAvailable: false);
     }
-    return NeonPostgresSyncBackend();
+    return WorkerSyncBackend();
   }
 
   final TrialService _trialService;
@@ -757,7 +552,7 @@ class SyncService {
     final hasLocalForPhone =
         await _trialService.hasLocalAccountForPhone(phone);
 
-    if (!_isFlutterTestEnv && _backend is NeonPostgresSyncBackend) {
+    if (!_isFlutterTestEnv && _backend is WorkerSyncBackend) {
       try {
         final results = await Connectivity().checkConnectivity();
         if (results.every((r) => r == ConnectivityResult.none)) {
