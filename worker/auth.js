@@ -15,7 +15,8 @@
 import { handleAdminRoutes } from './admin.js';
 import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
-import { ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
+import { handleTts } from './tts.js';
+import { convertDevice, ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
 const PBKDF2_ITERATIONS = 100000; // Cloudflare Workers' maximum.
@@ -513,6 +514,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     await ensureOrgSchema(env, sql);
     await ensurePersonalSchema(env, sql);
 
+    if (path === '/api/device/tts') return await handleTts(request, env, headers, sql, json, readJson);
     if (path.startsWith('/api/device/')) {
       return await handleDeviceRoutes(request, env, url, headers, sql, {
         json,
@@ -579,6 +581,36 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
       if (account.role !== 'admin' || account.status !== 'active') {
         await audit(env, sql, account.id, 'admin_denied', path);
         return json({ error: 'Admin access required.' }, 403, headers);
+      }
+      if (path === '/api/admin/devices/convert-all' && request.method === 'POST') {
+        // Registers every remaining No-Account Device, a batch per call. Idempotent.
+        const BATCH = 1;
+        const pendingWhere = `FROM aac_users u
+          WHERE NOT EXISTS (SELECT 1 FROM aac_device_conversions c WHERE c.owner_id = u.id)
+            AND NOT EXISTS (SELECT 1 FROM aac_accounts a WHERE a.device_user_id <> ''
+                            AND (a.device_user_id = u.id OR a.device_user_id = u.legacy_id))`;
+        try {
+          const todo = (await sql(env.DATABASE_URL, `SELECT u.id ${pendingWhere} ORDER BY u.created_at LIMIT ${BATCH};`)).rows || [];
+          let converted = 0;
+          let failed = 0;
+          for (const row of todo) {
+            try {
+              const r = await convertDevice(env, sql, { audit, hashPin }, row.id);
+              if (r.created) converted++;
+            } catch (err) {
+              console.error('convert-all', row.id, String(err));
+              failed++;
+            }
+          }
+          const left = Number(
+            ((await sql(env.DATABASE_URL, `SELECT count(*) AS n ${pendingWhere};`)).rows || [])[0]?.n ?? 0,
+          );
+          await audit(env, sql, account.id, 'devices_convert_all', '', `converted=${converted} failed=${failed} left=${left}`);
+          return json({ converted, failed, remaining: left }, 200, headers);
+        } catch (err) {
+          console.error('convert-all', String(err));
+          return json({ error: 'Conversion failed: ' + String(err).slice(0, 300) }, 500, headers);
+        }
       }
       // Dashboard, user management, analytics, activity (see admin.js).
       const portalRes = await handleAdminRoutes(request, env, url, headers, sql, account, {

@@ -12,6 +12,7 @@ import 'data/database.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'providers.dart';
+import 'services/account_api.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/subscription_service.dart';
 import 'services/trial_service.dart';
@@ -76,10 +77,14 @@ Future<void> main() async {
   final trialState = await trialFuture;
   final dedicatedState = await dedicatedFuture;
   final subState = await subFuture;
+  // A signed-in admin gets every PRO feature; best effort, never blocks start-up.
+  try {
+    final api = AccountApi();
+    if (api.hasToken) await api.me().timeout(const Duration(seconds: 3));
+  } catch (_) {}
 
   // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
-  if (!subState.isPro &&
-      (settings.resolvedLanguage == 'om' || settings.resolvedLanguage == 'ti')) {
+  if ((!subState.isPro || subState.isTrial) && settings.resolvedLanguage != 'am') {
     settings = settings.copyWith(language: 'am');
     await repo.saveSetting('language', 'am');
   }

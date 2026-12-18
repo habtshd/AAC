@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/free_tier_limits.dart';
 import 'auth_token_store.dart';
 import 'web_user_identity.dart';
 
@@ -201,7 +204,9 @@ class AccountApi {
   AccountInfo _storeSession(Map<dynamic, dynamic> data) {
     final token = data['token'];
     if (token is String && token.isNotEmpty) writeAuthToken(token);
-    return AccountInfo.fromJson(data['account'] as Map);
+    final info = AccountInfo.fromJson(data['account'] as Map);
+    FreeTierLimits.adminUnlocked = info.isAdmin;
+    return info;
   }
 
   Future<AccountInfo> register({
@@ -228,14 +233,39 @@ class AccountApi {
     if (!hasToken) return null;
     try {
       final data = await _send('GET', '/api/auth/me');
-      return AccountInfo.fromJson(data['account'] as Map);
+      final info = AccountInfo.fromJson(data['account'] as Map);
+      FreeTierLimits.adminUnlocked = info.isAdmin;
+      return info;
     } on AccountApiException catch (e) {
-      if (e.statusCode == 401) return null;
+      if (e.statusCode == 401) {
+        FreeTierLimits.adminUnlocked = false;
+        return null;
+      }
       rethrow;
     }
   }
 
-  void signOut() => writeAuthToken(null);
+  /// Male Oromo / Tigrinya speech from the server (Addis AI). Null when it is
+  /// unavailable, so the caller can fall back to the normal voice.
+  Future<Uint8List?> maleVoice(String text, String language) async {
+    try {
+      final res = await _dio.post<List<int>>(
+        '/api/device/tts',
+        data: {'text': text, 'language': language},
+        options: _opts().copyWith(responseType: ResponseType.bytes),
+      );
+      final data = res.data;
+      if (res.statusCode == 200 && data != null && data.isNotEmpty) {
+        return Uint8List.fromList(data);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  void signOut() {
+    FreeTierLimits.adminUnlocked = false;
+    writeAuthToken(null);
+  }
 
   Future<AccountInfo> updateName(String name) async {
     final data = await _send('POST', '/api/auth/profile',

@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../services/media_store.dart' as media_store;
 import 'database.dart';
+import 'free_tier_limits.dart';
 import 'models.dart';
 
 abstract class Repository {
@@ -339,6 +340,12 @@ class SqliteRepository implements Repository {
   @override
   Future<int> saveCustomWord(CustomWordInput input, {int? existingId}) async {
     input.validate();
+    if (existingId == null) {
+      final n = Sqflite.firstIntValue(
+              await _db.rawQuery('SELECT COUNT(*) FROM items WHERE is_custom = 1')) ??
+          0;
+      FreeTierLimits.check('tile', n, FreeTierLimits.maxCustomTiles);
+    }
     final targetLegacySlug =
         _legacySlugForCommunicatorCategory(input.communicatorCategory);
     final catRows = await _db.query(
@@ -803,6 +810,10 @@ class SqliteRepository implements Repository {
 
     late final int categoryId;
     if (category.id <= 0) {
+      final n = Sqflite.firstIntValue(await _db.rawQuery(
+              "SELECT COUNT(*) FROM categories WHERE slug LIKE 'custom_cat%'")) ??
+          0;
+      FreeTierLimits.check('category', n, FreeTierLimits.maxCategories);
       final slug = category.slug.trim().isNotEmpty
           ? category.slug.trim()
           : 'custom_cat_${DateTime.now().microsecondsSinceEpoch}';
@@ -1002,6 +1013,10 @@ class SqliteRepository implements Repository {
     final map = folder.toMap();
     map.remove('id');
     if (folder.id == null || folder.id! <= 0) {
+      final n = Sqflite.firstIntValue(
+              await _db.rawQuery('SELECT COUNT(*) FROM folders')) ??
+          0;
+      FreeTierLimits.check('hub', n, FreeTierLimits.maxFolders);
       if ((map['sort_order'] as int?) == 0) {
         final maxRow = await _db.rawQuery(
           'SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM folders',
@@ -1821,6 +1836,10 @@ class InMemoryRepository implements Repository {
         _categories.firstOrNull;
     final catId = cat?.id ?? 1;
     final cols = _customWordColumns(input, categoryId: catId);
+    if (existingId == null) {
+      FreeTierLimits.check('tile', _items.where((i) => i.isCustom).length,
+          FreeTierLimits.maxCustomTiles);
+    }
 
     if (existingId != null) {
       final index = _items.indexWhere((it) => it.id == existingId && it.isCustom);
@@ -2300,6 +2319,9 @@ class InMemoryRepository implements Repository {
 
     late final int categoryId;
     if (category.id <= 0) {
+      FreeTierLimits.check('category',
+          _categories.where((c) => c.slug.startsWith('custom_cat')).length,
+          FreeTierLimits.maxCategories);
       categoryId = _categories.isEmpty
           ? 1
           : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
@@ -2504,6 +2526,7 @@ class InMemoryRepository implements Repository {
   Future<int> saveFolder(CommunicationFolder folder) async {
     folder.validate();
     if (folder.id == null || folder.id! <= 0) {
+      FreeTierLimits.check('hub', _folders.length, FreeTierLimits.maxFolders);
       final newId = _nextFolderId++;
       final nextOrder = folder.sortOrder == 0 && _folders.isNotEmpty
           ? (_folders.map((f) => f.sortOrder).reduce((a, b) => a > b ? a : b) +

@@ -653,7 +653,7 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_settings_button')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CommunicatorSettingsScreen), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byType(Icon), findsOneWidget); // only the profile button
 
       final predSwitch = tester.widget<SwitchListTile>(
         find.byKey(const Key('settings_prediction_strip_switch')),

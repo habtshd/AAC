@@ -68,6 +68,31 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
     }
   }
 
+  bool _converting = false;
+
+  /// Registers every remaining No-Account Device, one server batch at a time.
+  Future<void> _convertAll() async {
+    setState(() => _converting = true);
+    var done = 0;
+    var failed = 0;
+    String? error;
+    try {
+      for (var i = 0; i < 200; i++) {
+        final r = await widget.api.adminPost('/api/admin/devices/convert-all', const {});
+        done += asInt(r['converted']);
+        failed += asInt(r['failed']);
+        if (asInt(r['remaining']) == 0 || asInt(r['converted']) + asInt(r['failed']) == 0) break;
+      }
+    } on AccountApiException catch (e) {
+      error = e.message;
+    }
+    if (!mounted) return;
+    setState(() => _converting = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error ?? 'Registered $done device(s)${failed > 0 ? ', $failed failed' : ''}.')));
+    _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -80,6 +105,11 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
             subtitle:
                 'Devices that use the app without signing up. Each one gets a caregiver account automatically; its data stays with it.',
             actions: [
+              FilledButton.icon(
+                onPressed: _converting ? null : _convertAll,
+                icon: const Icon(Icons.how_to_reg),
+                label: Text(_converting ? 'Registering…' : 'Register all now'),
+              ),
               SquareIconButton(icon: Icons.refresh, tooltip: 'Refresh', onPressed: _load),
             ],
           ),

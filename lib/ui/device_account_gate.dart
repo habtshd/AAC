@@ -62,10 +62,14 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
       TextEditingController(text: widget.status.displayName);
   late final TextEditingController _username =
       TextEditingController(text: widget.status.username);
-  final TextEditingController _password = TextEditingController();
-  final TextEditingController _repeat = TextEditingController();
+  // The one-time code is the starting password: save it as is, or type your own.
+  late final TextEditingController _password =
+      TextEditingController(text: widget.status.tempCode ?? '');
+  late final TextEditingController _repeat =
+      TextEditingController(text: widget.status.tempCode ?? '');
   bool _busy = false;
   bool _done = false;
+  bool _hide = false;
   String? _error;
 
   @override
@@ -133,102 +137,129 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
       );
     }
     final theme = Theme.of(context);
-    return AlertDialog(
-      title: const Text('Your account is ready!'),
-      content: SizedBox(
-        width: 440,
+    final scheme = theme.colorScheme;
+    InputDecoration field(String label, {IconData? icon, Widget? suffix, String? helper}) =>
+        InputDecoration(
+          labelText: label,
+          helperText: helper,
+          prefixIcon: icon == null ? null : Icon(icon, size: 20),
+          suffixIcon: suffix,
+          filled: true,
+          fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: scheme.primary, width: 2),
+          ),
+        );
+    return Dialog(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
         child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Your account is ready! Your previous activities and uploaded '
-                'images have been saved.',
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Name: ${widget.status.displayName}'),
-                    Text('Username: ${widget.status.username}'),
-                    const SizedBox(height: 4),
-                    const Text('Temporary login code:'),
-                    SelectableText(
-                      widget.status.tempCode ?? '',
-                      style: theme.textTheme.headlineMedium
-                          ?.copyWith(letterSpacing: 4),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Keep this code private. It is only used once, to set up '
-                      'your own password below.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+              Center(
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.check_rounded,
+                      size: 32, color: scheme.onPrimaryContainer),
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Make it yours', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
+              Text('Your account is ready!',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text(
+                'Your previous activities and uploaded images have been saved.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 20),
               TextField(
                 controller: _name,
-                decoration: const InputDecoration(labelText: 'Display name'),
+                textInputAction: TextInputAction.next,
+                decoration: field('Display name', icon: Icons.person_outline),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _username,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  helperText: 'Letters, numbers and _ (3-30 characters)',
-                ),
+                textInputAction: TextInputAction.next,
+                decoration: field('Username', icon: Icons.alternate_email),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'New password or code',
-                  helperText: 'At least 6 characters',
+                obscureText: _hide,
+                textInputAction: TextInputAction.next,
+                decoration: field(
+                  'Password',
+                  icon: Icons.lock_outline,
+                  helper: 'Your login code is filled in. Keep it, or choose your own.',
+                  suffix: IconButton(
+                    icon: Icon(_hide ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () => setState(() => _hide = !_hide),
+                  ),
                 ),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _repeat,
-                obscureText: true,
-                decoration:
-                    const InputDecoration(labelText: 'Repeat password or code'),
+                obscureText: _hide,
+                decoration: field('Repeat password', icon: Icons.lock_outline),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+                const SizedBox(height: 10),
+                Text(_error!, style: TextStyle(color: scheme.error)),
               ],
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _busy ? null : _restore,
-                child: const Text(
-                    'Already have an account? Restore my data on this device'),
+              const SizedBox(height: 20),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: _busy ? null : _save,
+                child: Text(_busy ? 'Saving...' : 'Save my account'),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(72, 48)),
+                    onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                    child: const Text('Later'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(72, 48)),
+                    onPressed: _busy ? null : _restore,
+                    child: const Text('Restore existing account'),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(96, 56)),
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Later'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
-          onPressed: _busy ? null : _save,
-          child: Text(_busy ? 'Saving...' : 'Save my account'),
-        ),
-      ],
     );
   }
 }

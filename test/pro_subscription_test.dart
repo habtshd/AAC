@@ -202,16 +202,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Free user can switch freely between Amharic and English
+      // Free users get Amharic only: English opens the PRO page without switching
       await tester.ensureVisible(find.byKey(const Key('settings_lang_en')));
       await tester.tap(find.byKey(const Key('settings_lang_en')));
       await tester.pumpAndSettle();
-      expect(container.read(settingsProvider).resolvedLanguage, 'en');
-
-      await tester.ensureVisible(find.byKey(const Key('settings_lang_am')));
-      await tester.tap(find.byKey(const Key('settings_lang_am')));
-      await tester.pumpAndSettle();
+      expect(find.byType(ProSubscriptionPage), findsOneWidget);
       expect(container.read(settingsProvider).resolvedLanguage, 'am');
+      Navigator.of(tester.element(find.byType(ProSubscriptionPage))).pop();
+      await tester.pumpAndSettle();
 
       // Tapping Afaan Oromoo while Free opens ProSubscriptionPage without switching
       await tester.ensureVisible(find.byKey(const Key('settings_lang_om')));

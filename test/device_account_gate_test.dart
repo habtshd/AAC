@@ -54,9 +54,9 @@ void main() {
           'Your previous activities and uploaded images have been saved.'),
       findsOneWidget,
     );
-    expect(find.text('Name: Caregiver 001'), findsOneWidget);
-    expect(find.text('Username: caregiver_001'), findsOneWidget);
-    expect(find.text('123456'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Caregiver 001'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'caregiver_001'), findsOneWidget);
+    expect(find.text('123456'), findsNWidgets(2));
   });
 
   testWidgets('saving sends the temporary code and the new credentials',

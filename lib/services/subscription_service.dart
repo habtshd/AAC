@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_config.dart';
+import '../data/free_tier_limits.dart';
 import '../data/repository.dart';
 
 /// Configurable PRO subscription pricing (in Ethiopian Birr).
@@ -86,9 +87,11 @@ class SubscriptionState {
   final DateTime? effectiveNow;
   final bool hasUsedTrial;
 
-  bool get isTrial => plan == SubscriptionPlan.freeTrial && isPro;
+  bool get isTrial =>
+      !FreeTierLimits.adminUnlocked && plan == SubscriptionPlan.freeTrial && isPro;
 
   bool get isPro {
+    if (FreeTierLimits.adminUnlocked) return true;
     if (status != SubscriptionStatus.active || expiresAt == null) return false;
     final now = effectiveNow ?? DateTime.now().toUtc();
     return now.isBefore(expiresAt!);

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'data/free_tier_limits.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
 import 'data/tile_repository.dart';
@@ -444,7 +445,14 @@ final subscriptionServiceProvider = Provider<SubscriptionService>((ref) {
 
 class SubscriptionNotifier extends Notifier<SubscriptionState> {
   @override
-  SubscriptionState build() => ref.read(initialSubscriptionProvider);
+  SubscriptionState build() {
+    final initial = ref.read(initialSubscriptionProvider);
+    FreeTierLimits.enabled = !initial.isPro || initial.isTrial;
+    ref.listenSelf((_, next) {
+      FreeTierLimits.enabled = !next.isPro || next.isTrial;
+    });
+    return initial;
+  }
 
   Future<void> refresh() async {
     final next =
@@ -507,9 +515,9 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
   }
 
   Future<void> _ensureFreeLanguageIfNotPro(SubscriptionState sub) async {
-    if (!sub.isPro) {
+    if (!sub.isPro || sub.isTrial) {
       final lang = ref.read(settingsProvider).resolvedLanguage;
-      if (lang == 'om' || lang == 'ti') {
+      if (lang != 'am') {
         await ref.read(settingsProvider.notifier).setLanguage('am');
       }
     }

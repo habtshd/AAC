@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../data/models.dart';
 import 'asset_registry.dart';
 import 'tts_service.dart';
+import 'account_api.dart';
 
 /// State of emergency phrase playback.
 enum EmergencyPlaybackStatus {
@@ -874,8 +875,31 @@ class AudioService {
   ///
   /// Verifies file existence and non-zero size for local recordings,
   /// and bundle existence for asset audio clips.
-  Future<Source?> _sourceFor(Item item) async =>
-      _preferMaleVoice(await _sourceForFemale(item));
+  Future<Source?> _sourceFor(Item item) async {
+    final base = await _sourceForFemale(item);
+    // Oromo and Tigrinya have no male recordings: the server makes them.
+    if (voiceGender == 'male' &&
+        (language == 'om' || language == 'ti') &&
+        (base == null || base is AssetSource)) {
+      final male = await _serverMaleVoice(item);
+      if (male != null) return male;
+    }
+    return _preferMaleVoice(base);
+  }
+
+  final Map<String, Uint8List> _maleVoiceCache = {};
+
+  Future<Source?> _serverMaleVoice(Item item) async {
+    final text =
+        ((language == 'om' ? item.labelOm : item.labelTi) ?? '').trim();
+    if (text.isEmpty) return null;
+    final key = '$language:$text';
+    var bytes = _maleVoiceCache[key];
+    bytes ??= await AccountApi().maleVoice(text, language);
+    if (bytes == null) return null;
+    _maleVoiceCache[key] = bytes;
+    return BytesSource(bytes);
+  }
 
   /// Male voice: swap a bundled clip for its `_male` twin when one exists.
   Future<Source?> _preferMaleVoice(Source? source) async {

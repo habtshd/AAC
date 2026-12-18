@@ -482,6 +482,35 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      Tooltip(
+                        message: t(
+                          'Profile & Account',
+                          'መገለጫ እና መለያ',
+                          'Ibsa fi Akkaawuntii',
+                          'መግለጺን ኣካውንትን',
+                        ),
+                        child: InkWell(
+                          key: const Key('settings_open_account_profile'),
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => AccountProfileScreen(lang: lang),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.person_rounded,
+                                color: onAccent, size: 26),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -507,7 +536,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               children: [
                                 for (final opt in const [
                                   (code: 'am', label: 'አማርኛ', pro: false),
-                                  (code: 'en', label: 'English', pro: false),
+                                  (code: 'en', label: 'English', pro: true),
                                   (
                                     code: 'om',
                                     label: 'Afaan Oromoo',
@@ -530,7 +559,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
                                       onTap: () {
-                                        if (opt.pro && !sub.isPro) {
+                                        if (opt.pro && (!sub.isPro || sub.isTrial)) {
                                           Navigator.of(context).push(
                                             MaterialPageRoute<void>(
                                               builder: (_) =>
@@ -549,7 +578,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           vertical: 11,
                                         ),
                                         child: Text(
-                                          opt.pro && !sub.isPro
+                                          opt.pro && (!sub.isPro || sub.isTrial)
                                               ? '${opt.label} · PRO'
                                               : opt.label,
                                           style: TextStyle(
@@ -884,26 +913,6 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                actionPill(
-                                  buttonKey:
-                                      const Key('settings_open_account_profile'),
-                                  label: t(
-                                    'Profile & Account',
-                                    'መገለጫ እና መለያ',
-                                    'Ibsa fi Akkaawuntii',
-                                    'መግለጺን ኣካውንትን',
-                                  ),
-                                  primary: false,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => AccountProfileScreen(
-                                          lang: lang,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
                                 actionPill(
                                   buttonKey: const Key(
                                       'settings_open_caregiver_dashboard'),
