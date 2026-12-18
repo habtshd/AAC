@@ -60,3 +60,17 @@ String getWebUserIdImpl() {
     return 'web_anon';
   }
 }
+
+void adoptDeviceUserIdImpl(String id) {
+  try {
+    web.window.localStorage.setItem(_kStorageKey, id);
+  } catch (_) {}
+  _cachedUserId = id;
+}
+
+void forgetDeviceUserIdImpl() {
+  try {
+    web.window.localStorage.removeItem(_kStorageKey);
+  } catch (_) {}
+  _cachedUserId = null;
+}

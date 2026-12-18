@@ -9,6 +9,7 @@ import 'data/tile_repository.dart';
 import 'services/asset_registry.dart';
 import 'services/audio_service.dart';
 import 'services/communicator_speech_service.dart';
+import 'services/device_account_service.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/device_info_service.dart';
 import 'services/prediction_service.dart';
@@ -1037,3 +1038,7 @@ final communicatorCoreHomeTilesProvider =
   }
   return result;
 });
+
+/// What the server said about this installation at startup (null while
+/// offline). Holds the first-access welcome until the user finishes setup.
+final deviceClaimProvider = StateProvider<DeviceClaim?>((ref) => null);

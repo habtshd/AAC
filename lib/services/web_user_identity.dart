@@ -8,3 +8,9 @@ String getWebUserId() => getWebUserIdImpl();
 /// On Web, makes sure a readable sequential ID (e.g. `UA0001`) is stored for
 /// new browsers. Existing IDs are kept. Falls back silently when offline.
 Future<void> ensureWebUserId() => ensureWebUserIdImpl();
+
+/// Adopts the device id the server assigned (web: stored in `localStorage`).
+void adoptDeviceUserId(String id) => adoptDeviceUserIdImpl(id);
+
+/// Forgets the stored device id so the server can register a fresh device.
+void forgetDeviceUserId() => forgetDeviceUserIdImpl();

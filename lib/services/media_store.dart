@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'device_identity.dart';
 import 'web_media_picker.dart';
 
 /// Returns true when [path] is an in-memory `data:` URI or browser `blob:` URI.
@@ -38,6 +39,8 @@ Future<String?> uploadWebMediaBytes(
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
         sendTimeout: const Duration(seconds: 20),
+        // Ties the upload to this device (and later its account).
+        headers: deviceHeaders(),
       ),
     );
     final resp = await dio.post<dynamic>(

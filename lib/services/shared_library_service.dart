@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 
+import 'device_identity.dart';
 import 'web_user_identity.dart';
 
 /// An item shared to the Community Library with its original destination metadata.
@@ -95,7 +96,7 @@ class SharedLibraryService {
         BaseOptions(
           connectTimeout: const Duration(seconds: 6),
           receiveTimeout: const Duration(seconds: 12),
-          headers: <String, dynamic>{'X-AAC-User-Id': getWebUserId()},
+          headers: deviceHeaders(),
         ),
       );
 
