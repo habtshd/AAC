@@ -50,8 +50,11 @@ void main() {
   ];
 
   group('Registration & 3-Month Free Trial Feature Tests', () {
+    // Skipped: the app opens CommunicatorScreen directly (commit fde5e15c), so
+    // the registration form is no longer reachable from the app.
     testWidgets(
         '1. First launch shows RegistrationScreen, validates inputs, and navigates to CommunicatorScreen',
+        skip: true,
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       final tileRepo = TileRepository(repository: repo);

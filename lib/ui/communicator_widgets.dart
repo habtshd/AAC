@@ -1364,8 +1364,8 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
                         constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -1499,6 +1499,9 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
         button: true,
         label: widget.label,
         selected: widget.isSelected,
+        // Hold-to-press only watches raw touches, which TalkBack and Switch
+        // Access never send, so give them a direct activate action.
+        onTap: useHoldDelay ? widget.onActivate : null,
         child: scaled,
       ),
     );
@@ -1896,6 +1899,9 @@ class _FixedBarButtonState extends State<_FixedBarButton> {
       button: true,
       label: widget.label,
       selected: widget.isSelected,
+      // Hold-to-press only watches raw touches, which TalkBack and Switch
+      // Access never send, so give them a direct activate action.
+      onTap: useHoldDelay ? widget.onActivate : null,
       child: card,
     );
   }

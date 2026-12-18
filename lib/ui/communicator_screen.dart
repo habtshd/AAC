@@ -1492,8 +1492,11 @@ class CommunicatorScreen extends ConsumerWidget {
                   spec: spec,
                   strings: strings,
                   sentenceText: displayedSentenceText,
+                  // On phones the directory bar shows Back whenever a page
+                  // can pop; the sentence bar only adds one to close search
+                  // or quick words, so Back never appears twice.
                   canPop: isMobile
-                      ? (canPop || inlineSearchOpen || quickWordsOpen)
+                      ? (!canPop && (inlineSearchOpen || quickWordsOpen))
                       : canPop,
                   isSpeaking: isSpeaking,
                   highContrast: hc,
@@ -1957,121 +1960,117 @@ class CommunicatorScreen extends ConsumerWidget {
                                 ),
                               ],
                             )
-                          : Builder(
-                              builder: (context) {
-                                // Mobile: the top bar and bottom menu float over
-                                // the tiles instead of taking space from them.
-                                // Scroll views get matching padding so the first
-                                // and last tiles can still scroll clear of them.
-                                final mq = MediaQuery.of(context);
-                                const topInset = 56.0;
-                                const bottomInset = 80.0;
-                                return Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Positioned.fill(
-                                      child: MediaQuery(
-                                        data: mq.copyWith(
-                                          padding: mq.padding.copyWith(
-                                            top: mq.padding.top + topInset,
-                                            bottom:
-                                                mq.padding.bottom + bottomInset,
-                                          ),
+                          : Column(
+                              // Phones keep the sentence bar (message + Speak)
+                              // and the fixed Yes / No / Help bar on screen:
+                              // core words must stay in one fixed place.
+                              children: [
+                                header,
+                                if (directoryBar != null) ...[
+                                  SizedBox(
+                                      height: spec.isPhoneLandscape ? 4 : 6),
+                                  directoryBar,
+                                ],
+                                if (editBanner != null) ...[
+                                  const SizedBox(height: 6),
+                                  editBanner,
+                                ],
+                                if (moveBanner != null) ...[
+                                  const SizedBox(height: 6),
+                                  moveBanner,
+                                ],
+                                SizedBox(height: spec.gridSpacing),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Positioned.fill(
+                                                child: middleContent),
+                                              if (inlineSearchPanel != null)
+                                                inlineSearchPanel,
+                                              if (quickWordsOpen) ...[
+                                                Positioned.fill(
+                                                  child: GestureDetector(
+                                                    behavior: HitTestBehavior.translucent,
+                                                    onTap: () => ref
+                                                        .read(quickWordsMenuOpenProvider
+                                                            .notifier)
+                                                        .state = false,
+                                                    child: ColoredBox(
+                                                      color: Colors.black
+                                                          .withValues(alpha: 0.14),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  left: 0,
+                                                  right: 0,
+                                                  bottom: 0,
+                                                  child: Material(
+                                                    key: const Key(
+                                                      'communicator_quick_words_dropup',
+                                                    ),
+                                                    color: CommunicatorPalette
+                                                        .surfaceBackground(
+                                                      highContrast: hc,
+                                                    ),
+                                                    elevation: hc ? 0 : 12,
+                                                    shadowColor: const Color(0x330F172A),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(18),
+                                                      side: BorderSide(
+                                                        color: hc
+                                                            ? Colors.white70
+                                                            : const Color(0xFFCBD5E1),
+                                                        width: hc ? 2.0 : 1.2,
+                                                      ),
+                                                    ),
+                                                    clipBehavior: Clip.antiAlias,
+                                                    child: Padding(
+                                                      padding: const EdgeInsets.all(8),
+                                                      child: SizedBox(
+                                                        height: spec.yesNoHelpHeight + 4,
+                                                        child: buildFixedBar(
+                                                            Axis.horizontal),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                          ],
                                         ),
-                                        child: middleContent,
                                       ),
-                                    ),
-                                    if (inlineSearchPanel != null)
-                                      inlineSearchPanel,
-                                    if (quickWordsOpen) ...[
-                                      Positioned.fill(
-                                        child: GestureDetector(
-                                          behavior: HitTestBehavior.translucent,
-                                          onTap: () => ref
-                                              .read(quickWordsMenuOpenProvider
-                                                  .notifier)
-                                              .state = false,
-                                          child: ColoredBox(
-                                            color: Colors.black
-                                                .withValues(alpha: 0.14),
-                                          ),
+                                      // Phone landscape: Yes / No / Help stand
+                                      // in a fixed column beside the tiles.
+                                      if (spec.isPhoneLandscape) ...[
+                                        SizedBox(width: spec.gridSpacing),
+                                        SizedBox(
+                                          width: spec.yesNoHelpSideWidth,
+                                          child: buildFixedBar(Axis.vertical),
                                         ),
-                                      ),
-                                      Positioned(
-                                        left: 0,
-                                        right: 0,
-                                        bottom: bottomInset,
-                                        child: Material(
-                                          key: const Key(
-                                            'communicator_quick_words_dropup',
-                                          ),
-                                          color: CommunicatorPalette
-                                              .surfaceBackground(
-                                            highContrast: hc,
-                                          ),
-                                          elevation: hc ? 0 : 12,
-                                          shadowColor: const Color(0x330F172A),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(18),
-                                            side: BorderSide(
-                                              color: hc
-                                                  ? Colors.white70
-                                                  : const Color(0xFFCBD5E1),
-                                              width: hc ? 2.0 : 1.2,
-                                            ),
-                                          ),
-                                          clipBehavior: Clip.antiAlias,
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(8),
-                                            child: SizedBox(
-                                              height: spec.yesNoHelpHeight + 4,
-                                              child: buildFixedBar(
-                                                  Axis.horizontal),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+                                      ],
                                     ],
-                                    Positioned(
-                                      top: 0,
-                                      left: 0,
-                                      right: 0,
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (directoryBar != null) ...[
-                                            directoryBar,
-                                            SizedBox(
-                                                height: spec.isPhoneLandscape
-                                                    ? 4
-                                                    : 6),
-                                          ],
-                                          if (editBanner != null) ...[
-                                            editBanner,
-                                            const SizedBox(height: 6),
-                                          ],
-                                          if (moveBanner != null) ...[
-                                            moveBanner,
-                                            const SizedBox(height: 6),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    Positioned(
-                                      left: 0,
-                                      right: 0,
-                                      bottom: 0,
-                                      child: Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: spec.isPhoneLandscape ? 6 : 8,
-                                        ),
-                                        child: bottomMenu,
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
+                                  ),
+                                ),
+                                if (!spec.isPhoneLandscape) ...[
+                                  SizedBox(height: spec.gridSpacing),
+                                  SizedBox(
+                                    height: spec.yesNoHelpHeight,
+                                    child: buildFixedBar(Axis.horizontal),
+                                  ),
+                                ],
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    top: spec.isPhoneLandscape ? 4 : 6,
+                                    bottom: spec.isPhoneLandscape ? 6 : 8,
+                                  ),
+                                  child: bottomMenu,
+                                ),
+                              ],
                             ),
                     ),
                   ),
@@ -2386,9 +2385,11 @@ class CommunicatorScreen extends ConsumerWidget {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 8),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
+              // One scrollable row, so large text never pushes the page down.
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: 10,
                 children: [
                   ChoiceChip(
                     key: const Key('favorites_tab_starred'),
@@ -2454,6 +2455,7 @@ class CommunicatorScreen extends ConsumerWidget {
                         ref.read(favoritesTabProvider.notifier).state = 'folders',
                   ),
                 ],
+                ),
               ),
             ),
             if ((activeTab == 'recent' || activeTab == 'folders') && editMode)
@@ -4516,6 +4518,7 @@ class _MobileOverlappedSearchOverlayState
                             ),
                           IconButton(
                             key: const Key('inline_search_close_btn'),
+                            tooltip: 'Close search',
                             onPressed: widget.onClose,
                             style: IconButton.styleFrom(
                               backgroundColor: pillBg,

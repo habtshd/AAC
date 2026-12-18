@@ -108,6 +108,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> setTouchDelay(int ms) async {
     state = state.copyWith(touchDelayMs: ms);
+    await ref.read(repositoryProvider).saveSetting('touch_delay_ms', '$ms');
   }
 
   Future<void> setClipGap(int ms) async {

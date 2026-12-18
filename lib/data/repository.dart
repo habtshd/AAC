@@ -671,6 +671,7 @@ class SqliteRepository implements Repository {
     return AppSettings(
       gridColumns: int.tryParse(m['grid_columns'] ?? '') ?? 5,
       clipGapMs: int.tryParse(m['clip_gap_ms'] ?? '') ?? 80,
+      touchDelayMs: int.tryParse(m['touch_delay_ms'] ?? '') ?? 0,
       highContrast: (m['high_contrast'] ?? 'false') == 'true',
       textSize: int.tryParse(m['text_size'] ?? '') ?? 0,
       editMode: (m['edit_mode'] ?? 'false') == 'true',
@@ -2118,6 +2119,7 @@ class InMemoryRepository implements Repository {
     return AppSettings(
       gridColumns: int.tryParse(_settings['grid_columns'] ?? '') ?? 5,
       clipGapMs: int.tryParse(_settings['clip_gap_ms'] ?? '') ?? 80,
+      touchDelayMs: int.tryParse(_settings['touch_delay_ms'] ?? '') ?? 0,
       highContrast: (_settings['high_contrast'] ?? 'false') == 'true',
       textSize: int.tryParse(_settings['text_size'] ?? '') ?? 0,
       editMode: (_settings['edit_mode'] ?? 'false') == 'true',

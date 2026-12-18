@@ -38,7 +38,7 @@ class AacApp extends ConsumerWidget {
       theme: theme,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
-        final clampedScaler = mediaQuery.textScaler.clamp(maxScaleFactor: 1.5);
+        final clampedScaler = mediaQuery.textScaler.clamp(maxScaleFactor: 2.0);
         return MediaQuery(
           data: mediaQuery.copyWith(textScaler: clampedScaler),
           child: child ?? const SizedBox.shrink(),
