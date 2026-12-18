@@ -51,7 +51,11 @@ export async function handleTts(request, env, headers, sql, json, readJson) {
     headers: { 'x-api-key': env.ADDIS_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, voice_id: voice, language, output_format: 'mp3_44100' }),
   });
-  if (!gen.ok) return json({ error: 'Voice service failed.' }, 502, headers);
+  if (!gen.ok) {
+    const detail = (await gen.text().catch(() => '')).slice(0, 200);
+    console.error('addis tts', gen.status, detail);
+    return json({ error: `Voice service failed (${gen.status}).`, detail }, 502, headers);
+  }
   const meta = await gen.json();
   if (!meta.audio_url) return json({ error: 'Voice service returned no audio.' }, 502, headers);
   const audio = await fetch(meta.audio_url);
