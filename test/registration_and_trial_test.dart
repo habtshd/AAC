@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ethiopian_aac/app.dart';
-import 'package:ethiopian_aac/app_config.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
@@ -344,50 +343,32 @@ void main() {
     });
 
     test(
-        '6. NeonPostgresSyncBackend: creates aac_trial_users table and upserts user trial progress over HTTPS',
+        '6. WorkerSyncBackend: syncs the trial through the Worker and never sends database credentials',
         () async {
-      final executedQueries = <String>[];
-      final dio = Dio();
-      dio.httpClientAdapter = _FakeNeonHttpAdapter((options, bodyJson) async {
-        expect(
-          options.uri.toString(),
-          'https://ep-hidden-rice-bdfhqlol-pooler.c-8.us-east-2.aws.neon.tech/sql',
-        );
-        expect(
-          options.headers['Neon-Connection-String'],
-          'postgresql://neondb_owner:npg_yQDwr0eMnj3k@ep-hidden-rice-bdfhqlol-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require',
-        );
-        final query = bodyJson['query'] as String;
-        executedQueries.add(query);
-        if (query.contains('CREATE TABLE IF NOT EXISTS') ||
-            query.contains('ALTER TABLE aac_trial_users')) {
-          return {'command': 'DDL', 'rows': []};
-        }
-        final params = bodyJson['params'] as List<dynamic>;
+      final requests = <RequestOptions>[];
+      final bodies = <Map<String, dynamic>>[];
+      final dio = Dio(BaseOptions(baseUrl: 'https://worker.test'));
+      dio.httpClientAdapter = _FakeWorkerHttpAdapter((options, bodyJson) async {
+        requests.add(options);
+        bodies.add(bodyJson);
         return {
-          'command': 'INSERT',
-          'rows': [
-            {
-              'phone': params[0],
-              'name': params[1],
-              'agreed_at': params[2],
-              'start_date': '2026-11-19',
-              'end_date': '2027-01-18',
-              'server_now': '2026-11-19',
-              'days_used': 0,
-              'days_remaining': 60,
-              'trial_status': 'active',
-            }
-          ],
+          'record': {
+            'phone': bodyJson['phone'],
+            'name': bodyJson['name'],
+            'agreed_at': bodyJson['agreedAt'],
+            'start_date': '2026-11-19',
+            'end_date': '2027-01-18',
+            'server_now': '2026-11-19',
+            'days_used': 0,
+            'days_remaining': 60,
+            'trial_status': 'active',
+          },
         };
       });
 
-      final neonBackend = NeonPostgresSyncBackend(
-        connectionString: kNeonDatabaseUrl,
-        dio: dio,
-      );
+      final backend = WorkerSyncBackend(dio: dio);
 
-      final record = await neonBackend.upsertByPhone(
+      final record = await backend.upsertByPhone(
         name: 'ሀብታሙ',
         phone: '0911223344',
         agreedAt: DateTime.utc(2026, 11, 19, 10, 0),
@@ -395,18 +376,24 @@ void main() {
         endDate: DateTime.utc(2027, 1, 18),
       );
 
-      expect(executedQueries.length, 4);
+      expect(requests.length, 1);
+      expect(requests.single.uri.toString(),
+          'https://worker.test/api/legacy/trial/sync');
+      expect(requests.single.headers.containsKey('Neon-Connection-String'),
+          isFalse);
+      expect(bodies.single['startDate'], '2026-11-19');
       expect(record.phone, '0911223344');
       expect(record.name, 'ሀብታሙ');
       expect(record.daysUsed, 0);
       expect(record.daysRemaining, 60);
       expect(record.trialStatus, 'active');
+      expect(record.pinHash, isNull);
     });
   });
 }
 
-class _FakeNeonHttpAdapter implements HttpClientAdapter {
-  _FakeNeonHttpAdapter(this._handler);
+class _FakeWorkerHttpAdapter implements HttpClientAdapter {
+  _FakeWorkerHttpAdapter(this._handler);
 
   final Future<Map<String, dynamic>> Function(
     RequestOptions options,

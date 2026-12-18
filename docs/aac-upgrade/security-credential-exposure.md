@@ -18,6 +18,14 @@ this credential is secret, and it is not secret.
 **What this work did.** All new clinic and payment features talk to the Worker
 only. Payment confirmation, prices and tenant isolation are enforced there.
 
+**Update (branch `claude/move-db-password-to-worker`).** The app no longer
+holds the connection string. Trial sync, phone + PIN sign-in and PRO records
+now go through Worker routes in `worker/legacy.js` (`/api/legacy/*`). The PIN
+is checked on the server, PIN hashes are no longer sent to the app, a sync can
+no longer replace an existing PIN, and wrong PINs are rate limited. The
+connection string is also gone from the test that held it. It is still in git
+history, so rotating the password is what makes the old value useless.
+
 **What is left for the owner (not done automatically).**
 
 1. Rotate the Neon database password and update the Worker secret
