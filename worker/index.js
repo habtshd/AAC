@@ -1,5 +1,5 @@
 import { handleAuthRoutes } from './auth.js';
-import { guardConvertedOwner } from './conversion.js';
+import { ensureConversionSchema, proveInstallation } from './conversion.js';
 import { handleLegacyRoutes } from './legacy.js';
 const TEXT_ENCODER = new TextEncoder();
 
@@ -261,6 +261,31 @@ async function resolveUserIdAsync(request, env) {
   } catch (_) {
     return id;
   }
+}
+
+
+/**
+ * The X-AAC-User-Id header alone is guessable (UA0001, UA0002...), so every
+ * read or write of a device's data must also prove the caller holds that
+ * device's installation (X-AAC-Install-Id). The first installation seen for a
+ * device is bound to it; any other installation gets 403.
+ */
+async function requireInstallation(request, env, userId, headers) {
+  if (!userId || userId === 'anonymous') {
+    return new Response(JSON.stringify({ error: 'This device is not registered yet.' }), { status: 401, headers });
+  }
+  let proof;
+  try {
+    await ensureConversionSchema(env, neonSql);
+    proof = await proveInstallation(request, env, neonSql, { bindIfNew: true });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: 'Server unavailable. Try again later.' }), { status: 503, headers });
+  }
+  if (proof.ok && proof.ownerId === userId) return null;
+  return new Response(
+    JSON.stringify({ error: proof.error || 'This installation is not recognised for this device.' }),
+    { status: proof.ok ? 403 : proof.status, headers },
+  );
 }
 
 async function handleGetWebState(env, userId) {
@@ -747,7 +772,7 @@ export default {
       }
       const userId = await resolveUserIdAsync(request, env);
       if (request.method === 'POST') {
-        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        const denied = await requireInstallation(request, env, userId, jsonHeaders);
         if (denied) return denied;
       }
       if (request.method === 'GET') {
@@ -826,7 +851,7 @@ export default {
       }
       try {
         const userId = await resolveUserIdAsync(request, env);
-        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        const denied = await requireInstallation(request, env, userId, jsonHeaders);
         if (denied) return denied;
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
@@ -862,7 +887,7 @@ export default {
       }
       const userId = await resolveUserIdAsync(request, env);
       {
-        const denied = await guardConvertedOwner(request, env, neonSql, userId, jsonHeaders);
+        const denied = await requireInstallation(request, env, userId, jsonHeaders);
         if (denied) return denied;
       }
       if (request.method === 'GET') {

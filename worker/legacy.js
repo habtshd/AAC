@@ -217,6 +217,13 @@ async function legacyRoute(request, env, url, headers, sql) {
     const agreedAt = Number.isNaN(Date.parse(body.agreedAt)) ? new Date().toISOString() : new Date(body.agreedAt).toISOString();
     const startDate = isDate(body.startDate) ? body.startDate : new Date().toISOString().slice(0, 10);
     const pinHash = isPinHash(body.pinHash) ? String(body.pinHash).toLowerCase() : null;
+    // Anyone may create a record for a new phone, but once a PIN is set only
+    // the device holding that PIN hash (it is never sent back) may change it.
+    const existing = (await q('SELECT pin_hash FROM aac_trial_users WHERE phone = $1 LIMIT 1;', [phone])).rows?.[0];
+    const storedHash = String(existing?.pin_hash || '').trim().toLowerCase();
+    if (storedHash && pinHash !== storedHash) {
+      return json({ error: 'This phone is already registered. Sign in with its PIN.' }, 409);
+    }
     const res = await q(UPSERT_TRIAL_SQL, [phone, name, agreedAt, startDate, TRIAL_DAYS, pinHash, deviceId, deviceName, platform]);
     await touchDevice();
     const row = (res.rows || [])[0];
@@ -261,21 +268,17 @@ async function legacyRoute(request, env, url, headers, sql) {
   }
 
   if (route === 'pro/activate') {
-    const planId = String(body.plan || '');
-    const plan = Object.prototype.hasOwnProperty.call(PLANS, planId) ? PLANS[planId] : null;
-    if (!plan) return json({ error: 'Unknown plan.' }, 400);
-    const ref = clean(body.paymentReference, 120);
-    if (ref.length < 4) {
-      return json({ error: 'Please enter a valid payment/receipt reference (at least 4 characters).' }, 400);
-    }
-    const token = await sha256Hex(`${phone}:${planId}:${ref}`);
-    const res = await q(UPSERT_PRO_SQL, [phone, planId, token, ref, plan.amount, plan.days]);
-    return json({ record: (res.rows || [])[0] });
+    // A typed receipt reference proves nothing, so this route no longer grants
+    // PRO. Payments go through the admin-verified billing flow instead.
+    return json({ error: 'Payments are now confirmed by an administrator. Open Account > Billing to pay for PRO.' }, 400);
   }
 
   if (route === 'pro/restore') {
     const res = await q(`SELECT ${PRO_COLUMNS} FROM aac_pro_subscriptions WHERE phone = $1 LIMIT 1;`, [phone]);
-    return json({ record: (res.rows || [])[0] || null });
+    const row = (res.rows || [])[0];
+    if (!row) return json({ record: null });
+    // Receipt token and transaction ID stay on the server.
+    return json({ record: { ...row, purchase_token: '', transaction_id: '' } });
   }
 
   return json({ error: 'Not found' }, 404);

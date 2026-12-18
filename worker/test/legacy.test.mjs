@@ -56,12 +56,18 @@ r = await call('/api/legacy/trial/auth', { phone: '0911', pin: '4321' });
 check('too many wrong PINs locks sign-in', r.status === 429);
 
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'pro_monthly', paymentReference: 'ABCD1' });
-const token = createHash('sha256').update('0911:pro_monthly:ABCD1').digest('hex');
-check('activation uses the app plan and token', r.status === 200 && r.body.record.amount === 499 && r.body.record.days === 30 && r.body.record.purchase_token === token);
+check('a typed receipt no longer grants PRO', r.status === 400 && !r.body.record);
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'constructor', paymentReference: 'ABCD1' });
 check('unknown plan is refused', r.status === 400);
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'pro_yearly', paymentReference: 'ab' });
 check('short reference is refused', r.status === 400);
+r = await call('/api/legacy/pro/restore', { phone: '0911' });
+r = await call('/api/legacy/trial/sync', { phone: '0922', name: 'Owner', pinHash: 'a'.repeat(32) + ':' + 'b'.repeat(64) });
+check('trial sync creates a new phone', r.status === 200);
+r = await call('/api/legacy/trial/sync', { phone: '0922', name: 'Intruder' });
+check('trial sync without the PIN hash is refused', r.status === 409);
+r = await call('/api/legacy/trial/sync', { phone: '0922', name: 'Owner 2', pinHash: 'a'.repeat(32) + ':' + 'b'.repeat(64) });
+check('trial sync with the PIN hash works', r.status === 200 && r.body.record.name === 'Owner 2');
 r = await call('/api/legacy/pro/restore', { phone: '0911' });
 check('restore with nothing saved returns null', r.status === 200 && r.body.record === null);
 
