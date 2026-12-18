@@ -14,6 +14,15 @@ async function sha256Hex(s) {
 }
 
 export async function handleTts(request, env, headers, sql, json, readJson) {
+  try {
+    return await run(request, env, headers, sql, json, readJson);
+  } catch (err) {
+    console.error('tts error', String(err));
+    return json({ error: 'tts failed', detail: String(err).slice(0, 200) }, 500, headers);
+  }
+}
+
+async function run(request, env, headers, sql, json, readJson) {
   if (request.method !== 'POST') return json({ error: 'not found' }, 404, headers);
   if (!env.ADDIS_API_KEY) return json({ error: 'Male voice is not set up on the server.' }, 503, headers);
 
@@ -49,18 +58,33 @@ export async function handleTts(request, env, headers, sql, json, readJson) {
   const gen = await fetch(ADDIS, {
     method: 'POST',
     headers: { 'x-api-key': env.ADDIS_API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, voice_id: voice, language, output_format: 'mp3_44100' }),
+    body: JSON.stringify({
+      text,
+      voice_id: voice,
+      language,
+      output_format: 'mp3_44100',
+      client_request_id: crypto.randomUUID(),
+    }),
   });
   if (!gen.ok) {
     const detail = (await gen.text().catch(() => '')).slice(0, 200);
     console.error('addis tts', gen.status, detail);
     return json({ error: `Voice service failed (${gen.status}).`, detail }, 502, headers);
   }
-  const meta = await gen.json();
-  if (!meta.audio_url) return json({ error: 'Voice service returned no audio.' }, 502, headers);
-  const audio = await fetch(meta.audio_url);
-  if (!audio.ok) return json({ error: 'Voice audio could not be fetched.' }, 502, headers);
-  const bytes = await audio.arrayBuffer();
+  const reply = await gen.json();
+  const meta = reply.data || reply;
+  let bytes;
+  if (typeof meta.audio === 'string' && meta.audio.includes('base64,')) {
+    const bin = atob(meta.audio.slice(meta.audio.indexOf('base64,') + 7));
+    bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer;
+  } else if (meta.audio_url) {
+    const audio = await fetch(meta.audio_url);
+    if (!audio.ok) return json({ error: 'Voice audio could not be fetched.' }, 502, headers);
+    bytes = await audio.arrayBuffer();
+  } else {
+    console.error('addis tts no audio', Object.keys(meta).join(','));
+    return json({ error: 'Voice service returned no audio.' }, 502, headers);
+  }
   const res = new Response(bytes, {
     status: 200,
     headers: { ...headers, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000' },

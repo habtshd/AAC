@@ -660,7 +660,7 @@ class AudioService {
 
   /// Resolves a non-Amharic audio source (custom device recording or `assets/audio/<lang>/` clip).
   Future<Source?> _sourceForLanguage(Item item, String lang) async =>
-      _preferMaleVoice(await _sourceForLanguageFemale(item, lang));
+      _withMaleVoice(item, lang, await _sourceForLanguageFemale(item, lang));
 
   Future<Source?> _sourceForLanguageFemale(Item item, String lang) async {
     final path = item.isCustom
@@ -875,14 +875,16 @@ class AudioService {
   ///
   /// Verifies file existence and non-zero size for local recordings,
   /// and bundle existence for asset audio clips.
-  Future<Source?> _sourceFor(Item item) async {
-    final base = await _sourceForFemale(item);
-    // Amharic, Oromo and Tigrinya male voices come from the server (Addis AI);
-    // English uses bundled `_male` clips.
+  Future<Source?> _sourceFor(Item item) async =>
+      _withMaleVoice(item, language, await _sourceForFemale(item));
+
+  /// Amharic, Oromo and Tigrinya male voices come from the server (Addis AI);
+  /// English uses bundled `_male` clips. Falls back to the female clip.
+  Future<Source?> _withMaleVoice(Item item, String lang, Source? base) async {
     if (voiceGender == 'male' &&
-        (language == 'am' || language == 'om' || language == 'ti') &&
+        (lang == 'am' || lang == 'om' || lang == 'ti') &&
         (base == null || base is AssetSource)) {
-      final male = await _serverMaleVoice(item);
+      final male = await _serverMaleVoice(item, lang);
       if (male != null) return male;
     }
     return _preferMaleVoice(base);
@@ -890,7 +892,7 @@ class AudioService {
 
   final Map<String, Uint8List> _maleVoiceCache = {};
 
-  Future<Source?> _serverMaleVoice(Item item) async {
+  Future<Source?> _serverMaleVoice(Item item, String language) async {
     final text = (switch (language) {
               'am' => item.labelAm,
               'om' => item.labelOm,
