@@ -452,4 +452,3 @@ class TrialService {
     return loadAndCheckTrial(nowOverride: serverCurrentDate);
   }
 }
-
