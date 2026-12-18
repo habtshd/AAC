@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../app_config.dart';
 import '../data/free_tier_limits.dart';
 import 'auth_token_store.dart';
 import 'web_user_identity.dart';
@@ -122,21 +123,8 @@ class AccountApiException implements Exception {
   String toString() => message;
 }
 
-/// Where the worker lives. Empty means "the page's own origin" (production).
-/// Override with `--dart-define=AAC_API_BASE=https://...`.
-const String _kApiBaseOverride = String.fromEnvironment('AAC_API_BASE');
-
-/// The deployed worker, used only by debug builds running on localhost
-/// (e.g. `flutter run -d chrome --web-port 6005`), which have no server of
-/// their own. Accounts created there are real accounts on the live server.
-const String _kLiveWorker = 'https://ethiopian-aac.habtshdelelew.workers.dev';
-
-String _apiBase() {
-  if (_kApiBaseOverride.isNotEmpty) return _kApiBaseOverride;
-  final host = Uri.base.host;
-  final isLocal = host == 'localhost' || host == '127.0.0.1';
-  return (kDebugMode && isLocal) ? _kLiveWorker : '';
-}
+/// Where the worker lives (same rule for every platform, see app_config.dart).
+String _apiBase() => aacWorkerBase();
 
 /// Talks to `/api/auth/*` and `/api/admin/*` on the worker.
 class AccountApi {
