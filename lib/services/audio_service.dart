@@ -778,6 +778,26 @@ class AudioService {
     }
     if (source == null) return false;
 
+    // The board speaks through this method, so the male voice is applied here:
+    // a bundled clip is swapped for the server male voice of the same text.
+    final spoken = displayLabel.trim();
+    if (spoken.isNotEmpty && source is AssetSource) {
+      final lang = (languageOverride ?? language).trim();
+      source = await _withMaleVoice(
+        Item(
+          id: -1,
+          categoryId: -1,
+          labelAm: spoken,
+          labelEn: spoken,
+          labelOm: spoken,
+          labelTi: spoken,
+        ),
+        lang.isEmpty ? language : lang,
+        source,
+      );
+      if (source == null) return false;
+    }
+
     final gen = ++_currentGen;
     if (_itemCompleter?.isCompleted == false) {
       _itemCompleter!.complete();
@@ -849,6 +869,29 @@ class AudioService {
     if (gen != _currentGen || _isDisposed) return false;
 
     try {
+      // Male voice for Amharic, Oromo and Tigrinya comes from the server.
+      if (voiceGender == 'male' &&
+          (targetLang == 'am' || targetLang == 'om' || targetLang == 'ti')) {
+        final synthetic = Item(
+          id: -1,
+          categoryId: -1,
+          labelAm: clean,
+          labelEn: clean,
+          labelOm: clean,
+          labelTi: clean,
+        );
+        final male = await _serverMaleVoice(synthetic, targetLang);
+        if (gen != _currentGen || _isDisposed) return false;
+        if (male != null) {
+          return await _playSequence(
+            [synthetic],
+            gen,
+            gapMs: 0,
+            preResolvedSource: male,
+          );
+        }
+      }
+
       final ttsAvailable = await _ttsService.isLanguageAvailable(targetLang);
       if (gen != _currentGen || _isDisposed) return false;
 
