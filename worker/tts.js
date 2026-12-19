@@ -4,7 +4,8 @@
 import { ensureConversionSchema, proveInstallation } from './conversion.js';
 
 const ADDIS = 'https://api.addisassistant.com/api/v1/voice/generations';
-const VOICES = { am: 'am-hamen', om: 'om-bikila', ti: 'ti-berhane' };
+// Male voices from the Addis catalog (am-hamen, used before, is a female voice).
+const VOICES = { am: 'am-nahom', om: 'om-bikila', ti: 'ti-berhane' };
 const MAX_TEXT = 160;
 const DAILY_CAP = 300;
 
