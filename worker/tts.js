@@ -77,12 +77,31 @@ export async function handleTts(request, env, headers, sql, json, readJson) {
   }
 }
 
+// A board tap must speak at once, and checking the device costs several
+// database round trips (~0.5 s). A device that proved its installation is
+// remembered by this server instance for a few minutes.
+const PROOF_TTL_MS = 10 * 60 * 1000;
+const PROOF_MAX = 2000;
+const provenDevices = new Map();
+
+async function provenDevice(request, env, sql) {
+  const key = `${request.headers.get('X-AAC-User-Id') || ''}|${request.headers.get('X-AAC-Install-Id') || ''}`;
+  const known = provenDevices.get(key);
+  if (known && known.until > Date.now()) return known.proof;
+  await ensureConversionSchema(env, sql);
+  const proof = await proveInstallation(request, env, sql, { bindIfNew: false });
+  if (proof.ok) {
+    if (provenDevices.size >= PROOF_MAX) provenDevices.delete(provenDevices.keys().next().value);
+    provenDevices.set(key, { proof, until: Date.now() + PROOF_TTL_MS });
+  }
+  return proof;
+}
+
 async function run(request, env, headers, sql, json, readJson) {
   if (request.method !== 'POST') return json({ error: 'not found' }, 404, headers);
   if (!env.ADDIS_API_KEY) return json({ error: 'Male voice is not set up on the server.' }, 503, headers);
 
-  await ensureConversionSchema(env, sql);
-  const proof = await proveInstallation(request, env, sql, { bindIfNew: false });
+  const proof = await provenDevice(request, env, sql);
   if (!proof.ok) return json({ error: proof.error }, proof.status, headers);
 
   const body = (await readJson(request)) || {};

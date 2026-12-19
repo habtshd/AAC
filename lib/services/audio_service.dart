@@ -10,6 +10,7 @@ import '../data/models.dart';
 import 'asset_registry.dart';
 import 'tts_service.dart';
 import 'account_api.dart';
+import 'male_voice_store.dart';
 
 /// State of emergency phrase playback.
 enum EmergencyPlaybackStatus {
@@ -945,11 +946,39 @@ class AudioService {
         .trim();
     if (text.isEmpty) return null;
     final key = '$language:$text';
-    var bytes = _maleVoiceCache[key];
-    bytes ??= await AccountApi().maleVoice(text, language);
-    if (bytes == null) return null;
-    _maleVoiceCache[key] = bytes;
-    return BytesSource(bytes);
+    var bytes = _maleVoiceCache[key] ?? await readStoredMaleVoice(key);
+    if (bytes != null) {
+      _maleVoiceCache[key] = bytes;
+      return BytesSource(bytes);
+    }
+    // A tap must not hang on a slow network: wait a short while, then fall
+    // back to the bundled clip. The download keeps going and is saved, so the
+    // next tap of this word speaks at once.
+    final pending = _maleVoiceDownloads[key] ??= _downloadMaleVoice(key, text, language);
+    try {
+      bytes = await pending.timeout(maleVoiceWait);
+    } on TimeoutException {
+      return null;
+    }
+    return bytes == null ? null : BytesSource(bytes);
+  }
+
+  /// How long a tap waits for the server male voice before using the bundled clip.
+  static const maleVoiceWait = Duration(milliseconds: 2500);
+
+  final Map<String, Future<Uint8List?>> _maleVoiceDownloads = {};
+
+  Future<Uint8List?> _downloadMaleVoice(String key, String text, String language) async {
+    try {
+      final bytes = await AccountApi().maleVoice(text, language);
+      if (bytes != null) {
+        _maleVoiceCache[key] = bytes;
+        unawaited(storeMaleVoice(key, bytes));
+      }
+      return bytes;
+    } finally {
+      _maleVoiceDownloads.remove(key);
+    }
   }
 
   /// Male voice: swap a bundled clip for its `_male` twin when one exists.

@@ -80,5 +80,10 @@ queue = ['limit'];
 r = await tts('ምን');
 ok('hitting the limit with no clip at all reports an error', r.status === 500, `${r.status}`);
 
+// The device check is remembered for speed, but only for that exact installation.
+const other = { ...headers, 'X-AAC-Install-Id': 'e'.repeat(32) };
+const stranger = await worker.fetch(new Request('https://t.test/api/device/tts', { method: 'POST', headers: other, body: JSON.stringify({ text: 'ሰላም', language: 'am' }) }), env, {});
+ok('a remembered device does not let another installation in', stranger.status === 403, `${stranger.status}`);
+
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
 process.exit(bad ? 1 : 0);
