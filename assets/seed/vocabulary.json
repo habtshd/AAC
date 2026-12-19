@@ -7624,36 +7624,48 @@
       "slug": "resp_yes",
       "am": "አዎ",
       "en": "Yes",
+      "om": "Eeyyee",
+      "ti": "እወ",
       "icon": "thumb_up"
     },
     {
       "slug": "resp_no",
       "am": "አይ",
       "en": "No",
+      "om": "Lakki",
+      "ti": "ኣይፋል",
       "icon": "thumb_down"
     },
     {
       "slug": "resp_is",
       "am": "ነው",
       "en": "It is",
+      "om": "Dha",
+      "ti": "እዩ",
       "icon": "check"
     },
     {
       "slug": "resp_is_not",
       "am": "አይደለም",
       "en": "It is not",
+      "om": "Miti",
+      "ti": "ኣይኮነን",
       "icon": "close"
     },
     {
       "slug": "resp_ok",
       "am": "እሺ",
       "en": "OK",
+      "om": "Tole",
+      "ti": "ሕራይ",
       "icon": "thumb_up"
     },
     {
       "slug": "resp_why",
       "am": "ለምን",
       "en": "Why",
+      "om": "Maaliif",
+      "ti": "ስለምንታይ",
       "icon": "help"
     }
   ],
