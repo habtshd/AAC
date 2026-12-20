@@ -11,6 +11,7 @@ import 'asset_registry.dart';
 import 'tts_service.dart';
 import 'account_api.dart';
 import 'male_voice_store.dart';
+import 'voice_pack_store.dart';
 
 /// State of emergency phrase playback.
 enum EmergencyPlaybackStatus {
@@ -694,13 +695,8 @@ class AudioService {
     if (path != null && path.isNotEmpty) {
       var norm = path.startsWith('assets/') ? path.substring(7) : path;
       if (norm.startsWith('audio/$lang/')) {
-        final cached = _assetExists[norm];
-        if (cached == true) return AssetSource(norm);
-        if (cached == null) {
-          final ok = await _checkAsset(norm);
-          _assetExists[norm] = ok;
-          if (ok) return AssetSource(norm);
-        }
+        final src = await _assetOrVoicePackSource(norm);
+        if (src != null) return src;
       }
     }
 
@@ -716,13 +712,8 @@ class AudioService {
       for (final slugCand in slugCandidates) {
         for (final ext in const ['mp3', 'wav']) {
           final candidate = 'audio/$lang/$slugCand.$ext';
-          final cached = _assetExists[candidate];
-          if (cached == true) return AssetSource(candidate);
-          if (cached == null) {
-            final ok = await _checkAsset(candidate);
-            _assetExists[candidate] = ok;
-            if (ok) return AssetSource(candidate);
-          }
+          final src = await _assetOrVoicePackSource(candidate);
+          if (src != null) return src;
         }
       }
     }
@@ -785,9 +776,7 @@ class AudioService {
       } catch (_) {}
     } else {
       final norm = trimmed.startsWith('assets/') ? trimmed.substring(7) : trimmed;
-      if (await hasAssetClip(norm)) {
-        source = AssetSource(norm);
-      }
+      source = await _assetOrVoicePackSource(norm);
     }
     if (source == null) return false;
 
@@ -996,16 +985,34 @@ class AudioService {
     }
   }
 
-  /// Male voice: swap a bundled clip for its `_male` twin when one exists.
+  /// Male voice: swap a clip for its `_male` twin from bundled assets or a
+  /// downloaded PRO voice pack when available.
   Future<Source?> _preferMaleVoice(Source? source) async {
     if (voiceGender != 'male' || source is! AssetSource) return source;
     final path = source.path;
     final dot = path.lastIndexOf('.');
     if (!path.startsWith('audio/') || dot < 0) return source;
     final male = '${path.substring(0, dot)}_male${path.substring(dot)}';
-    final ok = _assetExists[male] ?? await _checkAsset(male);
-    _assetExists[male] = ok;
-    return ok ? AssetSource(male) : source;
+    final resolved = await _assetOrVoicePackSource(male);
+    return resolved ?? source;
+  }
+
+  /// Resolves an `audio/<lang>/<file>` path from bundled assets first, then
+  /// from a downloaded PRO voice pack (APK folder or Web Cache Storage).
+  Future<Source?> _assetOrVoicePackSource(String norm) async {
+    final cached = _assetExists[norm];
+    if (cached == true) return AssetSource(norm);
+    if (cached == null) {
+      final ok = await _checkAsset(norm);
+      _assetExists[norm] = ok;
+      if (ok) return AssetSource(norm);
+    }
+    final pack = voicePackForAssetPath(norm);
+    if (pack != null) {
+      final stored = await readVoicePackSource(pack.$1, pack.$2);
+      if (stored != null) return stored;
+    }
+    return null;
   }
 
   Future<Source?> _sourceForFemale(Item item) async {

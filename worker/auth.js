@@ -16,6 +16,7 @@ import { handleAdminRoutes } from './admin.js';
 import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 import { handleTts } from './tts.js';
+import { handleVoicePackRoutes } from './voice_packs.js';
 import { convertDevice, ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
 import { ensureFeedbackSchema, handleAdminFeedbackRoutes, handleSendFeedback } from './feedback.js';
 
@@ -500,7 +501,8 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     !path.startsWith('/api/auth/') &&
     !path.startsWith('/api/admin/') &&
     !path.startsWith('/api/org/') &&
-    !path.startsWith('/api/device/')
+    !path.startsWith('/api/device/') &&
+    !path.startsWith('/api/voice-packs')
   ) {
     return null;
   }
@@ -517,6 +519,13 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     await ensureFeedbackSchema(env, sql);
 
     if (path === '/api/device/tts') return await handleTts(request, env, headers, sql, json, readJson);
+    if (path === '/api/voice-packs' || path.startsWith('/api/voice-packs/')) {
+      return await handleVoicePackRoutes(request, env, url, headers, sql, {
+        authenticate,
+        caregiverAccess,
+        json,
+      });
+    }
     if (path.startsWith('/api/device/')) {
       return await handleDeviceRoutes(request, env, url, headers, sql, {
         json,

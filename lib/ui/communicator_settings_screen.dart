@@ -13,6 +13,7 @@ import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
 import 'feedback_sheet.dart';
 import 'pro_subscription_page.dart';
+import 'voice_packs_screen.dart';
 
 class _DefaultHubCardEntry {
   const _DefaultHubCardEntry({
@@ -632,6 +633,20 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                   onTap: () => ref
                                       .read(settingsProvider.notifier)
                                       .setVoiceGender('male'),
+                                ),
+                                actionPill(
+                                  buttonKey: const Key('settings_voice_packs'),
+                                  label: t(
+                                    'Voice Packs',
+                                    'የድምፅ ጥቅሎች',
+                                    'Kuusaa Sagalee',
+                                    'ጥቕልታት ድምፂ',
+                                  ),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const VoicePacksScreen(),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
