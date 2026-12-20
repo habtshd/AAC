@@ -11,6 +11,7 @@ import 'account_profile_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
+import 'feedback_sheet.dart';
 import 'pro_subscription_page.dart';
 
 class _DefaultHubCardEntry {
@@ -1212,6 +1213,75 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                   ),
                                 ],
                               ),
+                            ),
+                          ],
+                        ),
+
+                        // 6. Help & Feedback
+                        sectionGroup(
+                          title: t(
+                            'HELP & FEEDBACK',
+                            'እገዛ እና አስተያየት',
+                            // TODO: native review
+                            'GARGAARSA FI YAADA',
+                            // TODO: native review
+                            'ሓገዝን ርእይቶን',
+                          ),
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t(
+                                          'Send feedback',
+                                          'አስተያየት ይላኩ',
+                                          // TODO: native review
+                                          'Yaada ergi',
+                                          // TODO: native review
+                                          'ርእይቶ ስደድ',
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: 'Menbere',
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: textColor,
+                                        ),
+                                      ),
+                                      Text(
+                                        t(
+                                          'Tell us what works and what to improve',
+                                          'የሚሰራውን እና መሻሻል ያለበትን ይንገሩን',
+                                          // TODO: native review
+                                          'Maal akka hojjetuu fi maal fooyya\'uu akka qabu nutti himi',
+                                          // TODO: native review
+                                          'እንታይ ከም ዝሰርሕን እንታይ ክመሓየሽ ከም ዘለዎን ንገሩና',
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: 'Menbere',
+                                          fontSize: 12.5,
+                                          color: muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                actionPill(
+                                  buttonKey: const Key(
+                                      'communicator_settings_feedback_btn'),
+                                  label: t('Send', 'ላክ', 'Ergi', 'ስደድ'), // TODO: native review (om, ti)
+                                  primary: true,
+                                  onTap: () => showFeedbackSheet(
+                                    context,
+                                    language: lang,
+                                    highContrast: hc,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
