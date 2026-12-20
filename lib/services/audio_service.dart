@@ -88,20 +88,27 @@ Uint8List generateAlertChime() {
 ///   releasing focus immediately upon completion.
 /// - Returns a [Future<bool>] from [speak] indicating whether any audio actually played,
 ///   preventing silent failures from being mistaken for successful speech.
+/// Fetches the server male voice for [text] (Addis AI through the Worker).
+typedef MaleVoiceFetcher = Future<Uint8List?> Function(String text, String language);
+
 class AudioService {
   AudioService({
     AudioPlayer? player,
     TtsService? ttsService,
     AssetRegistry? assetRegistry,
+    MaleVoiceFetcher? maleVoiceFetcher,
   })  : _player = player ?? AudioPlayer(),
         _ttsService = ttsService ?? MethodChannelTtsService(),
-        _assetRegistry = assetRegistry {
+        _assetRegistry = assetRegistry,
+        _fetchMaleVoice = maleVoiceFetcher ??
+            ((text, language) => AccountApi().maleVoice(text, language)) {
     _initFuture = _initPlayer();
   }
 
   final AudioPlayer _player;
   final TtsService _ttsService;
   final AssetRegistry? _assetRegistry;
+  final MaleVoiceFetcher _fetchMaleVoice;
   final Map<String, bool> _assetExists = {};
 
   /// 'male' prefers `<name>_male.<ext>` clips and falls back to the female clip.
@@ -308,12 +315,17 @@ class AudioService {
             labelAm: cleanText,
             labelEn: cleanText,
             labelOm: cleanText,
+            labelTi: cleanText,
             audioPath: candidatePath,
           );
           final source = (language != 'am' && !fallbackToProvidedAudioPath)
-              ? (await _checkAsset(candidatePath)
-                  ? AssetSource(candidatePath)
-                  : null)
+              ? await _withMaleVoice(
+                  synthetic,
+                  language,
+                  await _checkAsset(candidatePath)
+                      ? AssetSource(candidatePath)
+                      : null,
+                )
               : await _sourceFor(synthetic);
           if (gen != _currentGen || _isDisposed) return false;
           if (source != null) {
@@ -922,16 +934,19 @@ class AudioService {
   Future<Source?> _sourceFor(Item item) async =>
       _withMaleVoice(item, language, await _sourceForFemale(item));
 
-  /// Amharic, Oromo and Tigrinya male voices come from the server (Addis AI);
-  /// English uses bundled `_male` clips. Falls back to the female clip.
+  /// Male voice: a bundled `_male` clip plays offline in every language. For
+  /// Amharic, Oromo and Tigrinya without one, the server voice (Addis AI) is
+  /// tried next. Falls back to the female clip.
   Future<Source?> _withMaleVoice(Item item, String lang, Source? base) async {
+    final bundled = await _preferMaleVoice(base);
+    if (!identical(bundled, base)) return bundled;
     if (voiceGender == 'male' &&
         (lang == 'am' || lang == 'om' || lang == 'ti') &&
         (base == null || base is AssetSource)) {
       final male = await _serverMaleVoice(item, lang);
       if (male != null) return male;
     }
-    return _preferMaleVoice(base);
+    return base;
   }
 
   final Map<String, Uint8List> _maleVoiceCache = {};
@@ -970,7 +985,7 @@ class AudioService {
 
   Future<Uint8List?> _downloadMaleVoice(String key, String text, String language) async {
     try {
-      final bytes = await AccountApi().maleVoice(text, language);
+      final bytes = await _fetchMaleVoice(text, language);
       if (bytes != null) {
         _maleVoiceCache[key] = bytes;
         unawaited(storeMaleVoice(key, bytes));
