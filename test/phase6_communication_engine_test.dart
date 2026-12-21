@@ -672,7 +672,7 @@ void main() {
           reason: 'Request/animals in $lang should only expose the 4 pet/farm animals',
         );
 
-        final builder = const SentenceBuilder();
+        const builder = SentenceBuilder();
         for (final tile in reqAnimals) {
           final res = builder.resolveForIntention(
             tile,
