@@ -925,4 +925,8 @@ const Map<String, String> kBundledSentenceEn = {
   'ፖም እፈልጋለሁ': 'I want an apple',
   'ፖም የት ነው': 'Where is apple?',
   'ፖስታ ቤት የት ነው': 'Where is the post office?',
+  'ውሻ እፈልጋለሁ': 'I want a dog',
+  'ድመት እፈልጋለሁ': 'I want a cat',
+  'ፍየል እፈልጋለሁ': 'I want a goat',
+  'ዶሮ እፈልጋለሁ': 'I want a chicken',
 };

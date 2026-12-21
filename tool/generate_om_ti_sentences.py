@@ -208,6 +208,9 @@ for cat in data['categories']:
             am_to_ti[norm(f'{am} {came}')] = f'ሎሚ {ti} ርእየ'
 
         elif wt == 'animal':
+            if slug in ('dog', 'cat', 'goat', 'chicken_animal'):
+                am_to_om[norm(f'{am} እፈልጋለሁ')] = f'{om} nan barbaada'
+                am_to_ti[norm(f'{am} እፈልጋለሁ')] = f'{ti} ይደሊ'
             am_to_om[norm(f'{am} አየሁ')] = f'{om} argeera'
             am_to_om[norm(f'{am} እወዳለሁ')] = f'{om} nan jaalladha'
             am_to_om[norm(f'{am} ቆንጆ ነው')] = f'{om} bareedaa dha'

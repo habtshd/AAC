@@ -255,7 +255,7 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
-      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places']) {
+      for (final slug in ['food', 'people', 'animals', 'objects', 'places']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
       }
       expect(find.byKey(const Key('category_tile_body')), findsNothing);
@@ -280,7 +280,7 @@ void main() {
       // Question -> 6 categories
       await tester.tap(find.byKey(const Key('hub_tile_question')));
       await _pumpLoaded(tester);
-      for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places']) {
+      for (final slug in ['food', 'people', 'animals', 'objects', 'places']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
       }
       expect(find.byKey(const Key('category_tile_body')), findsNothing);
@@ -844,6 +844,14 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+
         // Library tile is visible on the Main Hub
         expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
@@ -919,6 +927,14 @@ void main() {
         await tester.runAsync(() => tileRepo.preload());
 
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
         await _pumpLoaded(tester);
 
         // Library tile is visible on the Main Hub
@@ -998,6 +1014,14 @@ void main() {
         await tester.runAsync(() => tileRepo.preload());
 
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
+
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
         await _pumpLoaded(tester);
 
         // Library tile is visible on the Main Hub
@@ -1234,6 +1258,14 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+
         // Library tile is visible on the Main Hub
         expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
@@ -1292,6 +1324,14 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+
         // Library tile is visible on the Main Hub
         expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
@@ -1325,6 +1365,14 @@ void main() {
         await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
         await _pumpLoaded(tester);
 
+        // Feelings is now an independent Main Hub tile on Home
+        expect(find.byKey(const Key('hub_tile_feelings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+        await _pumpLoaded(tester);
+        expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+
         await tester.tap(find.byKey(const Key('hub_tile_request')));
         await _pumpLoaded(tester);
 
@@ -1338,6 +1386,7 @@ void main() {
 
         expect(find.byKey(const Key('category_tile_food')), findsOneWidget);
         expect(find.byKey(const Key('category_tile_objects')), findsOneWidget);
+        expect(find.byKey(const Key('category_tile_feelings')), findsNothing);
         expect(find.byKey(const Key('category_tile_people')), findsNothing);
         expect(find.byKey(const Key('category_tile_places')), findsNothing);
 

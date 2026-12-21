@@ -264,6 +264,8 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
 
       // Journey 4: Question (reusable objects.phone)
       await tester.tap(find.byKey(const Key('hub_tile_question')));

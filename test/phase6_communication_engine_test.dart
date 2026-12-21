@@ -238,7 +238,6 @@ void main() {
       );
 
       expect(reqCats.map((c) => c.slug).toList(), [
-        'feelings',
         'food',
         'people',
         'animals',
@@ -647,6 +646,66 @@ void main() {
       );
       expect(customEn.isAvailable, isTrue);
       expect(customEn.sentence?.text, 'Please give me roasted barley.');
+    });
+
+    test('request animals only allows dog, cat, goat, and chicken_animal', () async {
+      const allowedKeys = <String>{
+        'animals.dog',
+        'animals.cat',
+        'animals.goat',
+        'animals.chicken_animal',
+      };
+
+      for (final lang in kCommunicatorLanguages) {
+        final container = await createContainer(language: lang);
+        addTearDown(container.dispose);
+
+        final reqAnimals = await container.read(
+          intentionCategoryTilesProvider((
+            intention: CommunicationIntention.request,
+            categorySlug: 'animals',
+          )).future,
+        );
+        expect(
+          reqAnimals.map((t) => t.tileKey).toSet(),
+          allowedKeys,
+          reason: 'Request/animals in $lang should only expose the 4 pet/farm animals',
+        );
+
+        final builder = const SentenceBuilder();
+        for (final tile in reqAnimals) {
+          final res = builder.resolveForIntention(
+            tile,
+            intention: CommunicationIntention.request,
+            language: lang,
+          );
+          expect(res.isAvailable, isTrue, reason: '${tile.tileKey} ($lang) should be available');
+          expect(res.sentence?.bundledSentRelativePath, isNotNull);
+        }
+
+        final prefAnimals = await container.read(
+          intentionCategoryTilesProvider((
+            intention: CommunicationIntention.preference,
+            categorySlug: 'animals',
+          )).future,
+        );
+        final lion = prefAnimals.firstWhere((t) => t.tileKey == 'animals.lion');
+
+        final lionReq = builder.resolveForIntention(
+          lion,
+          intention: CommunicationIntention.request,
+          language: lang,
+        );
+        expect(lionReq.isAvailable, isFalse);
+        expect(lionReq.unavailableReason, 'no_request_expression');
+
+        final lionPref = builder.resolveForIntention(
+          lion,
+          intention: CommunicationIntention.preference,
+          language: lang,
+        );
+        expect(lionPref.isAvailable, isTrue);
+      }
     });
   });
 }

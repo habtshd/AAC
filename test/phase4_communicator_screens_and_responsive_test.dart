@@ -380,10 +380,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       expect(find.text('I want injera.'), findsOneWidget);
 
-      // Back twice returns to Home while sentence remains
+      // Back three times returns to Home while sentence remains
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await pumpLoaded(tester);
+      expect(find.byKey(const Key('request_sub_hubs_grid')), findsOneWidget);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);

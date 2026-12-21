@@ -12,7 +12,7 @@ const int kCurrentDatabaseVersion = 11;
 
 /// Default category slugs mapped to each multi-category communication intention.
 const Map<String, List<String>> kDefaultIntentionCategorySlugs = {
-  'request': ['feelings', 'food', 'people', 'animals', 'objects', 'places'],
+  'request': ['food', 'people', 'animals', 'objects', 'places'],
   'question': ['feelings', 'food', 'people', 'animals', 'objects', 'places'],
   'preference': ['people', 'animals', 'objects', 'places', 'feelings'],
 };

@@ -1481,7 +1481,7 @@ class InMemoryRepository implements Repository {
   InMemoryRepository(this._categories, this._subcategories, this._items) {
     _ensureDefaultV11Mappings();
     final bodyIds = _categories
-        .where((c) => c.slug == 'body')
+        .where((c) => c.slug == 'body' || c.slug == 'feelings')
         .map((c) => c.id)
         .toSet();
     if (bodyIds.isNotEmpty) {
@@ -2186,7 +2186,7 @@ class InMemoryRepository implements Repository {
     await reloadFromSeed();
     _ensureDefaultV11Mappings();
     final bodyIds = _categories
-        .where((c) => c.slug == 'body')
+        .where((c) => c.slug == 'body' || c.slug == 'feelings')
         .map((c) => c.id)
         .toSet();
     if (bodyIds.isNotEmpty) {
@@ -2936,7 +2936,7 @@ class InMemoryRepository implements Repository {
 
     _ensureDefaultV11Mappings();
     final bodyIds = _categories
-        .where((c) => c.slug == 'body')
+        .where((c) => c.slug == 'body' || c.slug == 'feelings')
         .map((c) => c.id)
         .toSet();
     if (bodyIds.isNotEmpty) {

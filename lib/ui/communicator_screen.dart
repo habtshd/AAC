@@ -161,6 +161,17 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.request,
   ),
   _MainHubDestination(
+    slug: 'feelings',
+    kind: CommunicatorPageKind.intentionItems,
+    am: 'ስሜቶች',
+    en: 'Feelings',
+    om: 'Miira',
+    ti: 'ስምዒታት',
+    symbolPath: 'symbols/happy.png',
+    colorValue: 0xFFF9A825,
+    intention: CommunicationIntention.request,
+  ),
+  _MainHubDestination(
     slug: 'question',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'ጥያቄ',

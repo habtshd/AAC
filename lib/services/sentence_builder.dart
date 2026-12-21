@@ -393,6 +393,18 @@ class SentenceBuilder {
         );
       }
       final built = build(tile, language: lang);
+      final isAnimalTile = tile.wordType == 'animal' ||
+          tile.communicatorCategory == 'requests_animals' ||
+          tile.tileKey.startsWith('animals.');
+      if (!tile.isCustom &&
+          isAnimalTile &&
+          built.bundledSentRelativePath == null) {
+        return ResolvedExpression.unavailable(
+          intention: intention,
+          tile: tile,
+          unavailableReason: 'no_request_expression',
+        );
+      }
       if (built.text.trim().isEmpty) {
         return ResolvedExpression.unavailable(
           intention: intention,

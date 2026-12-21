@@ -925,6 +925,10 @@ const Map<String, String> kBundledSentenceOm = {
   'ፓስታ የት ነው': 'Paastaa eessa dha?',
   'ፓፓያ የት ነው': 'Paappayaa eessa dha?',
   'ፖም የት ነው': 'Appilii eessa dha?',
+  'ውሻ እፈልጋለሁ': 'Saree nan barbaada',
+  'ድመት እፈልጋለሁ': 'Adurree nan barbaada',
+  'ፍየል እፈልጋለሁ': 'Re\'ee nan barbaada',
+  'ዶሮ እፈልጋለሁ': 'Indaaqqoo nan barbaada',
 };
 
 const Map<String, String> kBundledSentenceTi = {
@@ -1851,4 +1855,8 @@ const Map<String, String> kBundledSentenceTi = {
   'ፓስታ የት ነው': 'ፓስታ ኣበይ እዩ?',
   'ፓፓያ የት ነው': 'ፓፓያ ኣበይ እዩ?',
   'ፖም የት ነው': 'ቱፋሕ ኣበይ እዩ?',
+  'ውሻ እፈልጋለሁ': 'ከልቢ ይደሊ',
+  'ድመት እፈልጋለሁ': 'ድሙ ይደሊ',
+  'ፍየል እፈልጋለሁ': 'ጤል ይደሊ',
+  'ዶሮ እፈልጋለሁ': 'ደርሆ ይደሊ',
 };

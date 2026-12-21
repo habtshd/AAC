@@ -925,4 +925,8 @@ const Map<String, String> kBundledSentenceAudio = {
   'ፖም እፈልጋለሁ': 'audio/am/sent_97de93d8.mp3',
   'ፖም የት ነው': 'audio/am/sent_da0e0c06.mp3',
   'ፖስታ ቤት የት ነው': 'audio/am/sent_a2c053d4.mp3',
+  'ውሻ እፈልጋለሁ': 'audio/am/sent_69348465.mp3',
+  'ድመት እፈልጋለሁ': 'audio/am/sent_75895543.mp3',
+  'ፍየል እፈልጋለሁ': 'audio/am/sent_4874b1d1.mp3',
+  'ዶሮ እፈልጋለሁ': 'audio/am/sent_e211e7a1.mp3',
 };
