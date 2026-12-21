@@ -322,6 +322,8 @@ void main() {
           await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('communicator_back_button')));
           await _pumpLoaded(tester);
+          await tester.tap(find.byKey(const Key('communicator_back_button')));
+          await _pumpLoaded(tester);
 
           await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
           await _pumpLoaded(tester);

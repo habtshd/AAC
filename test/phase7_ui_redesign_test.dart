@@ -1317,7 +1317,13 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(1280, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        await _pumpApp(tester);
+        final repo =
+            await tester.runAsync(() => InMemoryRepository.loadFromSeed());
+        final tileRepo = TileRepository(repository: repo!);
+        await tester.runAsync(() => tileRepo.preload());
+
+        await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
+        await _pumpLoaded(tester);
 
         await tester.tap(find.byKey(const Key('hub_tile_request')));
         await _pumpLoaded(tester);
@@ -1337,6 +1343,13 @@ void main() {
 
         await tester.tap(find.byKey(const Key('category_tile_objects')));
         await _pumpLoaded(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('item_tile_objects.car')),
+          200.0,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(find.byKey(const Key('item_tile_objects.car')));
+        await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('item_tile_objects.car')));
         await _pumpLoaded(tester);
 
@@ -1350,6 +1363,13 @@ void main() {
         await tester.tap(find.byKey(const Key('request_subhub_want')));
         await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('category_tile_food')));
+        await _pumpLoaded(tester);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('item_tile_food.water')),
+          200.0,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.ensureVisible(find.byKey(const Key('item_tile_food.water')));
         await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('item_tile_food.water')));
         await _pumpLoaded(tester);
