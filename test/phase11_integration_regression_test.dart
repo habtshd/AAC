@@ -251,6 +251,8 @@ void main() {
       // Journey 3: Request (food.water -> 'ውሃ እፈልጋለሁ')
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.water')));

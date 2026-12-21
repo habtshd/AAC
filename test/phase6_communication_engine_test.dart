@@ -550,5 +550,103 @@ void main() {
         hasLength(3),
       );
     });
+
+    test('resolveForIntention supports requestMode: give_me across bundled & custom tiles', () {
+      const builder = SentenceBuilder();
+
+      const waterTile = CommunicationTile(
+        tileKey: 'food.water',
+        slug: 'water',
+        labelAm: 'ውሃ',
+        labelEn: 'Water',
+        imagePath: null,
+        communicatorCategory: 'requests_food',
+        templateType: 'request',
+      );
+      final waterAm = builder.resolveForIntention(
+        waterTile,
+        intention: CommunicationIntention.request,
+        language: 'am',
+        requestMode: 'give_me',
+      );
+      expect(waterAm.isAvailable, isTrue);
+      expect(waterAm.source, 'bundled_sentence');
+      expect(waterAm.sentence?.text, 'እባክህ ውሃ ስጠኝ');
+      expect(waterAm.sentence?.bundledSentRelativePath, isNotNull);
+
+      final waterEn = builder.resolveForIntention(
+        waterTile,
+        intention: CommunicationIntention.request,
+        language: 'en',
+        requestMode: 'give_me',
+      );
+      expect(waterEn.isAvailable, isTrue);
+      expect(waterEn.sentence?.text, 'Please give me water');
+      expect(waterEn.sentence?.bundledSentRelativePath, isNotNull);
+
+      const carTile = CommunicationTile(
+        tileKey: 'objects.car',
+        slug: 'car',
+        labelAm: 'መኪና',
+        labelEn: 'Car',
+        imagePath: null,
+        communicatorCategory: 'requests_objects',
+        templateType: 'request',
+      );
+      final carAm = builder.resolveForIntention(
+        carTile,
+        intention: CommunicationIntention.request,
+        language: 'am',
+        requestMode: 'give_me',
+      );
+      expect(carAm.isAvailable, isTrue);
+      expect(carAm.sentence?.text, 'እባክህ መኪና ስጠኝ');
+
+      const momTile = CommunicationTile(
+        tileKey: 'people.mom',
+        slug: 'mom',
+        labelAm: 'እናቴ',
+        labelEn: 'Mom',
+        imagePath: null,
+        communicatorCategory: 'people',
+        templateType: 'request',
+      );
+      final momGiveMe = builder.resolveForIntention(
+        momTile,
+        intention: CommunicationIntention.request,
+        language: 'am',
+        requestMode: 'give_me',
+      );
+      expect(momGiveMe.isAvailable, isFalse);
+
+      const customTile = CommunicationTile(
+        tileKey: 'custom:99',
+        slug: 'custom_snack',
+        labelAm: 'ቆሎ',
+        labelEn: 'Roasted barley',
+        imagePath: null,
+        communicatorCategory: 'requests_food',
+        templateType: 'request',
+        isCustom: true,
+      );
+      final customAm = builder.resolveForIntention(
+        customTile,
+        intention: CommunicationIntention.request,
+        language: 'am',
+        requestMode: 'give_me',
+      );
+      expect(customAm.isAvailable, isTrue);
+      expect(customAm.source, 'approved_template');
+      expect(customAm.sentence?.text, 'እባክህ ቆሎ ስጠኝ');
+
+      final customEn = builder.resolveForIntention(
+        customTile,
+        intention: CommunicationIntention.request,
+        language: 'en',
+        requestMode: 'give_me',
+      );
+      expect(customEn.isAvailable, isTrue);
+      expect(customEn.sentence?.text, 'Please give me roasted barley.');
+    });
   });
 }

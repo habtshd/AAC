@@ -305,6 +305,8 @@ void main() {
               await tester.ensureVisible(requestTile);
               await tester.tap(requestTile);
               await pumpLoaded(tester);
+              await tester.tap(find.byKey(const Key('request_subhub_want')));
+              await pumpLoaded(tester);
 
               final ctxSub = '${size.width.toInt()}x${size.height.toInt()}@${scale}x RequestCategories';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxSub: $errors');
@@ -361,6 +363,8 @@ void main() {
       // Request -> Food -> tap Injera builds & speaks "I want injera."
       await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
       await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
       await tester.tap(find.byKey(const Key('category_tile_food')));
@@ -526,6 +530,8 @@ void main() {
 
       // Open Request -> categories appear -> tap Animals -> tap Dog builds & speaks "I want a dog."
       await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
 

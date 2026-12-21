@@ -614,22 +614,27 @@ Future<List<CommunicationTile>> _filterAvailableForIntention(
   List<CommunicationTile> tiles, {
   required CommunicationIntention intention,
   required String language,
+  String? requestMode,
 }) async {
   const builder = SentenceBuilder();
   final available = <CommunicationTile>[];
   for (final tile in tiles) {
     ContextExpression? ctxExpr;
-    try {
-      ctxExpr = await tileRepo.getContextExpressionFor(
-        tile.tileKey,
-        intention,
-      );
-    } catch (_) {}
+    if (!(intention == CommunicationIntention.request &&
+        requestMode == 'give_me')) {
+      try {
+        ctxExpr = await tileRepo.getContextExpressionFor(
+          tile.tileKey,
+          intention,
+        );
+      } catch (_) {}
+    }
     final resolved = builder.resolveForIntention(
       tile,
       intention: intention,
       language: language,
       contextExpression: ctxExpr,
+      requestMode: requestMode,
     );
     if (resolved.isAvailable && resolved.sentence != null) {
       available.add(tile);
@@ -674,6 +679,59 @@ final intentionCategoryTilesProvider = FutureProvider.family<
     tiles,
     intention: args.intention,
     language: language,
+  );
+});
+
+/// Categories under Request -> "Give me..." that have at least one
+/// available `እባክህ X ስጠኝ` / "Please give me X" tile.
+final giveMeCategoriesProvider = FutureProvider<List<Category>>((ref) async {
+  ref.watch(tileDataVersionProvider);
+  final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final isEditMode = ref.watch(editModeProvider);
+  final tileRepo = ref.watch(tileRepositoryProvider);
+  final cats = await tileRepo.getCategoriesForIntention(
+    CommunicationIntention.request,
+  );
+  if (isEditMode) return cats;
+  final availableCats = <Category>[];
+  for (final cat in cats) {
+    final tiles = await tileRepo.getTilesForIntentionCategory(
+      CommunicationIntention.request,
+      cat.slug,
+    );
+    final available = await _filterAvailableForIntention(
+      tileRepo,
+      tiles,
+      intention: CommunicationIntention.request,
+      language: language,
+      requestMode: 'give_me',
+    );
+    if (available.isNotEmpty) {
+      availableCats.add(cat);
+    }
+  }
+  return availableCats;
+});
+
+/// Reusable communication tiles for Request -> "Give me..." -> [categorySlug].
+final giveMeCategoryTilesProvider =
+    FutureProvider.family<List<CommunicationTile>, String>(
+        (ref, categorySlug) async {
+  ref.watch(tileDataVersionProvider);
+  final language = ref.watch(settingsProvider.select((s) => s.resolvedLanguage));
+  final isEditMode = ref.watch(editModeProvider);
+  final tileRepo = ref.watch(tileRepositoryProvider);
+  final tiles = await tileRepo.getTilesForIntentionCategory(
+    CommunicationIntention.request,
+    categorySlug,
+  );
+  if (isEditMode) return tiles;
+  return _filterAvailableForIntention(
+    tileRepo,
+    tiles,
+    intention: CommunicationIntention.request,
+    language: language,
+    requestMode: 'give_me',
   );
 });
 
@@ -776,6 +834,7 @@ class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
   Future<ResolvedExpression> selectTile(
     CommunicationTile tile, {
     CommunicationIntention? intentionOverride,
+    String? requestMode,
     bool speakOnSelect = false,
     bool replaceExisting = false,
   }) async {
@@ -785,22 +844,25 @@ class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
     final tileRepo = ref.read(tileRepositoryProvider);
 
     ContextExpression? ctxExpr;
-    try {
-      ctxExpr = await tileRepo.getContextExpressionFor(
-        tile.tileKey,
-        targetIntention,
-      );
-    } catch (e) {
-      if (opId == _selectSequence) {
-        state = state.copyWith(
-          errorMessage: 'Failed to load contextual expression: $e',
+    if (!(targetIntention == CommunicationIntention.request &&
+        requestMode == 'give_me')) {
+      try {
+        ctxExpr = await tileRepo.getContextExpressionFor(
+          tile.tileKey,
+          targetIntention,
+        );
+      } catch (e) {
+        if (opId == _selectSequence) {
+          state = state.copyWith(
+            errorMessage: 'Failed to load contextual expression: $e',
+          );
+        }
+        return ResolvedExpression.unavailable(
+          intention: targetIntention,
+          tile: tile,
+          unavailableReason: 'database_error',
         );
       }
-      return ResolvedExpression.unavailable(
-        intention: targetIntention,
-        tile: tile,
-        unavailableReason: 'database_error',
-      );
     }
 
     final resolved = _sentenceBuilder.resolveForIntention(
@@ -808,6 +870,7 @@ class CommunicationEngineNotifier extends Notifier<CommunicationMessageState> {
       intention: targetIntention,
       language: lang,
       contextExpression: ctxExpr,
+      requestMode: requestMode,
     );
 
     if (!resolved.isAvailable || resolved.sentence == null) {

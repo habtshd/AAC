@@ -24,6 +24,7 @@ import 'symbol_widget.dart';
 enum CommunicatorPageKind {
   home,
   intentionDirect,
+  requestSubHubs,
   intentionCategories,
   intentionItems,
   hubSubCategories,
@@ -45,6 +46,7 @@ class CommunicatorRoute {
     required this.colorValue,
     this.subCategorySlug,
     this.intention,
+    this.requestMode,
     this.folderId,
     this.titlesByLang = const <String, String>{},
   });
@@ -55,6 +57,7 @@ class CommunicatorRoute {
         colorValue = CommunicatorPalette.neutralColor,
         subCategorySlug = null,
         intention = null,
+        requestMode = null,
         folderId = null,
         titlesByLang = const <String, String>{};
 
@@ -63,6 +66,7 @@ class CommunicatorRoute {
   final int colorValue;
   final String? subCategorySlug;
   final CommunicationIntention? intention;
+  final String? requestMode;
   final int? folderId;
   final Map<String, String> titlesByLang;
 
@@ -136,7 +140,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
   ),
   _MainHubDestination(
     slug: 'request',
-    kind: CommunicatorPageKind.intentionCategories,
+    kind: CommunicatorPageKind.requestSubHubs,
     am: 'ፍላጎት',
     en: 'Request',
     om: 'Gaaffii Fedhii',
@@ -532,6 +536,8 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorCustomTilesProvider);
       ref.invalidate(communicatorCoreHomeTilesProvider);
       ref.invalidate(communicationFoldersProvider);
+      ref.invalidate(giveMeCategoriesProvider);
+      ref.invalidate(giveMeCategoryTilesProvider);
       ref.invalidate(allItemsProvider);
     }
 
@@ -792,6 +798,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   CommunicationTile tile, {
                   String? selectedKeyOverride,
                   CommunicationIntention? intentionOverride,
+                  String? requestModeOverride,
                 }) async {
                   ref.read(lastSpokenTileProvider.notifier).state = tile;
                   if (currentRoute.slug.startsWith('word_sub:')) {
@@ -821,6 +828,8 @@ class CommunicatorScreen extends ConsumerWidget {
                   final resolved = await engine.selectTile(
                     tile,
                     intentionOverride: targetIntention,
+                    requestMode:
+                        requestModeOverride ?? currentRoute.requestMode,
                     speakOnSelect: false,
                     replaceExisting: true,
                   );
@@ -961,6 +970,7 @@ class CommunicatorScreen extends ConsumerWidget {
                         highContrast: hc,
                       );
                       break;
+                    case CommunicatorPageKind.requestSubHubs:
                     case CommunicatorPageKind.intentionCategories:
                       saved = await showQuickAddCategoryDialog(
                         context,
@@ -2177,14 +2187,27 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
         );
 
+      case CommunicatorPageKind.requestSubHubs:
+        return _buildRequestSubHubsGrid(
+          ref: ref,
+          spec: spec,
+          language: language,
+          highContrast: highContrast,
+        );
+
       case CommunicatorPageKind.intentionCategories:
         final intention = route.intention ?? CommunicationIntention.request;
-        final catsAsync = ref.watch(intentionCategoriesProvider(intention));
+        final isGiveMe = intention == CommunicationIntention.request &&
+            route.requestMode == 'give_me';
+        final catsAsync = isGiveMe
+            ? ref.watch(giveMeCategoriesProvider)
+            : ref.watch(intentionCategoriesProvider(intention));
         return catsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, _) => Center(child: Text('$err')),
           data: (categories) => _buildIntentionCategoriesGrid(
             intention: intention,
+            requestMode: route.requestMode,
             categories: categories,
             ref: ref,
             spec: spec,
@@ -2198,12 +2221,16 @@ class CommunicatorScreen extends ConsumerWidget {
       case CommunicatorPageKind.intentionItems:
         final intention = route.intention ?? CommunicationIntention.request;
         final resolvedSlug = route.slug == 'pain' ? 'body' : route.slug;
-        final itemsAsync = ref.watch(
-          intentionCategoryTilesProvider((
-            intention: intention,
-            categorySlug: resolvedSlug,
-          )),
-        );
+        final isGiveMe = intention == CommunicationIntention.request &&
+            route.requestMode == 'give_me';
+        final itemsAsync = isGiveMe
+            ? ref.watch(giveMeCategoryTilesProvider(resolvedSlug))
+            : ref.watch(
+                intentionCategoryTilesProvider((
+                  intention: intention,
+                  categorySlug: resolvedSlug,
+                )),
+              );
         return itemsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, _) => Center(child: Text('$err')),
@@ -3122,8 +3149,106 @@ class CommunicatorScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildRequestSubHubsGrid({
+    required WidgetRef ref,
+    required CommunicatorLayoutSpec spec,
+    required String language,
+    required bool highContrast,
+  }) {
+    final subHubs = <({
+      String key,
+      String slug,
+      String requestMode,
+      String imagePath,
+      int colorValue,
+      Map<String, String> titles,
+    })>[
+      (
+        key: 'request_subhub_want',
+        slug: 'request_want',
+        requestMode: 'want',
+        imagePath: 'symbols/want.png',
+        colorValue: CommunicatorPalette.requestsColor,
+        titles: const <String, String>{
+          'am': 'እፈልጋለሁ',
+          'en': 'I want...',
+          'om': 'Nan barbaada',
+          'ti': 'ይደሊ',
+        },
+      ),
+      (
+        key: 'request_subhub_give_me',
+        slug: 'request_give_me',
+        requestMode: 'give_me',
+        imagePath: 'symbols/give_action.png',
+        colorValue: 0xFF00838F,
+        titles: const <String, String>{
+          'am': 'እባክህ ስጠኝ',
+          'en': 'Give me...',
+          'om': 'Maaloo naaf kenni',
+          'ti': 'በጃኻ ሃበኒ',
+        },
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = spec.computeRequestsColumns(constraints.maxWidth);
+        final tileW =
+            (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
+        final tileH = spec.computeTileHeight(
+          tileW,
+          availableHeight: constraints.maxHeight,
+          isRequestsHub: true,
+        );
+
+        return GridView.builder(
+          key: const Key('request_sub_hubs_grid'),
+          itemCount: subHubs.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            crossAxisSpacing: spec.gridSpacing,
+            mainAxisSpacing: spec.gridSpacing,
+            mainAxisExtent: tileH,
+          ),
+          itemBuilder: (context, index) {
+            final hub = subHubs[index];
+            final label = hub.titles[language] ?? hub.titles['am']!;
+            return CommunicatorTileCard(
+              key: Key(hub.key),
+              tileKey: hub.key,
+              slug: hub.slug,
+              label: label,
+              imagePath: hub.imagePath,
+              isPlaceholder: false,
+              showOneTapDot: false,
+              categoryColorValue: hub.colorValue,
+              highContrast: highContrast,
+              labelFontSize: spec.baseLabelFontSize + 1,
+              minTouchTarget: spec.minTileSize,
+              editMode: false,
+              onActivate: () {
+                ref.read(communicatorNavProvider.notifier).pushRoute(
+                      CommunicatorRoute(
+                        kind: CommunicatorPageKind.intentionCategories,
+                        slug: hub.slug,
+                        intention: CommunicationIntention.request,
+                        requestMode: hub.requestMode,
+                        colorValue: hub.colorValue,
+                        titlesByLang: hub.titles,
+                      ),
+                    );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildIntentionCategoriesGrid({
     required CommunicationIntention intention,
+    String? requestMode,
     required List<Category> categories,
     required WidgetRef ref,
     required CommunicatorLayoutSpec spec,
@@ -3217,6 +3342,7 @@ class CommunicatorScreen extends ConsumerWidget {
                         kind: CommunicatorPageKind.intentionItems,
                         slug: cat.slug,
                         intention: intention,
+                        requestMode: requestMode,
                         colorValue: cat.color,
                         titlesByLang: <String, String>{
                           'am': cat.nameAm,

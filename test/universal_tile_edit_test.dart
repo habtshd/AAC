@@ -557,6 +557,8 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.water')));

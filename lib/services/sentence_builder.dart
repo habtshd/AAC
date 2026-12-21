@@ -232,11 +232,14 @@ class SentenceBuilder {
     required CommunicationIntention intention,
     required String language,
     ContextExpression? contextExpression,
+    String? requestMode,
   }) {
     final lang = _normalizeLanguage(language);
 
     // 1. Explicit stored ContextExpression for (tileKey, intention).
-    if (contextExpression != null) {
+    if (contextExpression != null &&
+        !(intention == CommunicationIntention.request &&
+            requestMode == 'give_me')) {
       final ctxText = contextExpression.textFor(lang);
       if (ctxText != null) {
         final amCtx = contextExpression.textFor('am');
@@ -300,8 +303,86 @@ class SentenceBuilder {
       );
     }
 
-    // 3. Request: use existing approved templates & sentence overrides.
+    // 3. Request: use existing approved templates & sentence overrides, or
+    //    `give_me` mode (`እባክህ X ስጠኝ` / "Please give me X").
     if (intention == CommunicationIntention.request) {
+      if (requestMode == 'give_me') {
+        if (!tile.isCustom) {
+          final amLabel = tile.labelAm?.trim();
+          if (amLabel != null && amLabel.isNotEmpty) {
+            final candidateAm = 'እባክህ $amLabel ስጠኝ';
+            final canonicalKey =
+                _normalizedAmKeyMap[_normalizeLookupKey(candidateAm)];
+            if (canonicalKey != null) {
+              final text = _bundledTextForLanguage(canonicalKey, lang);
+              if (text != null) {
+                final bundledPath = _resolveBundledSentPath(
+                  amSentence: canonicalKey,
+                  language: lang,
+                  templateType: 'give_me',
+                );
+                return ResolvedExpression.available(
+                  intention: intention,
+                  tile: tile,
+                  source: 'bundled_sentence',
+                  sentence: BuiltSentence(
+                    language: lang,
+                    text: text,
+                    amharicText: canonicalKey,
+                    bundledSentRelativePath: bundledPath,
+                    templateType: 'give_me',
+                  ),
+                );
+              }
+            }
+          }
+          return ResolvedExpression.unavailable(
+            intention: intention,
+            tile: tile,
+            unavailableReason: 'no_give_me_expression',
+          );
+        } else {
+          final normalizedTpl = normalizeTemplateType(tile.templateType);
+          if (!const {'request', 'need', 'give_me'}.contains(normalizedTpl)) {
+            return ResolvedExpression.unavailable(
+              intention: intention,
+              tile: tile,
+              unavailableReason: 'no_give_me_expression',
+            );
+          }
+          final label = tile.labelForExact(lang)?.trim();
+          if (label == null || label.isEmpty) {
+            return ResolvedExpression.unavailable(
+              intention: intention,
+              tile: tile,
+              unavailableReason: 'missing_label_for_language',
+            );
+          }
+          final String text = switch (lang) {
+            'en' =>
+              'Please give me ${_englishNounPhrase(label, article: tile.articleFor('en'), isPlural: tile.isPluralFor('en'))}.',
+            'om' => 'Maaloo $label naaf kenni',
+            'ti' => 'በጃኻ $label ሃበኒ',
+            _ => 'እባክህ $label ስጠኝ',
+          };
+          final amRaw = tile.labelAm?.trim();
+          final amText = (amRaw != null && amRaw.isNotEmpty)
+              ? 'እባክህ $amRaw ስጠኝ'
+              : null;
+          return ResolvedExpression.available(
+            intention: intention,
+            tile: tile,
+            source: 'approved_template',
+            sentence: BuiltSentence(
+              language: lang,
+              text: text,
+              amharicText: amText,
+              templateType: 'give_me',
+            ),
+          );
+        }
+      }
+
       final hasExact =
           tile.sentenceOverrideFor(lang) != null || tile.labelForExact(lang) != null;
       if (!hasExact) {
@@ -610,6 +691,7 @@ class SentenceBuilder {
     final clean = (raw ?? '').trim().toLowerCase();
     switch (clean) {
       case 'request':
+      case 'give_me':
       case 'need':
       case 'action':
       case 'feeling':
@@ -790,6 +872,7 @@ class SentenceBuilder {
       case 'response':
         return label;
       case 'request':
+      case 'give_me':
       case 'need':
       case 'action':
         return '$label nan barbaada';

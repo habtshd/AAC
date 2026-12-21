@@ -253,6 +253,8 @@ void main() {
       // Request -> 6 categories -> Objects -> Phone (Body Parts moved to Pain Hub)
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpLoaded(tester);
       for (final slug in ['feelings', 'food', 'people', 'animals', 'objects', 'places']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
       }
@@ -330,6 +332,8 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
@@ -411,6 +415,8 @@ void main() {
 
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
 
@@ -472,6 +478,8 @@ void main() {
         // Also test Request -> Objects with Delete + Clear + Speak visible on this viewport
         await tester.tap(find.byKey(const Key('hub_tile_request')));
         await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('request_subhub_want')));
+        await _pumpLoaded(tester);
         await tester.ensureVisible(find.byKey(const Key('category_tile_objects')));
         await tester.tap(find.byKey(const Key('category_tile_objects')));
         await _pumpLoaded(tester);
@@ -526,6 +534,8 @@ void main() {
 
       // Missing image renders placeholder tile cleanly (scroll down since custom items sort at end)
       await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
@@ -583,9 +593,11 @@ void main() {
       // 2. On Request Categories -> directory shows ፍላጎት/ and + adds category right here
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpLoaded(tester);
       expect(
         tester.widget<Text>(find.byKey(const Key('communicator_directory_path'))).data,
-        'ፍላጎት/',
+        'ፍላጎት/እፈልጋለሁ/',
       );
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
@@ -687,6 +699,8 @@ void main() {
 
       // 1. Long-press a Category tile inside Request -> opens spotlight category editor
       await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.longPress(find.byKey(const Key('category_tile_objects')));
       await _chooseEdit(tester);
@@ -1226,6 +1240,8 @@ void main() {
         // Navigate to Request -> Objects
         await tester.tap(find.byKey(const Key('hub_tile_request')));
         await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('request_subhub_want')));
+        await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('category_tile_objects')));
         await _pumpLoaded(tester);
 
@@ -1291,6 +1307,54 @@ void main() {
         expect(initialTiles!.length, greaterThan(1));
 
         // Move to Top was removed: tiles are rearranged by dragging in edit mode.
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '19. Request sub-hubs split I want... and Give me... and wire Give me... to bundled Please give me X',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1280, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await _pumpApp(tester);
+
+        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await _pumpLoaded(tester);
+
+        expect(find.byKey(const Key('request_sub_hubs_grid')), findsOneWidget);
+        expect(find.byKey(const Key('request_subhub_want')), findsOneWidget);
+        expect(find.byKey(const Key('request_subhub_give_me')), findsOneWidget);
+
+        // Give me... -> filters to categories with bundled 'እባክህ X ስጠኝ'
+        await tester.tap(find.byKey(const Key('request_subhub_give_me')));
+        await _pumpLoaded(tester);
+
+        expect(find.byKey(const Key('category_tile_food')), findsOneWidget);
+        expect(find.byKey(const Key('category_tile_objects')), findsOneWidget);
+        expect(find.byKey(const Key('category_tile_people')), findsNothing);
+        expect(find.byKey(const Key('category_tile_places')), findsNothing);
+
+        await tester.tap(find.byKey(const Key('category_tile_objects')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('item_tile_objects.car')));
+        await _pumpLoaded(tester);
+
+        expect(find.text('እባክህ መኪና ስጠኝ'), findsWidgets);
+
+        // Back to Request sub-hubs -> I want... -> Food -> Water
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('communicator_back_button')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('request_subhub_want')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('category_tile_food')));
+        await _pumpLoaded(tester);
+        await tester.tap(find.byKey(const Key('item_tile_food.water')));
+        await _pumpLoaded(tester);
+
+        expect(find.text('ውሃ እፈልጋለሁ'), findsWidgets);
         expect(tester.takeException(), isNull);
       },
     );

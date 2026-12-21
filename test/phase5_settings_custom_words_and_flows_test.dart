@@ -642,6 +642,8 @@ void main() {
       // Normal mode: navigate into Request -> Food -> Yogurt is visible with fallback label and NO edit badges
       await tester.tap(find.byKey(const Key('hub_tile_request')));
       await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('request_subhub_want')));
+      await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpSettleSafe(tester);
       expect(find.text('needs translation'), findsNothing);
