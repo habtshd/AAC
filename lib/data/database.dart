@@ -588,18 +588,28 @@ Future<void> _ensureV11Mappings(Database db) async {
       'id',
       'slug',
       'category_id',
+      'communicator_category',
       'is_custom',
       'sort_order',
       'also_in_categories',
     ],
   );
+  final bodyCatId = catIdBySlug['body'];
+  final feelingsCatId = catIdBySlug['feelings'];
   for (final row in itemRows) {
     final id = row['id'] as int;
     final isCustom = (row['is_custom'] as int?) == 1;
     final slug = (row['slug'] as String?)?.trim();
     final tileKey =
         isCustom ? 'custom:$id' : ((slug != null && slug.isNotEmpty) ? slug : 'seed:$id');
-    final catId = row['category_id'] as int;
+    final rawCatId = row['category_id'] as int;
+    final commCat = (row['communicator_category'] as String?)?.trim();
+    final catId = (!isCustom &&
+            rawCatId == feelingsCatId &&
+            commCat == 'requests_pain' &&
+            bodyCatId != null)
+        ? bodyCatId
+        : rawCatId;
     final sortOrder = (row['sort_order'] as int?) ?? 0;
 
     await db.rawInsert('''
@@ -612,7 +622,9 @@ Future<void> _ensureV11Mappings(Database db) async {
       try {
         final decoded = jsonDecode(rawAlso) as List;
         for (final entry in decoded) {
-          final alsoCatId = catIdBySlug[entry.toString()];
+          final entrySlug = entry.toString();
+          final alsoCatId = catIdBySlug[entrySlug] ??
+              (entrySlug == 'requests_pain' ? bodyCatId : null);
           if (alsoCatId != null) {
             await db.rawInsert('''
               INSERT OR IGNORE INTO item_categories(tile_key, category_id, sort_order)

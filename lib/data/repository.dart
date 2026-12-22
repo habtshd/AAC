@@ -1577,6 +1577,8 @@ class InMemoryRepository implements Repository {
         }
       }
     }
+    final bodyCatId = catIdBySlug['body'];
+    final feelingsCatId = catIdBySlug['feelings'];
     for (final item in _items) {
       final key = item.isCustom
           ? 'custom:${item.id}'
@@ -1584,9 +1586,16 @@ class InMemoryRepository implements Repository {
               ? item.slug!.trim()
               : 'seed:${item.id}');
       final set = _itemCategories.putIfAbsent(key, () => <int>{});
-      set.add(item.categoryId);
+      final primaryCatId = (!item.isCustom &&
+              item.categoryId == feelingsCatId &&
+              item.communicatorCategory == 'requests_pain' &&
+              bodyCatId != null)
+          ? bodyCatId
+          : item.categoryId;
+      set.add(primaryCatId);
       for (final altSlug in item.alsoInCategories) {
-        final altId = catIdBySlug[altSlug];
+        final altId = catIdBySlug[altSlug] ??
+            (altSlug == 'requests_pain' ? bodyCatId : null);
         if (altId != null) set.add(altId);
       }
     }

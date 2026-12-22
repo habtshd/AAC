@@ -707,5 +707,74 @@ void main() {
         expect(lionPref.isAvailable, isTrue);
       }
     });
+
+    test('Pain hub pins 6 health/medicine tiles first and hides the 5 medical tiles from Feelings', () async {
+      const expectedPriority = <String>[
+        'feelings.pain',
+        'feelings.sick',
+        'feelings.fever',
+        'objects.medicine',
+        'feelings.bandage',
+        'feelings.injection',
+      ];
+      const medicalOnlyKeys = <String>{
+        'feelings.pain',
+        'feelings.sick',
+        'feelings.fever',
+        'feelings.bandage',
+        'feelings.injection',
+      };
+
+      for (final lang in kCommunicatorLanguages) {
+        final container = await createContainer(language: lang);
+        addTearDown(container.dispose);
+
+        final painTiles = await container.read(
+          intentionCategoryTilesProvider((
+            intention: CommunicationIntention.request,
+            categorySlug: 'body',
+          )).future,
+        );
+        expect(
+          painTiles.take(expectedPriority.length).map((t) => t.tileKey).toList(),
+          expectedPriority,
+          reason: 'Pain hub ($lang) must pin the 6 priority health/medicine tiles first',
+        );
+        expect(
+          painTiles.any((t) => t.tileKey == 'body.head'),
+          isTrue,
+          reason: 'Pain hub ($lang) must include body part tiles after priority tiles',
+        );
+
+        final feelingsTiles = await container.read(
+          intentionCategoryTilesProvider((
+            intention: CommunicationIntention.request,
+            categorySlug: 'feelings',
+          )).future,
+        );
+        expect(
+          feelingsTiles.any((t) => t.tileKey == 'feelings.happy'),
+          isTrue,
+          reason: 'Feelings hub ($lang) must retain emotion tiles',
+        );
+        expect(
+          feelingsTiles.map((t) => t.tileKey).toSet().intersection(medicalOnlyKeys),
+          isEmpty,
+          reason: 'Feelings hub ($lang) must not show the 5 medical pain tiles',
+        );
+
+        final reqObjects = await container.read(
+          intentionCategoryTilesProvider((
+            intention: CommunicationIntention.request,
+            categorySlug: 'objects',
+          )).future,
+        );
+        expect(
+          reqObjects.any((t) => t.tileKey == 'objects.medicine'),
+          isTrue,
+          reason: 'objects.medicine ($lang) must still appear in Request -> objects',
+        );
+      }
+    });
   });
 }

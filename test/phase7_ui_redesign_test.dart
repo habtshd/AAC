@@ -267,12 +267,34 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
 
-      // Pain Hub -> Body Parts pain sentences
+      // Pain Hub -> pinned health/medicine tiles first, followed by Body Parts
       await tester.tap(find.byKey(const Key('hub_tile_pain')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_feelings.pain')), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_objects.medicine')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('item_tile_body.head')),
+        120,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('communicator_category_grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       expect(find.byKey(const Key('item_tile_body.head')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpLoaded(tester);
+
+      // Feelings Hub -> emotion tiles visible, medical pain tiles hidden
+      await tester.tap(find.byKey(const Key('hub_tile_feelings')));
+      await _pumpLoaded(tester);
+      expect(find.byKey(const Key('item_tile_feelings.happy')), findsOneWidget);
+      expect(find.byKey(const Key('item_tile_feelings.pain')), findsNothing);
+      expect(find.byKey(const Key('item_tile_feelings.bandage')), findsNothing);
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);

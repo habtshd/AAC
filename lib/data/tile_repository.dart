@@ -560,6 +560,14 @@ class TileRepository {
     'feelings.injection',
   ];
 
+  static const Set<String> _medicalPainTileKeys = <String>{
+    'feelings.pain',
+    'feelings.sick',
+    'feelings.fever',
+    'feelings.bandage',
+    'feelings.injection',
+  };
+
   static String canonicalKeyForItem(Item item) {
     if (item.isCustom) return 'custom:${item.id}';
     final slug = item.slug?.trim();
@@ -1279,6 +1287,11 @@ class TileRepository {
             t.communicatorCategory == 'requests_pain' ||
             t.alsoInCategories.contains('requests_pain');
       case 'feeling':
+        if (!t.isCustom &&
+            (t.communicatorCategory == 'requests_pain' ||
+                _medicalPainTileKeys.contains(t.tileKey))) {
+          return false;
+        }
         return t.wordType == 'feeling' ||
             t.communicatorCategory == 'feelings' ||
             t.alsoInCategories.contains('feelings');
@@ -1625,11 +1638,27 @@ class TileRepository {
 
     final linkedKeys = (await _repo.getTileKeysForCategory(targetCat.id)).toSet();
     final all = await _allTiles(includeHidden: includeHidden);
+    final prefMap = await _repo.getCommunicatorTilePrefs();
     final result = <CommunicationTile>[];
     final seen = <String>{};
 
     for (final tile in all) {
-      final matchesCat = linkedKeys.contains(tile.tileKey) ||
+      if (categorySlug == 'feelings' &&
+          !tile.isCustom &&
+          (_medicalPainTileKeys.contains(tile.tileKey) ||
+              tile.communicatorCategory == 'requests_pain') &&
+          prefMap[tile.tileKey]?.communicatorCategory != 'feelings') {
+        continue;
+      }
+
+      final matchesPainAlias = categorySlug == 'body' &&
+          (tile.communicatorCategory == 'requests_pain' ||
+              tile.alsoInCategories.contains('requests_pain') ||
+              _medicalPainTileKeys.contains(tile.tileKey) ||
+              tile.tileKey == 'objects.medicine');
+
+      final matchesCat = matchesPainAlias ||
+          linkedKeys.contains(tile.tileKey) ||
           tile.categoryId == targetCat.id ||
           tile.communicatorCategory == categorySlug ||
           tile.alsoInCategories.contains(categorySlug);
@@ -1637,15 +1666,25 @@ class TileRepository {
         result.add(tile);
       }
     }
-    final prefMap = await _repo.getCommunicatorTilePrefs();
+
+    final priorityMap = <String, int>{};
+    if (categorySlug == 'body') {
+      for (int i = 0; i < _painPriorityOrder.length; i++) {
+        priorityMap[_painPriorityOrder[i]] = i;
+      }
+    }
 
     result.sort((a, b) {
       final prefA = prefMap[a.tileKey];
       final prefB = prefMap[b.tileKey];
-      final orderA = (prefA?.communicatorCategory == categorySlug)
+      final orderA = (prefA?.communicatorCategory == categorySlug ||
+              (categorySlug == 'body' &&
+                  prefA?.communicatorCategory == 'requests_pain'))
           ? prefA?.customPosition
           : null;
-      final orderB = (prefB?.communicatorCategory == categorySlug)
+      final orderB = (prefB?.communicatorCategory == categorySlug ||
+              (categorySlug == 'body' &&
+                  prefB?.communicatorCategory == 'requests_pain'))
           ? prefB?.customPosition
           : null;
       if (orderA != null || orderB != null) {
@@ -1653,6 +1692,11 @@ class TileRepository {
         if (cmp != 0) return cmp;
       }
       if (a.isCustom != b.isCustom) return a.isCustom ? 1 : -1;
+      final pa = priorityMap[a.tileKey];
+      final pb = priorityMap[b.tileKey];
+      if (pa != null && pb != null) return pa.compareTo(pb);
+      if (pa != null) return -1;
+      if (pb != null) return 1;
       final cmp = a.position.compareTo(b.position);
       return cmp != 0 ? cmp : a.tileKey.compareTo(b.tileKey);
     });
