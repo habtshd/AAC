@@ -32,10 +32,26 @@ flutter:
   assets:
     - assets/seed/
     - assets/audio/am/
-    - assets/audio/am_male/
-    - assets/audio/en/
-    - assets/audio/om/
-    - assets/audio/ti/
+    # Other voices come from the cloud or a downloaded voice pack. Only
+    # Yes, No and Help stay bundled, so they always speak offline.
+    - assets/audio/en/yes.mp3
+    - assets/audio/en/yes_male.mp3
+    - assets/audio/en/no.mp3
+    - assets/audio/en/no_male.mp3
+    - assets/audio/en/help_me.mp3
+    - assets/audio/en/help_me_male.mp3
+    - assets/audio/om/yes.mp3
+    - assets/audio/om/yes_male.mp3
+    - assets/audio/om/no.mp3
+    - assets/audio/om/no_male.mp3
+    - assets/audio/om/help_me.mp3
+    - assets/audio/om/help_me_male.mp3
+    - assets/audio/ti/yes.mp3
+    - assets/audio/ti/yes_male.mp3
+    - assets/audio/ti/no.mp3
+    - assets/audio/ti/no_male.mp3
+    - assets/audio/ti/help_me.mp3
+    - assets/audio/ti/help_me_male.mp3
     - assets/logo/app_logo_liquid_glass.png
     - assets/symbols/
 

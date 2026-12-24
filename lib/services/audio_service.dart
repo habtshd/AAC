@@ -305,9 +305,9 @@ class AudioService {
             final base = audioPath.substring(9, audioPath.length - 4);
             final langMp3 = 'audio/$language/$base.mp3';
             final langWav = 'audio/$language/$base.wav';
-            if (await _checkAsset(langMp3)) {
+            if (await _sourceForPath(langMp3) != null) {
               candidatePath = langMp3;
-            } else if (await _checkAsset(langWav)) {
+            } else if (await _sourceForPath(langWav) != null) {
               candidatePath = langWav;
             } else {
               candidatePath = fallbackToProvidedAudioPath ? audioPath : null;
@@ -326,15 +326,15 @@ class AudioService {
             labelTi: cleanText,
             audioPath: candidatePath,
           );
-          final source = (language != 'am' && !fallbackToProvidedAudioPath)
-              ? await _withMaleVoice(
-                  synthetic,
-                  language,
-                  await _checkAsset(candidatePath)
-                      ? AssetSource(candidatePath)
-                      : null,
-                )
-              : await _sourceFor(synthetic);
+          final Source? source;
+          if (language == 'am') {
+            source = await _sourceFor(synthetic);
+          } else {
+            final clip = await _sourceForPath(candidatePath);
+            source = clip == null && fallbackToProvidedAudioPath
+                ? await _sourceFor(synthetic)
+                : await _withMaleVoice(synthetic, language, clip);
+          }
           if (gen != _currentGen || _isDisposed) return false;
           if (source != null) {
             return await _playSequence(
@@ -734,16 +734,18 @@ class AudioService {
     return source != null;
   }
 
-  /// Checks whether a bundled asset clip (relative to `assets/`, e.g. `audio/en/sent_123.mp3`) exists and is non-empty.
+  /// Checks whether a clip (relative to `assets/`, e.g. `audio/en/sent_123.mp3`)
+  /// can be played: bundled, downloaded or fetched from the cloud.
   Future<bool> hasAssetClip(String assetPath) async {
     if (_isDisposed) return false;
     final norm = AssetRegistry.normalizeAssetPath(assetPath);
     if (!AssetRegistry.isValidRelativeAssetPath(norm)) return false;
     final cached = _assetExists[norm];
-    if (cached != null) return cached;
+    if (cached == true) return true;
+    if (cached == false) return await _assetOrVoicePackSource(norm) != null;
     final ok = await _checkAsset(norm);
     _assetExists[norm] = ok;
-    return ok;
+    return ok || await _assetOrVoicePackSource(norm) != null;
   }
 
   /// Checks whether [path] points to a playable device recording or bundled asset clip.
@@ -1055,6 +1057,13 @@ class AudioService {
     }
     final pack = voicePackForAssetPath(norm);
     if (pack == null) return null;
+    // Male voice: try the male clip before the female one outside the bundle.
+    if (_allowedVoice == 'male' && !norm.endsWith('_male.mp3')) {
+      final male = await _assetOrVoicePackSource(
+        norm.replaceFirst(RegExp(r'\.mp3$'), '_male.mp3'),
+      );
+      if (male != null) return male;
+    }
     final stored = await readVoicePackSource(pack.$1, pack.$2);
     if (stored != null) return stored;
     // Not downloaded: PRO users get the clip from the cloud (and keep it).
