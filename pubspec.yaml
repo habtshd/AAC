@@ -32,6 +32,7 @@ flutter:
   assets:
     - assets/seed/
     - assets/audio/am/
+    - assets/audio/am_male/
     - assets/audio/en/
     - assets/audio/om/
     - assets/audio/ti/

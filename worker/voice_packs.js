@@ -7,6 +7,8 @@
 //   GET /api/voice-packs/:packId/manifest        -> PRO-only file list + SHA-256
 //   GET /api/voice-packs/:packId/file/:filename  -> PRO-only MP3 stream
 
+import { planStatus } from './personal.js';
+
 const VALID_PACKS = new Set([
   'am_male',
   'en_female',
@@ -32,21 +34,17 @@ async function fetchS3Object(env, objectKey) {
   return resp;
 }
 
-async function requireProAccount(request, env, sql, { authenticate, caregiverAccess, json }, headers) {
+async function requireProAccount(request, env, sql, { authenticate, json }, headers) {
   const acct = await authenticate(request, env, sql);
   if (!acct) {
     return { ok: false, response: json({ error: 'Please sign in to download voice packs.' }, 401, headers) };
   }
-  if (acct.role === 'admin') return { ok: true, acct };
-  const access = await caregiverAccess(env, sql, acct);
-  if (!access.allowed) {
+  // Admins, paying caregivers and clinic seats; the same rule as the app's plan.
+  const { plan } = await planStatus(env, sql, acct);
+  if (!['admin', 'pro', 'clinic'].includes(plan)) {
     return {
       ok: false,
-      response: json(
-        { error: 'An active PRO subscription is required to download this voice pack.', reason: access.reason },
-        403,
-        headers,
-      ),
+      response: json({ error: 'An active PRO subscription is required to download this voice pack.' }, 403, headers),
     };
   }
   return { ok: true, acct };

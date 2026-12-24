@@ -1,4 +1,4 @@
-import { api, db } from './harness.mjs';
+import { api, db, env } from './harness.mjs';
 let fails = 0;
 const ok = (name, cond, extra) => { if (cond) console.log('PASS', name); else { fails++; console.log('FAIL', name, extra ?? ''); } };
 const DAY = 86400000;
@@ -26,6 +26,16 @@ p = await plan(cg);
 ok('paid is pro', p.plan === 'pro' && p.cycle === 'yearly' && p.paid_until > Date.now(), JSON.stringify(p));
 await db.query('UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = $2', [Date.now() - DAY, id]);
 ok('expired payment falls back', (await plan(cg)).plan === 'free_ended');
+
+// ---- voice packs follow the same plan (storage faked: always finds the object)
+env.NEON_S3_ENDPOINT = 'https://s3.fake';
+const database = globalThis.fetch;
+globalThis.fetch = async (url, init) =>
+  String(url).startsWith('https://s3.fake') ? new Response('{"files":[]}') : database(url, init);
+const manifest = async () => (await api('GET', '/api/voice-packs/en_female/manifest', null, cg)).status;
+ok('free account cannot download voices', (await manifest()) === 403);
+await db.query('UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = $2', [Date.now() + DAY, id]);
+ok('paying caregiver can download voices', (await manifest()) === 200);
 
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
 process.exit(fails ? 1 : 0);

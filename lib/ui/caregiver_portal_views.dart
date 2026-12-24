@@ -323,7 +323,6 @@ class _CaregiverAccountViewState extends ConsumerState<CaregiverAccountView> {
   @override
   Widget build(BuildContext context) {
     final a = widget.account;
-    final lang = ref.watch(settingsProvider).resolvedLanguage;
     if (a == null) {
       return ListView(children: [
         const PageHeader(title: 'Profile & security'),

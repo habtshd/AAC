@@ -176,6 +176,23 @@ class VoicePackService {
     }
   }
 
+  /// One clip from the cloud, saved so it also plays offline afterwards.
+  Future<Uint8List?> fetchClip(String packId, String filename) async {
+    try {
+      final resp = await _dio.get<List<int>>(
+        '/api/voice-packs/$packId/file/$filename',
+        options: await _authOptions(responseType: ResponseType.bytes),
+      );
+      final data = resp.data;
+      if (data == null || data.isEmpty) return null;
+      final bytes = Uint8List.fromList(data);
+      await storeVoicePackFile(packId, filename, bytes);
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Removes a downloaded pack from local storage (APK folder or Web cache).
   Future<void> removePack(String packId) => deleteVoicePack(packId);
 }

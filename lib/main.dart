@@ -14,8 +14,11 @@ import 'data/repository.dart';
 import 'providers.dart';
 import 'services/account_api.dart';
 import 'services/dedicated_mode_service.dart';
+import 'services/audio_service.dart';
+import 'services/auth_token_store.dart';
 import 'services/subscription_service.dart';
 import 'services/trial_service.dart';
+import 'services/voice_pack_service.dart';
 import 'services/web_user_identity.dart';
 
 Future<void> main() async {
@@ -42,6 +45,9 @@ Future<void> main() async {
   if (!isDesktopOrWeb) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
+
+  AudioService.cloudClip =
+      VoicePackService(authTokenProvider: () async => readAuthToken()).fetchClip;
 
   InMemoryRepository? webMemRepo;
   if (isDesktopOrWeb) {

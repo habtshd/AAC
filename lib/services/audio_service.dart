@@ -1043,20 +1043,33 @@ class AudioService {
   /// Resolves an `audio/<lang>/<file>` path from bundled assets first, then
   /// from a downloaded PRO voice pack (APK folder or Web Cache Storage).
   Future<Source?> _assetOrVoicePackSource(String norm) async {
-    final cached = _assetExists[norm];
-    if (cached == true) return AssetSource(norm);
-    if (cached == null) {
-      final ok = await _checkAsset(norm);
-      _assetExists[norm] = ok;
-      if (ok) return AssetSource(norm);
+    // Amharic male clips live in their own folder, apart from the female ones.
+    final places = <String>[
+      if (norm.startsWith('audio/am/') && norm.endsWith('_male.mp3'))
+        norm.replaceFirst('audio/am/', 'audio/am_male/'),
+      norm,
+    ];
+    for (final place in places) {
+      final ok = _assetExists[place] ??= await _checkAsset(place);
+      if (ok) return AssetSource(place);
     }
     final pack = voicePackForAssetPath(norm);
-    if (pack != null) {
-      final stored = await readVoicePackSource(pack.$1, pack.$2);
-      if (stored != null) return stored;
+    if (pack == null) return null;
+    final stored = await readVoicePackSource(pack.$1, pack.$2);
+    if (stored != null) return stored;
+    // Not downloaded: PRO users get the clip from the cloud (and keep it).
+    final fetch = cloudClip;
+    if (fetch == null || FreeTierLimits.limited) return null;
+    try {
+      final bytes = await fetch(pack.$1, pack.$2).timeout(maleVoiceWait);
+      return bytes == null ? null : BytesSource(bytes);
+    } catch (_) {
+      return null;
     }
-    return null;
   }
+
+  /// Fetches one voice pack clip from the server. Set by `main()`.
+  static Future<Uint8List?> Function(String packId, String filename)? cloudClip;
 
   Future<Source?> _sourceForFemale(Item item) async {
     final path = item.audioPath;
