@@ -301,11 +301,9 @@ void main() {
               }
 
               // 2. Navigate to Request -> Categories screen
-              final requestTile = find.byKey(const Key('hub_tile_request'));
+              final requestTile = find.byKey(const Key('hub_tile_request_want'));
               await tester.ensureVisible(requestTile);
               await tester.tap(requestTile);
-              await pumpLoaded(tester);
-              await tester.tap(find.byKey(const Key('request_subhub_want')));
               await pumpLoaded(tester);
 
               final ctxSub = '${size.width.toInt()}x${size.height.toInt()}@${scale}x RequestCategories';
@@ -352,7 +350,7 @@ void main() {
 
       // Home has Greeting, Response, Request, Question, Preference, Favorites with real AAC symbol images
       expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
-      expect(find.byKey(const Key('hub_tile_request')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_request_want')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
       expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
@@ -361,10 +359,9 @@ void main() {
       expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsNothing);
 
       // Request -> Food -> tap Injera builds & speaks "I want injera."
-      await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_request_want')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
       await tester.tap(find.byKey(const Key('category_tile_food')));
@@ -380,13 +377,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       expect(find.text('I want injera.'), findsOneWidget);
 
-      // Back three times returns to Home while sentence remains
+      // Back twice returns to Home while sentence remains
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await pumpLoaded(tester);
-      expect(find.byKey(const Key('request_sub_hubs_grid')), findsOneWidget);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
@@ -532,9 +526,8 @@ void main() {
       await pumpLoaded(tester);
 
       // Open Request -> categories appear -> tap Animals -> tap Dog builds & speaks "I want a dog."
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
 

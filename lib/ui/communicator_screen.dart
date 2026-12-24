@@ -24,7 +24,6 @@ import 'symbol_widget.dart';
 enum CommunicatorPageKind {
   home,
   intentionDirect,
-  requestSubHubs,
   intentionCategories,
   intentionItems,
   hubSubCategories,
@@ -88,6 +87,7 @@ class _MainHubDestination {
     required this.symbolPath,
     required this.colorValue,
     this.intention,
+    this.requestMode,
   });
 
   final String slug;
@@ -99,6 +99,7 @@ class _MainHubDestination {
   final String symbolPath;
   final int colorValue;
   final CommunicationIntention? intention;
+  final String? requestMode;
 
   Map<String, String> get titlesByLang => <String, String>{
         'am': am,
@@ -139,15 +140,28 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.response,
   ),
   _MainHubDestination(
-    slug: 'request',
-    kind: CommunicatorPageKind.requestSubHubs,
-    am: 'ፍላጎት',
-    en: 'Request',
-    om: 'Gaaffii Fedhii',
-    ti: 'ድሌት',
-    symbolPath: 'symbols/please.png',
+    slug: 'request_want',
+    kind: CommunicatorPageKind.intentionCategories,
+    am: 'እፈልጋለሁ',
+    en: 'I want...',
+    om: 'Nan barbaada',
+    ti: 'ይደሊ',
+    symbolPath: 'symbols/want.png',
     colorValue: CommunicatorPalette.requestsColor,
     intention: CommunicationIntention.request,
+    requestMode: 'want',
+  ),
+  _MainHubDestination(
+    slug: 'request_give_me',
+    kind: CommunicatorPageKind.intentionCategories,
+    am: 'እባክህ ስጠኝ',
+    en: 'Give me...',
+    om: 'Maaloo naaf kenni',
+    ti: 'በጃኻ ሃበኒ',
+    symbolPath: 'symbols/give_action.png',
+    colorValue: 0xFF00838F,
+    intention: CommunicationIntention.request,
+    requestMode: 'give_me',
   ),
   _MainHubDestination(
     slug: 'pain',
@@ -981,7 +995,6 @@ class CommunicatorScreen extends ConsumerWidget {
                         highContrast: hc,
                       );
                       break;
-                    case CommunicatorPageKind.requestSubHubs:
                     case CommunicatorPageKind.intentionCategories:
                       saved = await showQuickAddCategoryDialog(
                         context,
@@ -2198,14 +2211,6 @@ class CommunicatorScreen extends ConsumerWidget {
           ),
         );
 
-      case CommunicatorPageKind.requestSubHubs:
-        return _buildRequestSubHubsGrid(
-          ref: ref,
-          spec: spec,
-          language: language,
-          highContrast: highContrast,
-        );
-
       case CommunicatorPageKind.intentionCategories:
         final intention = route.intention ?? CommunicationIntention.request;
         final isGiveMe = intention == CommunicationIntention.request &&
@@ -2744,7 +2749,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 .read(communicationEngineProvider.notifier)
                 .selectCategory(cat.slug);
             final reqDest = _mainHubDestinations.firstWhere(
-              (d) => d.slug == 'request',
+              (d) => d.slug == 'request_want',
             );
             ref
                 .read(communicatorNavProvider.notifier)
@@ -2754,6 +2759,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 kind: reqDest.kind,
                 slug: reqDest.slug,
                 intention: reqDest.intention,
+                requestMode: reqDest.requestMode,
                 colorValue: reqDest.colorValue,
                 titlesByLang: reqDest.titlesByLang,
               ),
@@ -2939,6 +2945,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   kind: dest.kind,
                   slug: dest.slug,
                   intention: dest.intention,
+                  requestMode: dest.requestMode,
                   colorValue: dest.colorValue,
                   titlesByLang: dest.titlesByLang,
                 ),
@@ -3155,103 +3162,6 @@ class CommunicatorScreen extends ConsumerWidget {
               ],
             ],
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildRequestSubHubsGrid({
-    required WidgetRef ref,
-    required CommunicatorLayoutSpec spec,
-    required String language,
-    required bool highContrast,
-  }) {
-    final subHubs = <({
-      String key,
-      String slug,
-      String requestMode,
-      String imagePath,
-      int colorValue,
-      Map<String, String> titles,
-    })>[
-      (
-        key: 'request_subhub_want',
-        slug: 'request_want',
-        requestMode: 'want',
-        imagePath: 'symbols/want.png',
-        colorValue: CommunicatorPalette.requestsColor,
-        titles: const <String, String>{
-          'am': 'እፈልጋለሁ',
-          'en': 'I want...',
-          'om': 'Nan barbaada',
-          'ti': 'ይደሊ',
-        },
-      ),
-      (
-        key: 'request_subhub_give_me',
-        slug: 'request_give_me',
-        requestMode: 'give_me',
-        imagePath: 'symbols/give_action.png',
-        colorValue: 0xFF00838F,
-        titles: const <String, String>{
-          'am': 'እባክህ ስጠኝ',
-          'en': 'Give me...',
-          'om': 'Maaloo naaf kenni',
-          'ti': 'በጃኻ ሃበኒ',
-        },
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cols = spec.computeRequestsColumns(constraints.maxWidth);
-        final tileW =
-            (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
-        final tileH = spec.computeTileHeight(
-          tileW,
-          availableHeight: constraints.maxHeight,
-          isRequestsHub: true,
-        );
-
-        return GridView.builder(
-          key: const Key('request_sub_hubs_grid'),
-          itemCount: subHubs.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: spec.gridSpacing,
-            mainAxisSpacing: spec.gridSpacing,
-            mainAxisExtent: tileH,
-          ),
-          itemBuilder: (context, index) {
-            final hub = subHubs[index];
-            final label = hub.titles[language] ?? hub.titles['am']!;
-            return CommunicatorTileCard(
-              key: Key(hub.key),
-              tileKey: hub.key,
-              slug: hub.slug,
-              label: label,
-              imagePath: hub.imagePath,
-              isPlaceholder: false,
-              showOneTapDot: false,
-              categoryColorValue: hub.colorValue,
-              highContrast: highContrast,
-              labelFontSize: spec.baseLabelFontSize + 1,
-              minTouchTarget: spec.minTileSize,
-              editMode: false,
-              onActivate: () {
-                ref.read(communicatorNavProvider.notifier).pushRoute(
-                      CommunicatorRoute(
-                        kind: CommunicatorPageKind.intentionCategories,
-                        slug: hub.slug,
-                        intention: CommunicationIntention.request,
-                        requestMode: hub.requestMode,
-                        colorValue: hub.colorValue,
-                        titlesByLang: hub.titles,
-                      ),
-                    );
-              },
-            );
-          },
         );
       },
     );

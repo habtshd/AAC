@@ -768,9 +768,8 @@ void main() {
       await _pumpLoaded(tester);
 
       // Favorite an item from Request -> Food intention
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpLoaded(tester);

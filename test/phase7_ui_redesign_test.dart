@@ -213,7 +213,7 @@ void main() {
       expect(find.byKey(const Key('communicator_home_grid')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_response')), findsOneWidget);
-      expect(find.byKey(const Key('hub_tile_request')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_request_want')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_preference')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
@@ -251,9 +251,8 @@ void main() {
       await _pumpLoaded(tester);
 
       // Request -> 6 categories -> Objects -> Phone (Body Parts moved to Pain Hub)
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       for (final slug in ['food', 'people', 'animals', 'objects', 'places']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
@@ -263,8 +262,6 @@ void main() {
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('item_tile_objects.phone')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -353,9 +350,8 @@ void main() {
       // Navigate back & into Request -> Objects -> Phone; message must persist
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
@@ -435,9 +431,8 @@ void main() {
       await tester.pumpWidget(_buildTestApp(repo: repo, tileRepo: tileRepo));
       await _pumpLoaded(tester);
 
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
@@ -498,9 +493,8 @@ void main() {
         expect(tester.takeException(), isNull, reason: 'Overflow/exception on $size');
 
         // Also test Request -> Objects with Delete + Clear + Speak visible on this viewport
-        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await tester.tap(find.byKey(const Key('hub_tile_request_want')));
         await _pumpLoaded(tester);
-        await tester.tap(find.byKey(const Key('request_subhub_want')));
         await _pumpLoaded(tester);
         await tester.ensureVisible(find.byKey(const Key('category_tile_objects')));
         await tester.tap(find.byKey(const Key('category_tile_objects')));
@@ -555,9 +549,8 @@ void main() {
       await _pumpLoaded(tester);
 
       // Missing image renders placeholder tile cleanly (scroll down since custom items sort at end)
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
@@ -613,9 +606,8 @@ void main() {
       expect(find.byKey(const Key('quick_add_folder_dialog')), findsNothing);
 
       // 2. On Request Categories -> directory shows ፍላጎት/ and + adds category right here
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       expect(
         tester.widget<Text>(find.byKey(const Key('communicator_directory_path'))).data,
@@ -720,9 +712,8 @@ void main() {
       );
 
       // 1. Long-press a Category tile inside Request -> opens spotlight category editor
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.longPress(find.byKey(const Key('category_tile_objects')));
       await _chooseEdit(tester);
@@ -1124,7 +1115,7 @@ void main() {
         final responseRect =
             tester.getRect(find.byKey(const Key('hub_tile_response')));
         final requestRect =
-            tester.getRect(find.byKey(const Key('hub_tile_request')));
+            tester.getRect(find.byKey(const Key('hub_tile_request_want')));
         expect(greetingRect.top, closeTo(responseRect.top, 2.0));
         expect(requestRect.top, greaterThan(greetingRect.bottom - 1.0));
         // Respects standard status bar (44px) and bottom system bar (34px) spacing
@@ -1292,9 +1283,8 @@ void main() {
         expect(find.byKey(const Key('hub_tile_shared_library')), findsOneWidget);
 
         // Navigate to Request -> Objects
-        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await tester.tap(find.byKey(const Key('hub_tile_request_want')));
         await _pumpLoaded(tester);
-        await tester.tap(find.byKey(const Key('request_subhub_want')));
         await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('category_tile_objects')));
         await _pumpLoaded(tester);
@@ -1395,15 +1385,10 @@ void main() {
         await tester.tap(find.byKey(const Key('communicator_back_button')));
         await _pumpLoaded(tester);
 
-        await tester.tap(find.byKey(const Key('hub_tile_request')));
+        await tester.tap(find.byKey(const Key('hub_tile_request_give_me')));
         await _pumpLoaded(tester);
 
-        expect(find.byKey(const Key('request_sub_hubs_grid')), findsOneWidget);
-        expect(find.byKey(const Key('request_subhub_want')), findsOneWidget);
-        expect(find.byKey(const Key('request_subhub_give_me')), findsOneWidget);
-
         // Give me... -> filters to categories with bundled 'እባክህ X ስጠኝ'
-        await tester.tap(find.byKey(const Key('request_subhub_give_me')));
         await _pumpLoaded(tester);
 
         expect(find.byKey(const Key('category_tile_food')), findsOneWidget);
@@ -1426,12 +1411,12 @@ void main() {
 
         expect(find.text('እባክህ መኪና ስጠኝ'), findsWidgets);
 
-        // Back to Request sub-hubs -> I want... -> Food -> Water
+        // Back home -> I want... -> Food -> Water
         await tester.tap(find.byKey(const Key('communicator_back_button')));
         await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('communicator_back_button')));
         await _pumpLoaded(tester);
-        await tester.tap(find.byKey(const Key('request_subhub_want')));
+        await tester.tap(find.byKey(const Key('hub_tile_request_want')));
         await _pumpLoaded(tester);
         await tester.tap(find.byKey(const Key('category_tile_food')));
         await _pumpLoaded(tester);

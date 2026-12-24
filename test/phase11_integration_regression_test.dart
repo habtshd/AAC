@@ -249,9 +249,8 @@ void main() {
       await _pumpLoaded(tester);
 
       // Journey 3: Request (food.water -> 'ውሃ እፈልጋለሁ')
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpLoaded(tester);
@@ -260,8 +259,6 @@ void main() {
       final afterRequest = barText();
       expect(afterRequest, 'ውሃ እፈልጋለሁ');
 
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));

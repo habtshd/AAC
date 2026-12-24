@@ -442,10 +442,10 @@ void main() {
 
       // Zero icons anywhere in Edit Mode Home
       expect(find.byType(Icon), findsNothing);
-      expect(find.byKey(const Key('edit_category_btn_request')), findsOneWidget);
+      expect(find.byKey(const Key('edit_category_btn_request_want')), findsOneWidget);
 
       // 1. Edit Home Category 'Request' via its corner Edit badge
-      await tester.tap(find.byKey(const Key('edit_category_btn_request')));
+      await tester.tap(find.byKey(const Key('edit_category_btn_request_want')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CustomWordFormScreen), findsOneWidget);
       expect(find.byType(Icon), findsNothing);
@@ -480,7 +480,7 @@ void main() {
       expect(find.text('My Replies'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const Key('hub_tile_request')),
+          of: find.byKey(const Key('hub_tile_request_want')),
           matching: find.text('Edited'),
         ),
         findsOneWidget,
@@ -554,10 +554,9 @@ void main() {
       // 4. Navigate back Home -> open Request -> Food -> edit built-in vocabulary item (`food.water`)
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
-      await tester.ensureVisible(find.byKey(const Key('hub_tile_request')));
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_request_want')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpSettleSafe(tester);

@@ -51,11 +51,18 @@ const List<_DefaultHubCardEntry> _defaultHubCards = <_DefaultHubCardEntry>[
     ti: 'መልሲ',
   ),
   _DefaultHubCardEntry(
-    slug: 'request',
-    en: 'Request',
-    am: 'ፍላጎት',
-    om: 'Gaaffii Fedhii',
-    ti: 'ድሌት',
+    slug: 'request_want',
+    en: 'I want...',
+    am: 'እፈልጋለሁ',
+    om: 'Nan barbaada',
+    ti: 'ይደሊ',
+  ),
+  _DefaultHubCardEntry(
+    slug: 'request_give_me',
+    en: 'Give me...',
+    am: 'እባክህ ስጠኝ',
+    om: 'Maaloo naaf kenni',
+    ti: 'በጃኻ ሃበኒ',
   ),
   _DefaultHubCardEntry(
     slug: 'pain',

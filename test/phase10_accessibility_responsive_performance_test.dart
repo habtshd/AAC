@@ -218,14 +218,14 @@ void main() {
       // Tiles are wrapped in RepaintBoundary for repaint isolation
       expect(
         find.ancestor(
-          of: find.byKey(const Key('hub_tile_request')),
+          of: find.byKey(const Key('hub_tile_request_want')),
           matching: find.byType(RepaintBoundary),
         ),
         findsWidgets,
       );
 
       // Accessible tile & control sizes (>= 88dp tablet tile, >= 44dp header control)
-      final hubSize = tester.getSize(find.byKey(const Key('hub_tile_request')));
+      final hubSize = tester.getSize(find.byKey(const Key('hub_tile_request_want')));
       expect(hubSize.width, greaterThanOrEqualTo(88.0));
       expect(hubSize.height, greaterThanOrEqualTo(88.0));
 
@@ -235,9 +235,8 @@ void main() {
       expect(searchBtnSize.height, greaterThanOrEqualTo(44.0));
 
       // Navigate into Request -> Food and check favorite Semantics label
-      await tester.tap(find.byKey(const Key('hub_tile_request')));
+      await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('request_subhub_want')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('category_tile_food')));
       await _pumpLoaded(tester);
@@ -296,9 +295,8 @@ void main() {
           expect(find.byType(Icon), findsNothing);
 
           // Navigate to Request -> Food -> select Water
-          await tester.tap(find.byKey(const Key('hub_tile_request')));
+          await tester.tap(find.byKey(const Key('hub_tile_request_want')));
           await _pumpLoaded(tester);
-          await tester.tap(find.byKey(const Key('request_subhub_want')));
           await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('category_tile_food')));
           await _pumpLoaded(tester);
@@ -318,8 +316,6 @@ void main() {
           expect(barText, 'ውሃ እፈልጋለሁ');
 
           // Navigate back and verify Search + Favorites/Folders render overflow-free
-          await tester.tap(find.byKey(const Key('communicator_back_button')));
-          await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('communicator_back_button')));
           await _pumpLoaded(tester);
           await tester.tap(find.byKey(const Key('communicator_back_button')));
