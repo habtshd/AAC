@@ -46,6 +46,14 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     super.dispose();
   }
 
+  String _text(String en, String am, String om, String ti) =>
+      switch (ref.read(settingsProvider).language) {
+        'am' => am,
+        'om' => om,
+        'ti' => ti,
+        _ => en,
+      };
+
   Future<void> _loadCatalog() async {
     setState(() {
       _loading = true;
@@ -60,8 +68,16 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      // 404 / 503: no packs are published yet, which is not an error to show.
+      final status = e is DioException ? e.response?.statusCode : null;
       setState(() {
-        _error = e.toString();
+        _error = status == 404 || status == 503
+            ? null
+            : _text(
+                'Could not load voice packs. Check your internet and pull down to try again.',
+                'የድምፅ ጥቅሎችን መጫን አልተቻለም። ኢንተርኔትዎን ያረጋግጡና ወደ ታች በመሳብ እንደገና ይሞክሩ።',
+                'Kuusaa sagalee fe\'uun hin danda\'amne. Interneetii keessan ilaalaa irra deebi\'aa yaalaa.',
+                'ጥቕልታት ድምፂ ምጽዓን ኣይተኻእለን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።');
         _loading = false;
       });
     }
@@ -102,7 +118,17 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
         _cancels.remove(pack.id);
         _progress.remove(pack.id);
         if (!cancel.isCancelled) {
-          _error = 'Failed to download ${pack.label}: $e';
+          _error = e is DioException && e.response?.statusCode == 403
+              ? _text(
+                  'This voice pack needs PRO.',
+                  'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
+                  'Kuusaan sagalee kun PRO barbaada.',
+                  'እዚ ጥቕል ድምፂ PRO የድልዮ።')
+              : _text(
+                  'Download failed. Check your internet and try again.',
+                  'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',
+                  'Buusuun hin milkoofne. Interneetii keessan ilaalaa irra deebi\'aa yaalaa.',
+                  'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።');
         }
       });
     }
