@@ -33,26 +33,57 @@ async function getSigV4SigningKey(secretKey, dateStamp, region, service) {
   return hmacSha256(kService, 'aws4_request');
 }
 
-function extFromMime(mimeType, folder) {
-  const lower = (mimeType || '').toLowerCase().split(';')[0].trim();
-  const map = {
+// The only file types that may be stored and served. Files come back from the
+// app's own address, so anything a browser could run (HTML, SVG, script) is
+// refused. Recorders may label sound-only files as video/webm or video/mp4.
+const MEDIA_TYPES = {
+  images: {
     'image/png': 'png',
     'image/jpeg': 'jpg',
     'image/jpg': 'jpg',
     'image/webp': 'webp',
     'image/gif': 'gif',
+    'image/bmp': 'bmp',
+  },
+  audio: {
     'audio/mpeg': 'mp3',
     'audio/mp3': 'mp3',
     'audio/mp4': 'm4a',
+    'audio/m4a': 'm4a',
     'audio/x-m4a': 'm4a',
     'audio/aac': 'aac',
+    'audio/x-aac': 'aac',
     'audio/ogg': 'ogg',
     'audio/opus': 'opus',
     'audio/webm': 'webm',
     'audio/wav': 'wav',
     'audio/x-wav': 'wav',
-  };
-  return map[lower] || (folder === 'audio' ? 'mp3' : 'png');
+    'audio/wave': 'wav',
+    'audio/vnd.wave': 'wav',
+    'audio/flac': 'flac',
+    'audio/x-flac': 'flac',
+    'audio/3gpp': '3gp',
+    'video/webm': 'webm',
+    'video/mp4': 'm4a',
+  },
+};
+const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+// Uploads allowed in 24 hours. A network limit too, because a new device ID
+// costs nothing; it is higher so a clinic sharing one address is not blocked.
+const UPLOADS_PER_DEVICE = 200;
+const UPLOADS_PER_NETWORK = 600;
+
+async function uploadLimitReached(request, env, userId) {
+  const now = Date.now();
+  const ip = await sha256Hex(TEXT_ENCODER.encode(`upload:${request.headers.get('CF-Connecting-IP') || 'unknown'}`));
+  await neonSql(env.DATABASE_URL, 'CREATE TABLE IF NOT EXISTS aac_upload_log (key TEXT NOT NULL, at BIGINT NOT NULL);');
+  await neonSql(env.DATABASE_URL, 'DELETE FROM aac_upload_log WHERE at < $1;', [now - 24 * 3600 * 1000]);
+  for (const [key, limit] of [[`user:${userId}`, UPLOADS_PER_DEVICE], [`ip:${ip}`, UPLOADS_PER_NETWORK]]) {
+    const res = await neonSql(env.DATABASE_URL, 'SELECT count(*) AS n FROM aac_upload_log WHERE key = $1;', [key]);
+    if (Number((res.rows || [])[0]?.n ?? 0) >= limit) return true;
+    await neonSql(env.DATABASE_URL, 'INSERT INTO aac_upload_log (key, at) VALUES ($1, $2);', [key, now]);
+  }
+  return false;
 }
 
 async function uploadToNeonStorage(env, key, bytes, mimeType) {
@@ -639,52 +670,49 @@ export default {
 
     if (url.pathname === '/api/media' && request.method === 'POST') {
       try {
-        if (!env.NEON_S3_ENDPOINT || !env.NEON_S3_ACCESS_KEY_ID || !env.NEON_S3_SECRET_ACCESS_KEY) {
+        if (!env.NEON_S3_ENDPOINT || !env.NEON_S3_ACCESS_KEY_ID || !env.NEON_S3_SECRET_ACCESS_KEY || !env.DATABASE_URL) {
           return new Response(
             JSON.stringify({ error: 'Object storage credentials not configured' }),
             { status: 500, headers: jsonHeaders },
           );
         }
+        // Only a registered device that proves its installation may upload.
+        const uploader = await resolveUserIdAsync(request, env);
+        const denied = await requireInstallation(request, env, uploader, jsonHeaders);
+        if (denied) return denied;
+
         const folder = url.searchParams.get('folder') === 'audio' ? 'audio' : 'images';
-        const contentType =
-          (request.headers.get('Content-Type') || '').split(';')[0].trim() ||
-          (folder === 'audio' ? 'audio/mpeg' : 'image/png');
-        const buf = await request.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        if (bytes.byteLength === 0 || bytes.byteLength > 10 * 1024 * 1024) {
+        const contentType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        const ext = Object.hasOwn(MEDIA_TYPES[folder], contentType) ? MEDIA_TYPES[folder][contentType] : null;
+        if (!ext) {
           return new Response(
-            JSON.stringify({ error: 'File must be between 1 byte and 10 MB' }),
-            { status: 400, headers: jsonHeaders },
+            JSON.stringify({ error: 'This file type is not allowed.' }),
+            { status: 415, headers: jsonHeaders },
           );
         }
-        const ext = extFromMime(contentType, folder);
+        const tooBig = () => new Response(
+          JSON.stringify({ error: 'File must be between 1 byte and 10 MB' }),
+          { status: 400, headers: jsonHeaders },
+        );
+        if (Number(request.headers.get('Content-Length') || 0) > MAX_MEDIA_BYTES) return tooBig();
+        const bytes = new Uint8Array(await request.arrayBuffer());
+        if (bytes.byteLength === 0 || bytes.byteLength > MAX_MEDIA_BYTES) return tooBig();
+        if (await uploadLimitReached(request, env, uploader)) {
+          return new Response(
+            JSON.stringify({ error: 'Too many uploads today. Try again tomorrow.' }),
+            { status: 429, headers: jsonHeaders },
+          );
+        }
         const objectKey = `${folder}/${crypto.randomUUID()}.${ext}`;
         await uploadToNeonStorage(env, objectKey, bytes, contentType);
-        if (env.DATABASE_URL) {
-          await neonSql(
-            env.DATABASE_URL,
-            `INSERT INTO aac_media_assets (object_key, mime_type, byte_size)
-             VALUES ($1, $2, $3) ON CONFLICT (object_key) DO NOTHING;`,
-            [objectKey, contentType, bytes.byteLength],
-          );
-          // Remember who uploaded it, so the file follows its owner (and their
-          // account once converted). Best effort: older databases lack the columns.
-          try {
-            const uploader = await resolveUserIdAsync(request, env);
-            if (uploader && uploader !== 'anonymous') {
-              await neonSql(
-                env.DATABASE_URL,
-                `UPDATE aac_media_assets m
-                    SET owner_id = $2,
-                        account_id = (SELECT account_id FROM aac_users WHERE id = $2)
-                  WHERE m.object_key = $1 AND m.owner_id IS NULL;`,
-                [objectKey, uploader],
-              );
-            }
-          } catch (_) {
-            // ownership columns not created yet
-          }
-        }
+        // The owner is recorded so the file follows its device (and account).
+        await neonSql(
+          env.DATABASE_URL,
+          `INSERT INTO aac_media_assets (object_key, mime_type, byte_size, owner_id, account_id)
+           VALUES ($1, $2, $3, $4::text, (SELECT account_id FROM aac_users WHERE id = $4::text))
+           ON CONFLICT (object_key) DO NOTHING;`,
+          [objectKey, contentType, bytes.byteLength, uploader],
+        );
         return new Response(
           JSON.stringify({ url: `/api/media/${objectKey}`, object_key: objectKey }),
           { status: 200, headers: jsonHeaders },
@@ -700,7 +728,7 @@ export default {
     if (url.pathname.startsWith('/api/media/') && request.method === 'GET') {
       try {
         const objectKey = url.pathname.slice('/api/media/'.length);
-        if (!objectKey || objectKey.includes('..')) {
+        if (!/^(images|audio)\/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.test(objectKey)) {
           return new Response('Not Found', { status: 404 });
         }
         const endpoint = env.NEON_S3_ENDPOINT.replace(/\/+$/, '');
@@ -710,10 +738,14 @@ export default {
           return new Response('Not Found', { status: upstream.status });
         }
         const respHeaders = new Headers();
-        respHeaders.set(
-          'Content-Type',
-          upstream.headers.get('Content-Type') || 'application/octet-stream',
-        );
+        // Files stored before types were checked may claim to be a web page:
+        // those are only offered as a download, never shown.
+        const stored = (upstream.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        const safe = Object.hasOwn(MEDIA_TYPES.images, stored) || Object.hasOwn(MEDIA_TYPES.audio, stored);
+        respHeaders.set('Content-Type', safe ? stored : 'application/octet-stream');
+        if (!safe) respHeaders.set('Content-Disposition', 'attachment');
+        respHeaders.set('X-Content-Type-Options', 'nosniff');
+        respHeaders.set('Content-Security-Policy', "default-src 'none'; sandbox");
         respHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
         respHeaders.set('Access-Control-Allow-Origin', '*');
         return new Response(upstream.body, { status: 200, headers: respHeaders });
