@@ -44,6 +44,22 @@ void setWebUserIdImpl(String id) {
   _cachedUserId = clean;
 }
 
+const _kPromptKey = 'aac_account_prompt_shown';
+
+bool wasAccountPromptShownImpl() {
+  try {
+    return web.window.localStorage.getItem(_kPromptKey) != null;
+  } catch (_) {
+    return false;
+  }
+}
+
+void markAccountPromptShownImpl() {
+  try {
+    web.window.localStorage.setItem(_kPromptKey, '1');
+  } catch (_) {}
+}
+
 void reloadAppImpl() {
   try {
     web.window.location.reload();
@@ -65,8 +81,10 @@ Future<void> ensureWebUserIdImpl() async {
     final isLegacy = existing != null && existing.startsWith('u_');
     if (existing != null && existing.isNotEmpty && !isLegacy) return;
     final resp = await Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 3),
-      receiveTimeout: const Duration(seconds: 3),
+      // Generous on purpose: giving up early leaves the server's new ID
+      // unused and a second one gets created.
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
     )).post<dynamic>(
       '/api/user/new',
       data: isLegacy ? <String, dynamic>{'legacy_id': existing} : null,

@@ -103,7 +103,7 @@ class _AdminDevicesViewState extends State<AdminDevicesView> {
           PageHeader(
             title: 'No-Account Devices',
             subtitle:
-                'Devices that use the app without signing up. Each one gets a caregiver account automatically; its data stays with it.',
+                'Devices that use the app without signing up. A device gets a caregiver account once it has saved something; its data stays with it.',
             actions: [
               FilledButton.icon(
                 onPressed: _converting ? null : _convertAll,

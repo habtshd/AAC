@@ -17,7 +17,7 @@ import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } f
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 import { handleTts } from './tts.js';
 import { handleVoicePackRoutes } from './voice_packs.js';
-import { convertDevice, ensureConversionSchema, handleDeviceRoutes } from './conversion.js';
+import { convertDevice, ensureConversionSchema, handleDeviceRoutes, savedDataSql } from './conversion.js';
 import { ensureFeedbackSchema, handleAdminFeedbackRoutes, handleSendFeedback } from './feedback.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
@@ -598,12 +598,14 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         return json({ error: 'Admin access required.' }, 403, headers);
       }
       if (path === '/api/admin/devices/convert-all' && request.method === 'POST') {
-        // Registers every remaining No-Account Device, a batch per call. Idempotent.
+        // Registers every remaining No-Account Device that has saved something, a
+        // batch per call. Empty browsers are skipped. Idempotent.
         const BATCH = 1;
         const pendingWhere = `FROM aac_users u
           WHERE NOT EXISTS (SELECT 1 FROM aac_device_conversions c WHERE c.owner_id = u.id)
             AND NOT EXISTS (SELECT 1 FROM aac_accounts a WHERE a.device_user_id <> ''
-                            AND (a.device_user_id = u.id OR a.device_user_id = u.legacy_id))`;
+                            AND (a.device_user_id = u.id OR a.device_user_id = u.legacy_id))
+            AND ${savedDataSql('u.id')}`;
         try {
           const todo = (await sql(env.DATABASE_URL, `SELECT u.id ${pendingWhere} ORDER BY u.created_at LIMIT ${BATCH};`)).rows || [];
           let converted = 0;

@@ -11,8 +11,9 @@ globalThis.fetch = async (url, init) => {
   } catch (e) { return new Response(String(e.message), { status: 400 }); }
 };
 export const env = { DATABASE_URL: 'postgres://u:p@fake.neon.tech/db', AUTH_SECRET: 'test-secret-test-secret-test-secret', ADMIN_BOOTSTRAP_CODE: 'BOOT-1234', ASSETS: { fetch: async () => new Response('x') } };
-export async function api(method, path, body, token) {
+export async function api(method, path, body, token, extra = {}) {
   const h = { 'content-type': 'application/json' };
+  Object.assign(h, extra);
   if (token) h.authorization = `Bearer ${token}`;
   const res = await worker.fetch(new Request('https://t.test' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined }), env, {});
   let j; const t = await res.text(); try { j = JSON.parse(t); } catch { j = t; }

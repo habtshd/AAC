@@ -4,13 +4,31 @@ import 'package:flutter/material.dart';
 import '../services/account_api.dart';
 import '../services/web_user_identity.dart';
 
-/// Wraps the app and, on the web, checks once at start-up whether the server
-/// has automatically created an account for this device. If its owner has not
-/// yet chosen their own credentials, a dialog shows the default name, username
-/// and temporary code and lets them set permanent ones.
+/// Opens the set-up dialog if this device has an automatic account whose owner
+/// has not chosen credentials yet. Returns false when there is nothing to set up.
+Future<bool> showDeviceAccountDialog(BuildContext context, AccountApi api) async {
+  final status = await api.deviceStatus();
+  if (!context.mounted || status == null || status.confirmed) return false;
+  if ((status.tempCode ?? '').isEmpty) return false;
+  markAccountPromptShown();
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => DeviceAccountDialog(api: api, status: status),
+  );
+  return true;
+}
+
+/// The unprompted offer: once per browser, and never to someone signed in.
+Future<void> offerDeviceAccount(BuildContext context, AccountApi api) async {
+  if (api.hasToken || wasAccountPromptShown()) return;
+  await showDeviceAccountDialog(context, api);
+}
+
+/// Wraps the app and, on the web, offers the automatic account at start-up.
 ///
-/// It never blocks communication: "Later" closes the dialog and the app works
-/// exactly as before; the dialog returns the next time the app is opened.
+/// It never blocks communication: "Later" closes the dialog for good; it can be
+/// reopened from Settings.
 class DeviceAccountGate extends StatefulWidget {
   const DeviceAccountGate({super.key, required this.child, this.api});
 
@@ -30,17 +48,8 @@ class _DeviceAccountGateState extends State<DeviceAccountGate> {
     }
   }
 
-  Future<void> _check() async {
-    final api = widget.api ?? AccountApi();
-    final status = await api.deviceStatus();
-    if (!mounted || status == null || status.confirmed) return;
-    if ((status.tempCode ?? '').isEmpty) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => DeviceAccountDialog(api: api, status: status),
-    );
-  }
+  Future<void> _check() =>
+      offerDeviceAccount(context, widget.api ?? AccountApi());
 
   @override
   Widget build(BuildContext context) => widget.child;

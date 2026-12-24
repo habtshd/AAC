@@ -32,7 +32,8 @@ class SpeechPlaybackResult {
 /// - Custom words play the active language's custom recording if present, or TTS.
 /// - `response` tiles play response clips first, then bundled sentences, then TTS.
 /// - Grammatical templates (`request`, `need`, `action`, `feeling`, `pain`, `place`)
-///   play bundled `sent_<hash>` clips first and fall back to device TTS.
+///   play bundled `sent_<hash>` clips first, then a voice (server male voice or
+///   device TTS), then the word's own recording when no voice is available.
 class CommunicatorSpeechService {
   CommunicatorSpeechService({
     required AudioService audioService,
@@ -83,7 +84,13 @@ class CommunicatorSpeechService {
         );
       }
     }
-    return speakSentence(built, tile: resolved.tile);
+    // A sentence written for this word (by a caregiver) may say more than, or
+    // the opposite of, the word, so the word alone must not stand in for it.
+    return speakSentence(
+      built,
+      tile: resolved.tile,
+      wordFallback: resolved.source != 'context_expression',
+    );
   }
 
   /// Speaks a sequence of [ResolvedExpression] tokens sequentially, cancelling
@@ -242,16 +249,22 @@ class CommunicatorSpeechService {
   Future<SpeechPlaybackResult> speakSentence(
     BuiltSentence built, {
     CommunicationTile? tile,
+    bool wordFallback = true,
   }) async {
     if (tile != null && (tile.isCustom || built.templateType == 'response')) {
       return speakTile(tile, languageOverride: built.language);
     }
-    return _speakBuiltTemplateSentence(built, tile: tile);
+    return _speakBuiltTemplateSentence(
+      built,
+      tile: tile,
+      wordFallback: wordFallback,
+    );
   }
 
   Future<SpeechPlaybackResult> _speakBuiltTemplateSentence(
     BuiltSentence built, {
     CommunicationTile? tile,
+    bool wordFallback = true,
   }) async {
     final lang = _normalizeLang(built.language);
     final sentPath = built.bundledSentRelativePath;
@@ -271,33 +284,42 @@ class CommunicatorSpeechService {
       }
     }
 
-    if (tile != null && _allowsSingleWordClipFallback(tile, built)) {
-      final wordClip = await _findFirstPlayableWordClip(tile, lang);
-      if (wordClip != null) {
-        final played = await _audioService.playSinglePath(
-          wordClip,
-          displayLabel: built.text,
-          languageOverride: lang,
+    final wordClip =
+        tile == null ? null : await _findFirstPlayableWordClip(tile, lang);
+    if (tile != null &&
+        wordClip != null &&
+        _allowsSingleWordClipFallback(tile, built)) {
+      final played = await _audioService.playSinglePath(
+        wordClip,
+        displayLabel: built.text,
+        languageOverride: lang,
+      );
+      if (played) {
+        return SpeechPlaybackResult(
+          played: true,
+          source: 'word_clip',
+          sentence: built,
+          resolvedPath: wordClip,
         );
-        if (played) {
-          return SpeechPlaybackResult(
-            played: true,
-            source: 'word_clip',
-            sentence: built,
-            resolvedPath: wordClip,
-          );
-        }
       }
     }
 
-    final ttsOk = await _audioService.speakTtsOnly(
+    // No recording of the whole sentence: a voice says it, or, without any
+    // voice (always the case on the web), the word's own recording plays.
+    final spokenBy = await _audioService.speakTextOrClip(
       built.text,
       languageOverride: lang,
+      fallbackClip: wordFallback ? wordClip : null,
     );
     return SpeechPlaybackResult(
-      played: ttsOk,
-      source: ttsOk ? 'tts' : 'none',
+      played: spokenBy != SpokenBy.nothing,
+      source: switch (spokenBy) {
+        SpokenBy.voice => 'tts',
+        SpokenBy.clip => 'word_clip',
+        SpokenBy.nothing => 'none',
+      },
       sentence: built,
+      resolvedPath: spokenBy == SpokenBy.clip ? wordClip : null,
     );
   }
 
@@ -312,15 +334,20 @@ class CommunicatorSpeechService {
   ) {
     final bare = _bareSlug(tile.slug);
     if (bare == 'help' ||
+        bare == 'help_me' ||
         bare == 'requests_help' ||
         bare == 'emergency_help' ||
         bare == 'pain_shortcut' ||
         bare == 'general_pain') {
       return true;
     }
-    return built.text.trim().toLowerCase() ==
-        tile.displayLabel(built.language).trim().toLowerCase();
+    return _spokenKey(built.text) ==
+        _spokenKey(tile.displayLabel(built.language));
   }
+
+  /// Punctuation at the end does not change the words: "I ate." is "I ate".
+  static String _spokenKey(String text) =>
+      text.trim().toLowerCase().replaceAll(RegExp(r'[.!?።፣؟\s]+$'), '');
 
   Future<String?> _findFirstPlayableWordClip(
     CommunicationTile tile,

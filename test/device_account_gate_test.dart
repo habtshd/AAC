@@ -38,6 +38,37 @@ void main() {
     tempCode: '123456',
   );
 
+  testWidgets('the start-up offer appears once, then never again',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var calls = 0;
+    final api = _api((o) async {
+      calls++;
+      return _json(o, {
+        'state': 'pending',
+        'temp_code': '123456',
+        'account': {'display_name': 'Caregiver 001', 'username': 'caregiver_001'},
+      });
+    });
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      context = c;
+      return const Scaffold();
+    })));
+
+    offerDeviceAccount(context, api);
+    await tester.pumpAndSettle();
+    expect(find.text('Your account is ready!'), findsOneWidget);
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+
+    offerDeviceAccount(context, api); // next app start
+    await tester.pumpAndSettle();
+    expect(find.text('Your account is ready!'), findsNothing);
+    expect(calls, 1);
+  });
+
   testWidgets('shows the ready message with name, username and temporary code',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1200));

@@ -516,4 +516,91 @@ void main() {
       expect(service.statusFor('om'), isNot(same(service.statusFor('ti'))));
     });
   });
+
+  group('No speech engine (the website): the word recording plays', () {
+    late _RecordingAudioPlayer player;
+    late AudioService audioService;
+    late CommunicatorSpeechService speech;
+
+    setUp(() {
+      player = _RecordingAudioPlayer();
+      audioService = AudioService(
+        ttsService: _RecordingTtsService(supportedLanguages: const <String>{}),
+        player: player,
+      );
+      speech = CommunicatorSpeechService(audioService: audioService);
+    });
+
+    tearDown(() {
+      audioService.dispose();
+    });
+
+    Future<SpeechPlaybackResult> tap(CommunicationTile tile, String lang) =>
+        speech.speakSentence(builder.build(tile, language: lang), tile: tile);
+
+    test('Help, feelings and verbs are not silent in any language', () async {
+      for (final slug in const [
+        'home.help_me', 'home.go', 'home.open', 'home.close', 'actions.sleep',
+        'feelings.hungry', 'feelings.thirsty', 'feelings.tired',
+        'feelings.sleepy', 'feelings.sad', 'people.neighbor', 'home.ate',
+      ]) {
+        final tile = (await tileRepo.getTileByKey(slug))!;
+        for (final lang in kCommunicatorLanguages) {
+          player.playedSources.clear();
+          final res = await tap(tile, lang);
+          final word = slug.split('.').last;
+          expect(res.played, isTrue, reason: '$slug $lang');
+          expect(player.playedSources, hasLength(1), reason: '$slug $lang');
+          if (res.source == 'word_clip') {
+            expect(res.resolvedPath, 'audio/$lang/$word.mp3');
+          }
+        }
+      }
+    });
+
+    test('every seed tile with a word recording makes a sound', () async {
+      final silent = <String>[];
+      for (final tile in await tileRepo.getSearchableTiles()) {
+        for (final lang in kCommunicatorLanguages) {
+          final word = tile.slug.split('.').last;
+          if (!await audioService.hasAssetClip('audio/$lang/$word.mp3')) continue;
+          final res = await tap(tile, lang);
+          if (!res.played) silent.add('${tile.tileKey} $lang');
+        }
+      }
+      expect(silent, isEmpty);
+    });
+
+    test('a written sentence is never replaced by the bare word', () async {
+      final tile = (await tileRepo.getTileByKey('feelings.hungry'))!;
+      final res = await speech.speakResolvedExpression(
+        builder.resolveForIntention(
+          tile,
+          intention: CommunicationIntention.request,
+          language: 'en',
+          contextExpression: const ContextExpression(
+            tileKey: 'feelings.hungry',
+            intention: 'request',
+            textEn: 'I am not hungry',
+            isCustomOverride: true,
+          ),
+        ),
+      );
+      expect(res.played, isFalse);
+      expect(player.playedSources, isEmpty);
+    });
+
+    test('a device voice still says the whole sentence', () async {
+      final tts = _RecordingTtsService();
+      final voicePlayer = _RecordingAudioPlayer();
+      final service = AudioService(ttsService: tts, player: voicePlayer);
+      addTearDown(service.dispose);
+      final tile = (await tileRepo.getTileByKey('feelings.hungry'))!;
+      final res = await CommunicatorSpeechService(audioService: service)
+          .speakSentence(builder.build(tile, language: 'am'), tile: tile);
+      expect(res.source, 'tts');
+      expect(tts.spoken, <(String, String)>[('am', 'ራበኝ ይሰማኛል')]);
+      expect(voicePlayer.playedSources, isEmpty);
+    });
+  });
 }

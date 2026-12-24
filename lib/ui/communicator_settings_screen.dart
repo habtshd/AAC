@@ -1,16 +1,19 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
+import '../services/account_api.dart';
 import '../services/tts_service.dart';
 import 'account_profile_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
 import 'custom_word_screen.dart';
+import 'device_account_gate.dart';
 import 'feedback_sheet.dart';
 import 'pro_subscription_page.dart';
 import 'voice_packs_screen.dart';
@@ -1298,6 +1301,24 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
+                            // The start-up offer appears only once; this reopens it.
+                            if (kIsWeb)
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                    minimumSize: const Size(72, 48)),
+                                onPressed: () async {
+                                  final messenger =
+                                      ScaffoldMessenger.of(context);
+                                  final shown = await showDeviceAccountDialog(
+                                      context, AccountApi());
+                                  if (!shown) {
+                                    messenger.showSnackBar(const SnackBar(
+                                        content: Text(
+                                            'There is no account to set up.')));
+                                  }
+                                },
+                                child: const Text('Set up my account'),
+                              ),
                           ],
                         ),
                       ],

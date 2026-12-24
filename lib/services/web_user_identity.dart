@@ -23,6 +23,11 @@ void setWebUserId(String id) => setWebUserIdImpl(id);
 /// Reloads the web app so it loads the data of the (new) device ID.
 void reloadApp() => reloadAppImpl();
 
+/// Whether this browser has already been offered its automatic account.
+bool wasAccountPromptShown() => wasAccountPromptShownImpl();
+
+void markAccountPromptShown() => markAccountPromptShownImpl();
+
 /// Headers that identify this device and installation to the server.
 Map<String, String> webIdentityHeaders() {
   final install = getInstallId();

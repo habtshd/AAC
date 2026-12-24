@@ -439,12 +439,39 @@ async function loadAccount(env, sql, id) {
   return (await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [id])).rows?.[0] || null;
 }
 
+/**
+ * SQL condition: the device named by `owner` (a column or $n) holds something a
+ * person made. Settings are written automatically, so they do not count.
+ */
+export function savedDataSql(owner) {
+  const tables = [...OWNER_TABLES.filter((t) => t !== 'aac_settings'), 'aac_media_assets'];
+  return `(${tables.map((t) => `EXISTS (SELECT 1 FROM ${t} d WHERE d.owner_id = ${owner})`).join(' OR ')})`;
+}
+
+/** If a table is missing, assume there is data (the old behaviour). */
+async function hasSavedData(env, sql, ownerId) {
+  try {
+    return (await sql(env.DATABASE_URL, `SELECT ${savedDataSql('$1')} AS has;`, [ownerId])).rows?.[0]?.has === true;
+  } catch (_) {
+    return true;
+  }
+}
+
 // ----------------------------------------------------------------- routes
 
 async function status(request, env, sql, core, h) {
   const proof = await proveInstallation(request, env, sql);
   if (!proof.ok) return core.json({ error: proof.error }, proof.status, h);
   const { ownerId } = proof;
+
+  // Nothing saved yet (new browser, wiped profile, new localhost port): stay
+  // anonymous. Otherwise every such visit creates another empty account.
+  const confirmed = (
+    await sql(env.DATABASE_URL, "SELECT 1 FROM aac_device_conversions WHERE owner_id = $1 AND status = 'confirmed';", [ownerId])
+  ).rows?.length;
+  if (!confirmed && !(await hasSavedData(env, sql, ownerId))) {
+    return core.json({ state: 'none', owner_id: ownerId }, 200, h);
+  }
 
   const made = await convertDevice(env, sql, core, ownerId);
   const conv = made.conversion;

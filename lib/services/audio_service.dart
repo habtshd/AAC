@@ -21,6 +21,9 @@ enum EmergencyPlaybackStatus {
   failed,
 }
 
+/// What [AudioService.speakTextOrClip] used to speak.
+enum SpokenBy { voice, clip, nothing }
+
 /// Generates a clean 16-bit PCM mono WAV alert chime (two-tone: 880 Hz + 1320 Hz)
 /// in standard RIFF WAV bytes with smooth sine envelopes to prevent speaker pops.
 Uint8List generateAlertChime() {
@@ -755,6 +758,24 @@ class AudioService {
     return hasAssetClip(trimmed);
   }
 
+  /// Resolves [path] to a recording, device file, bundled clip or voice pack
+  /// clip, or null when nothing playable is there.
+  Future<Source?> _sourceForPath(String path) async {
+    if (_isInlineOrBlobAudio(path)) return UrlSource(_resolveUrlSource(path));
+    if (_isDeviceFile(path)) {
+      try {
+        final file = File(path);
+        if (file.existsSync() && file.lengthSync() > 0) {
+          return DeviceFileSource(path);
+        }
+      } catch (_) {}
+      return null;
+    }
+    return _assetOrVoicePackSource(
+      path.startsWith('assets/') ? path.substring(7) : path,
+    );
+  }
+
   /// Plays a single pre-resolved device recording or bundled asset clip without falling back to TTS.
   Future<bool> playSinglePath(
     String path, {
@@ -764,20 +785,7 @@ class AudioService {
     if (_isDisposed || !_hasAudioEnabled || path.trim().isEmpty) return false;
     final trimmed = path.trim();
 
-    Source? source;
-    if (_isInlineOrBlobAudio(trimmed)) {
-      source = UrlSource(_resolveUrlSource(trimmed));
-    } else if (_isDeviceFile(trimmed)) {
-      try {
-        final file = File(trimmed);
-        if (file.existsSync() && file.lengthSync() > 0) {
-          source = DeviceFileSource(trimmed);
-        }
-      } catch (_) {}
-    } else {
-      final norm = trimmed.startsWith('assets/') ? trimmed.substring(7) : trimmed;
-      source = await _assetOrVoicePackSource(norm);
-    }
+    Source? source = await _sourceForPath(trimmed);
     if (source == null) return false;
 
     // The board speaks through this method, so the male voice is applied here:
@@ -845,10 +853,22 @@ class AudioService {
   Future<bool> speakTtsOnly(
     String text, {
     String? languageOverride,
+  }) async =>
+      await speakTextOrClip(text, languageOverride: languageOverride) ==
+      SpokenBy.voice;
+
+  /// Speaks [text] with the server male voice or device TTS. When neither can
+  /// speak it (the web has no TTS), plays [fallbackClip] instead, so a tap is
+  /// not silent while a recording of the word exists. A newer tap always wins:
+  /// the fallback never plays over it.
+  Future<SpokenBy> speakTextOrClip(
+    String text, {
+    String? languageOverride,
+    String? fallbackClip,
   }) async {
-    if (_isDisposed || !_hasAudioEnabled) return false;
+    if (_isDisposed || !_hasAudioEnabled) return SpokenBy.nothing;
     final clean = text.trim();
-    if (clean.isEmpty) return false;
+    if (clean.isEmpty) return SpokenBy.nothing;
     final targetLang = (languageOverride ?? language).trim().isEmpty
         ? 'am'
         : (languageOverride ?? language).trim();
@@ -868,47 +888,66 @@ class AudioService {
     }
     await Future.wait(stopFutures);
 
-    if (gen != _currentGen || _isDisposed) return false;
+    if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
+
+    final synthetic = Item(
+      id: -1,
+      categoryId: -1,
+      labelAm: clean,
+      labelEn: clean,
+      labelOm: clean,
+      labelTi: clean,
+    );
 
     try {
       // Male voice for Amharic, Oromo and Tigrinya comes from the server.
       if (voiceGender == 'male' &&
           (targetLang == 'am' || targetLang == 'om' || targetLang == 'ti')) {
-        final synthetic = Item(
-          id: -1,
-          categoryId: -1,
-          labelAm: clean,
-          labelEn: clean,
-          labelOm: clean,
-          labelTi: clean,
-        );
         final male = await _serverMaleVoice(synthetic, targetLang);
-        if (gen != _currentGen || _isDisposed) return false;
+        if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
         if (male != null) {
-          return await _playSequence(
+          final ok = await _playSequence(
             [synthetic],
             gen,
             gapMs: 0,
             preResolvedSource: male,
           );
+          return ok ? SpokenBy.voice : SpokenBy.nothing;
         }
       }
 
       final ttsAvailable = await _ttsService.isLanguageAvailable(targetLang);
-      if (gen != _currentGen || _isDisposed) return false;
+      if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
 
       if (ttsAvailable) {
         final ok = await _ttsService.speak(clean, language: targetLang);
-        if (ok) return true;
+        if (ok) return SpokenBy.voice;
+        if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
+      }
+
+      if (fallbackClip != null) {
+        final clip =
+            await _preferMaleVoice(await _sourceForPath(fallbackClip.trim()));
+        if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
+        if (clip != null &&
+            await _playSequence(
+              [synthetic],
+              gen,
+              gapMs: 0,
+              preResolvedSource: clip,
+            )) {
+          return SpokenBy.clip;
+        }
+        if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
       }
       _triggerVisualFeedback(clean, languageOverride: targetLang);
-      return false;
+      return SpokenBy.nothing;
     } catch (e) {
       if (!_isDisposed) {
         lastPlaybackError.value = 'TTS failed for $clean: $e';
         _triggerVisualFeedback(clean, languageOverride: targetLang);
       }
-      return false;
+      return SpokenBy.nothing;
     } finally {
       if (gen == _currentGen && !_isDisposed) {
         speaking.value = false;

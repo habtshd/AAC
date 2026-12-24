@@ -13,14 +13,21 @@ await db.query('CREATE TABLE IF NOT EXISTS aac_shared_library (owner_id text, im
 for (const id of ['UA0001', 'UA0002', 'UA0003']) {
   await db.query('INSERT INTO aac_users (id, seq, created_at) VALUES ($1, $2, $3)', [id, Number(id.slice(2)), Date.now()]);
 }
+for (const id of ['UA0001', 'UA0002']) await db.query('INSERT INTO aac_favorites (owner_id) VALUES ($1)', [id]);
+await db.query("INSERT INTO aac_settings (owner_id) VALUES ('UA0003')"); // opened the app, saved nothing
 CNT=0;
-r = await api('POST', '/api/admin/devices/convert-all', {}, tok);
+let done = 0; // one device per call, like the admin portal's loop
+for (let i = 0; i < 10; i++) {
+  r = await api('POST', '/api/admin/devices/convert-all', {}, tok);
+  done += r.body.converted;
+  if (!r.body.remaining) break;
+}
 console.log('subrequests',CNT,JSON.stringify(r.body));
-ok('converts 3', r.status === 200 && r.body.converted === 3 && r.body.remaining === 0, JSON.stringify(r.body));
+ok('converts the 2 with data', r.status === 200 && done === 2 && r.body.remaining === 0, JSON.stringify(r.body));
 r = await api('POST', '/api/admin/devices/convert-all', {}, tok);
 ok('idempotent', r.body.converted === 0 && r.body.remaining === 0, JSON.stringify(r.body));
 const n = (await db.query("SELECT count(*)::int AS n FROM aac_accounts WHERE auto_created")).rows[0].n;
-ok('3 accounts', n === 3, String(n));
+ok('empty browser gets no account', n === 2, String(n));
 r = await api('POST', '/api/admin/devices/convert-all', {}, null);
 ok('needs auth', r.status === 401 || r.status === 403);
 console.log(bad ? 'FAILED' : 'ALL PASSED');

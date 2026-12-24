@@ -98,3 +98,10 @@ Dio _dio() => Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 3),
       receiveTimeout: const Duration(seconds: 3),
     ));
+
+// The automatic-account prompt is web only.
+bool _promptShown = false;
+
+bool wasAccountPromptShownImpl() => _promptShown;
+
+void markAccountPromptShownImpl() => _promptShown = true;

@@ -20,9 +20,15 @@ import 'services/web_user_identity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Only the first web visit waits here (to fetch a new ID); the timeout keeps
-  // startup fast when offline or slow.
-  await ensureWebUserId().timeout(const Duration(seconds: 2), onTimeout: () {});
+  // Only the first web visit waits here (to fetch a new ID). The web request
+  // has its own timeout: cutting it short here would let a second ID be made
+  // while the first is still being created.
+  final identity = ensureWebUserId();
+  if (kIsWeb) {
+    await identity;
+  } else {
+    await identity.timeout(const Duration(seconds: 2), onTimeout: () {});
+  }
 
   Repository repo;
   AppSettings settings;
