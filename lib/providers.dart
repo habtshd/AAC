@@ -436,6 +436,9 @@ final dedicatedModeProvider =
     NotifierProvider<DedicatedModeNotifier, DedicatedModeState>(
         DedicatedModeNotifier.new);
 
+/// On in the real app: an account is needed before the communicator opens.
+final accountRequiredProvider = Provider<bool>((ref) => false);
+
 final initialSubscriptionProvider =
     Provider<SubscriptionState>((ref) => SubscriptionState.proDefault());
 
@@ -453,6 +456,13 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       FreeTierLimits.enabled = !next.isPro || next.isTrial;
     });
     return initial;
+  }
+
+  /// Applies the server's plan after signing in.
+  Future<void> applyPlan(Map<dynamic, dynamic> plan) async {
+    final next = await ref.read(subscriptionServiceProvider).applyPlan(plan);
+    state = next;
+    await _ensureFreeLanguageIfNotPro(next);
   }
 
   Future<void> refresh() async {

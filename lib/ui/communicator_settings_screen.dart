@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
 import '../providers.dart';
 import '../services/account_api.dart';
@@ -633,9 +634,20 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           ? '● '
                                           : '') +
                                       t('Male', 'ወንድ', 'Dhiira', 'ወንድ'),
-                                  onTap: () => ref
-                                      .read(settingsProvider.notifier)
-                                      .setVoiceGender('male'),
+                                  onTap: () {
+                                    if (FreeTierLimits.limited) {
+                                      Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const ProSubscriptionPage(
+                                                      requestedFeature:
+                                                          'Male voice')));
+                                      return;
+                                    }
+                                    ref
+                                        .read(settingsProvider.notifier)
+                                        .setVoiceGender('male');
+                                  },
                                 ),
                                 actionPill(
                                   buttonKey: const Key('settings_voice_packs'),

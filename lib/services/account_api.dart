@@ -216,6 +216,9 @@ class AccountApi {
       _storeSession(await _send('POST', '/api/auth/login',
           body: {'phone': phone, 'pin': pin}));
 
+  /// Plan, free days and paid-until date, decided by the server.
+  Future<Map<dynamic, dynamic>> plan() => _send('GET', '/api/auth/plan');
+
   /// The signed-in account, or null when signed out / token no longer valid.
   Future<AccountInfo?> me() async {
     if (!hasToken) return null;

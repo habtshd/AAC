@@ -13,6 +13,7 @@
 //           /api/admin/billing/payments[/:id]   (app Admin only)
 
 import { cycleDays, findMethod, loadPricing, normalizeCycle, pricingPublic, unitAmount } from './billing.js';
+import { caregiverAccess } from './clinic.js';
 
 const DAY_MS = 86400000;
 let _ready = false;
@@ -112,6 +113,58 @@ function conflict(err) {
   if (/aac_user_payments_open_uq/.test(m)) return 'You already have an open payment. Finish or cancel it first.';
   if (/aac_user_payments_ref_uq/.test(m)) return 'That receipt reference was already submitted.';
   return null;
+}
+
+export const FREE_DAYS = 30;
+
+/**
+ * The one place that decides an account's plan. Days are counted on the
+ * server clock from the day the account was created.
+ */
+export async function planStatus(env, sql, account, now = Date.now()) {
+  const q = (text, params = []) => sql(env.DATABASE_URL, text, params);
+  const freeEnds = n(account.created_at) + FREE_DAYS * DAY_MS;
+  const out = (plan, extra = {}) => ({
+    plan,
+    server_now: now,
+    free_ends_at: freeEnds,
+    free_days_left: Math.max(0, Math.ceil((freeEnds - now) / DAY_MS)),
+    paid_until: null,
+    cycle: null,
+    ...extra,
+  });
+
+  if (account.role === 'admin') return out('admin');
+  if (account.org_id) {
+    const access = await caregiverAccess(env, sql, account);
+    // A clinic admin is not a seat member, so look at the organization itself.
+    const org = (await q('SELECT status, next_billing_at, admin_account_id FROM aac_orgs WHERE id = $1;', [account.org_id])).rows?.[0];
+    const adminPaid = org?.admin_account_id === account.id && ['active', 'past_due'].includes(org.status);
+    if (access.allowed || adminPaid) return out('clinic', { paid_until: nOrNull(org?.next_billing_at) });
+  }
+
+  const sub = (await q('SELECT cycle, expires_at FROM aac_user_subs WHERE account_id = $1;', [account.id])).rows?.[0];
+  if (sub && n(sub.expires_at) > now) {
+    return out('pro', { paid_until: n(sub.expires_at), cycle: normalizeCycle(sub.cycle) });
+  }
+  // PRO granted by the owner in the admin portal is stored by phone.
+  if (account.phone) {
+    let grant;
+    try {
+      grant = (await q(
+        `SELECT plan, expires_at FROM aac_pro_subscriptions
+         WHERE phone = $1 AND status = 'active' AND plan <> 'pro_trial';`,
+        [account.phone],
+      )).rows?.[0];
+    } catch (_) {
+      // The table only exists once the older routes have run.
+    }
+    const until = grant ? new Date(grant.expires_at).getTime() : 0;
+    if (until > now) {
+      return out('pro', { paid_until: until, cycle: grant.plan === 'pro_yearly' ? 'yearly' : 'monthly' });
+    }
+  }
+  return out(freeEnds > now ? 'free' : 'free_ended');
 }
 
 /** Signed-in caregiver billing. Returns null when the path is not ours. */

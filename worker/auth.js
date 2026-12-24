@@ -13,7 +13,7 @@
 //   * 5 wrong PINs lock the account for 15 minutes.
 
 import { handleAdminRoutes } from './admin.js';
-import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema } from './personal.js';
+import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema, planStatus } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
 import { handleTts } from './tts.js';
 import { handleVoicePackRoutes } from './voice_packs.js';
@@ -581,6 +581,9 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
 
     if (path.startsWith('/api/auth/billing/')) {
       return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
+    }
+    if (path === '/api/auth/plan' && request.method === 'GET') {
+      return json(await planStatus(env, sql, account), 200, headers);
     }
     if (path === '/api/auth/me' && request.method === 'GET') {
       return json({ account: publicAccount(account) }, 200, headers);

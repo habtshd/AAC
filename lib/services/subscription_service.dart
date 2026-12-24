@@ -56,10 +56,11 @@ class SubscriptionState {
     this.lastVerifiedAt,
     this.effectiveNow,
     this.hasUsedTrial = false,
+    this.freeDaysLeft,
   });
 
-  factory SubscriptionState.free({bool hasUsedTrial = false}) =>
-      SubscriptionState(hasUsedTrial: hasUsedTrial);
+  factory SubscriptionState.free({bool hasUsedTrial = false, int? freeDaysLeft}) =>
+      SubscriptionState(hasUsedTrial: hasUsedTrial, freeDaysLeft: freeDaysLeft);
 
   /// Default active PRO state used by legacy widget tests that do not test
   /// subscription gating. `main.dart` overrides this with real persisted state.
@@ -86,6 +87,9 @@ class SubscriptionState {
   final DateTime? lastVerifiedAt;
   final DateTime? effectiveNow;
   final bool hasUsedTrial;
+
+  /// Free-plan days left as counted from account creation; null when unknown.
+  final int? freeDaysLeft;
 
   bool get isTrial =>
       !FreeTierLimits.adminUnlocked && plan == SubscriptionPlan.freeTrial && isPro;
@@ -401,6 +405,7 @@ class SubscriptionService {
   static const String keyExpiresAt = 'sub_expires_at';
   static const String keyLastVerifiedAt = 'sub_last_verified_at';
   static const String keyTrialUsed = 'sub_trial_used';
+  static const String keyFreeEndsAt = 'plan_free_ends_at';
 
   static const Set<String> persistentKeys = {
     keyStatus,
@@ -411,7 +416,69 @@ class SubscriptionService {
     keyExpiresAt,
     keyLastVerifiedAt,
     keyTrialUsed,
+    keyFreeEndsAt,
   };
+
+  /// Stores what the server says about this account (`GET /api/auth/plan`).
+  /// The server counts the days; this copy is what the app uses offline.
+  Future<SubscriptionState> applyPlan(Map<dynamic, dynamic> plan) async {
+    int? ms(Object? v) => v is num ? v.toInt() : null;
+    DateTime at(int v) => DateTime.fromMillisecondsSinceEpoch(v, isUtc: true);
+    final serverNow = at(ms(plan['server_now']) ?? _clock().millisecondsSinceEpoch);
+    final freeEnds = ms(plan['free_ends_at']);
+    if (freeEnds != null) {
+      await _repo.saveSetting(keyFreeEndsAt, at(freeEnds).toIso8601String());
+    }
+    final kind = plan['plan'];
+    if (kind == 'pro' || kind == 'clinic') {
+      final until = ms(plan['paid_until']);
+      return _persistRecord(SubscriptionReceiptRecord(
+        phone: '',
+        plan: plan['cycle'] == 'yearly'
+            ? SubscriptionPlan.yearly
+            : SubscriptionPlan.monthly,
+        status: SubscriptionStatus.active,
+        purchaseToken: 'server_verified',
+        transactionId: '$kind',
+        purchasedAt: serverNow,
+        // A clinic in its grace period has a billing date in the past.
+        expiresAt: until != null && at(until).isAfter(serverNow)
+            ? at(until)
+            : serverNow.add(const Duration(days: 7)),
+        serverNow: serverNow,
+      ));
+    }
+    await _repo.saveSetting(keyStatus, SubscriptionStatus.free.name);
+    await _repo.saveSetting(keyLastVerifiedAt, serverNow.toIso8601String());
+    return loadAndCheckSubscription(nowOverride: serverNow);
+  }
+
+  /// Counts the free days on this device, never letting a clock that was set
+  /// back add any.
+  Future<SubscriptionState> _freeState(bool hasUsedTrial, DateTime? now) async {
+    final ends =
+        DateTime.tryParse(await _repo.getSetting(keyFreeEndsAt) ?? '')?.toUtc();
+    if (ends == null) {
+      FreeTierLimits.freeEnded = false;
+      return SubscriptionState.free(hasUsedTrial: hasUsedTrial);
+    }
+    final seen =
+        DateTime.tryParse(await _repo.getSetting(keyLastVerifiedAt) ?? '')?.toUtc();
+    var effective = (now ?? _clock()).toUtc();
+    if (seen != null && effective.isBefore(seen)) {
+      effective = seen;
+    } else {
+      await _repo.saveSetting(keyLastVerifiedAt, effective.toIso8601String());
+    }
+    final left = ends.difference(effective);
+    FreeTierLimits.freeEnded = left <= Duration.zero;
+    return SubscriptionState.free(
+      hasUsedTrial: hasUsedTrial,
+      freeDaysLeft: left <= Duration.zero
+          ? 0
+          : (left.inMinutes / Duration.minutesPerDay).ceil(),
+    );
+  }
 
   Future<SubscriptionState> loadAndCheckSubscription({
     DateTime? nowOverride,
@@ -419,7 +486,7 @@ class SubscriptionService {
     final hasUsedTrial = (await _repo.getSetting(keyTrialUsed)) == 'true';
     final statusStr = (await _repo.getSetting(keyStatus))?.trim();
     if (statusStr == null || statusStr.isEmpty || statusStr == 'free') {
-      return SubscriptionState.free(hasUsedTrial: hasUsedTrial);
+      return _freeState(hasUsedTrial, nowOverride);
     }
 
     final plan = SubscriptionPlan.fromId(await _repo.getSetting(keyPlan));
@@ -446,6 +513,13 @@ class SubscriptionService {
     }
 
     final isStillValid = effectiveNow.isBefore(expiresAt);
+    // A plan that ran out goes back to the free rules, with the free days
+    // counted from account creation (normally long over).
+    final freeEnds =
+        DateTime.tryParse(await _repo.getSetting(keyFreeEndsAt) ?? '')?.toUtc();
+    FreeTierLimits.freeEnded = !isStillValid &&
+        freeEnds != null &&
+        !effectiveNow.isBefore(freeEnds);
     final resolvedStatus =
         isStillValid ? SubscriptionStatus.active : SubscriptionStatus.expired;
     if (resolvedStatus.name != statusStr) {

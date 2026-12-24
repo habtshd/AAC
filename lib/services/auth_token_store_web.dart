@@ -20,3 +20,19 @@ void writeAuthTokenImpl(String? token) {
     }
   } catch (_) {}
 }
+
+const _kReadyKey = 'aac_account_ready';
+
+bool readAccountReadyImpl() {
+  try {
+    return web.window.localStorage.getItem(_kReadyKey) == 'true';
+  } catch (_) {
+    return false;
+  }
+}
+
+void markAccountReadyImpl() {
+  try {
+    web.window.localStorage.setItem(_kReadyKey, 'true');
+  } catch (_) {}
+}

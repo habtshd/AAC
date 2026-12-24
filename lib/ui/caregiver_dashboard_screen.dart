@@ -21,7 +21,10 @@ import 'portal_shell.dart';
 /// What a person may do is decided by the server (their role, their clinic's
 /// subscription). This screen only chooses which entries to show.
 class CaregiverDashboardScreen extends ConsumerStatefulWidget {
-  const CaregiverDashboardScreen({super.key, this.api});
+  const CaregiverDashboardScreen(
+      {super.key, this.api, this.initialSection = 'overview'});
+
+  final String initialSection;
 
   /// Test hook; the app uses the default client.
   final AccountApi? api;
@@ -32,7 +35,7 @@ class CaregiverDashboardScreen extends ConsumerStatefulWidget {
 
 class _CaregiverDashboardScreenState extends ConsumerState<CaregiverDashboardScreen> {
   late final AccountApi _api = widget.api ?? AccountApi();
-  String _section = 'overview';
+  late String _section = widget.initialSection;
   AccountInfo? _account;
   Map<String, dynamic>? _clinic; // /api/org/me for clinical caregivers
   String? _clinicError;

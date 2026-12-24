@@ -7,3 +7,9 @@ import 'auth_token_store_stub.dart'
 String? readAuthToken() => readAuthTokenImpl();
 
 void writeAuthToken(String? token) => writeAuthTokenImpl(token);
+
+/// Remembers (in the browser) that this device has had an account, so the
+/// communicator still opens if the sign-in later expires.
+bool readAccountReady() => readAccountReadyImpl();
+
+void markAccountReady() => markAccountReadyImpl();

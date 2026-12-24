@@ -1,3 +1,4 @@
+import 'package:ethiopian_aac/data/free_tier_limits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -169,6 +170,38 @@ void main() {
       );
     });
 
+    test('free days are counted from the server date and never grow back',
+        () async {
+      var now = DateTime.utc(2026, 11, 1);
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final service = SubscriptionService(repo,
+          backend: InMemorySubscriptionBackend(), clock: () => now);
+      Map<String, dynamic> free() => {
+            'plan': 'free',
+            'server_now': now.millisecondsSinceEpoch,
+            'free_ends_at':
+                DateTime.utc(2026, 11, 11).millisecondsSinceEpoch,
+          };
+
+      expect((await service.applyPlan(free())).freeDaysLeft, 10);
+      FreeTierLimits.enabled = true;
+      addTearDown(() {
+        FreeTierLimits.enabled = false;
+        FreeTierLimits.freeEnded = false;
+      });
+      FreeTierLimits.check('tile', 2, FreeTierLimits.maxCustomTiles);
+      expect(() => FreeTierLimits.check('tile', 3, FreeTierLimits.maxCustomTiles),
+          throwsA(isA<FreeTierLimitException>()));
+
+      now = DateTime.utc(2026, 11, 12);
+      expect((await service.loadAndCheckSubscription()).freeDaysLeft, 0);
+      expect(() => FreeTierLimits.check('tile', 0, FreeTierLimits.maxCustomTiles),
+          throwsA(isA<FreeTierLimitException>()));
+
+      now = DateTime.utc(2026, 11, 2);
+      expect((await service.loadAndCheckSubscription()).freeDaysLeft, 0);
+    });
+
     testWidgets(
         'Free user keeps Amharic & English free, Oromo/Tigrigna gated until PRO subscribe',
         (tester) async {
@@ -225,37 +258,25 @@ void main() {
         matching: find.byType(Scrollable),
       ).first;
 
-      // Start 1-Month Free PRO Trial button is visible
+      // Payment goes through Billing; no receipt box or trial button here.
       await tester.scrollUntilVisible(
-        find.byKey(const Key('pro_start_trial_button')),
+        find.byKey(const Key('pro_open_billing_button')),
         150,
         scrollable: proListScrollable,
       );
-      expect(find.byKey(const Key('pro_start_trial_button')), findsOneWidget);
+      expect(find.byKey(const Key('pro_receipt_input')), findsNothing);
 
-      // Subscribe to PRO on ProSubscriptionPage
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pro_receipt_input')),
-        150,
-        scrollable: proListScrollable,
-      );
-      await tester.enterText(
-        find.byKey(const Key('pro_receipt_input')),
-        'TELEBIRR-1001',
-      );
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('pro_subscribe_button')),
-        150,
-        scrollable: proListScrollable,
-      );
-      await tester.tap(find.byKey(const Key('pro_subscribe_button')));
+      // The server confirms the payment and the plan unlocks.
+      await container.read(subscriptionProvider.notifier).applyPlan({
+        'plan': 'pro',
+        'cycle': 'monthly',
+        'server_now': now.millisecondsSinceEpoch,
+        'free_ends_at': now.millisecondsSinceEpoch,
+        'paid_until':
+            now.add(const Duration(days: 30)).millisecondsSinceEpoch,
+      });
       await tester.pumpAndSettle();
-
       expect(container.read(subscriptionProvider).isPro, isTrue);
-      expect(
-        find.textContaining('PRO subscription activated'),
-        findsOneWidget,
-      );
 
       // Navigate back to CommunicatorSettingsScreen and switch to Afaan Oromoo & Tigrigna
       await tester.pageBack();

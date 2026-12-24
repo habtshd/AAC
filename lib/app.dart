@@ -44,7 +44,9 @@ class AacApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const DeviceAccountGate(child: CommunicatorScreen()),
+      home: ref.watch(accountRequiredProvider)
+          ? const AccountRequiredGate(child: CommunicatorScreen())
+          : const DeviceAccountGate(child: CommunicatorScreen()),
     );
   }
 }

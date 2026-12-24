@@ -82,11 +82,15 @@ Future<void> main() async {
   final subFuture = SubscriptionService(repo).loadAndCheckSubscription();
   final trialState = await trialFuture;
   final dedicatedState = await dedicatedFuture;
-  final subState = await subFuture;
+  var subState = await subFuture;
   // A signed-in admin gets every PRO feature; best effort, never blocks start-up.
   try {
     final api = AccountApi();
-    if (api.hasToken) await api.me().timeout(const Duration(seconds: 3));
+    if (api.hasToken) {
+      await api.me().timeout(const Duration(seconds: 3));
+      final plan = await api.plan().timeout(const Duration(seconds: 3));
+      subState = await SubscriptionService(repo).applyPlan(plan);
+    }
   } catch (_) {}
 
   // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
@@ -98,6 +102,7 @@ Future<void> main() async {
   final container = ProviderContainer(
     overrides: [
       repositoryProvider.overrideWithValue(repo),
+      accountRequiredProvider.overrideWithValue(true),
       initialSettingsProvider.overrideWithValue(settings),
       initialTrialStateProvider.overrideWithValue(trialState),
       initialDedicatedModeProvider.overrideWithValue(dedicatedState),

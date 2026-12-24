@@ -723,7 +723,7 @@ class SqliteRepository implements Repository {
       await txn.delete(
         'settings',
         where:
-            "name NOT IN ('seed_version', 'edit_pin', 'dedicated_mode_pin_hash', 'dedicated_mode_enabled', 'dedicated_mode_keep_awake', 'reg_name', 'reg_phone', 'reg_agreed_at', 'trial_start_date', 'trial_end_date', 'trial_last_opened_date', 'reg_synced', 'auth_pin_hash', 'auth_signed_in', 'auth_device_id', 'sub_status', 'sub_plan', 'sub_token', 'sub_tx_id', 'sub_purchased_at', 'sub_expires_at', 'sub_last_verified_at', 'sub_trial_used')",
+            "name NOT IN ('seed_version', 'edit_pin', 'dedicated_mode_pin_hash', 'dedicated_mode_enabled', 'dedicated_mode_keep_awake', 'reg_name', 'reg_phone', 'reg_agreed_at', 'trial_start_date', 'trial_end_date', 'trial_last_opened_date', 'reg_synced', 'auth_pin_hash', 'auth_signed_in', 'auth_device_id', 'sub_status', 'sub_plan', 'sub_token', 'sub_tx_id', 'sub_purchased_at', 'sub_expires_at', 'sub_last_verified_at', 'sub_trial_used', 'plan_free_ends_at', 'account_ready')",
       );
     });
   }

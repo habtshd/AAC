@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
 import 'asset_registry.dart';
 import 'tts_service.dart';
@@ -117,6 +118,9 @@ class AudioService {
 
   /// 'male' prefers `<name>_male.<ext>` clips and falls back to the female clip.
   String voiceGender = 'female';
+
+  /// The free plan speaks with the female voice only.
+  String get _allowedVoice => FreeTierLimits.limited ? 'female' : voiceGender;
   late final Future<void> _initFuture;
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
@@ -901,7 +905,7 @@ class AudioService {
 
     try {
       // Male voice for Amharic, Oromo and Tigrinya comes from the server.
-      if (voiceGender == 'male' &&
+      if (_allowedVoice == 'male' &&
           (targetLang == 'am' || targetLang == 'om' || targetLang == 'ti')) {
         final male = await _serverMaleVoice(synthetic, targetLang);
         if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
@@ -968,7 +972,7 @@ class AudioService {
   Future<Source?> _withMaleVoice(Item item, String lang, Source? base) async {
     final bundled = await _preferMaleVoice(base);
     if (!identical(bundled, base)) return bundled;
-    if (voiceGender == 'male' &&
+    if (_allowedVoice == 'male' &&
         (lang == 'am' || lang == 'om' || lang == 'ti') &&
         (base == null || base is AssetSource)) {
       final male = await _serverMaleVoice(item, lang);
@@ -1027,7 +1031,7 @@ class AudioService {
   /// Male voice: swap a clip for its `_male` twin from bundled assets or a
   /// downloaded PRO voice pack when available.
   Future<Source?> _preferMaleVoice(Source? source) async {
-    if (voiceGender != 'male' || source is! AssetSource) return source;
+    if (_allowedVoice != 'male' || source is! AssetSource) return source;
     final path = source.path;
     final dot = path.lastIndexOf('.');
     if (!path.startsWith('audio/') || dot < 0) return source;

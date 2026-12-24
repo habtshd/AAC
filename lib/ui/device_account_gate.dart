@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers.dart';
 import '../services/account_api.dart';
+import '../services/auth_token_store.dart';
 import '../services/web_user_identity.dart';
+import 'account_profile_screen.dart';
 
 /// Opens the set-up dialog if this device has an automatic account whose owner
 /// has not chosen credentials yet. Returns false when there is nothing to set up.
@@ -23,6 +27,114 @@ Future<bool> showDeviceAccountDialog(BuildContext context, AccountApi api) async
 Future<void> offerDeviceAccount(BuildContext context, AccountApi api) async {
   if (api.hasToken || wasAccountPromptShown()) return;
   await showDeviceAccountDialog(context, api);
+}
+
+/// Keeps the communicator closed until this device has had an account once.
+/// After that it opens offline too, even if the sign-in has expired.
+class AccountRequiredGate extends ConsumerStatefulWidget {
+  const AccountRequiredGate({super.key, required this.child, this.api});
+
+  final Widget child;
+  final AccountApi? api;
+
+  @override
+  ConsumerState<AccountRequiredGate> createState() => _AccountRequiredGateState();
+}
+
+class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
+  static const String _readyKey = 'account_ready';
+
+  late final AccountApi _api = widget.api ?? AccountApi();
+  bool? _ready;
+
+  @override
+  void initState() {
+    super.initState();
+    _check(offerDevice: kIsWeb);
+  }
+
+  Future<void> _check({bool offerDevice = false}) async {
+    final repo = ref.read(repositoryProvider);
+    var ready = _api.hasToken ||
+        readAccountReady() ||
+        await repo.getSetting(_readyKey) == 'true';
+    if (!ready && offerDevice && mounted) {
+      // A device that already has an automatic account keeps its saved work.
+      await showDeviceAccountDialog(context, _api);
+      ready = _api.hasToken;
+    }
+    if (ready) {
+      markAccountReady();
+      await repo.saveSetting(_readyKey, 'true');
+    }
+    if (!mounted) return;
+    setState(() => _ready = ready);
+  }
+
+  Future<void> _signIn() async {
+    await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const AccountProfileScreen()));
+    if (_api.hasToken) {
+      try {
+        final plan = await _api.plan();
+        await ref.read(subscriptionProvider.notifier).applyPlan(plan);
+      } on AccountApiException {
+        // Fetched again at the next start.
+      }
+    }
+    if (mounted) await _check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready == true) return widget.child;
+    if (_ready == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('አካውንት ይፍጠሩ\nCreate your account',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  const Text(
+                      'An account is needed to use the app. The free plan lasts '
+                      '30 days. You need internet only for this step.',
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    key: const Key('account_required_sign_in'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(64)),
+                    onPressed: _signIn,
+                    child: const Text('Sign in or create account'),
+                  ),
+                  if (kIsWeb) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56)),
+                      onPressed: () => _check(offerDevice: true),
+                      child: const Text('Set up this device'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Wraps the app and, on the web, offers the automatic account at start-up.

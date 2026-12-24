@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/subscription_service.dart';
+import 'caregiver_dashboard_screen.dart';
 
 /// Professional PRO Subscription management & upgrade screen for caregivers.
 /// Clearly presents Free vs PRO benefits, configurable Monthly/Yearly plans,
@@ -18,124 +19,6 @@ class ProSubscriptionPage extends ConsumerStatefulWidget {
 }
 
 class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
-  SubscriptionPlan _selectedPlan = SubscriptionPlan.yearly;
-  final TextEditingController _receiptController = TextEditingController();
-  bool _isBusy = false;
-  String? _statusMessage;
-  bool _isError = false;
-
-  @override
-  void dispose() {
-    _receiptController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _handleStartTrial() async {
-    setState(() {
-      _isBusy = true;
-      _statusMessage = null;
-      _isError = false;
-    });
-    try {
-      await ref.read(subscriptionProvider.notifier).startFreeTrial();
-      if (!mounted) return;
-      setState(() {
-        _statusMessage =
-            '1-Month Free PRO Trial activated (30 days)! All PRO features are now unlocked.';
-        _isError = false;
-      });
-    } on SubscriptionValidationException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _statusMessage = e.message;
-        _isError = true;
-      });
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
-  Future<void> _handleSubscribe() async {
-    setState(() {
-      _isBusy = true;
-      _statusMessage = null;
-      _isError = false;
-    });
-    try {
-      await ref.read(subscriptionProvider.notifier).subscribe(
-            plan: _selectedPlan,
-            paymentReference: _receiptController.text,
-          );
-      if (!mounted) return;
-      setState(() {
-        _statusMessage =
-            'PRO subscription activated (${_selectedPlan == SubscriptionPlan.yearly ? 'Yearly' : 'Monthly'})!';
-        _isError = false;
-      });
-    } on SubscriptionValidationException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _statusMessage = e.message;
-        _isError = true;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _statusMessage =
-            'Could not verify purchase right now. Please check internet connection and try again.';
-        _isError = true;
-      });
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
-  Future<void> _handleRestore() async {
-    setState(() {
-      _isBusy = true;
-      _statusMessage = null;
-      _isError = false;
-    });
-    try {
-      final restored =
-          await ref.read(subscriptionProvider.notifier).restorePurchase();
-      if (!mounted) return;
-      final sub = ref.read(subscriptionProvider);
-      if (restored) {
-        setState(() {
-          _statusMessage =
-              'PRO purchase restored (${sub.daysRemaining} days remaining).';
-          _isError = false;
-        });
-      } else if (sub.isExpired) {
-        setState(() {
-          _statusMessage =
-              'Previous PRO subscription has expired. Renew below to continue PRO features.';
-          _isError = true;
-        });
-      } else {
-        setState(() {
-          _statusMessage = 'No active PRO purchase found for this account.';
-          _isError = true;
-        });
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _statusMessage =
-            'Unable to reach server to restore purchase. Try again when online.';
-        _isError = true;
-      });
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
-  int get _yearlySavePercent =>
-      ((1 - kProYearlyPriceBirr / (kProMonthlyPriceBirr * 12)) * 100)
-          .round()
-          .clamp(0, 99);
-
   @override
   Widget build(BuildContext context) {
     final sub = ref.watch(subscriptionProvider);
@@ -219,7 +102,11 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                     Text(
                       sub.isPro
                           ? '${sub.plan == SubscriptionPlan.yearly ? "Yearly" : sub.isTrial ? "Free Trial" : "Monthly"} • ${sub.daysRemaining} days left'
-                          : 'Try PRO free for 30 days. Amharic & English stay Free.',
+                          : sub.freeDaysLeft == null
+                              ? 'The free plan lasts 30 days.'
+                              : sub.freeDaysLeft == 0
+                                  ? 'Your free days are over. Talking still works; adding needs PRO.'
+                                  : 'Free plan: ${sub.freeDaysLeft} days left.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
@@ -253,39 +140,36 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                     key: const Key('pro_free_card'),
                     title: 'Free',
                     priceLabel: '0 ETB',
-                    subtitle: 'Forever free',
+                    subtitle: '30 days',
                     accentColor: const Color(0xFF2E7D32),
                     badgeText: !sub.isPro ? 'CURRENT' : 'INCLUDED',
                     icon: Icons.favorite_rounded,
                     features: const [
-                      'Amharic & English boards',
-                      'Natural voice audio',
+                      'Amharic, female voice',
+                      'Up to 3 of your own tiles or images',
+                      '1 folder and 1 category',
                       'Basic sentence builder',
-                      'Search & Amharic keyboard',
-                      'Emergency & Kiosk mode',
-                      '100% offline & accessible',
+                      'Talking works offline',
                     ],
                     excludedFeatures: const [
-                      'Afaan Oromoo + audio',
-                      'Tigrigna + audio',
-                      'Custom words, photos & phrases',
-                      'Cloud sync & restore',
+                      'English, Afaan Oromoo, Tigrigna',
+                      'Male voice',
+                      'Unlimited words and photos',
                     ],
                   );
                   final proCard = _DetailedPlanCard(
                     key: const Key('pro_paid_card'),
                     title: 'PRO',
-                    priceLabel: 'Not decided',
-                    subtitle:
-                        'Yearly: Not decided (Save $_yearlySavePercent%)',
+                    priceLabel: '1,200 ETB / month',
+                    subtitle: 'Yearly: 12,000 ETB (2 months free)',
                     accentColor: const Color(0xFF7B1FA2),
                     backgroundColor: hc ? null : const Color(0xFFFAF5FF),
                     elevation: 3,
-                    badgeText: sub.isPro ? 'ACTIVE' : '30D FREE',
+                    badgeText: sub.isPro ? 'ACTIVE' : 'UPGRADE',
                     icon: Icons.workspace_premium_rounded,
                     features: const [
                       'Everything in Free',
-                      '1-Month Free Trial (30 days)',
+                      'English boards + audio, male voice',
                       'Afaan Oromoo boards + audio',
                       'Tigrigna (ትግርኛ) boards + audio',
                       'Add custom words & photos',
@@ -318,178 +202,23 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
               ),
               const SizedBox(height: 16),
 
-              // Modern Unified Plan & Checkout Card
-              Card(
-                elevation: 0,
-                color: hc ? const Color(0xFF141414) : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(
-                    color: hc ? Colors.white38 : const Color(0xFFE2E8F0),
-                    width: 1.2,
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Segmented Plan Selector
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _PlanTile(
-                              key: const Key('pro_plan_monthly'),
-                              title: 'Monthly',
-                              price: 'Not decided',
-                              subtitle: '30 days',
-                              selected:
-                                  _selectedPlan == SubscriptionPlan.monthly,
-                              onTap: () => setState(() =>
-                                  _selectedPlan = SubscriptionPlan.monthly),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _PlanTile(
-                              key: const Key('pro_plan_yearly'),
-                              title: 'Yearly',
-                              price: 'Not decided',
-                              subtitle: '365 days',
-                              badge: 'SAVE $_yearlySavePercent%',
-                              selected:
-                                  _selectedPlan == SubscriptionPlan.yearly,
-                              onTap: () => setState(() =>
-                                  _selectedPlan = SubscriptionPlan.yearly),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      // Clean Filled Receipt Input
-                      TextField(
-                        key: const Key('pro_receipt_input'),
-                        controller: _receiptController,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: hc
-                              ? const Color(0xFF1F1F1F)
-                              : const Color(0xFFF8FAFC),
-                          hintText: 'Receipt / Transaction ID',
-                          prefixIcon: const Icon(Icons.receipt_long_rounded,
-                              size: 20),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(
-                              color: hc
-                                  ? Colors.white24
-                                  : const Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF1565C0),
-                              width: 1.8,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 14),
-                        ),
-                      ),
-                      if (_statusMessage != null) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: _isError
-                                ? Colors.red.shade50
-                                : Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _statusMessage!,
-                            style: TextStyle(
-                              color: _isError
-                                  ? Colors.red.shade900
-                                  : Colors.green.shade900,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-
-                      if (!sub.isPro && !sub.hasUsedTrial) ...[
-                        FilledButton.icon(
-                          key: const Key('pro_start_trial_button'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 50),
-                            backgroundColor: const Color(0xFF2E7D32),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          icon: const Icon(Icons.card_giftcard_rounded,
-                              size: 20),
-                          label: const Text(
-                            'Start 1-Month Free Trial',
-                            style: TextStyle(
-                                fontSize: 15.5, fontWeight: FontWeight.bold),
-                          ),
-                          onPressed: _isBusy ? null : _handleStartTrial,
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-
-                      FilledButton.icon(
-                        key: const Key('pro_subscribe_button'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 50),
-                          backgroundColor: const Color(0xFF1565C0),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: _isBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.workspace_premium_rounded,
-                                size: 20),
-                        label: Text(
-                          sub.isPro ? 'Extend PRO' : 'Subscribe to PRO',
-                          style: const TextStyle(
-                              fontSize: 15.5, fontWeight: FontWeight.bold),
-                        ),
-                        onPressed: _isBusy ? null : _handleSubscribe,
-                      ),
-                      const SizedBox(height: 6),
-                      Center(
-                        child: TextButton.icon(
-                          key: const Key('pro_restore_button'),
-                          icon: const Icon(Icons.restore_rounded, size: 18),
-                          label: const Text('Restore Purchase'),
-                          onPressed: _isBusy ? null : _handleRestore,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              // Payment happens in Billing, where an administrator confirms it.
+              FilledButton.icon(
+                key: const Key('pro_open_billing_button'),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 56)),
+                icon: const Icon(Icons.workspace_premium_rounded),
+                label: Text(sub.isPro ? 'Extend PRO' : 'Pay for PRO'),
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const CaregiverDashboardScreen(
+                            initialSection: 'plan'))),
               ),
+              const SizedBox(height: 8),
+              const Text(
+                  'Pay by Telebirr or bank and enter the receipt number. PRO '
+                  'starts after an administrator confirms it.',
+                  textAlign: TextAlign.center),
             ],
           ),
         ),
@@ -621,94 +350,6 @@ class _DetailedPlanCard extends StatelessWidget {
                   ],
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlanTile extends StatelessWidget {
-  const _PlanTile({
-    super.key,
-    required this.title,
-    required this.price,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-    this.badge,
-  });
-
-  final String title;
-  final String price;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected
-                ? const Color(0xFF1565C0)
-                : Colors.grey.shade300,
-            width: selected ? 2.2 : 1.2,
-          ),
-          color: selected
-              ? const Color(0xFF1565C0).withValues(alpha: 0.06)
-              : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, fontSize: 15),
-                ),
-                if (badge != null) ...[
-                  const Spacer(),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFB300),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      badge!,
-                      style: const TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              price,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1565C0),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
           ],
         ),
       ),
