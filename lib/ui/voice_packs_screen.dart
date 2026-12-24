@@ -6,6 +6,7 @@ import '../services/auth_token_store.dart';
 import '../services/voice_pack_service.dart';
 import '../providers.dart';
 import 'pro_subscription_page.dart';
+import 'communicator_widgets.dart';
 
 /// Manage downloadable PRO voice packs for both APK and Web.
 ///
@@ -47,7 +48,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   }
 
   String _text(String en, String am, String om, String ti) =>
-      switch (ref.read(settingsProvider).language) {
+      switch (kUiLanguage) {
         'am' => am,
         'om' => om,
         'ti' => ti,
@@ -150,7 +151,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final lang = ref.watch(settingsProvider).language;
+    const lang = kUiLanguage;
     final isPro = ref.watch(subscriptionProvider).isPro;
 
     String t(String en, String am, String om, String ti) => switch (lang) {

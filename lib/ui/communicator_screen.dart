@@ -483,7 +483,7 @@ class CommunicatorScreen extends ConsumerWidget {
     final lang = settings.resolvedLanguage;
     final hc = settings.highContrast;
     final editMode = settings.editMode;
-    final strings = CommunicatorStrings(lang);
+    final strings = CommunicatorStrings(kUiLanguage);
 
     final navStack = ref.watch(communicatorNavProvider);
     final currentRoute =
@@ -501,7 +501,7 @@ class CommunicatorScreen extends ConsumerWidget {
       final message = next.valueOrNull;
       if (message == null || !context.mounted) return;
       final noSoundTile = ref.read(lastSpokenTileProvider);
-      final isAmLang = ref.read(settingsProvider).resolvedLanguage == 'am';
+      final isAmLang = kUiLanguage == 'am';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1035,18 +1035,18 @@ class CommunicatorScreen extends ConsumerWidget {
                     context: context,
                     builder: (ctx) => AlertDialog(
                       title: Text(
-                        lang == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
+                        kUiLanguage == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
                       ),
                       actions: [
                         TextButton(
                           key: const Key('tile_choice_edit'),
                           onPressed: () => Navigator.of(ctx).pop('edit'),
-                          child: Text(lang == 'am' ? 'አስተካክል' : 'Edit'),
+                          child: Text(kUiLanguage == 'am' ? 'አስተካክል' : 'Edit'),
                         ),
                         TextButton(
                           key: const Key('tile_choice_move'),
                           onPressed: () => Navigator.of(ctx).pop('move'),
-                          child: Text(lang == 'am' ? 'አንቀሳቅስ' : 'Move'),
+                          child: Text(kUiLanguage == 'am' ? 'አንቀሳቅስ' : 'Move'),
                         ),
                       ],
                     ),
@@ -1128,7 +1128,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          lang == 'am'
+                          kUiLanguage == 'am'
                               ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
                               : 'Moving categories is not supported yet. Only tiles can be moved.',
                         ),
@@ -1182,7 +1182,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          lang == 'am'
+                          kUiLanguage == 'am'
                               ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
                               : 'Moving categories is not supported yet. Only tiles can be moved.',
                         ),
@@ -1890,7 +1890,7 @@ class CommunicatorScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                lang == 'am'
+                                kUiLanguage == 'am'
                                     ? 'ቦታ ለመቀየር ሌላ ካርድ ይንኩ'
                                     : 'Tap another tile to swap positions',
                                 style: TextStyle(
@@ -1906,7 +1906,7 @@ class CommunicatorScreen extends ConsumerWidget {
                               onPressed: () => ref
                                   .read(movingTileProvider.notifier)
                                   .state = null,
-                              child: Text(lang == 'am' ? 'ተው' : 'Cancel'),
+                              child: Text(kUiLanguage == 'am' ? 'ተው' : 'Cancel'),
                             ),
                           ],
                         ),
@@ -2349,7 +2349,7 @@ class CommunicatorScreen extends ConsumerWidget {
               colorValue: route.colorValue,
               spec: spec,
               language: language,
-              emptyMessage: language == 'am'
+              emptyMessage: kUiLanguage == 'am'
                   ? 'እስካሁን የተጨመረ ካርድ የለም። + ይጫኑ።'
                   : 'No custom tiles added yet. Tap + to add one.',
               selectedKey: selectedKey,

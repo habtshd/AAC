@@ -7,6 +7,7 @@ import 'account_profile_screen.dart';
 import 'admin_ui.dart';
 import 'admin_widgets.dart';
 import 'clinic_common.dart';
+import 'communicator_widgets.dart';
 
 /// Pages of the caregiver portal (independent and clinical caregivers).
 
@@ -334,7 +335,7 @@ class _CaregiverAccountViewState extends ConsumerState<CaregiverAccountView> {
               key: const Key('caregiver_open_account'),
               onPressed: () async {
                 await Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => AccountProfileScreen(lang: lang)));
+                    builder: (_) => AccountProfileScreen(lang: kUiLanguage)));
                 await widget.onChanged();
               },
               child: const Text('Sign in or create an account'),

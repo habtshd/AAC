@@ -112,7 +112,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final tts = ref.watch(ttsServiceProvider);
     final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
         const <String, CommunicatorTilePref>{};
-    final strings = CommunicatorStrings(lang);
+    final strings = CommunicatorStrings(kUiLanguage);
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
     final surface = hc ? const Color(0xFF121212) : Colors.white;
@@ -124,7 +124,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final borderColor = hc ? Colors.white54 : const Color(0xFFE2E8F0);
     final dividerColor = hc ? Colors.white24 : const Color(0xFFF1F5F9);
 
-    String t(String en, String am, String om, String ti) => switch (lang) {
+    String t(String en, String am, String om, String ti) => switch (kUiLanguage) {
           'en' => en,
           'om' => om,
           'ti' => ti,
@@ -501,7 +501,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => AccountProfileScreen(lang: lang),
+                                builder: (_) => AccountProfileScreen(lang: kUiLanguage),
                               ),
                             );
                           },

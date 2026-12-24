@@ -175,7 +175,7 @@ class _PhrasesCategoryViewState extends ConsumerState<PhrasesCategoryView> {
               if (combinedTiles.isEmpty) {
                 return Center(
                   child: Text(
-                    CommunicatorStrings(lang).emptyCategory,
+                    CommunicatorStrings(kUiLanguage).emptyCategory,
                     style: TextStyle(
                       fontFamily: 'Menbere',
                       fontSize: widget.spec.baseLabelFontSize,

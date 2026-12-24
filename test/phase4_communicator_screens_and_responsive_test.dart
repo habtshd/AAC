@@ -412,13 +412,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('Stop'), findsOneWidget);
+      expect(find.text('አቁም'), findsOneWidget);
 
       // Tapping Stop cancels active playback and restores Speak
       await tester.tap(find.byKey(const Key('communicator_speak_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('Speak'), findsOneWidget);
+      expect(find.text('ተናገር'), findsOneWidget);
 
       // Resize tablet to portrait (768x1024) keeping sentence intact
       tester.view.physicalSize = const Size(768, 1024);

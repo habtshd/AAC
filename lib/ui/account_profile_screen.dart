@@ -16,7 +16,7 @@ import 'clinic_register_screen.dart';
 /// Signed in: a profile header, account details, and a short list of actions
 /// (edit name, change PIN, admin portal for admins, sign out).
 class AccountProfileScreen extends StatefulWidget {
-  const AccountProfileScreen({super.key, this.lang = 'en'});
+  const AccountProfileScreen({super.key, this.lang = 'am'});
 
   /// Active app language (`en`, `am`, `om`, `ti`).
   final String lang;

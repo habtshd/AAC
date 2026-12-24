@@ -7,6 +7,10 @@ import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 
 /// Localized UI labels for communicator controls (no icons).
+/// Menus and buttons are always Amharic. The chosen language only changes the
+/// cards and what is spoken.
+const String kUiLanguage = 'am';
+
 class CommunicatorStrings {
   const CommunicatorStrings(this.language);
 

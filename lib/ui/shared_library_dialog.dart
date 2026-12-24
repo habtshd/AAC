@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../services/shared_library_service.dart';
 import 'symbol_widget.dart';
+import 'communicator_widgets.dart';
 
 /// Short, readable display code for an owner ID, e.g. `UA 0001`.
 /// Sequential IDs (`UA0001`, assigned by the server) are shown as-is.
@@ -33,7 +34,7 @@ Future<bool> showShareToLibraryPrompt(
     context: context,
     barrierDismissible: false,
     builder: (ctx) {
-      final isAm = language == 'am';
+      final isAm = kUiLanguage == 'am';
       final bg = highContrast ? const Color(0xFF111827) : Colors.white;
       final titleColor = highContrast ? Colors.white : const Color(0xFF0F172A);
       final mutedColor =
@@ -211,7 +212,7 @@ class _SharedLibraryBrowserDialogState
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = '$e';
+        _error = 'የጋራ ላይብረሪውን መጫን አልተቻለም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።';
       });
     }
   }
@@ -292,7 +293,7 @@ class _SharedLibraryBrowserDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = widget.language == 'am';
+    final isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     final bg = hc ? const Color(0xFF111827) : Colors.white;
     final titleColor = hc ? Colors.white : const Color(0xFF0F172A);
