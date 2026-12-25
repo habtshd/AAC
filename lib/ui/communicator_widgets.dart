@@ -142,13 +142,6 @@ class CommunicatorStrings {
         _ => 'መነሻ',
       };
 
-  String get quickWordsButton => switch (language) {
-        'en' => 'Quick',
-        'om' => 'Saffisa',
-        'ti' => 'ቅልጡፍ',
-        _ => 'አዎ/አይ',
-      };
-
   String get searchEmpty => switch (language) {
         'en' => 'No matching communication items found.',
         'om' => 'Wanti wal simu hin argamne.',
@@ -962,8 +955,8 @@ class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
   }
 }
 
-/// Compact 1-row bottom menu bar housing: Home, Search, Quick Words (drop-up trigger),
-/// `+`, and Settings so tiles get maximum screen space above system navigation bars.
+/// Compact 1-row bottom menu bar housing: Home, Search, `+`,
+/// and Settings so tiles get maximum screen space above system navigation bars.
 class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   const CommunicatorOverlappedBottomMenu({
     super.key,
@@ -972,10 +965,8 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
     required this.highContrast,
     required this.isHomeActive,
     required this.isSearchOpen,
-    required this.isQuickWordsOpen,
     required this.onHome,
     required this.onToggleSearch,
-    required this.onToggleQuickWords,
     required this.onQuickAdd,
     required this.onSettings,
   });
@@ -985,10 +976,8 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   final bool highContrast;
   final bool isHomeActive;
   final bool isSearchOpen;
-  final bool isQuickWordsOpen;
   final VoidCallback onHome;
   final VoidCallback onToggleSearch;
-  final VoidCallback onToggleQuickWords;
   final VoidCallback onQuickAdd;
   final VoidCallback onSettings;
 
@@ -1067,7 +1056,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
               child: buildMenuButton(
                 buttonKey: const Key('communicator_home_button'),
                 label: strings.homeButton,
-                highlighted: isHomeActive && !isSearchOpen && !isQuickWordsOpen,
+                highlighted: isHomeActive && !isSearchOpen,
                 onPressed: onHome,
               ),
             ),
@@ -1078,15 +1067,6 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
                 label: strings.searchButton,
                 highlighted: isSearchOpen,
                 onPressed: onToggleSearch,
-              ),
-            ),
-            const SizedBox(width: 5),
-            Expanded(
-              child: buildMenuButton(
-                buttonKey: const Key('communicator_quick_words_toggle_btn'),
-                label: strings.quickWordsButton,
-                highlighted: isQuickWordsOpen,
-                onPressed: onToggleQuickWords,
               ),
             ),
             const SizedBox(width: 5),

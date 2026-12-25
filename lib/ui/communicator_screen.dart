@@ -351,9 +351,6 @@ final favoritesTabProvider = StateProvider<String>((ref) => 'starred');
 /// Controls the in-page Search overlay opened from the bottom menu.
 final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
 
-/// Controls the drop-up Quick Words (Yes / No / Help) panel above the bottom menu.
-final quickWordsMenuOpenProvider = StateProvider<bool>((ref) => false);
-
 /// The tile the user last tapped. Used to offer "Record" when it has no sound.
 final lastSpokenTileProvider = StateProvider<CommunicationTile?>((ref) => null);
 
@@ -504,7 +501,6 @@ class CommunicatorScreen extends ConsumerWidget {
         navStack.isNotEmpty ? navStack.last : const CommunicatorRoute.home();
     final canPop = navStack.length > 1;
     final inlineSearchOpen = ref.watch(inlineSearchOpenProvider);
-    final quickWordsOpen = ref.watch(quickWordsMenuOpenProvider);
 
     final sentenceState = ref.watch(communicatorSentenceProvider);
     final engineState = ref.watch(communicationEngineProvider);
@@ -769,12 +765,10 @@ class CommunicatorScreen extends ConsumerWidget {
     }
 
     return PopScope(
-      canPop: !canPop && !inlineSearchOpen && !quickWordsOpen,
+      canPop: !canPop && !inlineSearchOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (quickWordsOpen) {
-          ref.read(quickWordsMenuOpenProvider.notifier).state = false;
-        } else if (inlineSearchOpen) {
+        if (inlineSearchOpen) {
           ref.read(inlineSearchOpenProvider.notifier).state = false;
         } else if (canPop) {
           ref.read(communicatorNavProvider.notifier).popRoute();
@@ -1440,17 +1434,9 @@ class CommunicatorScreen extends ConsumerWidget {
                       if (canPop) ...[
                         OutlinedButton(
                           key: const Key('communicator_back_button'),
-                          onPressed: () {
-                            if (quickWordsOpen) {
-                              ref
-                                  .read(quickWordsMenuOpenProvider.notifier)
-                                  .state = false;
-                            } else {
-                              ref
-                                  .read(communicatorNavProvider.notifier)
-                                  .popRoute();
-                            }
-                          },
+                          onPressed: () => ref
+                              .read(communicatorNavProvider.notifier)
+                              .popRoute(),
                           style: OutlinedButton.styleFrom(
                             backgroundColor:
                                 hc ? const Color(0xFF1F2937) : Colors.white,
@@ -1527,11 +1513,9 @@ class CommunicatorScreen extends ConsumerWidget {
                   strings: strings,
                   sentenceText: displayedSentenceText,
                   // On phones the directory bar shows Back whenever a page
-                  // can pop; the sentence bar only adds one to close search
-                  // or quick words, so Back never appears twice.
-                  canPop: isMobile
-                      ? (!canPop && (inlineSearchOpen || quickWordsOpen))
-                      : canPop,
+                  // can pop; the sentence bar only adds one to close search,
+                  // so Back never appears twice.
+                  canPop: isMobile ? (!canPop && inlineSearchOpen) : canPop,
                   isSpeaking: isSpeaking,
                   highContrast: hc,
                   language: lang,
@@ -1598,17 +1582,13 @@ class CommunicatorScreen extends ConsumerWidget {
                         .speakSentence(built);
                   },
                   onBack: () {
-                    if (quickWordsOpen) {
-                      ref.read(quickWordsMenuOpenProvider.notifier).state =
-                          false;
-                    } else if (inlineSearchOpen) {
+                    if (inlineSearchOpen) {
                       ref.read(inlineSearchOpenProvider.notifier).state = false;
                     } else {
                       ref.read(communicatorNavProvider.notifier).popRoute();
                     }
                   },
                   onGoHome: () {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                     ref.read(communicatorNavProvider.notifier).resetHome();
                   },
@@ -1846,34 +1826,24 @@ class CommunicatorScreen extends ConsumerWidget {
                   highContrast: hc,
                   isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
                   isSearchOpen: inlineSearchOpen,
-                  isQuickWordsOpen: quickWordsOpen,
                   onHome: () {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                     ref.read(communicatorNavProvider.notifier).resetHome();
                   },
                   onToggleSearch: () {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                     final next = !ref.read(inlineSearchOpenProvider);
                     if (next) {
                       ref.read(offlineSearchQueryProvider.notifier).state = '';
                     }
                     ref.read(inlineSearchOpenProvider.notifier).state = next;
                   },
-                  onToggleQuickWords: () {
-                    ref.read(inlineSearchOpenProvider.notifier).state = false;
-                    ref.read(quickWordsMenuOpenProvider.notifier).state =
-                        !ref.read(quickWordsMenuOpenProvider);
-                  },
                   onQuickAdd: () {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                     if (inlineSearchOpen) {
                       ref.read(inlineSearchOpenProvider.notifier).state = false;
                     }
                     handleQuickAdd();
                   },
                   onSettings: () {
-                    ref.read(quickWordsMenuOpenProvider.notifier).state = false;
                     if (inlineSearchOpen) {
                       ref.read(inlineSearchOpenProvider.notifier).state = false;
                     }
@@ -2025,56 +1995,6 @@ class CommunicatorScreen extends ConsumerWidget {
                                                 child: middleContent),
                                               if (inlineSearchPanel != null)
                                                 inlineSearchPanel,
-                                              if (quickWordsOpen) ...[
-                                                Positioned.fill(
-                                                  child: GestureDetector(
-                                                    behavior: HitTestBehavior.translucent,
-                                                    onTap: () => ref
-                                                        .read(quickWordsMenuOpenProvider
-                                                            .notifier)
-                                                        .state = false,
-                                                    child: ColoredBox(
-                                                      color: Colors.black
-                                                          .withValues(alpha: 0.14),
-                                                    ),
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  left: 0,
-                                                  right: 0,
-                                                  bottom: 0,
-                                                  child: Material(
-                                                    key: const Key(
-                                                      'communicator_quick_words_dropup',
-                                                    ),
-                                                    color: CommunicatorPalette
-                                                        .surfaceBackground(
-                                                      highContrast: hc,
-                                                    ),
-                                                    elevation: hc ? 0 : 12,
-                                                    shadowColor: const Color(0x330F172A),
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(18),
-                                                      side: BorderSide(
-                                                        color: hc
-                                                            ? Colors.white70
-                                                            : const Color(0xFFCBD5E1),
-                                                        width: hc ? 2.0 : 1.2,
-                                                      ),
-                                                    ),
-                                                    clipBehavior: Clip.antiAlias,
-                                                    child: Padding(
-                                                      padding: const EdgeInsets.all(8),
-                                                      child: SizedBox(
-                                                        height: spec.yesNoHelpHeight + 4,
-                                                        child: buildFixedBar(
-                                                            Axis.horizontal),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
                                           ],
                                         ),
                                       ),
@@ -2224,10 +2144,20 @@ class CommunicatorScreen extends ConsumerWidget {
           data: (categories) => _buildIntentionCategoriesGrid(
             intention: intention,
             requestMode: route.requestMode,
-            // Feelings has its own home button, so Question leaves it out.
-            categories: intention == CommunicationIntention.question
-                ? categories.where((c) => c.slug != 'feelings').toList()
-                : categories,
+            // Feelings has its own home button, so Question and Preference
+            // leave it out. Preference also leaves out objects and places
+            // until their full sentences are recorded.
+            categories: switch (intention) {
+              CommunicationIntention.question =>
+                categories.where((c) => c.slug != 'feelings').toList(),
+              CommunicationIntention.preference => categories
+                  .where((c) =>
+                      c.slug != 'feelings' &&
+                      c.slug != 'objects' &&
+                      c.slug != 'places')
+                  .toList(),
+              _ => categories,
+            },
             ref: ref,
             spec: spec,
             language: language,

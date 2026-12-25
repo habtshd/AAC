@@ -224,7 +224,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('2 & 3. Direct Greeting/Response and Request (7), Question (6), Preference (5) category flows', (tester) async {
+    testWidgets('2 & 3. Direct Greeting/Response and Request (7), Question (6), Preference (2) category flows', (tester) async {
       tester.view.physicalSize = const Size(1024, 768);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -307,13 +307,15 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
 
-      // Preference -> 5 categories
+      // Preference -> People and Animals only
       await tester.tap(find.byKey(const Key('hub_tile_preference')));
       await _pumpLoaded(tester);
-      for (final slug in ['people', 'animals', 'objects', 'places', 'feelings']) {
+      for (final slug in ['people', 'animals']) {
         expect(find.byKey(Key('category_tile_$slug')), findsOneWidget);
       }
-      expect(find.byKey(const Key('category_tile_food')), findsNothing);
+      for (final slug in ['food', 'objects', 'places', 'feelings']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsNothing);
+      }
     });
 
     testWidgets('4 & 5. Preserves message across navigation; Speak, Delete Last, and Clear work', (tester) async {
@@ -509,12 +511,12 @@ void main() {
         );
         await _pumpLoaded(tester);
         if (size.shortestSide < 600) {
-          // On mobile, Search opens a minimal single overlapped bar without duplicating top header
+          // On mobile, Search opens over the tiles and the one sentence bar stays on screen
           await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
           await _pumpLoaded(tester);
           expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
           expect(find.byKey(const Key('offline_search_input')), findsOneWidget);
-          expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+          expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
         } else {
           // On tablet/big screen, classic layout stays intact without mobile bottom menu
           expect(
@@ -566,16 +568,15 @@ void main() {
       expect(find.text('ያለ ምስል'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Unavailable expression in Preference -> Feelings is filtered out safely
+      // Feelings has its own home button, so Preference does not list it
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_preference')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('category_tile_feelings')));
-      await _pumpLoaded(tester);
-      expect(find.byKey(const Key('item_tile_feelings.happy')), findsNothing);
+      expect(find.byKey(const Key('category_tile_people')), findsOneWidget);
+      expect(find.byKey(const Key('category_tile_feelings')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -605,13 +606,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('quick_add_folder_dialog')), findsNothing);
 
-      // 2. On Request Categories -> directory shows ፍላጎት/ and + adds category right here
+      // 2. On Request Categories -> directory shows እፈልጋለሁ/ and + adds category right here
       await tester.tap(find.byKey(const Key('hub_tile_request_want')));
       await _pumpLoaded(tester);
       await _pumpLoaded(tester);
       expect(
         tester.widget<Text>(find.byKey(const Key('communicator_directory_path'))).data,
-        'ፍላጎት/እፈልጋለሁ/',
+        'እፈልጋለሁ/',
       );
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
       await _pumpLoaded(tester);
@@ -630,13 +631,13 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. On Request -> Objects -> directory shows ፍላጎት/<category>/ and + adds sentence in place
+      // 3. On Request -> Objects -> directory shows እፈልጋለሁ/<category>/ and + adds sentence in place
       await tester.tap(find.byKey(const Key('category_tile_objects')));
       await _pumpLoaded(tester);
       final dirPath = tester
           .widget<Text>(find.byKey(const Key('communicator_directory_path')))
           .data!;
-      expect(dirPath, startsWith('ፍላጎት/'));
+      expect(dirPath, startsWith('እፈልጋለሁ/'));
       expect(dirPath, endsWith('/'));
       expect(dirPath.split('/').where((s) => s.isNotEmpty).length, 2);
       await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
@@ -975,7 +976,9 @@ void main() {
         await tester.tap(find.byKey(const Key('communicator_settings_button')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.byType(Icon), findsNothing);
+        // The profile avatar is the only icon on the Settings page
+        expect(find.byType(Icon), findsOneWidget);
+        expect(find.byIcon(Icons.person_rounded), findsOneWidget);
 
         final toggleFinder =
             find.byKey(const Key('settings_hub_toggle_my_custom_tiles'));
@@ -1125,7 +1128,7 @@ void main() {
     );
 
     testWidgets(
-      '16. Compact 1-row bottom menu removes top Keyboard btn & houses Quick Words drop-up with Home, Search, +, Settings',
+      '16. Compact 1-row bottom menu removes top Keyboard btn & houses Home, Search, +, Settings',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -1147,11 +1150,11 @@ void main() {
         );
         await _pumpLoaded(tester);
 
-        // Top Keyboard button and default Sentence/Search bar are hidden to free space for tiles
+        // Top Keyboard button is hidden; the sentence bar (message + Speak) always stays on screen
         expect(find.byKey(const Key('communicator_keyboard_button')), findsNothing);
-        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
 
-        // Compact 1-row bottom menu contains Home, Search, Quick Words toggle, +, Settings
+        // Compact 1-row bottom menu contains Home, Search, +, Settings
         expect(
           find.byKey(const Key('communicator_overlapped_bottom_menu')),
           findsOneWidget,
@@ -1162,10 +1165,6 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byKey(const Key('communicator_quick_words_toggle_btn')),
-          findsOneWidget,
-        );
-        expect(
           find.byKey(const Key('communicator_quick_add_button')),
           findsOneWidget,
         );
@@ -1173,45 +1172,27 @@ void main() {
           find.byKey(const Key('communicator_settings_button')),
           findsOneWidget,
         );
-        // Yes/No/Help bar is collapsed by default so tiles get full space
-        expect(find.byKey(const Key('fixed_bar_yes')), findsNothing);
+        // Yes/No/Help are core words: always on screen in one fixed place
+        for (final word in ['yes', 'no', 'help']) {
+          expect(find.byKey(Key('fixed_bar_$word')), findsOneWidget);
+        }
         expect(find.byType(Icon), findsNothing);
-
-        // Tapping Quick Words drops up Yes/No/Help above the bottom menu on same page
-        await tester.tap(
-          find.byKey(const Key('communicator_quick_words_toggle_btn')),
-        );
-        await _pumpLoaded(tester);
-        expect(
-          find.byKey(const Key('communicator_quick_words_dropup')),
-          findsOneWidget,
-        );
-        expect(find.byKey(const Key('fixed_bar_yes')), findsOneWidget);
-        expect(find.byKey(const Key('fixed_bar_no')), findsOneWidget);
-        expect(find.byKey(const Key('fixed_bar_help')), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('fixed_bar_yes')));
         await _pumpLoaded(tester);
 
-        // Tapping Quick Words toggle again collapses the drop-up cleanly
-        await tester.tap(
-          find.byKey(const Key('communicator_quick_words_toggle_btn')),
-        );
-        await _pumpLoaded(tester);
-        expect(
-          find.byKey(const Key('communicator_quick_words_dropup')),
-          findsNothing,
-        );
-
-        // Search opens a single minimal overlapped search bar (no second top search bar)
+        // Search opens a single minimal overlapped search bar (only one sentence bar)
         await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
         await _pumpLoaded(tester);
-        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
         expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
         expect(find.byKey(const Key('offline_search_input')), findsOneWidget);
         // Main Hub remains mounted underneath the overlapped search bar
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
-        expect(find.byType(Icon), findsNothing);
+        // Only the search panel's own search and close icons are shown
+        expect(find.byType(Icon), findsNWidgets(2));
+        expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 
         // Typing shows compact floating dropdown results and tapping speaks on the same page
         await tester.enterText(find.byKey(const Key('offline_search_input')), 'ውሃ');
@@ -1228,14 +1209,14 @@ void main() {
         await tester.tap(find.byKey(const Key('inline_search_close_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('offline_search_view')), findsNothing);
-        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
 
-        // Navigate into Greeting -> only compact Back + breadcrumb shows, no Sentence bar
+        // Navigate into Greeting -> compact Back + breadcrumb shows below the sentence bar
         await tester.tap(find.byKey(const Key('hub_tile_greeting')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('hub_tile_greeting')), findsNothing);
-        expect(find.byKey(const Key('communicator_sentence_bar')), findsNothing);
+        expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
         expect(find.byKey(const Key('communicator_directory_bar')), findsOneWidget);
         expect(find.byKey(const Key('communicator_back_button')), findsOneWidget);
 
@@ -1304,6 +1285,9 @@ void main() {
         // Open Quick Add -> Browse Shared Library -> Add to Mine
         await tester.tap(find.byKey(const Key('communicator_quick_add_button')));
         await _pumpLoaded(tester);
+        await tester.ensureVisible(
+            find.byKey(const Key('quick_add_open_library_btn')));
+        await tester.pump();
         await tester.tap(find.byKey(const Key('quick_add_open_library_btn')));
         await _pumpLoaded(tester);
         expect(find.byKey(const Key('shared_library_browser_dialog')),

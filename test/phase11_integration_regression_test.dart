@@ -275,7 +275,7 @@ void main() {
       expect(afterQuestion, isNotEmpty);
       expect(afterQuestion, isNot(afterRequest));
 
-      // Journey 5: Preference (reusable objects.phone + unavailable feelings item)
+      // Journey 5: Preference (animals; categories without preference sentences are hidden)
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -283,20 +283,20 @@ void main() {
 
       await tester.tap(find.byKey(const Key('hub_tile_preference')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('category_tile_objects')));
+      await tester.tap(find.byKey(const Key('category_tile_animals')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
       await _pumpLoaded(tester);
       final afterPreference = barText();
       expect(afterPreference, isNotEmpty);
       expect(afterPreference, isNot(afterQuestion));
 
-      // Unavailable preference tiles are omitted from grid & keep message intact
+      // Hidden categories are not listed & going back keeps the message intact
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('category_tile_feelings')));
-      await _pumpLoaded(tester);
-      expect(find.byKey(const Key('item_tile_feelings.happy')), findsNothing);
+      for (final slug in ['feelings', 'objects', 'places']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsNothing);
+      }
       expect(barText(), afterPreference);
 
       // Speak full message -> audio/TTS triggered
@@ -314,11 +314,9 @@ void main() {
       expect(barText(), isEmpty);
 
       // Select again and Clear resets entire message bar
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await tester.tap(find.byKey(const Key('category_tile_animals')));
       await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('category_tile_objects')));
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
+      await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
       await _pumpLoaded(tester);
       expect(barText(), afterPreference);
       await tester.tap(find.byKey(const Key('communicator_clear_button')));
