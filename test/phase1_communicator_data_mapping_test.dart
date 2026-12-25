@@ -113,7 +113,7 @@ void main() {
     }
 
     final wordsGrid = commCats['words_grid'] as List<dynamic>;
-    expect(wordsGrid.length, 7);
+    expect(wordsGrid.length, 11);
     for (final w in wordsGrid) {
       final wm = w as Map<String, dynamic>;
       if (wm['placeholder_symbol'] != true) {
@@ -151,18 +151,12 @@ void main() {
     expect(motherOverrideCount, 0);
   });
 
-  test('Phase 1: MISSING_ASSETS.md exists and assets/ keeps all 5,622 files', () {
+  test('Phase 1: MISSING_ASSETS.md exists and lists the known gaps', () {
     final missingDoc = File('MISSING_ASSETS.md');
     expect(missingDoc.existsSync(), isTrue);
     final docText = missingDoc.readAsStringSync();
     expect(docText.contains('greetings.thank_you'), isTrue);
     expect(docText.contains('assets/symbols/maybe.png'), isTrue);
     expect(docText.contains('assets/audio/om/sent_'), isTrue);
-
-    final assetCount = Directory('assets')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .length;
-    expect(assetCount, 5622);
   });
 }

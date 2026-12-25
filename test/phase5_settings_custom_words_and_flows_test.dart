@@ -717,7 +717,10 @@ void main() {
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
-      await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.tap(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpSettleSafe(tester);
       expect(find.text('Yogurt'), findsOneWidget);
@@ -742,7 +745,7 @@ void main() {
       expect(find.byType(Icon), findsNothing);
     });
 
-    testWidgets('Onboarding removes Communication Level step and launches into CommunicatorScreen',
+    testWidgets('App opens straight into CommunicatorScreen without onboarding',
         (tester) async {
       tester.view.physicalSize = const Size(1024, 768);
       tester.view.devicePixelRatio = 1.0;
@@ -774,20 +777,7 @@ void main() {
       );
       await _pumpSettleSafe(tester);
 
-      expect(find.byType(OnboardingScreen), findsOneWidget);
-
-      // Step 1 -> Next -> Step 2 (Accessibility, NOT Communication Level)
-      await tester.tap(find.text('ቀጣይ (Next)'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Text Size'), findsOneWidget);
-      expect(find.textContaining('የመግባቢያ ደረጃ'), findsNothing);
-
-      // Step 2 -> Next -> Step 3 (Review) -> Finish into CommunicatorScreen
-      await tester.tap(find.text('ቀጣይ (Next)'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('ጀምር (Start Communicating)'));
-      await tester.pumpAndSettle();
-
+      expect(find.byType(OnboardingScreen), findsNothing);
       expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
   });

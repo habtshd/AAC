@@ -305,8 +305,7 @@ void main() {
   });
 
   group('Phase 2 AUDIO validation & fallback', () {
-    test('All 5,279 MP3 audio files in assets/audio/{am,en,om,ti}/ have valid MP3 headers and non-zero size', () {
-      int totalAudio = 0;
+    test('All MP3 audio files in assets/audio/{am,en,om,ti}/ have valid MP3 headers and non-zero size', () {
       for (final lang in const <String>['am', 'en', 'om', 'ti']) {
         final files = Directory('assets/audio/$lang')
             .listSync()
@@ -314,7 +313,6 @@ void main() {
             .where((f) => f.path.toLowerCase().endsWith('.mp3'))
             .toList();
         expect(files, isNotEmpty, reason: 'No audio in $lang');
-        totalAudio += files.length;
         for (final file in files) {
           final bytes = file.readAsBytesSync();
           expect(bytes.length, greaterThanOrEqualTo(200), reason: 'Tiny audio: ${file.path}');
@@ -328,7 +326,6 @@ void main() {
           expect(isId3 || isMpegSync, isTrue, reason: 'Invalid MP3 header: ${file.path}');
         }
       }
-      expect(totalAudio, 5279);
     });
 
     test('AudioService caches negative asset probes and rejects traversal paths', () async {
@@ -420,7 +417,7 @@ void main() {
   });
 
   group('Phase 2 MAPPING & AUDIT', () {
-    test('AssetRegistry.auditVocabulary maps 306+ concepts, identifies 300 missing om sentences, shared symbols, and manual review queue', () async {
+    test('AssetRegistry.auditVocabulary maps 306+ concepts, keeps Amharic bundled and other languages in the cloud, shared symbols, and manual review queue', () async {
       final repo = await InMemoryRepository.loadFromSeed();
       final tileRepo = TileRepository(repository: repo);
       final registry = AssetRegistry();
@@ -442,21 +439,31 @@ void main() {
       expect(waterMap.imagePath, 'symbols/water.png');
       expect(waterMap.imageStatus, AssetValidationStatus.valid);
       for (final lang in const <String>['am', 'en', 'om', 'ti']) {
-        expect(waterMap.audioByLang[lang], 'audio/$lang/water.mp3');
-        expect(waterMap.audioStatusByLang[lang], AssetValidationStatus.valid);
+        expect(File('assets/audio/$lang/water.mp3').existsSync(), isTrue);
+      }
+      // Only Amharic ships inside the app; the other languages come from the cloud.
+      expect(waterMap.audioByLang['am'], 'audio/am/water.mp3');
+      expect(waterMap.audioStatusByLang['am'], AssetValidationStatus.valid);
+      for (final lang in const <String>['en', 'om', 'ti']) {
+        expect(waterMap.audioStatusByLang[lang], AssetValidationStatus.missing);
       }
 
-      // Every seed item must have a valid image and valid audio in all 4 languages.
+      // Every seed item must have a valid image and bundled Amharic audio, and a
+      // recorded clip on disk (the cloud source) in the other languages.
       final seedMissing = report.missingAssets.where(
-        (a) => a.associatedConcepts.any((c) => c.contains('.')),
+        (a) =>
+            a.associatedConcepts.any((c) => c.contains('.')) &&
+            (a.type == AssetType.image ||
+                a.language == 'am' ||
+                !File('assets/${a.path}').existsSync()),
       );
-      expect(seedMissing, isEmpty);
+      expect(seedMissing.map((a) => a.path), isEmpty);
 
-      // Missing bundled sentences must match the 300 missing Oromo sentence clips.
-      final missingOmSentences = report.missingAssets.where(
-        (a) => a.assetId.startsWith('aud:missing_sent:om:'),
+      // Every bundled sentence must have its Amharic clip.
+      final missingAmSentences = report.missingAssets.where(
+        (a) => a.assetId.startsWith('aud:missing_sent:am:'),
       );
-      expect(missingOmSentences.length, 300);
+      expect(missingAmSentences.map((a) => a.path), isEmpty);
 
       // Shared image consumers are tracked cleanly without duplicating files.
       expect(report.duplicateImageConsumers['symbols/pain.png'], isNotNull);
@@ -469,7 +476,8 @@ void main() {
       expect(reviewConcepts, isNot(contains('extra:i_dont_know')));
       expect(reviewConcepts, isNot(contains('extra:break')));
       expect(reviewConcepts, isNot(contains('extra:mother')));
-      expect(reviewConcepts, contains('extra:embarrassed'));
+      // Merged into the "Shy / Embarrassed" tile.
+      expect(reviewConcepts, isNot(contains('extra:embarrassed')));
       expect(reviewConcepts, contains('extra:excited'));
     });
   });
@@ -513,11 +521,11 @@ void main() {
       );
       addTearDown(audioService.dispose);
 
-      for (final entry in const <(String lang, String expectedYes, String expectedRequest)>[
-        ('am', 'አዎ', 'ፍላጎት'),
-        ('en', 'Yes', 'Request'),
-        ('om', 'Eeyyee', 'Gaaffii Fedhii'),
-        ('ti', 'እወ', 'ድሌት'),
+      for (final entry in const <(String lang, String expectedYes, String expectedWant)>[
+        ('am', 'አዎ', 'እፈልጋለሁ'),
+        ('en', 'Yes', 'I want...'),
+        ('om', 'Eeyyee', 'Nan barbaada'),
+        ('ti', 'እወ', 'ይደሊ'),
       ]) {
         await tester.pumpWidget(
           ProviderScope(

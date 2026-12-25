@@ -648,14 +648,7 @@ void main() {
       expect(customEn.sentence?.text, 'Please give me roasted barley.');
     });
 
-    test('request animals only allows dog, cat, goat, and chicken_animal', () async {
-      const allowedKeys = <String>{
-        'animals.dog',
-        'animals.cat',
-        'animals.goat',
-        'animals.chicken_animal',
-      };
-
+    test('request animals offers every animal, each with a sentence', () async {
       for (final lang in kCommunicatorLanguages) {
         final container = await createContainer(language: lang);
         addTearDown(container.dispose);
@@ -668,8 +661,8 @@ void main() {
         );
         expect(
           reqAnimals.map((t) => t.tileKey).toSet(),
-          allowedKeys,
-          reason: 'Request/animals in $lang should only expose the 4 pet/farm animals',
+          hasLength(27),
+          reason: 'Request/animals in $lang should offer all 27 animals',
         );
 
         const builder = SentenceBuilder();
@@ -696,8 +689,7 @@ void main() {
           intention: CommunicationIntention.request,
           language: lang,
         );
-        expect(lionReq.isAvailable, isFalse);
-        expect(lionReq.unavailableReason, 'no_request_expression');
+        expect(lionReq.isAvailable, isTrue);
 
         final lionPref = builder.resolveForIntention(
           lion,

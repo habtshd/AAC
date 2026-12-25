@@ -35,13 +35,24 @@ void main() {
     );
   }
 
+  // The app no longer opens this screen itself, so it is shown directly.
+  Widget buildOnboarding(ProviderContainer container) {
+    return UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: OnboardingScreen()),
+    );
+  }
+
   group('Phase 2: Onboarding, Profiles, and Presets', () {
-    testWidgets('1. App shows OnboardingScreen when hasCompletedOnboarding is false',
+    testWidgets('1. App opens CommunicatorScreen directly, without onboarding',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
+      final tileRepo = TileRepository(repository: repo);
+      await tester.runAsync(() => tileRepo.preload());
       final container = ProviderContainer(
         overrides: [
           repositoryProvider.overrideWithValue(repo),
+          tileRepositoryProvider.overrideWithValue(tileRepo),
           initialSettingsProvider.overrideWithValue(
             const AppSettings(hasCompletedOnboarding: false),
           ),
@@ -54,10 +65,8 @@ void main() {
       await tester.pumpWidget(buildApp(container));
       await tester.pumpAndSettle();
 
-      expect(find.byType(OnboardingScreen), findsOneWidget);
-      expect(find.byType(CommunicatorScreen), findsNothing);
-      expect(find.text('ደረጃ 1፡ ማን ይጠቀምበታል?'), findsOneWidget);
-      expect(find.text('ተሻገር: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'), findsOneWidget);
+      expect(find.byType(OnboardingScreen), findsNothing);
+      expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
 
     testWidgets('2. Always-visible Skip button finishes onboarding immediately',
@@ -78,17 +87,16 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await tester.pumpWidget(buildApp(container));
+      await tester.pumpWidget(buildOnboarding(container));
       await tester.pumpAndSettle();
 
       // Tap skip button
       await tester.tap(find.text('ተሻገር: አጠቃላይ ሰሌዳ ተጠቀም (Skip)'));
       await tester.pumpAndSettle();
 
-      // Verify onboarding completed and CommunicatorScreen is now displayed
+      // Verify onboarding completed
       expect(container.read(settingsProvider).hasCompletedOnboarding, isTrue);
       expect(container.read(settingsProvider).activeProfile, 'general');
-      expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
 
     testWidgets('3. Step-by-step Onboarding flow selects Child profile and completes',
@@ -109,7 +117,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await tester.pumpWidget(buildApp(container));
+      await tester.pumpWidget(buildOnboarding(container));
       await tester.pumpAndSettle();
 
       // Step 1: Select Child (ልጅ) preset
@@ -135,7 +143,6 @@ void main() {
       expect(currentSettings.hasCompletedOnboarding, isTrue);
       expect(currentSettings.activeProfile, 'child');
       expect(currentSettings.textSize, 1);
-      expect(find.byType(CommunicatorScreen), findsOneWidget);
     });
 
     test('4. Profile Switcher updates profile defaults and persists',

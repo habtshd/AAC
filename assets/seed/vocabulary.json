@@ -1,5 +1,5 @@
 {
-  "version": 22,
+  "version": 23,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -3755,7 +3755,7 @@
         },
         {
           "slug": "grandma",
-          "am": "ቤት አያቴ",
+          "am": "ሴት አያቴ",
           "en": "Grandmother",
           "subcategory": "family",
           "word_type": "person",
@@ -3771,7 +3771,7 @@
           "article": "",
           "sentence_override": {
             "en": "I want my grandmother.",
-            "am": "ቤት አያቴን እፈልጋለሁ",
+            "am": "ሴት አያቴን እፈልጋለሁ",
             "om": "Akkoo koo nan barbaada",
             "ti": "ዓባየይ ይደሊ",
             "needs_native_review": true

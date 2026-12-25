@@ -489,12 +489,12 @@ conn.close()
       bakHeader.closeSync();
       expect(bakVersion, 9);
 
-      // 2) Migrated database has current schema version and updated seed_version 22.
+      // 2) Migrated database has current schema version and updated seed_version 23.
       final uvRows = await db.rawQuery('PRAGMA user_version');
       expect((uvRows.first['user_version'] as num).toInt(), kCurrentDatabaseVersion);
 
       final repo = SqliteRepository(db);
-      expect(await repo.getSetting('seed_version'), '22');
+      expect(await repo.getSetting('seed_version'), '23');
       expect(await repo.getSetting('edit_pin'), '1357');
 
       // 3) Custom caregiver tiles survived intact with migrated communicator metadata.
@@ -656,10 +656,22 @@ conn.close()
       );
 
       final wordsCats = await tileRepo.getWordsCategories();
-      expect(wordsCats.length, 7);
+      expect(wordsCats.length, 11);
       expect(
         wordsCats.map((c) => c.slug).toList(),
-        ['responses', 'requests', 'feelings', 'people', 'places', 'things', 'actions'],
+        [
+          'responses',
+          'requests',
+          'feelings',
+          'people',
+          'places',
+          'things',
+          'actions',
+          'requests_food',
+          'requests_drink',
+          'requests_pain',
+          'requests_help',
+        ],
       );
 
       final reqSubs = await tileRepo.getRequestsSubtiles();

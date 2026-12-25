@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ethiopian_aac/app.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/providers.dart';
@@ -11,7 +10,6 @@ import 'package:ethiopian_aac/services/device_info_service.dart';
 import 'package:ethiopian_aac/services/sync_service.dart';
 import 'package:ethiopian_aac/services/trial_service.dart';
 import 'package:ethiopian_aac/data/tile_repository.dart';
-import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/registration_screen.dart';
 
 void main() {
@@ -142,7 +140,7 @@ void main() {
       expect(ok.trialState!.isSignedIn, isTrue);
     });
 
-    testWidgets('UI Sign-Up -> CommunicatorScreen -> Sign-Out -> Offline Sign-In flow',
+    testWidgets('RegistrationScreen Sign-Up -> Sign-Out -> Offline Sign-In flow',
         (tester) async {
       final repo = InMemoryRepository(testCategories, [], testItems);
       final tileRepo = TileRepository(repository: repo);
@@ -171,15 +169,18 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const AacApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
+      // The app no longer opens this screen itself, so it is shown directly.
+      Future<void> openScreen() async {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(home: RegistrationScreen(key: UniqueKey())),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.byType(RegistrationScreen), findsOneWidget);
+      await openScreen();
 
       await tester.enterText(
         find.byKey(const Key('registration_name_field')),
@@ -205,13 +206,12 @@ void main() {
       await tester.tap(find.byKey(const Key('registration_submit_button')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CommunicatorScreen), findsOneWidget);
       expect(container.read(trialStateProvider).isSignedIn, isTrue);
 
-      // Sign out -> returns to RegistrationScreen in Sign-In mode
+      // Sign out -> the screen opens in Sign-In mode
       await container.read(trialStateProvider.notifier).signOut();
-      await tester.pumpAndSettle();
-      expect(find.byType(RegistrationScreen), findsOneWidget);
+      expect(container.read(trialStateProvider).isSignedIn, isFalse);
+      await openScreen();
 
       // Wrong PIN shows error
       await tester.enterText(
@@ -220,16 +220,16 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('signin_submit_button')));
       await tester.pumpAndSettle();
-      expect(find.byType(RegistrationScreen), findsOneWidget);
+      expect(container.read(trialStateProvider).isSignedIn, isFalse);
 
-      // Correct PIN signs back in offline -> CommunicatorScreen
+      // Correct PIN signs back in offline
       await tester.enterText(
         find.byKey(const Key('signin_pin_field')),
         '2468',
       );
       await tester.tap(find.byKey(const Key('signin_submit_button')));
       await tester.pumpAndSettle();
-      expect(find.byType(CommunicatorScreen), findsOneWidget);
+      expect(container.read(trialStateProvider).isSignedIn, isTrue);
     });
 
     test('DeviceInfoService persists stable deviceId and SyncService records signed-in device',

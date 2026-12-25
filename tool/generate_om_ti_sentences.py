@@ -9,7 +9,7 @@ BUNDLED_PATH = ROOT / 'lib' / 'services' / 'bundled_sentences.dart'
 OUT_DART_PATH = ROOT / 'lib' / 'services' / 'bundled_sentences_i18n.dart'
 
 DRINK_SLUGS = {'water', 'milk', 'tea', 'juice', 'coffee', 'soda', 'tej', 'tella'}
-FEM_PEOPLE = {'እናቴ', 'እህቴ', 'አክስቴ', 'ቤት አያቴ', 'ሴት ልጅ'}
+FEM_PEOPLE = {'እናቴ', 'እህቴ', 'አክስቴ', 'ሴት አያቴ', 'ሴት ልጅ'}
 POSITIVE_FEELINGS = {'happy', 'calm', 'surprised', 'proud'}
 BODY_ACC = {
     'ራስ': 'ራሴን', 'ሆድ': 'ሆዴን', 'ጥርስ': 'ጥርሴን', 'እጅ': 'እጄን', 'እግር': 'እግሬን',

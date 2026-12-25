@@ -559,7 +559,6 @@ class PredictionService {
     'እህቴን': 'gram_ehten',
     'አጎቴን': 'gram_agoten',
     'አክስቴን': 'gram_akisten',
-    'ቤት አያቴን': 'gram_bet_ayaten',
     'ወንድ አያቴን': 'gram_wend_ayaten',
     'ዶክተርን': 'gram_doctorn',
   };

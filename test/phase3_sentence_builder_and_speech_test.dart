@@ -370,7 +370,7 @@ void main() {
       audioService.dispose();
     });
 
-    test('plays bundled sent_* clips for toilet in en/am/ti and uses TTS in om', () async {
+    test('plays bundled sent_* clips for toilet in all four languages', () async {
       final toilet = (await tileRepo.getTileBySlug('places.toilet'))!;
 
       final enRes = await speech.speakTile(toilet, languageOverride: 'en');
@@ -388,11 +388,10 @@ void main() {
       expect(tiRes.source, 'bundled_sentence');
       expect(tiRes.resolvedPath, 'audio/ti/sent_069bbd8b.mp3');
 
-      // sent_069bbd8b.mp3 does not exist in assets/audio/om/ -> falls back to Oromo TTS
       final omRes = await speech.speakTile(toilet, languageOverride: 'om');
       expect(omRes.played, isTrue);
-      expect(omRes.source, 'tts');
-      expect(tts.spoken.last, ('om', 'Mana fincaanii deemuu nan barbaada'));
+      expect(omRes.source, 'bundled_sentence');
+      expect(omRes.resolvedPath, 'audio/om/sent_069bbd8b.mp3');
     });
 
     test('plays bundled sentence clips for stomach pain and injera across languages', () async {

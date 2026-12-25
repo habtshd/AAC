@@ -239,7 +239,11 @@ void main() {
       );
       expect(tts.spoken.length, ttsCount);
 
-      expect(kBundledSentenceEn.length, kBundledSentenceAudio.length);
+      // Every translated sentence has a clip. Some clips are Amharic-only.
+      expect(
+        kBundledSentenceEn.keys.where((k) => !kBundledSentenceAudio.containsKey(k)),
+        isEmpty,
+      );
     });
 
     testWidgets('CommunicatorSettingsScreen switches to English cleanly',
@@ -316,7 +320,7 @@ void main() {
     });
 
     test('English sentence prediction and composeNaturalEnglish produce proper SVO grammar', () {
-      // Audit all 821 bundled English sentences for common grammar errors
+      // Audit all bundled English sentences for common grammar errors
       for (final entry in kBundledSentenceEn.entries) {
         final en = entry.value;
         expect(en.isNotEmpty, isTrue);
@@ -398,8 +402,8 @@ void main() {
       expect((await repo.loadSettings()).resolvedLanguage, 'ti');
 
       // Sentence coverage for om and ti
-      expect(kBundledSentenceOm.length, kBundledSentenceAudio.length);
-      expect(kBundledSentenceTi.length, kBundledSentenceAudio.length);
+      expect(kBundledSentenceOm.keys.toSet(), kBundledSentenceEn.keys.toSet());
+      expect(kBundledSentenceTi.keys.toSet(), kBundledSentenceEn.keys.toSet());
       expect(kBundledSentenceOm['ውሃ እፈልጋለሁ'], 'Bishaan nan barbaada');
       expect(kBundledSentenceTi['ውሃ እፈልጋለሁ'], 'ማይ ይደሊ');
 

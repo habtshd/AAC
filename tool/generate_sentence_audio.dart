@@ -7,7 +7,7 @@ const Set<String> _drinkSlugs = {
 };
 
 const Set<String> _femPeople = {
-  'እናቴ', 'እህቴ', 'አክስቴ', 'ቤት አያቴ', 'ሴት ልጅ',
+  'እናቴ', 'እህቴ', 'አክስቴ', 'ሴት አያቴ', 'ሴት ልጅ',
 };
 
 const Map<String, String> _bodyAccusative1sg = {
