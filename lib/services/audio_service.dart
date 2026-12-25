@@ -791,8 +791,25 @@ class AudioService {
     if (_isDisposed || !_hasAudioEnabled || path.trim().isEmpty) return false;
     final trimmed = path.trim();
 
+    // Claim the turn before looking for the clip: it may come from the cloud,
+    // and a slow earlier tap must never talk over a later one (or over Help).
+    final gen = ++_currentGen;
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
+    speaking.value = true;
+
+    // A superseded tap reports success, so callers do not fall back to speech.
+    bool superseded() => gen != _currentGen || _isDisposed;
+    bool nothingToPlay() {
+      if (!superseded()) speaking.value = false;
+      return false;
+    }
+
     Source? source = await _sourceForPath(trimmed);
-    if (source == null) return false;
+    if (superseded()) return true;
+    if (source == null) return nothingToPlay();
 
     // The board speaks through this method, so the male voice is applied here:
     // a bundled clip is swapped for the server male voice of the same text.
@@ -811,15 +828,9 @@ class AudioService {
         lang.isEmpty ? language : lang,
         source,
       );
-      if (source == null) return false;
+      if (superseded()) return true;
+      if (source == null) return nothingToPlay();
     }
-
-    final gen = ++_currentGen;
-    if (_itemCompleter?.isCompleted == false) {
-      _itemCompleter!.complete();
-    }
-    _itemCompleter = null;
-    speaking.value = true;
 
     final stopFutures = <Future<void>>[
       _player.stop().catchError((_) {}),
@@ -829,7 +840,7 @@ class AudioService {
     }
     await Future.wait(stopFutures);
 
-    if (gen != _currentGen || _isDisposed) return false;
+    if (superseded()) return true;
 
     try {
       final label = displayLabel.trim().isEmpty ? trimmed : displayLabel.trim();
@@ -1069,13 +1080,25 @@ class AudioService {
     // Not downloaded: PRO users get the clip from the cloud (and keep it).
     final fetch = cloudClip;
     if (fetch == null || FreeTierLimits.limited) return null;
-    try {
-      final bytes = await fetch(pack.$1, pack.$2).timeout(maleVoiceWait);
-      return bytes == null ? null : BytesSource(bytes);
-    } catch (_) {
+    // A clip the cloud just failed to give is not asked for again right away,
+    // so the next tap of that word does not wait a second time.
+    final missedAt = _cloudMisses[norm];
+    if (missedAt != null && DateTime.now().difference(missedAt) < _missRetry) {
       return null;
     }
+    try {
+      final bytes = await fetch(pack.$1, pack.$2).timeout(maleVoiceWait);
+      if (bytes != null) return BytesSource(bytes);
+    } on TimeoutException {
+      // Still downloading: it is saved when done, so the next tap may have it.
+      return null;
+    } catch (_) {}
+    _cloudMisses[norm] = DateTime.now();
+    return null;
   }
+
+  final Map<String, DateTime> _cloudMisses = {};
+  static const _missRetry = Duration(minutes: 1);
 
   /// Fetches one voice pack clip from the server. Set by `main()`.
   static Future<Uint8List?> Function(String packId, String filename)? cloudClip;
