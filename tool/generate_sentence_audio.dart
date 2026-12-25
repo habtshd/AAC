@@ -151,9 +151,7 @@ Future<void> main() async {
         sentences.add('${am}ን እወዳለሁ');
         sentences.add('$am ${isFem ? 'መጣች' : 'መጣ'}');
       } else if (wt == 'animal') {
-        if (const {'dog', 'cat', 'goat', 'chicken_animal'}.contains(slug)) {
-          sentences.add('$am እፈልጋለሁ');
-        }
+        sentences.add('$am እፈልጋለሁ');
         sentences.add('$am አየሁ');
         sentences.add('$am እወዳለሁ');
         sentences.add('$am ቆንጆ ነው');
