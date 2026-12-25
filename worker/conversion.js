@@ -1,3 +1,4 @@
+import { runSchema } from './schema.js';
 // Automatic conversion of "No-Account Devices" into registered Individual
 // Caregiver accounts, without moving or copying any data.
 //
@@ -102,35 +103,36 @@ let _ready = false;
 
 export async function ensureConversionSchema(env, sql) {
   if (_ready) return;
-  const run = (text) => sql(env.DATABASE_URL, text);
-  await run('CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
-  await run('CREATE TABLE IF NOT EXISTS aac_claim_attempts (ip_hash TEXT NOT NULL, at BIGINT NOT NULL);');
-  await run('CREATE INDEX IF NOT EXISTS aac_claim_attempts_idx ON aac_claim_attempts (ip_hash, at);');
-  await run(
+  const statements = [];
+  const run = (text) => statements.push(text);
+  run('CREATE SEQUENCE IF NOT EXISTS aac_user_seq START 1;');
+  run('CREATE TABLE IF NOT EXISTS aac_claim_attempts (ip_hash TEXT NOT NULL, at BIGINT NOT NULL);');
+  run('CREATE INDEX IF NOT EXISTS aac_claim_attempts_idx ON aac_claim_attempts (ip_hash, at);');
+  run(
     `CREATE TABLE IF NOT EXISTS aac_users (
        id TEXT PRIMARY KEY, seq BIGINT NOT NULL UNIQUE, created_at BIGINT NOT NULL
      );`,
   );
-  await run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS legacy_id TEXT;');
-  await run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS account_id TEXT;');
-  await run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS last_seen_at BIGINT;');
-  await run(
+  run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS legacy_id TEXT;');
+  run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS account_id TEXT;');
+  run('ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS last_seen_at BIGINT;');
+  run(
     `CREATE TABLE IF NOT EXISTS aac_media_assets (
        object_key TEXT PRIMARY KEY, mime_type TEXT, byte_size BIGINT,
        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
      );`,
   );
-  await run('ALTER TABLE aac_media_assets ADD COLUMN IF NOT EXISTS owner_id TEXT;');
-  await run('ALTER TABLE aac_media_assets ADD COLUMN IF NOT EXISTS account_id TEXT;');
-  await run('CREATE SEQUENCE IF NOT EXISTS aac_caregiver_seq START 1;');
-  await run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS must_confirm BOOLEAN NOT NULL DEFAULT false;");
-  await run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS auto_created BOOLEAN NOT NULL DEFAULT false;");
-  await run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS account_kind TEXT NOT NULL DEFAULT '';");
-  await run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS username TEXT;');
-  await run(
+  run('ALTER TABLE aac_media_assets ADD COLUMN IF NOT EXISTS owner_id TEXT;');
+  run('ALTER TABLE aac_media_assets ADD COLUMN IF NOT EXISTS account_id TEXT;');
+  run('CREATE SEQUENCE IF NOT EXISTS aac_caregiver_seq START 1;');
+  run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS must_confirm BOOLEAN NOT NULL DEFAULT false;");
+  run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS auto_created BOOLEAN NOT NULL DEFAULT false;");
+  run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS account_kind TEXT NOT NULL DEFAULT '';");
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS username TEXT;');
+  run(
     'CREATE UNIQUE INDEX IF NOT EXISTS aac_accounts_username_uq ON aac_accounts (lower(username)) WHERE username IS NOT NULL;',
   );
-  await run(
+  run(
     `CREATE TABLE IF NOT EXISTS aac_installations (
        install_hash TEXT PRIMARY KEY,
        owner_id TEXT NOT NULL,
@@ -139,8 +141,8 @@ export async function ensureConversionSchema(env, sql) {
        revoked_at BIGINT
      );`,
   );
-  await run('CREATE INDEX IF NOT EXISTS aac_installations_owner ON aac_installations (owner_id);');
-  await run(
+  run('CREATE INDEX IF NOT EXISTS aac_installations_owner ON aac_installations (owner_id);');
+  run(
     `CREATE TABLE IF NOT EXISTS aac_device_conversions (
        owner_id TEXT PRIMARY KEY,
        account_id TEXT NOT NULL UNIQUE,
@@ -154,10 +156,10 @@ export async function ensureConversionSchema(env, sql) {
        snapshot JSONB NOT NULL DEFAULT '{}'::jsonb
      );`,
   );
-  await run(
+  run(
     'CREATE UNIQUE INDEX IF NOT EXISTS aac_device_conv_code_uq ON aac_device_conversions (code_fp) WHERE code_fp IS NOT NULL;',
   );
-  await run(
+  run(
     `CREATE TABLE IF NOT EXISTS aac_link_codes (
        code_fp TEXT PRIMARY KEY,
        account_id TEXT NOT NULL,
@@ -165,6 +167,7 @@ export async function ensureConversionSchema(env, sql) {
        used_at BIGINT
      );`,
   );
+  await runSchema(env, sql, statements);
   _ready = true;
 }
 

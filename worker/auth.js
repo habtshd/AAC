@@ -12,6 +12,7 @@
 //   * Role and status can only be changed by an active admin (audited).
 //   * 5 wrong PINs lock the account for 15 minutes.
 
+import { runSchema } from './schema.js';
 import { handleAdminRoutes } from './admin.js';
 import { handleAdminBillingRoutes, handleBillingRoutes, ensurePersonalSchema, planStatus } from './personal.js';
 import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRoutes, handleOrgRoutes } from './clinic.js';
@@ -170,9 +171,9 @@ let _schemaReady = false;
 
 async function ensureAuthSchema(env, sql) {
   if (_schemaReady) return;
-  await sql(
-    env.DATABASE_URL,
-    `CREATE TABLE IF NOT EXISTS aac_accounts (
+  const statements = [];
+  const run = (text) => statements.push(text);
+  run(`CREATE TABLE IF NOT EXISTS aac_accounts (
        id TEXT PRIMARY KEY,
        phone TEXT NOT NULL UNIQUE,
        pin_hash TEXT NOT NULL,
@@ -186,9 +187,7 @@ async function ensureAuthSchema(env, sql) {
        locked_until BIGINT NOT NULL DEFAULT 0
      );`,
   );
-  await sql(
-    env.DATABASE_URL,
-    `CREATE TABLE IF NOT EXISTS aac_audit_log (
+  run(`CREATE TABLE IF NOT EXISTS aac_audit_log (
        id BIGSERIAL PRIMARY KEY,
        at BIGINT NOT NULL,
        actor_id TEXT NOT NULL DEFAULT '',
@@ -198,15 +197,14 @@ async function ensureAuthSchema(env, sql) {
      );`,
   );
   // Presence + daily activity (powers "online now", DAU/WAU/MAU and retention).
-  await sql(env.DATABASE_URL, 'ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS last_seen_at BIGINT;');
-  await sql(
-    env.DATABASE_URL,
-    `CREATE TABLE IF NOT EXISTS aac_activity_days (
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS last_seen_at BIGINT;');
+  run(`CREATE TABLE IF NOT EXISTS aac_activity_days (
        account_id TEXT NOT NULL,
        day INT NOT NULL,
        PRIMARY KEY (account_id, day)
      );`,
   );
+  await runSchema(env, sql, statements);
   _schemaReady = true;
 }
 

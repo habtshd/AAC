@@ -168,6 +168,21 @@ async function neonSql(connectionString, query, params = []) {
   return resp.json();
 }
 
+// Several statements in one request, run as a single transaction.
+neonSql.batch = async (connectionString, statements) => {
+  const host = new URL(connectionString).hostname;
+  const resp = await fetch(`https://${host}/sql`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Neon-Connection-String': connectionString,
+    },
+    body: JSON.stringify({ queries: statements.map((query) => ({ query, params: [] })) }),
+  });
+  if (!resp.ok) throw new Error(`Neon SQL ${resp.status}: ${await resp.text()}`);
+  return resp.json();
+};
+
 // Neon returns BIGINT columns as strings; the Flutter client expects numbers.
 function libraryRowToJson(row) {
   return {

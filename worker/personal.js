@@ -12,6 +12,7 @@
 //           /api/auth/billing/{me,checkout,payments/:id/reference,payments/:id/cancel}
 //           /api/admin/billing/payments[/:id]   (app Admin only)
 
+import { runSchema } from './schema.js';
 import {
   cycleDays, findMethod, loadPricing, normalizeCycle, parseReceiptImage, pricingPublic, RECEIPT_TABLE_SQL,
   saveReceipt, unitAmount,
@@ -27,17 +28,18 @@ const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim(
 
 export async function ensurePersonalSchema(env, sql) {
   if (_ready) return;
-  const run = (text) => sql(env.DATABASE_URL, text, []);
-  await run(`CREATE TABLE IF NOT EXISTS aac_app_settings (
+  const statements = [];
+  const run = (text) => statements.push(text);
+  run(`CREATE TABLE IF NOT EXISTS aac_app_settings (
     key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at BIGINT NOT NULL DEFAULT 0);`);
-  await run(`CREATE TABLE IF NOT EXISTS aac_user_subs (
+  run(`CREATE TABLE IF NOT EXISTS aac_user_subs (
     account_id TEXT PRIMARY KEY,
     cycle TEXT NOT NULL DEFAULT 'monthly',
     started_at BIGINT NOT NULL,
     expires_at BIGINT NOT NULL,
     updated_at BIGINT NOT NULL
   );`);
-  await run(`CREATE TABLE IF NOT EXISTS aac_user_payments (
+  run(`CREATE TABLE IF NOT EXISTS aac_user_payments (
     id BIGSERIAL PRIMARY KEY,
     account_id TEXT NOT NULL,
     cycle TEXT NOT NULL,
@@ -55,11 +57,12 @@ export async function ensurePersonalSchema(env, sql) {
     period_start BIGINT,
     period_end BIGINT
   );`);
-  await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_user_payments_open_uq ON aac_user_payments (account_id)
+  run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_user_payments_open_uq ON aac_user_payments (account_id)
     WHERE status IN ('awaiting_payment', 'submitted');`);
-  await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_user_payments_ref_uq ON aac_user_payments (lower(reference))
+  run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_user_payments_ref_uq ON aac_user_payments (lower(reference))
     WHERE reference <> '' AND status IN ('submitted', 'confirmed');`);
-  await run(RECEIPT_TABLE_SQL);
+  run(RECEIPT_TABLE_SQL);
+  await runSchema(env, sql, statements);
   _ready = true;
 }
 

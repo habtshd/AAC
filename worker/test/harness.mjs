@@ -3,6 +3,13 @@ import worker from '../index.js';
 const db = new PGlite();
 globalThis.fetch = async (url, init) => {
   const body = JSON.parse(init.body);
+  if (body.queries) {
+    // One batched request, run as a single transaction like Neon does.
+    await db.transaction(async (tx) => {
+      for (const q of body.queries) await tx.query(q.query, q.params || []);
+    });
+    return new Response(JSON.stringify({ results: [] }), { status: 200 });
+  }
   try {
     const r = await db.query(body.query, body.params || []);
     // Neon returns bigint as strings

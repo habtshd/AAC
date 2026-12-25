@@ -11,6 +11,7 @@
 //           GET  /api/admin/feedback               (app Admin only)
 //           POST /api/admin/feedback/:id           (app Admin only)
 
+import { runSchema } from './schema.js';
 import { proveInstallation } from './conversion.js';
 
 let _ready = false;
@@ -28,8 +29,9 @@ const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u0
 
 export async function ensureFeedbackSchema(env, sql) {
   if (_ready) return;
-  const run = (text) => sql(env.DATABASE_URL, text, []);
-  await run(`CREATE TABLE IF NOT EXISTS aac_feedback (
+  const statements = [];
+  const run = (text) => statements.push(text);
+  run(`CREATE TABLE IF NOT EXISTS aac_feedback (
     id BIGSERIAL PRIMARY KEY,
     sender_key TEXT NOT NULL,
     account_id TEXT NOT NULL DEFAULT '',
@@ -46,8 +48,9 @@ export async function ensureFeedbackSchema(env, sql) {
     updated_at BIGINT NOT NULL,
     handled_by TEXT NOT NULL DEFAULT ''
   );`);
-  await run('CREATE INDEX IF NOT EXISTS aac_feedback_status_idx ON aac_feedback (status, id DESC);');
-  await run('CREATE INDEX IF NOT EXISTS aac_feedback_sender_idx ON aac_feedback (sender_key, created_at);');
+  run('CREATE INDEX IF NOT EXISTS aac_feedback_status_idx ON aac_feedback (status, id DESC);');
+  run('CREATE INDEX IF NOT EXISTS aac_feedback_sender_idx ON aac_feedback (sender_key, created_at);');
+  await runSchema(env, sql, statements);
   _ready = true;
 }
 

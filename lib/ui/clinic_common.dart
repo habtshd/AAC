@@ -144,7 +144,7 @@ Future<void> showSecretDialog(
 }
 
 /// Rounded text field used by the clinical forms.
-class ClinicField extends StatelessWidget {
+class ClinicField extends StatefulWidget {
   const ClinicField({
     super.key,
     required this.controller,
@@ -169,20 +169,35 @@ class ClinicField extends StatelessWidget {
   final Iterable<String>? autofillHints;
 
   @override
+  State<ClinicField> createState() => _ClinicFieldState();
+}
+
+class _ClinicFieldState extends State<ClinicField> {
+  bool _show = false;
+
+  @override
   Widget build(BuildContext context) {
+    final onSubmitted = widget.onSubmitted;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
-        controller: controller,
-        obscureText: obscure,
-        keyboardType: type,
-        maxLength: maxLength,
-        autofillHints: autofillHints,
-        onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
+        controller: widget.controller,
+        obscureText: widget.obscure && !_show,
+        keyboardType: widget.type,
+        maxLength: widget.maxLength,
+        autofillHints: widget.autofillHints,
+        onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
         decoration: InputDecoration(
-          labelText: label,
-          helperText: helper,
-          prefixIcon: Icon(icon, size: 21),
+          labelText: widget.label,
+          helperText: widget.helper,
+          prefixIcon: Icon(widget.icon, size: 21),
+          suffixIcon: widget.obscure
+              ? IconButton(
+                  tooltip: _show ? 'Hide password' : 'Show password',
+                  icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 21),
+                  onPressed: () => setState(() => _show = !_show),
+                )
+              : null,
           filled: true,
           fillColor: const Color(0xFFF1F4F8),
           counterText: '',

@@ -21,6 +21,7 @@
 //     reference; only an app Admin can confirm it. Confirmation (payment,
 //     org status and billing date) is one atomic statement.
 
+import { runSchema } from './schema.js';
 import {
   cycleDays,
   findMethod,
@@ -152,14 +153,15 @@ let _orgSchemaReady = false;
 
 export async function ensureOrgSchema(env, sql) {
   if (_orgSchemaReady) return;
-  const run = (text) => sql(env.DATABASE_URL, text);
-  await run('ALTER TABLE aac_accounts ALTER COLUMN phone DROP NOT NULL;');
-  await run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS username TEXT;');
-  await run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS email TEXT;');
-  await run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS org_id TEXT;');
-  await run(`CREATE TABLE IF NOT EXISTS aac_app_settings (
+  const statements = [];
+  const run = (text) => statements.push(text);
+  run('ALTER TABLE aac_accounts ALTER COLUMN phone DROP NOT NULL;');
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS username TEXT;');
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS email TEXT;');
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS org_id TEXT;');
+  run(`CREATE TABLE IF NOT EXISTS aac_app_settings (
     key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at BIGINT NOT NULL);`);
-  await run(`CREATE TABLE IF NOT EXISTS aac_orgs (
+  run(`CREATE TABLE IF NOT EXISTS aac_orgs (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     email TEXT NOT NULL,
@@ -174,18 +176,18 @@ export async function ensureOrgSchema(env, sql) {
     cancel_at_period_end BOOLEAN NOT NULL DEFAULT false,
     admin_account_id TEXT
   );`);
-  await run("ALTER TABLE aac_orgs ADD COLUMN IF NOT EXISTS billing_cycle TEXT NOT NULL DEFAULT 'monthly';");
-  await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_orgs_email_uq ON aac_orgs (lower(email));');
-  await run(`DO $$ BEGIN
+  run("ALTER TABLE aac_orgs ADD COLUMN IF NOT EXISTS billing_cycle TEXT NOT NULL DEFAULT 'monthly';");
+  run('CREATE UNIQUE INDEX IF NOT EXISTS aac_orgs_email_uq ON aac_orgs (lower(email));');
+  run(`DO $$ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'aac_accounts_org_fk') THEN
       ALTER TABLE aac_accounts ADD CONSTRAINT aac_accounts_org_fk
         FOREIGN KEY (org_id) REFERENCES aac_orgs(id);
     END IF;
   END $$;`);
-  await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_accounts_username_uq ON aac_accounts (lower(username)) WHERE username IS NOT NULL;');
-  await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_accounts_org_email_uq ON aac_accounts (lower(email)) WHERE email IS NOT NULL;');
-  await run('CREATE INDEX IF NOT EXISTS aac_accounts_org_idx ON aac_accounts (org_id);');
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_seats (
+  run('CREATE UNIQUE INDEX IF NOT EXISTS aac_accounts_username_uq ON aac_accounts (lower(username)) WHERE username IS NOT NULL;');
+  run('CREATE UNIQUE INDEX IF NOT EXISTS aac_accounts_org_email_uq ON aac_accounts (lower(email)) WHERE email IS NOT NULL;');
+  run('CREATE INDEX IF NOT EXISTS aac_accounts_org_idx ON aac_accounts (org_id);');
+  run(`CREATE TABLE IF NOT EXISTS aac_org_seats (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
     seat_no INT NOT NULL,
@@ -197,8 +199,8 @@ export async function ensureOrgSchema(env, sql) {
     activated_at BIGINT,
     UNIQUE (org_id, seat_no)
   );`);
-  await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_org_seats_code_uq ON aac_org_seats (code_hash) WHERE code_hash IS NOT NULL;');
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_members (
+  run('CREATE UNIQUE INDEX IF NOT EXISTS aac_org_seats_code_uq ON aac_org_seats (code_hash) WHERE code_hash IS NOT NULL;');
+  run(`CREATE TABLE IF NOT EXISTS aac_org_members (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
     account_id TEXT NOT NULL REFERENCES aac_accounts(id) ON DELETE CASCADE,
@@ -211,9 +213,9 @@ export async function ensureOrgSchema(env, sql) {
     reset_cipher TEXT,
     reset_expires BIGINT
   );`);
-  await run('CREATE UNIQUE INDEX IF NOT EXISTS aac_org_members_account_uq ON aac_org_members (account_id);');
-  await run('CREATE INDEX IF NOT EXISTS aac_org_members_org_idx ON aac_org_members (org_id, status);');
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_payments (
+  run('CREATE UNIQUE INDEX IF NOT EXISTS aac_org_members_account_uq ON aac_org_members (account_id);');
+  run('CREATE INDEX IF NOT EXISTS aac_org_members_org_idx ON aac_org_members (org_id, status);');
+  run(`CREATE TABLE IF NOT EXISTS aac_org_payments (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,
@@ -231,15 +233,15 @@ export async function ensureOrgSchema(env, sql) {
     period_start BIGINT,
     period_end BIGINT
   );`);
-  await run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS cycle TEXT NOT NULL DEFAULT 'monthly';");
-  await run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT '';");
-  await run('ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS period_days INT NOT NULL DEFAULT 30;');
-  await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_open_uq ON aac_org_payments (org_id)
+  run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS cycle TEXT NOT NULL DEFAULT 'monthly';");
+  run("ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT '';");
+  run('ALTER TABLE aac_org_payments ADD COLUMN IF NOT EXISTS period_days INT NOT NULL DEFAULT 30;');
+  run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_open_uq ON aac_org_payments (org_id)
     WHERE status IN ('awaiting_payment', 'submitted');`);
-  await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_ref_uq ON aac_org_payments (lower(reference))
+  run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_ref_uq ON aac_org_payments (lower(reference))
     WHERE reference <> '' AND status IN ('submitted', 'confirmed');`);
-  await run(RECEIPT_TABLE_SQL);
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_sub_history (
+  run(RECEIPT_TABLE_SQL);
+  run(`CREATE TABLE IF NOT EXISTS aac_org_sub_history (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
     at BIGINT NOT NULL,
@@ -249,8 +251,8 @@ export async function ensureOrgSchema(env, sql) {
     amount_birr INT NOT NULL DEFAULT 0,
     detail TEXT NOT NULL DEFAULT ''
   );`);
-  await run('CREATE INDEX IF NOT EXISTS aac_org_sub_history_idx ON aac_org_sub_history (org_id, id DESC);');
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_log (
+  run('CREATE INDEX IF NOT EXISTS aac_org_sub_history_idx ON aac_org_sub_history (org_id, id DESC);');
+  run(`CREATE TABLE IF NOT EXISTS aac_org_log (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
     at BIGINT NOT NULL,
@@ -260,10 +262,11 @@ export async function ensureOrgSchema(env, sql) {
     target TEXT NOT NULL DEFAULT '',
     detail TEXT NOT NULL DEFAULT ''
   );`);
-  await run('CREATE INDEX IF NOT EXISTS aac_org_log_idx ON aac_org_log (org_id, id DESC);');
-  await run(`CREATE TABLE IF NOT EXISTS aac_org_attempts (
+  run('CREATE INDEX IF NOT EXISTS aac_org_log_idx ON aac_org_log (org_id, id DESC);');
+  run(`CREATE TABLE IF NOT EXISTS aac_org_attempts (
     id BIGSERIAL PRIMARY KEY, key TEXT NOT NULL, at BIGINT NOT NULL);`);
-  await run('CREATE INDEX IF NOT EXISTS aac_org_attempts_idx ON aac_org_attempts (key, at);');
+  run('CREATE INDEX IF NOT EXISTS aac_org_attempts_idx ON aac_org_attempts (key, at);');
+  await runSchema(env, sql, statements);
   _orgSchemaReady = true;
 }
 

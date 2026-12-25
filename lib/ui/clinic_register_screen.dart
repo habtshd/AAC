@@ -31,9 +31,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
   final _orgAddress = TextEditingController();
   final _adminName = TextEditingController();
   final _adminUser = TextEditingController();
-  final _adminEmail = TextEditingController();
   final _adminPass = TextEditingController();
-  final _adminPass2 = TextEditingController();
   final _custom = TextEditingController();
 
   int _step = 0;
@@ -65,7 +63,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
   void dispose() {
     for (final c in [
       _orgName, _orgEmail, _orgPhone, _orgAddress, _adminName, //
-      _adminUser, _adminEmail, _adminPass, _adminPass2, _custom,
+      _adminUser, _adminPass, _custom,
     ]) {
       c.dispose();
     }
@@ -104,7 +102,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
 
   String? _validateDetails() {
     if (_orgName.text.trim().length < 2) return 'Enter the organization name.';
-    if (!_emailRe.hasMatch(_orgEmail.text.trim())) return 'Enter a valid organization email.';
+    if (!_emailRe.hasMatch(_orgEmail.text.trim())) return 'Enter a valid email.';
     if (_orgPhone.text.replaceAll(RegExp(r'[^0-9]'), '').length < 7) {
       return 'Enter a valid contact phone number.';
     }
@@ -113,9 +111,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
     if (!_userRe.hasMatch(_adminUser.text.trim())) {
       return 'Username: 3-30 letters, numbers, dots, dashes or underscores.';
     }
-    if (!_emailRe.hasMatch(_adminEmail.text.trim())) return 'Enter a valid administrator email.';
     if (_adminPass.text.length < 8) return 'Password must be at least 8 characters.';
-    if (_adminPass.text != _adminPass2.text) return 'The two passwords do not match.';
     return null;
   }
 
@@ -154,7 +150,7 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
         admin: {
           'full_name': _adminName.text.trim(),
           'username': _adminUser.text.trim(),
-          'email': _adminEmail.text.trim(),
+          'email': _orgEmail.text.trim(),
           'password': _adminPass.text,
         },
         seats: _seats,
@@ -252,54 +248,43 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
       );
 
   Widget _details() => _card(
-        'Organization & administrator',
-        'The administrator manages caregivers, seats and billing for the organization.',
+        'Your clinic',
+        'You will manage caregivers, seats and billing.',
         [
-          const _Group('Organization'),
           ClinicField(
               controller: _orgName,
-              label: 'Clinical organization name',
+              label: 'Clinic name',
               icon: Icons.local_hospital_outlined,
               maxLength: 80),
           ClinicField(
-              controller: _orgEmail,
-              label: 'Organization email',
-              icon: Icons.mail_outline,
-              type: TextInputType.emailAddress),
-          ClinicField(
               controller: _orgPhone,
-              label: 'Contact phone number',
+              label: 'Phone number',
               icon: Icons.phone_outlined,
               type: TextInputType.phone),
           ClinicField(
               controller: _orgAddress,
-              label: 'Organization address',
+              label: 'Address',
               icon: Icons.location_on_outlined,
               maxLength: 200),
-          const _Group('Clinical administrator'),
+          const _Group('Your sign-in'),
           ClinicField(
               controller: _adminName,
-              label: "Administrator's full name",
+              label: 'Your full name',
               icon: Icons.badge_outlined,
               maxLength: 60),
           ClinicField(
-              controller: _adminUser,
-              label: 'Administrator username',
-              icon: Icons.alternate_email,
-              maxLength: 30),
-          ClinicField(
-              controller: _adminEmail,
-              label: 'Administrator email',
+              controller: _orgEmail,
+              label: 'Email',
               icon: Icons.mail_outline,
               type: TextInputType.emailAddress),
           ClinicField(
+              controller: _adminUser,
+              label: 'Username',
+              icon: Icons.alternate_email,
+              maxLength: 30),
+          ClinicField(
               controller: _adminPass,
               label: 'Password (8+ characters)',
-              icon: Icons.lock_outline,
-              obscure: true),
-          ClinicField(
-              controller: _adminPass2,
-              label: 'Confirm password',
               icon: Icons.lock_outline,
               obscure: true),
           const SizedBox(height: 4),
