@@ -132,8 +132,9 @@ class AccountApi {
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: _apiBase(),
-              connectTimeout: const Duration(seconds: 6),
-              receiveTimeout: const Duration(seconds: 15),
+              // Long enough for a weak connection or a database waking up.
+              connectTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 30),
             ));
 
   final Dio _dio;
@@ -161,6 +162,7 @@ class AccountApi {
     String path, {
     Map<String, dynamic>? body,
     Map<String, dynamic>? query,
+    bool retried = false,
   }) async {
     try {
       final resp = await _dio.request<dynamic>(
@@ -175,6 +177,12 @@ class AccountApi {
     } on DioException catch (e) {
       final data = e.response?.data;
       final status = e.response?.statusCode;
+      // The first request after the server sits idle can fail while the database
+      // wakes up. Reading is safe to repeat; a write might run twice, so no.
+      if (!retried && method == 'GET' && (status == null || status >= 500)) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        return _send(method, path, query: query, retried: true);
+      }
       if (status == 401 && path != '/api/auth/login') {
         // Token expired, revoked, or account suspended.
         writeAuthToken(null);

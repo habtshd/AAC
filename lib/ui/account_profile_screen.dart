@@ -385,171 +385,89 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     );
   }
 
-  Widget _chooseCard({
-    required Key key,
-    required ColorScheme scheme,
-    required IconData icon,
-    required String title,
-    required String body,
-    required String cta,
-    required VoidCallback onTap,
-    bool primary = false,
-  }) {
-    final fg = primary ? Colors.white : scheme.onSurface;
-    return Material(
-      color: primary ? scheme.primary : scheme.surface,
-      borderRadius: BorderRadius.circular(24),
-      elevation: primary ? 0 : 1,
-      shadowColor: Colors.black26,
-      child: InkWell(
-        key: key,
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: (primary ? Colors.white : scheme.primary).withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: primary ? Colors.white : scheme.primary, size: 28),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title,
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: fg)),
-                const SizedBox(height: 4),
-                Text(body,
-                    style: TextStyle(fontSize: 13, color: fg.withValues(alpha: 0.78))),
-                const SizedBox(height: 8),
-                Text(cta,
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: primary ? Colors.white : scheme.primary)),
-              ]),
-            ),
-            Icon(Icons.chevron_right, color: fg.withValues(alpha: 0.7)),
-          ]),
+  List<Widget> _chooser(ColorScheme scheme) {
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    return [
+      const SizedBox(height: 32),
+      Center(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Image.asset('assets/logo/app_logo_liquid_glass.png',
+              width: 88, height: 88, fit: BoxFit.cover),
         ),
       ),
-    );
-  }
-
-  List<Widget> _chooser(ColorScheme scheme) => [
-        const SizedBox(height: 4),
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [scheme.primary, scheme.tertiary],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: const Icon(Icons.person_rounded, color: Colors.white, size: 38),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: Text(
-            t('Get started', 'ይጀምሩ', 'Jalqabi', 'ጀምር'),
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: Text(
-            t('Choose how you will use the app.', 'መተግበሪያውን እንዴት እንደሚጠቀሙ ይምረጡ።',
-                'Akkamitti akka itti fayyadamtu filadhu.', 'ከመይ ከም እትጥቀም ምረጽ።'),
-            style: TextStyle(color: scheme.outline),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 20),
-        _chooseCard(
+      const SizedBox(height: 20),
+      Text(
+        t('Welcome', 'እንኳን ደህና መጡ', 'Baga nagaan dhuftan', 'እንቋዕ ብደሓን መጻእኩም'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context)
+            .textTheme
+            .headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 32),
+      SizedBox(
+        height: 56,
+        child: FilledButton(
           key: const Key('account_register_caregiver'),
-          scheme: scheme,
-          icon: Icons.favorite_outline,
-          title: t('Register as Caregiver', 'እንደ አሳዳጊ ይመዝገቡ', 'Akka Kunuunsaatti galmaa\'i',
-              'ከም ኣላዪ ተመዝገብ'),
-          body: t('For a parent or carer using the app on their own.',
-              'መተግበሪያውን በግል ለሚጠቀም ወላጅ ወይም አሳዳጊ።',
-              'Maatii ykn kunuunsaa dhuunfaadhaaf.', 'ንውልቀ-ሰብ ወላዲ ወይ ኣላዪ።'),
-          cta: t('Create caregiver account', 'የአሳዳጊ መለያ ፍጠር', 'Akkaawuntii uumi',
-              'ኣካውንት ፍጠር'),
-          primary: true,
-          onTap: () => setState(() {
+          style: FilledButton.styleFrom(shape: shape, textStyle: label),
+          onPressed: () => setState(() {
             _showForm = true;
             _registerMode = true;
             _clinical = false;
             _error = null;
           }),
+          child: Text(t('Create account', 'መለያ ፍጠር', 'Akkaawuntii uumi', 'ኣካውንት ፍጠር')),
         ),
-        const SizedBox(height: 12),
-        _chooseCard(
-          key: const Key('account_register_clinical_org'),
-          scheme: scheme,
-          icon: Icons.local_hospital_outlined,
-          title: t('Register as Clinical Organization', 'እንደ ክሊኒካዊ ድርጅት ይመዝገቡ',
-              'Akka Dhaabbata Kiliinikaatti galmaa\'i', 'ከም ክሊኒካዊ ትካል ተመዝገብ'),
-          body: t('For a clinic that manages several caregivers under one monthly subscription.',
-              'ብዙ አሳዳጊዎችን በአንድ ወርሃዊ ክፍያ ለሚያስተዳድር ክሊኒክ።',
-              'Kiliinikii kunuunsaa baay\'ee jiʼaan tokko kaffaluun bulchu.',
-              'ንብዙሓት ኣላይቲ ብሓደ ወርሓዊ ክፍሊት ዘመሓድር ክሊኒክ።'),
-          cta: t('Set up organization', 'ድርጅት አዋቅር', 'Dhaabbata qindeessi', 'ትካል ኣቕድም'),
-          onTap: () => _openClinical(ClinicRegistrationScreen(api: _api)),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 56,
+        child: OutlinedButton(
+          key: const Key('account_login_caregiver'),
+          style: OutlinedButton.styleFrom(shape: shape, textStyle: label),
+          onPressed: () => setState(() {
+            _showForm = true;
+            _registerMode = false;
+            _error = null;
+          }),
+          child: Text(t('Sign in', 'ግባ', 'Seeni', 'እተው')),
         ),
-        const SizedBox(height: 22),
-        Center(
-          child: Text(
-            t('Already have an account?', 'መለያ አለዎት?', 'Akkaawuntii qabduu?', 'ኣካውንት ኣለካ?'),
-            style: TextStyle(color: scheme.outline, fontWeight: FontWeight.w600),
-          ),
+      ),
+      const SizedBox(height: 40),
+      Row(children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(t('For clinics', 'ለክሊኒኮች', 'Kiliinikaaf', 'ንክሊኒካት'),
+              style: TextStyle(color: scheme.outline)),
         ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              key: const Key('account_login_caregiver'),
-              onPressed: () => setState(() {
-                _showForm = true;
-                _registerMode = false;
-                _error = null;
-              }),
-              icon: const Icon(Icons.favorite_outline, size: 18),
-              label: Text(t('Login as Caregiver', 'እንደ አሳዳጊ ግባ', 'Kunuunsaatti seeni',
-                  'ከም ኣላዪ እተው')),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            ),
+        const Expanded(child: Divider()),
+      ]),
+      const SizedBox(height: 8),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        children: [
+          TextButton(
+            key: const Key('account_register_clinical_org'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => _openClinical(ClinicRegistrationScreen(api: _api)),
+            child: Text(t('Register a clinic', 'ክሊኒክ መዝግብ', 'Kiliinika galmeessi',
+                'ክሊኒክ መዝግብ')),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton.icon(
-              key: const Key('account_login_clinical'),
-              onPressed: () => _openClinical(ClinicLoginScreen(api: _api)),
-              icon: const Icon(Icons.local_hospital_outlined, size: 18),
-              label: Text(t('Login as Clinical', 'እንደ ክሊኒካዊ ግባ', 'Kiliinikaatti seeni',
-                  'ከም ክሊኒካዊ እተው')),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-            ),
+          TextButton(
+            key: const Key('account_login_clinical'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => _openClinical(ClinicLoginScreen(api: _api)),
+            child: Text(t('Clinic sign in', 'የክሊኒክ መግቢያ', 'Seensa kiliinikaa',
+                'መእተዊ ክሊኒክ')),
           ),
-        ]),
-      ];
+        ],
+      ),
+    ];
+  }
 
   List<Widget> _signedOut(ColorScheme scheme) {
     if (!_showForm) return _chooser(scheme);

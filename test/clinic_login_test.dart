@@ -69,10 +69,10 @@ void main() {
   testWidgets('first screen offers caregiver and clinical registration plus both logins',
       (tester) async {
     await _pump(tester, (_) => const AccountProfileScreen(lang: 'en'));
-    expect(find.text('Register as Caregiver'), findsOneWidget);
-    expect(find.text('Register as Clinical Organization'), findsOneWidget);
-    expect(find.text('Login as Caregiver'), findsOneWidget);
-    expect(find.text('Login as Clinical'), findsOneWidget);
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Register a clinic'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Clinic sign in'), findsOneWidget);
 
     // The independent caregiver path still reaches the existing phone + PIN form.
     await tester.tap(find.byKey(const Key('account_register_caregiver')));
@@ -82,7 +82,7 @@ void main() {
     expect(find.byKey(const Key('account_submit_btn')), findsOneWidget);
     await tester.tap(find.byKey(const Key('account_back_to_choice')));
     await tester.pumpAndSettle();
-    expect(find.text('Register as Clinical Organization'), findsOneWidget);
+    expect(find.text('Register a clinic'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

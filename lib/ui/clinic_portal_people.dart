@@ -397,7 +397,7 @@ class _ClinicCodesViewState extends State<ClinicCodesView> {
             ),
             ClinicNotice(
               widget.ctx.hasAccess
-                  ? 'Share a code only with the caregiver it is for. Caregivers choose Login as Clinical → Caregiver, then enter their name, a username and the code.'
+                  ? 'Share a code only with the caregiver it is for. Caregivers choose Clinic sign in → Caregiver, then enter their name, a username and the code.'
                   : 'Your subscription is not active, so caregivers cannot activate codes right now.',
               isError: !widget.ctx.hasAccess,
               noticeKey: const Key('clinic_codes_notice'),
