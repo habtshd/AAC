@@ -694,7 +694,7 @@ conn.close()
       ]);
       expect((await tileRepo.getTilesForCategory('requests_food')).length, 29);
       expect((await tileRepo.getTilesForCategory('requests_drink')).length, 8);
-      expect((await tileRepo.getTilesForCategory('feelings')).length, 22);
+      expect((await tileRepo.getTilesForCategory('feelings')).length, 21);
       expect((await tileRepo.getTilesForCategory('people')).length, 31);
       expect((await tileRepo.getTilesForCategory('places')).length, 28);
       expect((await tileRepo.getTilesForCategory('things')).length, 65);

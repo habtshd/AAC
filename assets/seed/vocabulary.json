@@ -8215,6 +8215,7 @@
     },
     {
       "slug": "embarrassed",
+      "deduplicate_with": "shy",
       "en": "Embarrassed",
       "am": "አፈርኩኝ",
       "om": "Qaana'eera",

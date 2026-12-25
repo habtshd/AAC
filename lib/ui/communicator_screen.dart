@@ -2224,7 +2224,10 @@ class CommunicatorScreen extends ConsumerWidget {
           data: (categories) => _buildIntentionCategoriesGrid(
             intention: intention,
             requestMode: route.requestMode,
-            categories: categories,
+            // Feelings has its own home button, so Question leaves it out.
+            categories: intention == CommunicationIntention.question
+                ? categories.where((c) => c.slug != 'feelings').toList()
+                : categories,
             ref: ref,
             spec: spec,
             language: language,

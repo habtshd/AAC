@@ -427,8 +427,8 @@ void main() {
 
       final report = await registry.auditVocabulary(tileRepo);
 
-      // 306 seed items + 6 audio-backed non-deduplicated communicator_tiles = 312 concepts.
-      expect(report.vocabularyMappings.length, 312);
+      // 306 seed items + 5 audio-backed non-deduplicated communicator_tiles = 311 concepts.
+      expect(report.vocabularyMappings.length, 311);
       expect(report.invalidAssets, isEmpty);
 
       // Verify `food.water` conceptual mapping across image + all 4 audio languages.
