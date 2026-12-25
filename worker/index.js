@@ -661,7 +661,7 @@ async function applySyncOp(env, op, userId) {
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-AAC-User-Id, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, X-AAC-User-Id, X-AAC-Install-Id, Authorization',
   'Access-Control-Max-Age': '86400',
 };
 
