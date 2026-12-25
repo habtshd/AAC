@@ -807,6 +807,13 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
           Panel(
             title: 'Account actions',
             child: Wrap(spacing: 8, runSpacing: 8, children: [
+              if (!u.role.startsWith('org_') && u.role != 'admin')
+                FilledButton.icon(
+                  key: Key('admin_grant_pro_${u.id}'),
+                  onPressed: () => _grant(u),
+                  icon: const Icon(Icons.workspace_premium_outlined),
+                  label: const Text('Grant PRO'),
+                ),
               if (isPending)
                 FilledButton.icon(
                   key: Key('admin_approve_${u.id}'),

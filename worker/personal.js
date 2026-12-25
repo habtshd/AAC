@@ -161,7 +161,8 @@ export async function planStatus(env, sql, account, now = Date.now()) {
       grant = (await q(
         `SELECT plan, expires_at FROM aac_pro_subscriptions
          WHERE phone = $1 AND status = 'active' AND plan <> 'pro_trial';`,
-        [account.phone],
+        // The grant column holds 20 characters; device accounts are longer.
+        [String(account.phone).slice(0, 20)],
       )).rows?.[0];
     } catch (_) {
       // The table only exists once the older routes have run.

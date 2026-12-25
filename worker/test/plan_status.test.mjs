@@ -39,5 +39,16 @@ ok('a trial account can use the voices', (await api('GET', '/api/voice-packs/en_
 await db.query('UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = $2', [Date.now() + DAY, id]);
 ok('paying caregiver can download voices', (await manifest()) === 200);
 
+// ---- PRO granted in the admin portal to an automatic device account, whose
+// "device:<id>" phone is one character longer than the subscription column.
+const dev = (await api('POST', '/api/auth/register', { phone: '0966000006', pin: 'carepin66', display_name: 'Device' })).body;
+await db.query('UPDATE aac_accounts SET phone = $1, created_at = $2 WHERE id = $3', ['device:ac3c9b43b77ba5', Date.now() - 60 * DAY, dev.account.id]);
+const grant = (token) => api('POST', `/api/admin/users/${dev.account.id}/subscription`, { action: 'grant_pro', plan: 'pro_monthly', days: 30 }, token);
+ok('a caregiver cannot grant PRO', (await grant(cg)).status === 403);
+r = await grant(owner);
+ok('owner grants PRO to a device account', r.status === 200, JSON.stringify(r.body));
+p = await plan(dev.token);
+ok('granted device account is pro', p.plan === 'pro', JSON.stringify(p));
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
 process.exit(fails ? 1 : 0);
