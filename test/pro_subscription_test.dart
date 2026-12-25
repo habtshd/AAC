@@ -183,7 +183,9 @@ void main() {
                 DateTime.utc(2026, 11, 11).millisecondsSinceEpoch,
           };
 
-      expect((await service.applyPlan(free())).freeDaysLeft, 10);
+      final trial = await service.applyPlan(free());
+      expect(trial.freeDaysLeft, 10);
+      expect(trial.hasAllVoices, isTrue);
       FreeTierLimits.enabled = true;
       addTearDown(() {
         FreeTierLimits.enabled = false;
@@ -194,8 +196,13 @@ void main() {
           throwsA(isA<FreeTierLimitException>()));
 
       now = DateTime.utc(2026, 11, 12);
-      expect((await service.loadAndCheckSubscription()).freeDaysLeft, 0);
-      expect(() => FreeTierLimits.check('tile', 0, FreeTierLimits.maxCustomTiles),
+      final ended = await service.loadAndCheckSubscription();
+      expect(ended.freeDaysLeft, 0);
+      // The trial opened every language and voice; the free plan does not,
+      // but it keeps the same few tiles.
+      expect(ended.hasAllVoices, isFalse);
+      FreeTierLimits.check('tile', 0, FreeTierLimits.maxCustomTiles);
+      expect(() => FreeTierLimits.check('tile', 3, FreeTierLimits.maxCustomTiles),
           throwsA(isA<FreeTierLimitException>()));
 
       now = DateTime.utc(2026, 11, 2);

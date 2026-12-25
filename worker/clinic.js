@@ -30,6 +30,9 @@ import {
   pricingPublic,
   saveSettings,
   unitAmount,
+  parseReceiptImage,
+  RECEIPT_TABLE_SQL,
+  saveReceipt,
 } from './billing.js';
 
 const DAY_MS = 86400000;
@@ -235,6 +238,7 @@ export async function ensureOrgSchema(env, sql) {
     WHERE status IN ('awaiting_payment', 'submitted');`);
   await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_org_payments_ref_uq ON aac_org_payments (lower(reference))
     WHERE reference <> '' AND status IN ('submitted', 'confirmed');`);
+  await run(RECEIPT_TABLE_SQL);
   await run(`CREATE TABLE IF NOT EXISTS aac_org_sub_history (
     id BIGSERIAL PRIMARY KEY,
     org_id TEXT NOT NULL REFERENCES aac_orgs(id) ON DELETE CASCADE,
@@ -1051,6 +1055,12 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   if (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference)) {
     return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, h);
   }
+  let image;
+  try {
+    image = parseReceiptImage(body?.receipt_image);
+  } catch (err) {
+    return core.json({ error: err.message }, 400, h);
+  }
   let res;
   try {
     res = await q(
@@ -1065,6 +1075,7 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   }
   const row = (res.rows || [])[0];
   if (!row) return core.json({ error: 'This payment cannot accept a reference.' }, 409, h);
+  if (image) await saveReceipt(q, 'org', paymentId, image);
   await logOrg(q, org.id, account, 'payment_reference_submitted', `payment ${paymentId}`, `${method.label} ref ${reference}, ${row.amount_birr} ETB`);
   return core.json(await billingView(env, q, org), 200, h);
 }

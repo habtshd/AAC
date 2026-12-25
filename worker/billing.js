@@ -173,3 +173,35 @@ export function pricingPublic(p) {
     payment_instructions: p.payment_instructions,
   };
 }
+
+// Receipt photos are private payment records, so they live in the database and
+// only an app Admin can read them back (never in the public media bucket).
+export const RECEIPT_TABLE_SQL = `CREATE TABLE IF NOT EXISTS aac_payment_receipts (
+  kind TEXT NOT NULL,
+  payment_id BIGINT NOT NULL,
+  image TEXT NOT NULL,
+  created_at BIGINT NOT NULL,
+  PRIMARY KEY (kind, payment_id)
+);`;
+
+const MAX_RECEIPT_CHARS = 2000000; // about 1.4 MB of picture
+
+/** The optional photo sent with a reference: a data URL, or null when absent. */
+export function parseReceiptImage(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const s = String(value);
+  if (s.length > MAX_RECEIPT_CHARS) throw new Error('The receipt picture is too large. Choose a smaller one.');
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)) {
+    throw new Error('The receipt must be a JPG, PNG or WEBP picture.');
+  }
+  return s;
+}
+
+/** `kind` is 'user' or 'org': the two payment tables number separately. */
+export async function saveReceipt(q, kind, paymentId, image) {
+  await q(
+    `INSERT INTO aac_payment_receipts (kind, payment_id, image, created_at) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (kind, payment_id) DO UPDATE SET image = EXCLUDED.image, created_at = EXCLUDED.created_at;`,
+    [kind, paymentId, image, Date.now()],
+  );
+}

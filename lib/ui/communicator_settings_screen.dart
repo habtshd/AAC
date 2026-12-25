@@ -495,34 +495,12 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      Tooltip(
-                        message: t(
-                          'Profile & Account',
-                          'መገለጫ እና መለያ',
-                          'Ibsa fi Akkaawuntii',
-                          'መግለጺን ኣካውንትን',
-                        ),
-                        child: InkWell(
-                          key: const Key('settings_open_account_profile'),
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => AccountProfileScreen(lang: kUiLanguage),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(Icons.person_rounded,
-                                color: onAccent, size: 26),
-                          ),
-                        ),
+                      _ProfileButton(
+                        t: t,
+                        accent: accent,
+                        onAccent: onAccent,
+                        textColor: textColor,
+                        muted: muted,
                       ),
                     ],
                   ),
@@ -572,7 +550,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
                                       onTap: () {
-                                        if (opt.pro && (!sub.isPro || sub.isTrial)) {
+                                        if (opt.pro && !sub.hasAllVoices) {
                                           Navigator.of(context).push(
                                             MaterialPageRoute<void>(
                                               builder: (_) =>
@@ -591,7 +569,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           vertical: 11,
                                         ),
                                         child: Text(
-                                          opt.pro && (!sub.isPro || sub.isTrial)
+                                          opt.pro && !sub.hasAllVoices
                                               ? '${opt.label} · PRO'
                                               : opt.label,
                                           style: TextStyle(
@@ -642,7 +620,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           : '') +
                                       t('Male', 'ወንድ', 'Dhiira', 'ወንድ'),
                                   onTap: () {
-                                    if (FreeTierLimits.limited) {
+                                    if (FreeTierLimits.voicesLimited) {
                                       Navigator.of(context).push(
                                           MaterialPageRoute<void>(
                                               builder: (_) =>
@@ -1347,6 +1325,138 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Name and plan of whoever is signed in; a tap opens the full profile page.
+class _ProfileButton extends StatefulWidget {
+  const _ProfileButton({
+    required this.t,
+    required this.accent,
+    required this.onAccent,
+    required this.textColor,
+    required this.muted,
+  });
+
+  final String Function(String en, String am, String om, String ti) t;
+  final Color accent;
+  final Color onAccent;
+  final Color textColor;
+  final Color muted;
+
+  @override
+  State<_ProfileButton> createState() => _ProfileButtonState();
+}
+
+class _ProfileButtonState extends State<_ProfileButton> {
+  final AccountApi _api = AccountApi();
+  AccountInfo? _account;
+  Map<dynamic, dynamic>? _plan;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Offline or signed out, the button only offers to open the profile page.
+  Future<void> _load() async {
+    AccountInfo? account;
+    Map<dynamic, dynamic>? plan;
+    try {
+      account = await _api.me();
+      if (account != null) plan = await _api.plan();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _account = account;
+      _plan = plan;
+    });
+  }
+
+  String? _planLine() {
+    final p = _plan;
+    if (p == null) return null;
+    final t = widget.t;
+    final paidUntil = (p['paid_until'] as num?)?.toInt();
+    final until = paidUntil == null
+        ? ''
+        : ' · ${DateTime.fromMillisecondsSinceEpoch(paidUntil).toString().split(' ').first}';
+    return switch ('${p['plan']}') {
+      'free' => '${t('Free trial', 'ነፃ ሙከራ', 'Yaalii bilisaa', 'ነፃ ፈተነ')} · '
+          '${p['free_days_left']} ${t('days left', 'ቀናት ቀርተዋል', 'guyyoota hafan', 'መዓልታት ተሪፎም')}',
+      'free_ended' => t('Free plan', 'ነፃ ዕቅድ', 'Karoora bilisaa', 'ነፃ መደብ'),
+      'pro' => 'PRO$until',
+      'clinic' => '${t('Clinic plan', 'የክሊኒክ ዕቅድ', 'Karoora kilinikaa', 'መደብ ክሊኒክ')}$until',
+      'admin' => t('Administrator', 'አስተዳዳሪ', 'Bulchaa', 'ኣመሓዳሪ'),
+      final other => other,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = _account;
+    final name = a == null
+        ? ''
+        : [a.displayName, a.username ?? '', a.phone]
+            .firstWhere((v) => v.isNotEmpty, orElse: () => a.id);
+    final plan = _planLine();
+    Widget line(String text, Key key, Color color, double size) => Text(
+          text,
+          key: key,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'Menbere',
+            fontSize: size,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        );
+    return Tooltip(
+      message: widget.t('Profile & Account', 'መገለጫ እና መለያ',
+          'Ibsa fi Akkaawuntii', 'መግለጺን ኣካውንትን'),
+      child: InkWell(
+        key: const Key('settings_open_account_profile'),
+        borderRadius: BorderRadius.circular(24),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AccountProfileScreen(lang: kUiLanguage),
+            ),
+          );
+          // Signed in, renamed or signed out while away.
+          if (mounted) await _load();
+        },
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (name.isNotEmpty) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 170),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    line(name, const Key('settings_profile_name'),
+                        widget.textColor, 16),
+                    if (plan != null)
+                      line(plan, const Key('settings_profile_plan'),
+                          widget.muted, 12),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: widget.accent,
+              child: Icon(Icons.person_rounded,
+                  color: widget.onAccent, size: 26),
+            ),
+          ],
         ),
       ),
     );

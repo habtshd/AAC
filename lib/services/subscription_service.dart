@@ -94,6 +94,9 @@ class SubscriptionState {
   bool get isTrial =>
       !FreeTierLimits.adminUnlocked && plan == SubscriptionPlan.freeTrial && isPro;
 
+  /// PRO, or still inside the 30 free days: every language and both voices.
+  bool get hasAllVoices => isPro || (freeDaysLeft ?? 0) > 0;
+
   bool get isPro {
     if (FreeTierLimits.adminUnlocked) return true;
     if (status != SubscriptionStatus.active || expiresAt == null) return false;

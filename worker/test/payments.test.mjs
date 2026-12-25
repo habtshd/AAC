@@ -124,5 +124,22 @@ ok('seat add with 73 days left = 2 x 13200 x 73/365 = 5280', r.status === 201 &&
 r = await api('POST', '/api/org/register', { organization: { name: 'M Clinic', email: 'mc@x.org', phone: '0911222333', address: 'Bole, Addis' }, admin: { full_name: 'Dr M', username: 'drm', email: 'drm@x.org', password: 'Password123' }, seats: 2 });
 ok('clinic default cycle monthly = seats x price', r.status === 201 && r.body.payment.amount_birr === 2400, JSON.stringify(r.body.payment));
 
+// ---- receipt picture
+{
+  const who = (await api('POST', '/api/auth/register', { phone: '0944000004', pin: 'carepin44', display_name: 'Pic' })).body.token;
+  r = await api('POST', '/api/auth/billing/checkout', { cycle: 'monthly' }, who);
+  const open = r.body.open_payment?.id ?? r.body.payments?.[0]?.id;
+  const url = `/api/auth/billing/payments/${open}/reference`;
+  const pic = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  r = await api('POST', url, { reference: 'PIC-0001', method: 'telebirr', receipt_image: 'data:text/html;base64,PGI+' }, who);
+  ok('a receipt that is not a picture is refused', r.status === 400, r.status);
+  r = await api('POST', url, { reference: 'PIC-0001', method: 'telebirr', receipt_image: pic }, who);
+  ok('reference with picture accepted', r.status === 200, JSON.stringify(r.body).slice(0, 200));
+  r = await api('GET', `/api/admin/billing/receipts/user/${open}`, null, owner);
+  ok('owner reads the picture', r.status === 200 && r.body.image === pic, r.status);
+  r = await api('GET', `/api/admin/billing/receipts/user/${open}`, null, who);
+  ok('nobody else can read it', r.status === 401 || r.status === 403, r.status);
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');
 process.exit(fails ? 1 : 0);

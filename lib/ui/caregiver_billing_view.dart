@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/account_api.dart';
+import 'account_profile_screen.dart';
 import 'admin_ui.dart';
 import 'admin_widgets.dart';
 import 'billing_plan.dart';
 import 'clinic_common.dart';
 import 'clinic_payment.dart';
+import 'communicator_widgets.dart';
 
 /// Subscription & billing for an independent caregiver.
 ///
@@ -29,6 +31,26 @@ class _CaregiverPlanViewState extends ConsumerState<CaregiverPlanView> {
   String _cycle = 'yearly';
   bool _busy = false;
   int? _syncedExpiry;
+
+  @override
+  void initState() {
+    super.initState();
+    // Signed out, go straight to sign-in instead of asking them to find it.
+    if (!widget.api.hasToken) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _signIn());
+    }
+  }
+
+  Future<void> _signIn() async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AccountProfileScreen(
+            lang: kUiLanguage, popWhenSignedIn: true),
+      ),
+    );
+    _changed();
+  }
 
   void _changed() {
     if (mounted) setState(() => _reload++);
@@ -70,13 +92,15 @@ class _CaregiverPlanViewState extends ConsumerState<CaregiverPlanView> {
   @override
   Widget build(BuildContext context) {
     if (!widget.api.hasToken) {
-      return ListView(padding: const EdgeInsets.only(bottom: 40), children: const [
-        PageHeader(title: 'Subscription & billing', subtitle: 'Your PRO plan.'),
-        ClinicNotice(
-            'Sign in to your caregiver account (Account section) to subscribe. '
-            'Your subscription is tied to your account so it follows you to a new phone.',
-            isError: false,
-            noticeKey: Key('caregiver_plan_signin')),
+      // Only seen by someone who came back from sign-in without signing in.
+      return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        const PageHeader(title: 'Subscription & billing', subtitle: 'Your PRO plan.'),
+        ClinicButton(
+          key: const Key('caregiver_plan_signin'),
+          label: 'Sign in to subscribe',
+          icon: Icons.login,
+          onPressed: _signIn,
+        ),
       ]);
     }
     return AsyncPanel<Map<String, dynamic>>(

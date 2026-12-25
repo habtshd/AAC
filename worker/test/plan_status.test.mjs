@@ -33,7 +33,9 @@ const database = globalThis.fetch;
 globalThis.fetch = async (url, init) =>
   String(url).startsWith('https://s3.fake') ? new Response('{"files":[]}') : database(url, init);
 const manifest = async () => (await api('GET', '/api/voice-packs/en_female/manifest', null, cg)).status;
-ok('free account cannot download voices', (await manifest()) === 403);
+ok('free plan (trial over) cannot download voices', (await manifest()) === 403);
+const trial = (await api('POST', '/api/auth/register', { phone: '0955000005', pin: 'carepin55', display_name: 'Trial' })).body.token;
+ok('a trial account can use the voices', (await api('GET', '/api/voice-packs/en_female/manifest', null, trial)).status === 200);
 await db.query('UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = $2', [Date.now() + DAY, id]);
 ok('paying caregiver can download voices', (await manifest()) === 200);
 

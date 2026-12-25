@@ -452,8 +452,10 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
   SubscriptionState build() {
     final initial = ref.read(initialSubscriptionProvider);
     FreeTierLimits.enabled = !initial.isPro || initial.isTrial;
+    FreeTierLimits.voicesLocked = !initial.hasAllVoices;
     ref.listenSelf((_, next) {
       FreeTierLimits.enabled = !next.isPro || next.isTrial;
+      FreeTierLimits.voicesLocked = !next.hasAllVoices;
     });
     return initial;
   }
@@ -526,7 +528,7 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
   }
 
   Future<void> _ensureFreeLanguageIfNotPro(SubscriptionState sub) async {
-    if (!sub.isPro || sub.isTrial) {
+    if (!sub.hasAllVoices) {
       final lang = ref.read(settingsProvider).resolvedLanguage;
       if (lang != 'am') {
         await ref.read(settingsProvider.notifier).setLanguage('am');

@@ -100,7 +100,7 @@ Future<void> main() async {
   } catch (_) {}
 
   // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
-  if ((!subState.isPro || subState.isTrial) && settings.resolvedLanguage != 'am') {
+  if (!subState.hasAllVoices && settings.resolvedLanguage != 'am') {
     settings = settings.copyWith(language: 'am');
     await repo.saveSetting('language', 'am');
   }

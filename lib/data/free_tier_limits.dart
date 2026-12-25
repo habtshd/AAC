@@ -35,11 +35,18 @@ class FreeTierLimits {
   static const int maxFolders = 1;
   static const int maxCategories = 1;
 
+  /// Tile, folder and category limits: the trial and the free plan.
   static bool get limited => enabled && !adminUnlocked;
 
+  /// The 30-day trial is over and nothing was bought.
+  static bool voicesLocked = false;
+
+  /// Only Amharic with the female voice.
+  static bool get voicesLimited => voicesLocked && !adminUnlocked;
+
   static void check(String what, int existing, int max) {
-    if (limited && (freeEnded || existing >= max)) {
-      throw FreeTierLimitException(what, limit: max, ended: freeEnded);
+    if (limited && existing >= max) {
+      throw FreeTierLimitException(what, limit: max);
     }
   }
 }

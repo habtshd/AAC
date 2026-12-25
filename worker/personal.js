@@ -12,7 +12,10 @@
 //           /api/auth/billing/{me,checkout,payments/:id/reference,payments/:id/cancel}
 //           /api/admin/billing/payments[/:id]   (app Admin only)
 
-import { cycleDays, findMethod, loadPricing, normalizeCycle, pricingPublic, unitAmount } from './billing.js';
+import {
+  cycleDays, findMethod, loadPricing, normalizeCycle, parseReceiptImage, pricingPublic, RECEIPT_TABLE_SQL,
+  saveReceipt, unitAmount,
+} from './billing.js';
 import { caregiverAccess } from './clinic.js';
 
 const DAY_MS = 86400000;
@@ -56,6 +59,7 @@ export async function ensurePersonalSchema(env, sql) {
     WHERE status IN ('awaiting_payment', 'submitted');`);
   await run(`CREATE UNIQUE INDEX IF NOT EXISTS aac_user_payments_ref_uq ON aac_user_payments (lower(reference))
     WHERE reference <> '' AND status IN ('submitted', 'confirmed');`);
+  await run(RECEIPT_TABLE_SQL);
   _ready = true;
 }
 
@@ -216,6 +220,12 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
     if (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference)) {
       return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, headers);
     }
+    let image;
+    try {
+      image = parseReceiptImage(body.receipt_image);
+    } catch (err) {
+      return core.json({ error: err.message }, 400, headers);
+    }
     let res;
     try {
       res = await q(
@@ -229,6 +239,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
       throw err;
     }
     if (!(res.rows || []).length) return core.json({ error: 'This payment cannot accept a reference.' }, 409, headers);
+    if (image) await saveReceipt(q, 'user', Number(m[1]), image);
     await core.audit(env, sql, account.id, 'billing_reference', `payment ${m[1]}`, `${pm.id} ${reference}`);
     return core.json(await view(env, q, account), 200, headers);
   }
@@ -273,6 +284,16 @@ export async function handleAdminBillingRoutes(request, env, url, headers, sql, 
       phone: core.maskPhone ? core.maskPhone(r.phone) : '',
     }));
     return core.json({ payments: rows, awaiting_review: rows.filter((r) => r.status === 'submitted').length }, 200, headers);
+  }
+
+  const receipt = /^\/api\/admin\/billing\/receipts\/(user|org)\/(\d+)$/.exec(path);
+  if (receipt && method === 'GET') {
+    const res = await q('SELECT image FROM aac_payment_receipts WHERE kind = $1 AND payment_id = $2;', [
+      receipt[1], Number(receipt[2]),
+    ]);
+    const image = res.rows?.[0]?.image;
+    if (!image) return core.json({ error: 'No picture was attached to this payment.' }, 404, headers);
+    return core.json({ image }, 200, headers);
   }
 
   const m = /^\/api\/admin\/billing\/payments\/(\d+)$/.exec(path);

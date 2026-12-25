@@ -103,10 +103,10 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                       sub.isPro
                           ? '${sub.plan == SubscriptionPlan.yearly ? "Yearly" : sub.isTrial ? "Free Trial" : "Monthly"} • ${sub.daysRemaining} days left'
                           : sub.freeDaysLeft == null
-                              ? 'The free plan lasts 30 days.'
+                              ? 'The free trial lasts 30 days.'
                               : sub.freeDaysLeft == 0
-                                  ? 'Your free days are over. Talking still works; adding needs PRO.'
-                                  : 'Free plan: ${sub.freeDaysLeft} days left.',
+                                  ? 'Your free trial is over. You are on the free plan: Amharic, female voice.'
+                                  : 'Free trial: ${sub.freeDaysLeft} days left.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 14,
@@ -140,9 +140,9 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                     key: const Key('pro_free_card'),
                     title: 'Free',
                     priceLabel: '0 ETB',
-                    subtitle: '30 days',
+                    subtitle: 'After the 30-day trial',
                     accentColor: const Color(0xFF2E7D32),
-                    badgeText: !sub.isPro ? 'CURRENT' : 'INCLUDED',
+                    badgeText: !sub.hasAllVoices ? 'CURRENT' : 'INCLUDED',
                     icon: Icons.favorite_rounded,
                     features: const [
                       'Amharic, female voice',

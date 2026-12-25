@@ -152,7 +152,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   @override
   Widget build(BuildContext context) {
     const lang = kUiLanguage;
-    final isPro = ref.watch(subscriptionProvider).isPro;
+    final isPro = ref.watch(subscriptionProvider).hasAllVoices;
 
     String t(String en, String am, String om, String ti) => switch (lang) {
           'am' => am,

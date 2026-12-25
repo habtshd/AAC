@@ -16,7 +16,11 @@ import 'clinic_register_screen.dart';
 /// Signed in: a profile header, account details, and a short list of actions
 /// (edit name, change PIN, admin portal for admins, sign out).
 class AccountProfileScreen extends StatefulWidget {
-  const AccountProfileScreen({super.key, this.lang = 'am'});
+  const AccountProfileScreen(
+      {super.key, this.lang = 'am', this.popWhenSignedIn = false});
+
+  /// Goes back to the caller as soon as sign-in or registration succeeds.
+  final bool popWhenSignedIn;
 
   /// Active app language (`en`, `am`, `om`, `ti`).
   final String lang;
@@ -35,6 +39,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   final TextEditingController _newPin = TextEditingController();
 
   AccountInfo? _account;
+  Map<dynamic, dynamic>? _plan;
+  String? _planFor; // account the plan was asked for
   bool _loading = true;
   bool _busy = false;
   bool _registerMode = false;
@@ -136,6 +142,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           _pin.clear();
           _adminCode.clear();
         });
+        if (widget.popWhenSignedIn) Navigator.of(context).pop();
       });
 
   Future<void> _saveName() => _run(() async {
@@ -889,6 +896,61 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
 
   // ------------------------------------------------------------ signed in --
 
+  /// Asks the server for the plan once per account; the rows are simply left
+  /// out when it cannot be reached.
+  Future<void> _ensurePlan(String accountId) async {
+    if (_planFor == accountId) return;
+    _planFor = accountId;
+    _plan = null;
+    try {
+      final plan = await _api.plan();
+      if (mounted && _planFor == accountId) setState(() => _plan = plan);
+    } catch (_) {}
+  }
+
+  List<Widget> _planRows() {
+    final p = _plan;
+    if (p == null) return const [];
+    final plan = '${p['plan']}';
+    final free = plan == 'free' || plan == 'free_ended';
+    final until = (p[free ? 'free_ends_at' : 'paid_until'] as num?)?.toInt();
+    final name = switch (plan) {
+      'free' => t('Free trial', 'ነፃ ሙከራ', 'Yaalii bilisaa', 'ነፃ ፈተነ'),
+      'free_ended' => t('Free plan', 'ነፃ ዕቅድ', 'Karoora bilisaa', 'ነፃ መደብ'),
+      'pro' => 'PRO',
+      'clinic' => t('Clinic', 'ክሊኒክ', 'Kilinika', 'ክሊኒክ'),
+      'admin' => _roleLabel('admin'),
+      _ => plan,
+    };
+    final includes = plan == 'free_ended'
+        ? t('Amharic, female voice', 'አማርኛ፣ የሴት ድምፅ',
+            'Afaan Amaaraa, sagalee dubartii', 'ኣምሓርኛ፣ ናይ ሰበይቲ ድምፂ')
+        : t('All languages and voices', 'ሁሉም ቋንቋዎች እና ድምፆች',
+            'Afaanota fi sagaleewwan hunda', 'ኩሎም ቋንቋታትን ድምፅታትን');
+    Widget row(IconData icon, String label, String value, String key) =>
+        Column(children: [
+          const Divider(height: 1),
+          _detailRow(icon, label, value, key: Key(key)),
+        ]);
+    return [
+      row(Icons.workspace_premium_outlined,
+          t('Plan', 'ዕቅድ', 'Karoora', 'መደብ'), name, 'account_plan'),
+      if (plan == 'free')
+        row(
+            Icons.hourglass_bottom_outlined,
+            t('Days left', 'የቀሩ ቀናት', 'Guyyoota hafan', 'ዝተረፉ መዓልታት'),
+            '${p['free_days_left']}',
+            'account_days_left'),
+      if (until != null && plan != 'free_ended')
+        row(Icons.event_outlined,
+            t('Valid until', 'የሚያበቃበት', 'Hanga', 'ክሳብ'), _date(until),
+            'account_valid_until'),
+      row(Icons.record_voice_over_outlined,
+          t('Includes', 'የሚያካትተው', 'Kan hammatu', 'ዘጠቓልሎ'), includes,
+          'account_includes'),
+    ];
+  }
+
   Color _statusColor(String status) => switch (status) {
         'pending' => const Color(0xFFF9A825),
         'suspended' => const Color(0xFFD32F2F),
@@ -919,9 +981,13 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             const SizedBox(width: 12),
             Text(label,
                 style: TextStyle(color: Theme.of(context).colorScheme.outline)),
-            const Spacer(),
-            Text(value,
-                key: key, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(value,
+                  key: key,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            ),
           ],
         ),
       );
@@ -949,6 +1015,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       );
 
   List<Widget> _signedIn(AccountInfo a, ColorScheme scheme) {
+    _ensurePlan(a.id);
     final initial = [a.displayName, a.username ?? '', a.phone, '?']
         .firstWhere((v) => v.isNotEmpty)
         .characters
@@ -1045,6 +1112,28 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                       'ኣባል ዝኾንካሉ'),
                   _date(a.createdAt)),
             ],
+            if ((a.lastLoginAt ?? 0) > 0) ...[
+              const Divider(height: 1),
+              _detailRow(
+                  Icons.login_outlined,
+                  t('Last sign-in', 'መጨረሻ የገቡበት', 'Seensa dhumaa',
+                      'መጨረሻ ዝኣተኻሉ'),
+                  _date(a.lastLoginAt!),
+                  key: const Key('account_last_login')),
+            ],
+            if ((a.username ?? '').isNotEmpty) ...[
+              const Divider(height: 1),
+              _detailRow(
+                  Icons.alternate_email,
+                  t('Username', 'የተጠቃሚ ስም', 'Maqaa fayyadamaa', 'ስም ተጠቃሚ'),
+                  a.username!),
+            ],
+            if ((a.email ?? '').isNotEmpty) ...[
+              const Divider(height: 1),
+              _detailRow(Icons.mail_outline,
+                  t('Email', 'ኢሜይል', 'Imeelii', 'ኢሜይል'), a.email!),
+            ],
+            ..._planRows(),
           ],
         ),
       ),

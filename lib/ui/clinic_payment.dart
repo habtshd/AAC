@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/account_api.dart';
 import 'admin_widgets.dart';
@@ -47,6 +51,44 @@ class _ClinicPaymentCardState extends State<ClinicPaymentCard> {
   bool _busy = false;
   String? _error;
   String? _method;
+  Uint8List? _photo;
+  String? _photoType;
+
+  /// The server refuses a data URL much longer than this many bytes make.
+  static const _maxPhotoBytes = 1400000;
+
+  Future<void> _pickPhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final type = _imageType(bytes);
+      if (!mounted) return;
+      setState(() {
+        if (type == null) {
+          _error = 'The receipt must be a JPG, PNG or WEBP picture.';
+        } else if (bytes.length > _maxPhotoBytes) {
+          _error = 'The receipt picture is too large. Choose a smaller one.';
+        } else {
+          _photo = bytes;
+          _photoType = type;
+          _error = null;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'The picture could not be opened.');
+    }
+  }
+
+  /// Read from the first bytes: a resized picture may not keep its file name.
+  static String? _imageType(Uint8List b) {
+    if (b.length < 12) return null;
+    if (b[0] == 0xFF && b[1] == 0xD8) return 'jpeg';
+    if (b[0] == 0x89 && b[1] == 0x50) return 'png';
+    if (b[0] == 0x52 && b[1] == 0x49 && b[8] == 0x57 && b[9] == 0x45) return 'webp';
+    return null;
+  }
 
   @override
   void initState() {
@@ -89,7 +131,12 @@ class _ClinicPaymentCardState extends State<ClinicPaymentCard> {
   Future<void> _submit() => _run(
         () => widget.api.postJson(
             '${widget.endpoint}/$_id/reference',
-            {'reference': _ref.text.trim(), if (_method != null) 'method': _method}),
+            {
+              'reference': _ref.text.trim(),
+              if (_method != null) 'method': _method,
+              if (_photo != null)
+                'receipt_image': 'data:image/$_photoType;base64,${base64Encode(_photo!)}',
+            }),
         'Receipt reference sent for verification',
       );
 
@@ -221,6 +268,28 @@ class _ClinicPaymentCardState extends State<ClinicPaymentCard> {
               helper: 'Type the reference from your receipt (Telebirr, CBE Birr or bank).',
               onSubmitted: _busy ? null : _submit,
             ),
+            if (_photo != null) ...[
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.memory(_photo!, height: 160, fit: BoxFit.contain),
+                ),
+              ),
+              Center(
+                child: TextButton(
+                  onPressed: _busy ? null : () => setState(() => _photo = null),
+                  child: const Text('Remove picture'),
+                ),
+              ),
+            ],
+            ClinicButton(
+              key: const Key('clinic_payment_photo'),
+              label: _photo == null ? 'Attach receipt picture' : 'Change picture',
+              icon: Icons.image_outlined,
+              outlined: true,
+              onPressed: _busy ? null : _pickPhoto,
+            ),
+            const SizedBox(height: 10),
             ClinicButton(
               label: 'Submit receipt',
               icon: Icons.send_outlined,

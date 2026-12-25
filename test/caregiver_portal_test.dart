@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:ethiopian_aac/ui/account_profile_screen.dart';
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/account_api.dart';
@@ -117,6 +118,10 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const Key('caregiver_nav_plan')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    // Signed out, the plan page goes straight to sign-in.
+    expect(find.byType(AccountProfileScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AccountProfileScreen))).pop();
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.byKey(const Key('caregiver_plan_signin')), findsOneWidget);
     await tester.tap(find.byKey(const Key('caregiver_nav_account')));

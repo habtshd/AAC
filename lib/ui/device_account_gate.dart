@@ -107,7 +107,7 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   const Text(
-                      'An account is needed to use the app. The free plan lasts '
+                      'An account is needed to use the app. The free trial lasts '
                       '30 days. You need internet only for this step.',
                       textAlign: TextAlign.center),
                   const SizedBox(height: 24),

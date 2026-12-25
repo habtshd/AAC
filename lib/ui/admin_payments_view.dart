@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../services/account_api.dart';
@@ -64,6 +66,26 @@ class _AdminPaymentsViewState extends State<AdminPaymentsView> {
     }
   }
 
+  Future<void> _showPicture(String kind, int paymentId) async {
+    try {
+      final res = await widget.api.getJson('/api/admin/billing/receipts/$kind/$paymentId');
+      final bytes = base64Decode((res['image'] as String).split(',').last);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Receipt picture'),
+          content: InteractiveViewer(maxScale: 5, child: Image.memory(bytes, fit: BoxFit.contain)),
+          actions: [
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+          ],
+        ),
+      );
+    } on AccountApiException catch (e) {
+      if (mounted) toast(context, e.message);
+    }
+  }
+
   Widget _row({
     required String id,
     required String title,
@@ -72,6 +94,7 @@ class _AdminPaymentsViewState extends State<AdminPaymentsView> {
     required String status,
     VoidCallback? onConfirm,
     VoidCallback? onReject,
+    VoidCallback? onPicture,
   }) {
     return Padding(
       key: Key(id),
@@ -88,6 +111,12 @@ class _AdminPaymentsViewState extends State<AdminPaymentsView> {
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Pill(paymentStatusLabel(status), color: paymentStatusColor(status), dot: true),
+          if (onPicture != null)
+            OutlinedButton.icon(
+                key: Key('${id}_picture'),
+                onPressed: onPicture,
+                icon: const Icon(Icons.image_outlined),
+                label: const Text('Picture')),
           if (onConfirm != null)
             FilledButton.icon(
                 key: Key('${id}_confirm'),
@@ -145,6 +174,7 @@ class _AdminPaymentsViewState extends State<AdminPaymentsView> {
                           ].join(' · '),
                           amount: fmtBirr(asInt(p['amount_birr'])),
                           status: (p['status'] ?? '').toString(),
+                          onPicture: submitted ? () => _showPicture('org', asInt(p['id'])) : null,
                           onConfirm: submitted
                               ? () => _decide(path, 'confirm', (o['name'] ?? '').toString())
                               : null,
@@ -178,6 +208,9 @@ class _AdminPaymentsViewState extends State<AdminPaymentsView> {
                           ].join(' · '),
                           amount: fmtBirr(asInt(p['amount_birr'])),
                           status: (p['status'] ?? '').toString(),
+                          onPicture: (p['reference'] ?? '').toString().isNotEmpty
+                              ? () => _showPicture('user', asInt(p['id']))
+                              : null,
                           onConfirm: submitted ? () => _decide(path, 'confirm', who) : null,
                           onReject: submitted ? () => _decide(path, 'reject', who) : null,
                         );

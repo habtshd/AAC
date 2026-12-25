@@ -120,7 +120,7 @@ class AudioService {
   String voiceGender = 'female';
 
   /// The free plan speaks with the female voice only.
-  String get _allowedVoice => FreeTierLimits.limited ? 'female' : voiceGender;
+  String get _allowedVoice => FreeTierLimits.voicesLimited ? 'female' : voiceGender;
   late final Future<void> _initFuture;
   int _currentGen = 0;
   Completer<void>? _itemCompleter;
@@ -1079,7 +1079,7 @@ class AudioService {
     if (stored != null) return stored;
     // Not downloaded: PRO users get the clip from the cloud (and keep it).
     final fetch = cloudClip;
-    if (fetch == null || FreeTierLimits.limited) return null;
+    if (fetch == null || FreeTierLimits.voicesLimited) return null;
     // A clip the cloud just failed to give is not asked for again right away,
     // so the next tap of that word does not wait a second time.
     final missedAt = _cloudMisses[norm];
