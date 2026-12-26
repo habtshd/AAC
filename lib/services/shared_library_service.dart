@@ -1,6 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:path/path.dart' as p;
 
+import '../app_config.dart';
+import 'media_store.dart';
 import 'web_user_identity.dart';
 
 /// An item shared to the Community Library with its original destination metadata.
@@ -28,6 +35,21 @@ class SharedLibraryItem {
   final String? categorySlug;
   final String? communicatorCategory;
   final int createdAt;
+
+  /// A copy with its picture and sound paths passed through [map].
+  SharedLibraryItem withMedia(String? Function(String? path) map) =>
+      SharedLibraryItem(
+        id: id,
+        ownerId: ownerId,
+        labelAm: labelAm,
+        labelEn: labelEn,
+        imagePath: map(imagePath),
+        audioAmPath: map(audioAmPath),
+        intention: intention,
+        categorySlug: categorySlug,
+        communicatorCategory: communicatorCategory,
+        createdAt: createdAt,
+      );
 
   String destinationBadge(String language) {
     final isAm = language == 'am';
@@ -78,7 +100,65 @@ class SharedLibraryItem {
 /// Manages publishing user-created items to the shared Community Library
 /// and browsing/importing items into the current user's private workspace.
 class SharedLibraryService {
-  SharedLibraryService._();
+  SharedLibraryService._()
+      : _testDio = null,
+        _testMediaDir = null;
+
+  /// Talks to the server through [dio], as the installed app does.
+  @visibleForTesting
+  SharedLibraryService.withServer(Dio dio, Directory mediaDir)
+      : _testDio = dio,
+        _testMediaDir = mediaDir;
+
+  final Dio? _testDio;
+  final Directory? _testMediaDir;
+
+  /// The web app and the installed Android app read the server's library.
+  bool get _readsServer => kIsWeb || _testDio != null || Platform.isAndroid;
+
+  /// Android has no page address, so server paths need the full one.
+  String? _fullUrl(String? path) =>
+      !kIsWeb && path != null && path.startsWith('/api/media/')
+          ? '${aacWorkerBase()}$path'
+          : path;
+
+  /// Saves a server picture or sound on the device, so it works offline.
+  /// Returns anything that is not a server file unchanged.
+  Future<String?> saveForOffline(String? path) async {
+    if (kIsWeb || path == null || !path.startsWith('https://')) return path;
+    final resp = await (_testDio ?? _buildDio()).get<List<int>>(
+      path,
+      options: Options(
+        responseType: ResponseType.bytes,
+        receiveTimeout: const Duration(minutes: 2),
+      ),
+    );
+    final bytes = resp.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FileSystemException('Empty download');
+    }
+    final type = (resp.headers.value(Headers.contentTypeHeader) ?? '')
+        .split(';')
+        .first
+        .trim();
+    final ext = const <String, String>{
+          'image/png': '.png',
+          'image/jpeg': '.jpg',
+          'image/webp': '.webp',
+          'image/gif': '.gif',
+          'audio/mpeg': '.mp3',
+          'audio/mp4': '.m4a',
+          'audio/wav': '.wav',
+          'audio/webm': '.webm',
+          'audio/ogg': '.ogg',
+        }[type] ??
+        p.extension(Uri.parse(path).path);
+    final dir = _testMediaDir ?? await getCustomMediaDirectory();
+    final name = sha256.convert(utf8.encode(path)).toString().substring(0, 24);
+    final file = File(p.join(dir.path, 'lib_$name$ext'));
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  }
 
   static final SharedLibraryService instance = SharedLibraryService._();
 
@@ -100,15 +180,18 @@ class SharedLibraryService {
       );
 
   Future<List<SharedLibraryItem>> fetchItems() async {
-    if (!kIsWeb) {
+    if (!_readsServer) {
       return List<SharedLibraryItem>.unmodifiable(_memoryItems.reversed);
     }
-    final resp = await _buildDio().get<dynamic>('/api/library');
+    final resp = await (_testDio ?? _buildDio())
+        .get<dynamic>(kIsWeb ? '/api/library' : '${aacWorkerBase()}/api/library');
     final data = resp.data;
     if (data is Map && data['items'] is List) {
       return (data['items'] as List)
           .whereType<Map>()
-          .map((m) => SharedLibraryItem.fromJson(Map<String, dynamic>.from(m)))
+          .map((m) => SharedLibraryItem.fromJson(<String, dynamic>{
+                ...Map<String, dynamic>.from(m),
+              }).withMedia(_fullUrl))
           .toList(growable: false);
     }
     return const <SharedLibraryItem>[];

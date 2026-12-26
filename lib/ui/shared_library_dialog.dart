@@ -188,6 +188,7 @@ class _SharedLibraryBrowserDialogState
   String? _error;
   List<SharedLibraryItem> _items = const <SharedLibraryItem>[];
   final Set<int> _addedIds = <int>{};
+  final Set<int> _addingIds = <int>{};
   bool _addedAny = false;
 
   @override
@@ -222,6 +223,22 @@ class _SharedLibraryBrowserDialogState
     final text = item.labelAm.trim();
     if (text.isEmpty) return;
 
+    if (!_addingIds.add(item.id)) return;
+
+    final String? image;
+    final String? audio;
+    try {
+      // Kept on the device so the new tile also works offline.
+      image = await widget.service.saveForOffline(item.imagePath);
+      audio = await widget.service.saveForOffline(item.audioAmPath);
+    } catch (_) {
+      _addingIds.remove(item.id);
+      if (!mounted) return;
+      setState(() => _error =
+          'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።');
+      return;
+    }
+
     final intention = CommunicationIntention.tryParse(item.intention);
     final templateType = switch (intention) {
       CommunicationIntention.greeting => 'greeting',
@@ -244,11 +261,11 @@ class _SharedLibraryBrowserDialogState
           sentenceOverrideEn: text,
           sentenceOverrideOm: text,
           sentenceOverrideTi: text,
-          imagePath: item.imagePath,
-          audioAm: item.audioAmPath,
-          audioEn: item.audioAmPath,
-          audioOm: item.audioAmPath,
-          audioTi: item.audioAmPath,
+          imagePath: image,
+          audioAm: audio,
+          audioEn: audio,
+          audioOm: audio,
+          audioTi: audio,
           communicatorCategory: item.communicatorCategory ?? 'responses',
           templateType: templateType,
         ),
@@ -271,10 +288,10 @@ class _SharedLibraryBrowserDialogState
             textEn: text,
             textOm: text,
             textTi: text,
-            audioAm: item.audioAmPath,
-            audioEn: item.audioAmPath,
-            audioOm: item.audioAmPath,
-            audioTi: item.audioAmPath,
+            audioAm: audio,
+            audioEn: audio,
+            audioOm: audio,
+            audioTi: audio,
             isCustomOverride: true,
           ),
         );
@@ -288,6 +305,8 @@ class _SharedLibraryBrowserDialogState
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');
+    } finally {
+      _addingIds.remove(item.id);
     }
   }
 
