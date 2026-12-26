@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/auth_token_store.dart';
 import '../services/voice_pack_service.dart';
 import '../services/voice_pack_store.dart';
 import '../providers.dart';
@@ -24,8 +23,7 @@ class VoicePacksScreen extends ConsumerStatefulWidget {
 }
 
 class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
-  late final VoicePackService _service = widget.service ??
-      VoicePackService(authTokenProvider: () async => readAuthToken());
+  late final VoicePackService _service = widget.service ?? ref.read(voicePackServiceProvider);
 
   List<VoicePackInfo> _packs = const [];
   bool _loading = true;
@@ -33,6 +31,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   final Map<String, VoicePackProgress> _progress = {};
   final Map<String, CancelToken> _cancels = {};
   final Set<String> _downloaded = {};
+  final Set<String> _updates = {};
 
   @override
   void initState() {
@@ -63,13 +62,22 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     });
     try {
       final packs = await _service.fetchCatalog();
-      final saved = <String>[
-        for (final pack in packs)
-          if (await isVoicePackDownloaded(pack.id)) pack.id,
-      ];
+      final saved = <String>[];
+      final outdated = <String>[];
+      for (final pack in packs) {
+        final version = await downloadedVoicePackVersion(pack.id);
+        if (version == null) continue;
+        saved.add(pack.id);
+        if (version != pack.version) outdated.add(pack.id);
+      }
       if (!mounted) return;
       setState(() {
-        _downloaded.addAll(saved);
+        _downloaded
+          ..clear()
+          ..addAll(saved);
+        _updates
+          ..clear()
+          ..addAll(outdated);
         _packs = packs;
         _loading = false;
       });
@@ -115,9 +123,11 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
       if (!cancel.isCancelled) {
         setState(() {
           _downloaded.add(pack.id);
+          _updates.remove(pack.id);
           _cancels.remove(pack.id);
           _progress.remove(pack.id);
         });
+        ref.invalidate(voicePackUpdatesProvider);
       }
     } catch (e) {
       if (!mounted) return;
@@ -152,7 +162,11 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   Future<void> _remove(VoicePackInfo pack) async {
     await _service.removePack(pack.id);
     if (!mounted) return;
-    setState(() => _downloaded.remove(pack.id));
+    setState(() {
+      _downloaded.remove(pack.id);
+      _updates.remove(pack.id);
+    });
+    ref.invalidate(voicePackUpdatesProvider);
   }
 
   @override
@@ -357,6 +371,38 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   ),
               ],
             ),
+            if (isPro && !isDownloading && _updates.contains(pack.id)) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const SoundUpdateMark(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t('New sounds available', 'አዲስ ድምፆች አሉ',
+                          'Sagaleewwan haaraan jiru', 'ሓደስቲ ድምፅታት ኣለዉ'),
+                      style: const TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      key: Key('voice_pack_update_${pack.id}'),
+                      icon: const Icon(Icons.sync_rounded, size: 18),
+                      label: Text(
+                        t('Update', 'አዘምን', 'Haaromsi', 'ኣሐድስ'),
+                        style: const TextStyle(fontFamily: 'Menbere'),
+                      ),
+                      onPressed: () => _download(pack),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (isDownloading) ...[
               const SizedBox(height: 10),
               LinearProgressIndicator(value: active.fraction),

@@ -279,7 +279,7 @@ void main() {
               // 1. Home screen checks
               final ctxHome = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Home';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxHome: $errors');
-              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxHome');
+              expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing, reason: 'Icons forbidden on $ctxHome');
               expect(find.byType(TextField), findsNothing);
               expect(find.byKey(const Key('fixed_bar_help')), findsNothing);
               expect(find.byKey(const Key('communicator_sentence_popup')), findsNothing);
@@ -307,7 +307,7 @@ void main() {
 
               final ctxSub = '${size.width.toInt()}x${size.height.toInt()}@${scale}x RequestCategories';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxSub: $errors');
-              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxSub');
+              expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing, reason: 'Icons forbidden on $ctxSub');
               expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
               assertMinTouchTargets(tester, viewport: size, contextLabel: ctxSub);
 
@@ -319,7 +319,7 @@ void main() {
 
               final ctxCat = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Food';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxCat: $errors');
-              expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxCat');
+              expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing, reason: 'Icons forbidden on $ctxCat');
               expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
               assertMinTouchTargets(tester, viewport: size, contextLabel: ctxCat);
             } finally {

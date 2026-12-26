@@ -27,6 +27,18 @@ Future<Source?> readVoicePackSourceImpl(String packId, String filename) async {
   return null;
 }
 
+Future<Uint8List?> readVoicePackBytesImpl(
+    String packId, String filename) async {
+  try {
+    final file = File('${(await _packDir(packId)).path}/$filename');
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    return bytes.isEmpty ? null : bytes;
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<bool> hasVoicePackFileImpl(String packId, String filename) async {
   try {
     final file = File('${(await _packDir(packId)).path}/$filename');

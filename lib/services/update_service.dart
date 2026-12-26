@@ -164,6 +164,7 @@ class UpdateService {
     Future<bool> Function()? requestInstallPermission,
     Future<bool> Function(String apkPath)? openApkInstaller,
     this.deleteApkImmediatelyAfterLaunch = false,
+    this.retryDelay = const Duration(seconds: 3),
   })  : _repo = repository,
         _hasCustomDio = dio != null,
         _hasCustomTempDir = getTempDirectory != null,
@@ -198,6 +199,12 @@ class UpdateService {
   /// When true (useful in tests), deletes the downloaded APK immediately after
   /// `openApkInstaller` succeeds; on real devices it is also cleaned up on next launch.
   final bool deleteApkImmediatelyAfterLaunch;
+
+  /// Pause before continuing a download whose connection dropped.
+  final Duration retryDelay;
+
+  /// Gives up after this many drops in a row without receiving anything.
+  static const int _maxStalledAttempts = 5;
 
   static const String keyLastUpdateCheckAt = 'update_last_check_at';
   static const String keyPendingCleanupApkPath = 'update_pending_apk_path';
@@ -440,6 +447,81 @@ class UpdateService {
     return digest.toString().toLowerCase();
   }
 
+  /// Streams [url] into [file] and returns the number of bytes written. When
+  /// the connection drops it asks only for the missing part and appends it.
+  Future<int> _downloadWithResume(
+    String url,
+    File file, {
+    void Function(int percent)? onProgressPercent,
+    CancelToken? cancelToken,
+  }) async {
+    var received = 0;
+    var total = -1;
+    var stalled = 0;
+    while (true) {
+      final before = received;
+      try {
+        final response = await _dio.get<ResponseBody>(
+          url,
+          cancelToken: cancelToken,
+          options: Options(
+            responseType: ResponseType.stream,
+            // Longest silence tolerated before the download is retried.
+            receiveTimeout: const Duration(seconds: 60),
+            headers: received > 0 ? {'range': 'bytes=$received-'} : null,
+          ),
+        );
+        final body = response.data;
+        final resumed = response.statusCode == 206;
+        if (body == null || (response.statusCode != 200 && !resumed)) {
+          throw DioException.badResponse(
+            statusCode: response.statusCode ?? 0,
+            requestOptions: response.requestOptions,
+            response: response,
+          );
+        }
+        // A server that ignores the range sends the whole file again.
+        if (!resumed) received = 0;
+        final length = int.tryParse(
+            body.headers[Headers.contentLengthHeader]?.firstOrNull ?? '');
+        if (length != null) total = received + length;
+
+        // Write each chunk straight to disk; the APK can be hundreds of MB.
+        final output = file.openSync(
+            mode: received > 0 ? FileMode.append : FileMode.write);
+        try {
+          await for (final chunk in body.stream) {
+            if (cancelToken != null && cancelToken.isCancelled) {
+              throw DioException.requestCancelled(
+                requestOptions: response.requestOptions,
+                reason: 'Cancelled by user',
+              );
+            }
+            output.writeFromSync(chunk);
+            received += chunk.length;
+            if (total > 0) {
+              onProgressPercent?.call(
+                  ((received / total) * 100).round().clamp(0, 100));
+            }
+          }
+          output.flushSync();
+        } finally {
+          output.closeSync();
+        }
+        if (total <= 0 || received >= total) return received;
+        throw const HttpException('Download ended early');
+      } catch (e) {
+        final cancelled = cancelToken?.isCancelled ?? false;
+        final refused =
+            e is DioException && e.type == DioExceptionType.badResponse;
+        if (cancelled || refused || e is FileSystemException) rethrow;
+        stalled = received > before ? 0 : stalled + 1;
+        if (stalled >= _maxStalledAttempts) rethrow;
+        await Future<void>.delayed(retryDelay);
+      }
+    }
+  }
+
   /// Downloads the APK from [updateInfo.apkUrl] to the temporary directory,
   /// verifies its SHA-256 checksum (if provided), requests install permission,
   /// and opens the Android package installer.
@@ -513,48 +595,9 @@ class UpdateService {
 
       onProgressPercent?.call(0);
 
-      final response = await _dio.get<ResponseBody>(
-        updateInfo.apkUrl,
-        cancelToken: cancelToken,
-        options: Options(
-          responseType: ResponseType.stream,
-          receiveTimeout: const Duration(minutes: 10),
-        ),
-      );
-
-      final body = response.data;
-      if (response.statusCode != 200 || body == null) {
-        return const UpdateInstallResult(
-          status: UpdateInstallStatus.failed,
-          messageAm: UpdateMessagesAm.downloadFailed,
-        );
-      }
-
-      final totalHeader =
-          body.headers[Headers.contentLengthHeader]?.firstOrNull;
-      final totalBytes = int.tryParse(totalHeader ?? '') ?? -1;
-      int receivedBytes = 0;
-      // Write each chunk straight to disk; the APK can be hundreds of MB.
-      final output = apkFile.openSync(mode: FileMode.write);
-      try {
-        await for (final chunk in body.stream) {
-          if (cancelToken != null && cancelToken.isCancelled) {
-            throw DioException.requestCancelled(
-              requestOptions: response.requestOptions,
-              reason: 'Cancelled by user',
-            );
-          }
-          output.writeFromSync(chunk);
-          receivedBytes += chunk.length;
-          if (totalBytes > 0) {
-            final pct = ((receivedBytes / totalBytes) * 100).round().clamp(0, 100);
-            onProgressPercent?.call(pct);
-          }
-        }
-        output.flushSync();
-      } finally {
-        output.closeSync();
-      }
+      final receivedBytes =
+          await _downloadWithResume(updateInfo.apkUrl, apkFile,
+              onProgressPercent: onProgressPercent, cancelToken: cancelToken);
 
       if (receivedBytes == 0) {
         apkFile.deleteSync();

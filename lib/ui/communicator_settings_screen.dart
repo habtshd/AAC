@@ -277,6 +277,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
       required String label,
       required VoidCallback onTap,
       bool primary = false,
+      IconData? icon,
+      Widget? trailing,
     }) {
       return Material(
         key: buttonKey,
@@ -294,14 +296,29 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 42),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Menbere',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: primary ? onAccent : textColor,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: primary ? onAccent : textColor),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: primary ? onAccent : textColor,
+                    ),
+                  ),
+                ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  trailing,
+                ],
+              ],
             ),
           ),
         ),
@@ -683,6 +700,13 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 ),
                                 actionPill(
                                   buttonKey: const Key('settings_voice_packs'),
+                                  trailing: (ref
+                                              .watch(voicePackUpdatesProvider)
+                                              .valueOrNull
+                                              ?.isNotEmpty ??
+                                          false)
+                                      ? const SoundUpdateMark()
+                                      : null,
                                   label: t(
                                     'Voice Packs',
                                     'የድምፅ ጥቅሎች',
@@ -1073,10 +1097,29 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                       'Haaromsa barbaadi',
                                       'ምምሕያሽ ድለ',
                                     ),
+                                    icon: Icons.download_rounded,
                                     onTap: checkForAppUpdate,
                                   ),
                               ],
                             ),
+                            if (!kIsWeb &&
+                                defaultTargetPlatform == TargetPlatform.android)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  t(
+                                    'Tap "Check for update" to get the new version of the app. Internet is needed.',
+                                    'አዲሱን የመተግበሪያ ስሪት ለማግኘት "ማሻሻያ ይፈልጉ" የሚለውን ይንኩ። ኢንተርኔት ያስፈልጋል።',
+                                    'Appii haaraa argachuuf "Haaromsa barbaadi" tuqi. Interneetiin barbaachisaadha.',
+                                    'ሓድሽ ስሪት ናይቲ ኣፕ ንምርካብ "ምምሕያሽ ድለ" ጠውቑ። ኢንተርኔት የድሊ።',
+                                  ),
+                                  style: TextStyle(
+                                    fontFamily: 'Menbere',
+                                    fontSize: 12.5,
+                                    color: textColor,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
 

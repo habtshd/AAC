@@ -441,14 +441,14 @@ void main() {
       await _pumpSettleSafe(tester);
 
       // Zero icons anywhere in Edit Mode Home
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       expect(find.byKey(const Key('edit_category_btn_request_want')), findsOneWidget);
 
       // 1. Edit Home Category 'Request' via its corner Edit badge
       await tester.tap(find.byKey(const Key('edit_category_btn_request_want')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CustomWordFormScreen), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       // Category folder editor hides Audio/Category dropdown/Grammar sections
       expect(find.byKey(const Key('custom_category_dropdown')), findsNothing);
       expect(find.byKey(const Key('custom_audio_record_en')), findsNothing);
@@ -465,7 +465,7 @@ void main() {
       await tester.tap(find.byKey(const Key('custom_image_symbol_btn')));
       await _pumpSettleSafe(tester);
       expect(find.byKey(const Key('symbol_picker_search_field')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       await tester.enterText(
         find.byKey(const Key('symbol_picker_search_field')),
         'water',
@@ -534,7 +534,7 @@ void main() {
           );
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       // Bundled phrases no longer render empty placeholders
       expect(find.byKey(const Key('placeholder_tile_phrase_0')), findsNothing);
 

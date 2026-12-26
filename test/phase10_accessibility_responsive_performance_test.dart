@@ -292,7 +292,7 @@ void main() {
           );
           await _pumpLoaded(tester);
           expect(errors, isEmpty, reason: '${v.$3} Main Hub error: $errors');
-          expect(find.byType(Icon), findsNothing);
+          expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
           // Navigate to Request -> Food -> select Water
           await tester.tap(find.byKey(const Key('hub_tile_request_want')));

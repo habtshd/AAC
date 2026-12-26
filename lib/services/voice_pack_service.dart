@@ -105,10 +105,34 @@ class VoicePackService {
         .toList();
   }
 
+  /// Downloaded packs whose sounds were changed on the server since. Throws
+  /// when the server cannot be reached.
+  Future<Set<String>> packsWithUpdates() async {
+    final saved = <String, String>{};
+    for (final id in kVoicePackIds) {
+      final version = await downloadedVoicePackVersion(id);
+      if (version != null) saved[id] = version;
+    }
+    if (saved.isEmpty) return const {};
+    return {
+      for (final pack in await fetchCatalog())
+        if (saved.containsKey(pack.id) && saved[pack.id] != pack.version)
+          pack.id,
+    };
+  }
+
+  static Future<bool> _isStored(
+      String packId, String name, String expectedSha) async {
+    if (expectedSha.isEmpty) return hasVoicePackFile(packId, name);
+    final bytes = await readVoicePackBytes(packId, name);
+    return bytes != null && sha256.convert(bytes).toString() == expectedSha;
+  }
+
   /// Downloads every missing/changed MP3 in [packId] for offline playback.
   ///
   /// Requires an active PRO (or admin) Bearer token from [_authTokenProvider].
-  /// Skips files already stored locally so interrupted downloads resume cleanly.
+  /// Skips files already stored with the same content, 
+  /// interrupted downloads resume and updates only fetch the changed clips.
   Future<void> downloadPack(
     String packId, {
     void Function(VoicePackProgress progress)? onProgress,
@@ -138,7 +162,7 @@ class VoicePackService {
       final expectedSha = (entry['sha256'] ?? '').toString();
       if (name.isEmpty) continue;
 
-      if (await hasVoicePackFile(packId, name)) {
+      if (await _isStored(packId, name, expectedSha)) {
         completed++;
         downloadedBytes += size;
         onProgress?.call(VoicePackProgress(
@@ -152,6 +176,8 @@ class VoicePackService {
 
       final resp = await _dio.get<List<int>>(
         '/api/voice-packs/$packId/file/$name',
+        // Clips are cached for a year: the hash gets past an older recording.
+        queryParameters: expectedSha.isEmpty ? null : {'v': expectedSha},
         options: await _authOptions(responseType: ResponseType.bytes),
         cancelToken: cancelToken,
       );
@@ -166,6 +192,9 @@ class VoicePackService {
         }
       }
       await storeVoicePackFile(packId, name, bytes);
+      if (!await _isStored(packId, name, expectedSha)) {
+        throw StateError('Could not save $packId/$name');
+      }
       completed++;
       downloadedBytes += bytes.length;
       onProgress?.call(VoicePackProgress(
@@ -176,8 +205,9 @@ class VoicePackService {
       ));
     }
     if (files.isNotEmpty && cancelToken?.isCancelled != true) {
-      await storeVoicePackFile(
-          packId, kVoicePackCompleteMarker, Uint8List.fromList(const [1]));
+      final version = (manifest['version'] ?? '1').toString();
+      await storeVoicePackFile(packId, kVoicePackCompleteMarker,
+          Uint8List.fromList(utf8.encode(version)));
     }
   }
 

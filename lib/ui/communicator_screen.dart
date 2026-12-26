@@ -1300,6 +1300,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     }
                   }
                   if (!context.mounted) return;
+                  ref.invalidate(voicePackUpdatesProvider);
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const CommunicatorSettingsScreen(),
@@ -1725,6 +1726,11 @@ class CommunicatorScreen extends ConsumerWidget {
                 }
 
                 final bottomMenu = CommunicatorOverlappedBottomMenu(
+                  soundUpdate: ref
+                          .watch(voicePackUpdatesProvider)
+                          .valueOrNull
+                          ?.isNotEmpty ??
+                      false,
                   spec: spec,
                   strings: strings,
                   highContrast: hc,

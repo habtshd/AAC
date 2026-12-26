@@ -27,9 +27,10 @@ function s3Base(env) {
   return `${endpoint}/${bucket}`;
 }
 
-async function fetchS3Object(env, objectKey) {
+// `fresh` skips Cloudflare's copy, which can be an older recording.
+async function fetchS3Object(env, objectKey, fresh = false) {
   if (!env.NEON_S3_ENDPOINT) return null;
-  const resp = await fetch(`${s3Base(env)}/${objectKey}`);
+  const resp = await fetch(`${s3Base(env)}/${objectKey}`, fresh ? { cache: 'no-store' } : undefined);
   if (!resp.ok) return null;
   return resp;
 }
@@ -65,7 +66,7 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
 
   // 1. Public catalog: pack IDs, labels, file counts, and sizes.
   if (path === '/api/voice-packs') {
-    const upstream = await fetchS3Object(env, 'voice_packs/manifest.json');
+    const upstream = await fetchS3Object(env, 'voice_packs/manifest.json', true);
     if (!upstream) {
       return json({ error: 'Voice pack catalog not uploaded yet.' }, 404, headers);
     }
@@ -86,14 +87,14 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
   if (rest.length === 2 && rest[1] === 'manifest') {
     const auth = await requireProAccount(request, env, sql, deps, headers);
     if (!auth.ok) return auth.response;
-    const upstream = await fetchS3Object(env, `voice_packs/${packId}.manifest.json`);
+    const upstream = await fetchS3Object(env, `voice_packs/${packId}.manifest.json`, true);
     if (!upstream) {
       return json({ error: 'Voice pack manifest not found.' }, 404, headers);
     }
     const text = await upstream.text();
     return new Response(text, {
       status: 200,
-      headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=300' },
+      headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
     });
   }
 
@@ -105,7 +106,7 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
     }
     const auth = await requireProAccount(request, env, sql, deps, headers);
     if (!auth.ok) return auth.response;
-    const upstream = await fetchS3Object(env, `voice_packs/${packId}/${filename}`);
+    const upstream = await fetchS3Object(env, `voice_packs/${packId}/${filename}`, url.searchParams.has('v'));
     if (!upstream) {
       return json({ error: 'Voice clip not found.' }, 404, headers);
     }

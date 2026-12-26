@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'communicator_responsive.dart';
@@ -391,6 +392,28 @@ class _CommunicatorSentencePopupState extends State<CommunicatorSentencePopup> {
   }
 }
 
+/// Orange mark: downloaded sounds have a newer version to download.
+class SoundUpdateMark extends StatelessWidget {
+  const SoundUpdateMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          color: const Color(0xFFC2410C),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1.5),
+        ),
+        child: const Icon(
+          Icons.sync_rounded,
+          size: 14,
+          color: Colors.white,
+          semanticLabel: 'Sound update',
+        ),
+      );
+}
+
 /// Compact 1-row bottom menu bar housing: Home, Search, `+`,
 /// and Settings so tiles get maximum screen space above system navigation bars.
 class CommunicatorOverlappedBottomMenu extends StatelessWidget {
@@ -405,6 +428,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
     required this.onToggleSearch,
     required this.onQuickAdd,
     required this.onSettings,
+    this.soundUpdate = false,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -416,6 +440,9 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   final VoidCallback onToggleSearch;
   final VoidCallback onQuickAdd;
   final VoidCallback onSettings;
+
+  /// Shows the update mark on Settings: downloaded sounds have a new version.
+  final bool soundUpdate;
 
   /// Space the menu takes; pages add it below their last tile.
   static const double height = 64;
@@ -441,6 +468,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
       required VoidCallback onPressed,
       bool highlighted = false,
       bool primary = false,
+      IconData? icon,
     }) {
       final bg = primary ? accentBg : (highlighted ? activeBg : normalBg);
       final fg = primary
@@ -469,14 +497,24 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontFamily: 'Menbere',
-              fontWeight: FontWeight.w700,
-              fontSize: primary ? 20 : (spec.isPhonePortrait ? 12.5 : 13.5),
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 15),
+                const SizedBox(width: 3),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontWeight: FontWeight.w700,
+                  fontSize:
+                      primary ? 20 : (spec.isPhonePortrait ? 12.5 : 13.5),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -521,10 +559,27 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             Expanded(
-              child: buildMenuButton(
-                buttonKey: const Key('communicator_settings_button'),
-                label: strings.settings,
-                onPressed: onSettings,
+              child: Stack(
+                clipBehavior: Clip.none,
+                fit: StackFit.passthrough,
+                children: [
+                  buildMenuButton(
+                    buttonKey: const Key('communicator_settings_button'),
+                    label: strings.settings,
+                    // Only the installed Android app downloads updates.
+                    icon: !kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.android
+                        ? Icons.download_rounded
+                        : null,
+                    onPressed: onSettings,
+                  ),
+                  if (soundUpdate)
+                    const Positioned(
+                      top: -5,
+                      right: -3,
+                      child: IgnorePointer(child: SoundUpdateMark()),
+                    ),
+                ],
               ),
             ),
           ],

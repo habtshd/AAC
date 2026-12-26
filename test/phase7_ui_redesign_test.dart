@@ -584,7 +584,7 @@ void main() {
       expect(find.byKey(const Key('quick_add_folder_dialog')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_choose_image_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_upload_image_btn')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       await tester.tap(find.byKey(const Key('quick_add_cancel_btn')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -633,7 +633,7 @@ void main() {
       expect(find.byKey(const Key('quick_add_record_audio_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_upload_audio_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_library_audio_btn')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
       await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ቦርሳ እፈልጋለሁ');
       await tester.tap(find.byKey(const Key('quick_add_save_btn')));
@@ -709,7 +709,7 @@ void main() {
       expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
       expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
       expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
       await tester.ensureVisible(find.byKey(const Key('quick_add_text_field')));
       await tester.enterText(find.byKey(const Key('quick_add_text_field')), 'ሰላም!');
@@ -737,7 +737,7 @@ void main() {
       expect(find.byKey(const Key('category_long_press_editor_dialog')), findsOneWidget);
       expect(find.byKey(const Key('tile_spotlight_preview')), findsOneWidget);
       expect(find.byKey(const Key('tile_edit_size_section')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
       await tester.ensureVisible(find.byKey(const Key('tile_size_large_btn')));
       await tester.tap(find.byKey(const Key('tile_size_large_btn')));
@@ -787,7 +787,7 @@ void main() {
       expect(find.byKey(const Key('quick_add_record_audio_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_upload_audio_btn')), findsOneWidget);
       expect(find.byKey(const Key('quick_add_library_audio_btn')), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
       await tester.ensureVisible(find.byKey(const Key('text_size_large_btn')));
       await tester.tap(find.byKey(const Key('text_size_large_btn')));
@@ -897,7 +897,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const Key('hub_edit_delete_btn')), findsOneWidget);
-        expect(find.byType(Icon), findsNothing);
+        expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
         await tester.ensureVisible(find.byKey(const Key('hub_edit_delete_btn')));
         await tester.tap(find.byKey(const Key('hub_edit_delete_btn')));
@@ -979,7 +979,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         // The profile avatar is the only icon on the Settings page
-        expect(find.byType(Icon), findsOneWidget);
+        expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsOneWidget);
         expect(find.byIcon(Icons.person_rounded), findsOneWidget);
 
         final toggleFinder =
@@ -1059,7 +1059,7 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(find.byType(LinearProgressIndicator), findsOneWidget);
         expect(find.text('ምስል በመጫን ላይ...'), findsOneWidget);
-        expect(find.byType(Icon), findsNothing);
+        expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
         // Complete upload and verify indicator clears + selected filename shows
         uploadCompleter.complete('symbols/dog.png');
@@ -1174,7 +1174,7 @@ void main() {
         for (final word in ['yes', 'no']) {
           expect(find.byKey(Key('fixed_bar_$word')), findsOneWidget);
         }
-        expect(find.byType(Icon), findsNothing);
+        expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
         await tester.tap(find.byKey(const Key('fixed_bar_yes')));
         await _pumpLoaded(tester);
@@ -1188,7 +1188,7 @@ void main() {
         // Main Hub remains mounted underneath the overlapped search bar
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
         // Only the search panel's own search and close icons are shown
-        expect(find.byType(Icon), findsNWidgets(2));
+        expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNWidgets(2));
         expect(find.byIcon(Icons.search_rounded), findsOneWidget);
         expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 

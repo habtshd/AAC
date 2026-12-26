@@ -7,7 +7,8 @@ Needs these environment variables (the same values the Worker uses):
 NEON_S3_ENDPOINT, NEON_S3_ACCESS_KEY_ID, NEON_S3_SECRET_ACCESS_KEY,
 and optionally NEON_S3_BUCKET (aac-media) and NEON_S3_REGION.
 
-Safe to run again: files already uploaded with the same size are skipped.
+Safe to run again: unchanged files are skipped. A pack whose sounds changed gets
+a new version, and the app then shows an update icon to people who have it.
 """
 import datetime
 import hashlib
@@ -91,12 +92,37 @@ def upload(key, body, content_type="audio/mpeg"):
         raise SystemExit(f"Upload refused ({status}) for {key}. Check the keys and region.")
 
 
+def live_manifest(pack):
+    """The pack's published file list, or an empty one before its first upload."""
+    endpoint = os.environ["NEON_S3_ENDPOINT"].rstrip("/")
+    bucket = os.environ.get("NEON_S3_BUCKET", "aac-media")
+    try:
+        with urllib.request.urlopen(
+                f"{endpoint}/{bucket}/voice_packs/{pack}.manifest.json", timeout=60) as res:
+            return json.load(res)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}
+        raise SystemExit(f"Could not read the published {pack} list ({e.code}).")
+    except OSError as e:
+        raise SystemExit(f"Could not read the published {pack} list: {e}")
+
+
+def pack_version(entries, live):
+    """Keeps the published version while the sounds are the same."""
+    sounds = sorted((e["name"], e["sha256"]) for e in entries)
+    if sounds == sorted((e["name"], e["sha256"]) for e in live.get("files", [])):
+        return str(live.get("version", "1"))
+    return hashlib.sha256(json.dumps(sounds).encode()).hexdigest()[:12]
+
+
 def upload_clip(job):
-    pack, path = job
+    pack, path, unchanged = job
     key = f"voice_packs/{pack}/{path.name}"
-    status, headers = request("HEAD", key)
-    if status == 200 and headers.get("Content-Length") == str(path.stat().st_size):
-        return
+    if unchanged:
+        status, headers = request("HEAD", key)
+        if status == 200 and headers.get("Content-Length") == str(path.stat().st_size):
+            return
     upload(key, path.read_bytes())
 
 
@@ -111,17 +137,22 @@ def main():
                     "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]
         total = sum(e["size"] for e in entries)
         print(f"{pack}: {len(files)} files, {total / 1e6:.0f} MB", flush=True)
-        lang, gender = pack.split("_")
-        catalog.append({"id": pack, "lang": lang, "gender": gender, "label": label,
-                        "version": "1", "fileCount": len(files), "totalBytes": total})
         if dry_run:
             continue
+        live = live_manifest(pack)
+        published = {e["name"]: e["sha256"] for e in live.get("files", [])}
+        version = pack_version(entries, live)
+        unchanged = {e["name"] for e in entries if published.get(e["name"]) == e["sha256"]}
+        print(f"  {len(entries) - len(unchanged)} new or changed, version {version}", flush=True)
+        lang, gender = pack.split("_")
+        catalog.append({"id": pack, "lang": lang, "gender": gender, "label": label,
+                        "version": version, "fileCount": len(files), "totalBytes": total})
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for done, _ in enumerate(pool.map(upload_clip, [(pack, p) for p in files]), 1):
+            for done, _ in enumerate(pool.map(upload_clip, [(pack, p, p.name in unchanged) for p in files]), 1):
                 if done % 200 == 0:
                     print(f"  {done}/{len(files)}", flush=True)
         upload(f"voice_packs/{pack}.manifest.json",
-               json.dumps({"files": entries, "totalBytes": total}).encode(), "application/json")
+               json.dumps({"version": version, "files": entries, "totalBytes": total}).encode(), "application/json")
     if dry_run:
         print("Dry run: nothing was sent.")
         return

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/free_tier_limits.dart';
@@ -9,6 +10,7 @@ import 'data/repository.dart';
 import 'data/tile_repository.dart';
 import 'services/asset_registry.dart';
 import 'services/audio_service.dart';
+import 'services/auth_token_store.dart';
 import 'services/communicator_speech_service.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/device_info_service.dart';
@@ -19,6 +21,7 @@ import 'services/sync_service.dart';
 import 'services/trial_service.dart';
 import 'services/tts_service.dart';
 import 'services/update_service.dart';
+import 'services/voice_pack_service.dart';
 
 /// Overridden in main() once the database is open and seeded.
 final repositoryProvider =
@@ -391,6 +394,20 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 final updateServiceProvider = Provider<UpdateService>((ref) {
   final repo = ref.watch(repositoryProvider);
   return UpdateService(repository: repo);
+});
+
+final voicePackServiceProvider = Provider<VoicePackService>(
+    (ref) => VoicePackService(authTokenProvider: () async => readAuthToken()));
+
+/// Downloaded voice packs that have newer sounds on the server. Checked at
+/// start, when the app comes back to the front and when settings open.
+final voicePackUpdatesProvider = FutureProvider<Set<String>>((ref) async {
+  final allowed =
+      ref.watch(subscriptionProvider.select((s) => s.hasAllVoices));
+  if (!allowed) return const {};
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  return ref.watch(voicePackServiceProvider).packsWithUpdates();
 });
 
 final initialDedicatedModeProvider =

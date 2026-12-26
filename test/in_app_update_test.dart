@@ -310,6 +310,7 @@ void main() {
       final failingService = UpdateService(
         repository: repo,
         dio: createFakeDio(failingAdapter),
+        retryDelay: Duration.zero,
         getTempDirectory: () async => tempDir,
       );
 
@@ -520,6 +521,56 @@ void main() {
       expect(customItem, isNotNull);
       expect(customItem!.labelAm, 'ዳቦ');
       expect(await repo.getSetting('high_contrast'), '1');
+    });
+
+    test('6. A dropped download continues from where it stopped', () async {
+      final apk = Uint8List.fromList(List<int>.generate(1000, (i) => i % 256));
+      final ranges = <Object?>[];
+      final adapter = FakeUpdateHttpAdapter(
+        onRequest: (options, _, __) async {
+          ranges.add(options.headers['range']);
+          if (ranges.length == 1) {
+            // Sends 300 bytes, then the connection breaks.
+            return ResponseBody(
+              () async* {
+                yield Uint8List.sublistView(apk, 0, 300);
+                throw const SocketException('dropped');
+              }(),
+              200,
+              headers: {
+                Headers.contentLengthHeader: ['1000'],
+              },
+            );
+          }
+          return ResponseBody(
+            Stream<Uint8List>.value(Uint8List.sublistView(apk, 300)),
+            206,
+            headers: {
+              Headers.contentLengthHeader: ['700'],
+            },
+          );
+        },
+      );
+      final service = UpdateService(
+        repository: InMemoryRepository(testCategories, [], testItems),
+        dio: createFakeDio(adapter),
+        getTempDirectory: () async => tempDir,
+        requestInstallPermission: () async => true,
+        openApkInstaller: (_) async => true,
+        retryDelay: Duration.zero,
+      );
+
+      final result = await service.downloadAndInstallApk(
+        updateInfo: AppUpdateInfo(
+          latestVersionCode: 2,
+          versionName: '1.0.1',
+          apkUrl: 'https://example.com/aac-1.0.1.apk',
+          sha256: sha256.convert(apk).toString(),
+        ),
+      );
+
+      expect(result.isSuccess, isTrue);
+      expect(ranges, [null, 'bytes=300-']);
     });
   });
 }

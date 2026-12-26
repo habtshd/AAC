@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -33,9 +34,33 @@ import 'voice_pack_store_stub.dart'
   return ('${lang}_${isMale ? 'male' : 'female'}', filename);
 }
 
-/// Written after every clip of a pack is saved. Single clips fetched while
-/// playing do not count as a downloaded pack.
+/// Every downloadable pack.
+const List<String> kVoicePackIds = [
+  'am_male',
+  'en_female',
+  'en_male',
+  'om_female',
+  'om_male',
+  'ti_female',
+  'ti_male',
+];
+
+/// Written after every clip of a pack is saved; holds the pack's version.
+/// Single clips fetched while playing do not count as a downloaded pack.
 const String kVoicePackCompleteMarker = '.complete';
+
+/// Version of the downloaded pack, or null when it is not downloaded.
+Future<String?> downloadedVoicePackVersion(String packId) async {
+  final bytes = await readVoicePackBytes(packId, kVoicePackCompleteMarker);
+  if (bytes == null) return null;
+  // Older app versions wrote a single byte 1 here; those packs were version 1.
+  if (bytes.length == 1 && bytes.first == 1) return '1';
+  return utf8.decode(bytes, allowMalformed: true);
+}
+
+/// Bytes of a stored file, or null when it is missing.
+Future<Uint8List?> readVoicePackBytes(String packId, String filename) =>
+    readVoicePackBytesImpl(packId, filename);
 
 Future<bool> isVoicePackDownloaded(String packId) =>
     hasVoicePackFile(packId, kVoicePackCompleteMarker);

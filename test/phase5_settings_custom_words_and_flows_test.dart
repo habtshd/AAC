@@ -452,7 +452,7 @@ void main() {
       await _pumpSettleSafe(tester);
 
       // Zero icons
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
 
       // 1. Empty save validation
       await tester.tap(find.byKey(const Key('custom_word_save_button')));
@@ -481,7 +481,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('ethiopic_kb_label_ti')));
       await tester.tap(find.byKey(const Key('ethiopic_kb_label_ti')));
       await _pumpSettleSafe(tester);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('ethiopic_base_ቐ')));
       await tester.tap(find.byKey(const Key('ethiopic_base_ቐ')));
       await _pumpSettleSafe(tester);
@@ -654,7 +654,7 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_settings_button')));
       await _pumpSettleSafe(tester);
       expect(find.byType(CommunicatorSettingsScreen), findsOneWidget);
-      expect(find.byType(Icon), findsOneWidget); // only the profile button
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsOneWidget); // only the profile button
 
       final predSwitch = tester.widget<SwitchListTile>(
         find.byKey(const Key('settings_prediction_strip_switch')),
@@ -744,7 +744,7 @@ void main() {
           );
       await _pumpSettleSafe(tester);
       expect(find.byType(PhrasesCategoryView), findsOneWidget);
-      expect(find.byType(Icon), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing);
     });
 
     testWidgets('App opens straight into CommunicatorScreen without onboarding',

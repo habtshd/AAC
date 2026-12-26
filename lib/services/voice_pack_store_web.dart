@@ -13,13 +13,19 @@ String _keyUrl(String packId, String filename) =>
     '${web.window.location.origin}/__voice_pack__/$packId/$filename';
 
 Future<Source?> readVoicePackSourceImpl(String packId, String filename) async {
+  final bytes = await readVoicePackBytesImpl(packId, filename);
+  return bytes == null ? null : BytesSource(bytes);
+}
+
+Future<Uint8List?> readVoicePackBytesImpl(
+    String packId, String filename) async {
   try {
     final cache = await web.window.caches.open(_cacheName).toDart;
     final hit = await cache.match(_keyUrl(packId, filename).toJS).toDart;
     if (hit == null) return null;
     final buffer = await hit.arrayBuffer().toDart;
     final bytes = buffer.toDart.asUint8List();
-    return bytes.isEmpty ? null : BytesSource(bytes);
+    return bytes.isEmpty ? null : bytes;
   } catch (_) {
     return null;
   }
