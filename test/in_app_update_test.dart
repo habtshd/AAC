@@ -426,7 +426,8 @@ void main() {
 
       // 5c. Successful download with valid SHA-256, progress reporting, installer launch, and cleanup
       final apkBytes = Uint8List.fromList(
-        List<int>.generate(1024, (i) => i % 256),
+        // Bigger than one checksum read, so hashing runs in several pieces.
+        List<int>.generate(200 * 1024, (i) => i % 256),
       );
       final validSha256 = sha256.convert(apkBytes).toString();
 
@@ -488,7 +489,21 @@ void main() {
         UpdateMessagesAm.downloadingProgress(45),
         'በማውረድ ላይ... 45%',
       );
-      expect(await updateService.getInstalledVersionName(), '1.0.1');
+      // The installer only opened (the user may cancel it), so the app still
+      // reports the old version and offers the update again. A stale value saved
+      // by an older build is ignored too.
+      await repo.saveSetting(UpdateService.keyInstalledVersionCode, '2');
+      expect(await updateService.getInstalledVersionName(), '1.0.0');
+      final againService = UpdateService(
+        repository: repo,
+        dio: createFakeDio(FakeUpdateHttpAdapter(
+          onRequest: (options, _, __) async =>
+              FakeUpdateHttpAdapter.jsonResponse(jsonEncode(updateInfo.toJson())),
+        )),
+        getCurrentVersionCode: () async => 1,
+        getTempDirectory: () async => tempDir,
+      );
+      expect((await againService.checkForUpdate()).hasUpdate, isTrue);
 
       // Simulate next app launch after update -> old downloaded APK is deleted
       await updateService.cleanupOldDownloadedApks();

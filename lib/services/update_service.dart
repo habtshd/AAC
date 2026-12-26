@@ -221,6 +221,10 @@ class UpdateService {
 
   Future<int> _resolveCurrentVersionCode() async {
     final pkgCode = await _getCurrentVersionCode();
+    // A real install is reported by the package itself. The stored value is only
+    // for the simulated update on web; phones may hold a stale one from a
+    // cancelled install, so it is ignored there.
+    if (!kIsWeb) return pkgCode;
     final storedStr = await _repo.getSetting(keyInstalledVersionCode);
     final storedCode = int.tryParse(storedStr ?? '') ?? 0;
     return storedCode > pkgCode ? storedCode : pkgCode;
@@ -228,7 +232,8 @@ class UpdateService {
 
   /// Returns the human-readable installed version name (e.g. "1.0.0" or "1.0.1").
   Future<String> getInstalledVersionName() async {
-    final storedName = await _repo.getSetting(keyInstalledVersionName);
+    final storedName =
+        kIsWeb ? await _repo.getSetting(keyInstalledVersionName) : null;
     if (storedName != null && storedName.trim().isNotEmpty) {
       return storedName.trim();
     }
@@ -405,8 +410,23 @@ class UpdateService {
 
   /// Computes the lowercase hex SHA-256 digest of [file].
   static Future<String> computeFileSha256(File file) async {
-    final bytes = file.readAsBytesSync();
-    return sha256.convert(bytes).toString().toLowerCase();
+    // Read in small pieces so a large APK is never held in memory.
+    late final Digest digest;
+    final input = sha256.startChunkedConversion(
+      ChunkedConversionSink<Digest>.withCallback((d) => digest = d.single),
+    );
+    final reader = file.openSync();
+    try {
+      final buffer = Uint8List(64 * 1024);
+      int read;
+      while ((read = reader.readIntoSync(buffer)) > 0) {
+        input.add(Uint8List.sublistView(buffer, 0, read));
+      }
+    } finally {
+      reader.closeSync();
+    }
+    input.close();
+    return digest.toString().toLowerCase();
   }
 
   /// Downloads the APK from [updateInfo.apkUrl] to the temporary directory,
@@ -503,32 +523,36 @@ class UpdateService {
           body.headers[Headers.contentLengthHeader]?.firstOrNull;
       final totalBytes = int.tryParse(totalHeader ?? '') ?? -1;
       int receivedBytes = 0;
-      final builder = BytesBuilder(copy: false);
-
-      await for (final chunk in body.stream) {
-        if (cancelToken != null && cancelToken.isCancelled) {
-          throw DioException.requestCancelled(
-            requestOptions: response.requestOptions,
-            reason: 'Cancelled by user',
-          );
+      // Write each chunk straight to disk; the APK can be hundreds of MB.
+      final output = apkFile.openSync(mode: FileMode.write);
+      try {
+        await for (final chunk in body.stream) {
+          if (cancelToken != null && cancelToken.isCancelled) {
+            throw DioException.requestCancelled(
+              requestOptions: response.requestOptions,
+              reason: 'Cancelled by user',
+            );
+          }
+          output.writeFromSync(chunk);
+          receivedBytes += chunk.length;
+          if (totalBytes > 0) {
+            final pct = ((receivedBytes / totalBytes) * 100).round().clamp(0, 100);
+            onProgressPercent?.call(pct);
+          }
         }
-        builder.add(chunk);
-        receivedBytes += chunk.length;
-        if (totalBytes > 0) {
-          final pct = ((receivedBytes / totalBytes) * 100).round().clamp(0, 100);
-          onProgressPercent?.call(pct);
-        }
+        output.flushSync();
+      } finally {
+        output.closeSync();
       }
 
-      final downloadedBytes = builder.takeBytes();
-      if (downloadedBytes.isEmpty) {
+      if (receivedBytes == 0) {
+        apkFile.deleteSync();
         return const UpdateInstallResult(
           status: UpdateInstallStatus.failed,
           messageAm: UpdateMessagesAm.downloadFailed,
         );
       }
 
-      apkFile.writeAsBytesSync(downloadedBytes, flush: true);
       onProgressPercent?.call(100);
 
       // Verify optional SHA-256 checksum before installing
@@ -566,12 +590,8 @@ class UpdateService {
         );
       }
 
-      await _repo.saveSetting(
-        keyInstalledVersionCode,
-        updateInfo.latestVersionCode.toString(),
-      );
-      await _repo.saveSetting(keyInstalledVersionName, updateInfo.versionName);
-
+      // Opening the installer does not mean the user finished installing, so the
+      // new version is not recorded here.
       if (deleteApkImmediatelyAfterLaunch && apkFile.existsSync()) {
         try {
           apkFile.deleteSync();
