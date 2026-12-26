@@ -687,6 +687,7 @@ class SqliteRepository implements Repository {
           ? m['app_language']!
           : 'am',
       showPredictionStrip: (m['show_prediction_strip'] ?? 'false') == 'true',
+      showFavoritesOnHome: m['show_favorites_on_home'] != 'false',
       showAmharicKeyboard: (m['show_amharic_keyboard'] ?? 'false') == 'true',
       voiceGender: m['voice_gender'] == 'male' ? 'male' : 'female',
     );
@@ -2145,6 +2146,7 @@ class InMemoryRepository implements Repository {
           : 'am',
       showPredictionStrip:
           (_settings['show_prediction_strip'] ?? 'false') == 'true',
+      showFavoritesOnHome: _settings['show_favorites_on_home'] != 'false',
       showAmharicKeyboard:
           (_settings['show_amharic_keyboard'] ?? 'false') == 'true',
       voiceGender:

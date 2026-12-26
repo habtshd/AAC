@@ -219,7 +219,7 @@ void main() {
       );
     }
 
-    for (final keyStr in const ['fixed_bar_yes', 'fixed_bar_no', 'fixed_bar_help']) {
+    for (final keyStr in const ['fixed_bar_yes', 'fixed_bar_no']) {
       final barFinder = find.byKey(Key(keyStr));
       expect(barFinder, findsOneWidget, reason: 'Missing $keyStr on $contextLabel');
       final size = tester.getSize(barFinder);
@@ -280,20 +280,19 @@ void main() {
               final ctxHome = '${size.width.toInt()}x${size.height.toInt()}@${scale}x Home';
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxHome: $errors');
               expect(find.byType(Icon), findsNothing, reason: 'Icons forbidden on $ctxHome');
-              expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
-              expect(find.byKey(const Key('communicator_speak_button')), findsOneWidget);
-              expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
+              expect(find.byType(TextField), findsNothing);
+              expect(find.byKey(const Key('fixed_bar_help')), findsNothing);
+              expect(find.byKey(const Key('communicator_sentence_popup')), findsNothing);
+              expect(find.byKey(const Key('communicator_yes_no_bar')), findsOneWidget);
               assertMinTouchTargets(tester, viewport: size, contextLabel: ctxHome);
 
-              if (size.height < 420) {
-                final gridRect = tester.getRect(find.byKey(const Key('communicator_home_grid')));
-                final barRect = tester.getRect(find.byKey(const Key('communicator_yes_no_help_bar')));
-                expect(
-                  barRect.left,
-                  greaterThanOrEqualTo(gridRect.right),
-                  reason: 'Yes/No/Help bar should move to right side on phone landscape',
-                );
-              }
+              // Yes / No stand above the tiles; the menu floats over them.
+              final gridRect = tester.getRect(find.byKey(const Key('communicator_home_grid')));
+              final barRect = tester.getRect(find.byKey(const Key('communicator_yes_no_bar')));
+              final menuRect = tester.getRect(find.byKey(const Key('communicator_bottom_menu_bar')));
+              expect(barRect.bottom, lessThanOrEqualTo(gridRect.top));
+              expect(menuRect.bottom, lessThanOrEqualTo(size.height));
+              expect(menuRect.top, greaterThan(barRect.bottom));
               if (size.width > 1200) {
                 final shellRect = tester.getRect(find.byKey(const Key('communicator_centered_shell')));
                 expect(shellRect.width, lessThanOrEqualTo(1200.01));
@@ -377,7 +376,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       expect(find.text('I want injera.'), findsOneWidget);
 
-      // Back twice returns to Home while sentence remains
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await pumpLoaded(tester);
+
+      // Back twice returns to Home
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await pumpLoaded(tester);
       expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
@@ -401,7 +403,7 @@ void main() {
       await tester.pumpWidget(buildHarness(player: player, tts: tts));
       await pumpLoaded(tester);
 
-      // Fixed bottom Yes button triggers speaking and switches Speak -> Stop
+      // Fixed Yes button triggers speaking and switches Speak -> Stop
       await tester.tap(find.byKey(const Key('fixed_bar_yes')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -460,6 +462,9 @@ void main() {
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 50));
       expect(player.playedPaths, isNotEmpty);
+
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await pumpLoaded(tester);
 
       // Wrong PIN rejects Settings, valid PIN opens SettingsScreen
       await tester.tap(find.byKey(const Key('communicator_settings_button')));
@@ -537,6 +542,9 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
       await pumpLoaded(tester);
       expect(find.text('I want a dog.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await pumpLoaded(tester);
 
       // Back to Request categories -> open Objects -> Sweater tile is visible
       await tester.tap(find.byKey(const Key('communicator_back_button')));

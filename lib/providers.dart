@@ -194,6 +194,13 @@ class SettingsNotifier extends Notifier<AppSettings> {
         .saveSetting('show_prediction_strip', '$value');
   }
 
+  Future<void> setShowFavoritesOnHome(bool value) async {
+    state = state.copyWith(showFavoritesOnHome: value);
+    await ref
+        .read(repositoryProvider)
+        .saveSetting('show_favorites_on_home', '$value');
+  }
+
   Future<void> setVoiceGender(String gender) async {
     final valid = gender == 'male' ? 'male' : 'female';
     state = state.copyWith(voiceGender: valid);
@@ -1104,51 +1111,4 @@ final communicatorCustomTilesProvider =
       .watch(tileRepositoryProvider)
       .getSearchableTiles(includeHidden: editMode);
   return tiles.where((t) => t.isCustom).toList(growable: false);
-});
-
-/// Core Home tiles for minimal-word communicators: favorited cards and most
-/// frequently/recently spoken tiles first, followed by quick-access core words.
-final communicatorCoreHomeTilesProvider =
-    FutureProvider<List<CommunicationTile>>((ref) async {
-  ref.watch(tileDataVersionProvider);
-  final editMode = ref.watch(settingsProvider.select((s) => s.editMode));
-  final repo = ref.watch(repositoryProvider);
-  final tileRepo = ref.watch(tileRepositoryProvider);
-
-  final favorites = await tileRepo.getFavoriteTiles(includeHidden: editMode);
-  final recent = await tileRepo.getRecentTiles(includeHidden: editMode);
-  final allTiles = await tileRepo.getSearchableTiles(includeHidden: editMode);
-  final quickItems = await repo.quickAccessItems();
-
-  final bySlug = <String, CommunicationTile>{
-    for (final t in allTiles) t.slug: t,
-  };
-  final byKey = <String, CommunicationTile>{
-    for (final t in allTiles) t.tileKey: t,
-  };
-
-  final result = <CommunicationTile>[];
-  final seen = <String>{};
-
-  for (final t in favorites) {
-    if (seen.add(t.tileKey)) {
-      result.add(t);
-    }
-  }
-  for (final t in recent) {
-    if (seen.add(t.tileKey)) {
-      result.add(t);
-    }
-  }
-  for (final item in quickItems) {
-    if (result.length >= 24) break;
-    final tile = byKey[item.slug] ??
-        bySlug[item.slug] ??
-        bySlug['phrase_${item.slug}'] ??
-        byKey['phrase_${item.slug}'];
-    if (tile != null && seen.add(tile.tileKey)) {
-      result.add(tile);
-    }
-  }
-  return result;
 });

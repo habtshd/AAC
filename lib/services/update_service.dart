@@ -75,6 +75,9 @@ enum UpdateCheckStatus {
 
   /// Offline, timed out, throttled (checked within 24h), or invalid URL.
   skippedOrFailed,
+
+  /// The internet works, but the server has no usable `version.json`.
+  serverUnavailable,
 }
 
 class UpdateCheckResult {
@@ -327,7 +330,8 @@ class UpdateService {
       }
 
       final result = await checkForUpdate(isManual: false);
-      if (result.status != UpdateCheckStatus.skippedOrFailed) {
+      if (result.status == UpdateCheckStatus.upToDate ||
+          result.status == UpdateCheckStatus.updateAvailable) {
         await _repo.saveSetting(keyLastUpdateCheckAt, now.toIso8601String());
       }
       return result;
@@ -403,8 +407,15 @@ class UpdateService {
           currentVersionCode: currentCode,
         );
       }
+    } on DioException catch (e) {
+      // A bad response means we reached the server, so the internet is fine.
+      return e.type == DioExceptionType.badResponse
+          ? const UpdateCheckResult(status: UpdateCheckStatus.serverUnavailable)
+          : const UpdateCheckResult.skipped();
     } catch (_) {
-      return const UpdateCheckResult.skipped();
+      // Anything else here means the server sent something unreadable.
+      return const UpdateCheckResult(
+          status: UpdateCheckStatus.serverUnavailable);
     }
   }
 

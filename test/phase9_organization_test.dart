@@ -794,9 +794,10 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpLoaded(tester);
       final barText = tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
+          .widget<Text>(find.byKey(const Key('sentence_popup_text')))
+          .data;
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await _pumpLoaded(tester);
       expect(barText, 'ውሃ እፈልጋለሁ');
 
       // Remove one favorite inside Favorites -> immediate UI removal
@@ -868,9 +869,10 @@ void main() {
       await _pumpLoaded(tester);
 
       final barText = tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
+          .widget<Text>(find.byKey(const Key('sentence_popup_text')))
+          .data;
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await _pumpLoaded(tester);
       expect(barText, 'ውሃ እፈልጋለሁ');
       expect(
         player.playedSources.isNotEmpty || tts.spokenTexts.isNotEmpty,
@@ -930,9 +932,10 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpLoaded(tester);
       final barText = tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
+          .widget<Text>(find.byKey(const Key('sentence_popup_text')))
+          .data;
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await _pumpLoaded(tester);
       expect(barText, 'ውሃ እፈልጋለሁ');
     });
   });

@@ -333,6 +333,8 @@ void main() {
         await tester.tap(find.byKey(const Key('fixed_bar_yes')));
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pump();
+        await tester.tap(find.byKey(const Key('sentence_popup_close')));
+        await tester.pump();
 
         expect(
           localFake.playedSources,

@@ -189,6 +189,16 @@ Widget _buildApp({
   );
 }
 
+/// Reads the sentence in the pop-up, then closes it so the tiles can be used.
+Future<String> _readAndClosePopup(WidgetTester tester) async {
+  final text =
+      tester.widget<Text>(find.byKey(const Key('sentence_popup_text'))).data!;
+  await tester.tap(find.byKey(const Key('sentence_popup_close')));
+  await _pumpLoaded(tester);
+  expect(find.byKey(const Key('communicator_sentence_popup')), findsNothing);
+  return text;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -221,18 +231,11 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
 
-      String barText() => tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
-
-      final afterGreeting = barText();
+      final afterGreeting = await _readAndClosePopup(tester);
       expect(afterGreeting, isNotEmpty);
 
-      // Back to Main Hub preserves message
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
-      expect(barText(), afterGreeting);
 
       // Journey 2: Response
       await tester.tap(find.byKey(const Key('hub_tile_response')));
@@ -241,7 +244,7 @@ void main() {
       await tester.tap(find.byKey(const Key('item_tile_home.yes')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
-      final afterResponse = barText();
+      final afterResponse = await _readAndClosePopup(tester);
       expect(afterResponse, isNotEmpty);
       expect(afterResponse, isNot(afterGreeting));
 
@@ -256,7 +259,7 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_food.water')));
       await _pumpLoaded(tester);
-      final afterRequest = barText();
+      final afterRequest = await _readAndClosePopup(tester);
       expect(afterRequest, 'ውሃ እፈልጋለሁ');
 
       await tester.tap(find.byKey(const Key('communicator_back_button')));
@@ -271,7 +274,7 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_objects.phone')));
       await _pumpLoaded(tester);
-      final afterQuestion = barText();
+      final afterQuestion = await _readAndClosePopup(tester);
       expect(afterQuestion, isNotEmpty);
       expect(afterQuestion, isNot(afterRequest));
 
@@ -287,19 +290,8 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
       await _pumpLoaded(tester);
-      final afterPreference = barText();
-      expect(afterPreference, isNotEmpty);
-      expect(afterPreference, isNot(afterQuestion));
-
-      // Hidden categories are not listed & going back keeps the message intact
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpLoaded(tester);
-      for (final slug in ['feelings', 'objects', 'places']) {
-        expect(find.byKey(Key('category_tile_$slug')), findsNothing);
-      }
-      expect(barText(), afterPreference);
-
-      // Speak full message -> audio/TTS triggered
+      player.playedSources.clear();
+      tts.spokenTexts.clear();
       await tester.tap(find.byKey(const Key('communicator_speak_button')));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await _pumpLoaded(tester);
@@ -307,21 +299,16 @@ void main() {
         player.playedSources.isNotEmpty || tts.spokenTexts.isNotEmpty,
         isTrue,
       );
+      final afterPreference = await _readAndClosePopup(tester);
+      expect(afterPreference, isNotEmpty);
+      expect(afterPreference, isNot(afterQuestion));
 
-      // Delete Last removes the single token
-      await tester.tap(find.byKey(const Key('communicator_delete_button')));
+      // Hidden categories are not listed
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
-      expect(barText(), isEmpty);
-
-      // Select again and Clear resets entire message bar
-      await tester.tap(find.byKey(const Key('category_tile_animals')));
-      await _pumpLoaded(tester);
-      await tester.tap(find.byKey(const Key('item_tile_animals.dog')));
-      await _pumpLoaded(tester);
-      expect(barText(), afterPreference);
-      await tester.tap(find.byKey(const Key('communicator_clear_button')));
-      await _pumpLoaded(tester);
-      expect(barText(), isEmpty);
+      for (final slug in ['feelings', 'objects', 'places']) {
+        expect(find.byKey(Key('category_tile_$slug')), findsNothing);
+      }
     });
 
     testWidgets('2. Child <-> Caregiver roundtrip preserves assets, persists edits, and keeps offline integrity', (tester) async {
@@ -384,6 +371,9 @@ void main() {
       await _pumpLoaded(tester);
 
       expect(find.byKey(const Key('communicator_edit_mode_bar')), findsNothing);
+      // Let the "saved" message leave the bottom menu
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('communicator_open_search_btn')));
       await _pumpLoaded(tester);
       await tester.enterText(find.byKey(const Key('offline_search_input')), 'መጽሐፍ');

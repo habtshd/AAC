@@ -462,13 +462,20 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
+      // Bring it up from under the floating menu
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(Key('item_tile_custom:${savedItem.id}'))),
+        alignment: 0.5,
+      );
+      await tester.pump();
       await tester.tap(find.byKey(Key('item_tile_custom:${savedItem.id}')));
       await _pumpLoaded(tester);
 
       final barText = tester
-          .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-          .controller!
-          .text;
+          .widget<Text>(find.byKey(const Key('sentence_popup_text')))
+          .data;
+      await tester.tap(find.byKey(const Key('sentence_popup_close')));
+      await _pumpLoaded(tester);
       expect(barText, 'ብርጭቆ የት ነው?');
 
       // Safe delete of custom item from Item Management Screen preserves assets

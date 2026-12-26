@@ -5,8 +5,8 @@ void main() {
   group('Phase 8: Android Release Pipeline & Security Hardening', () {
     test('1. Application Version & Description Metadata', () async {
       final pubspec = await File('pubspec.yaml').readAsString();
-      expect(pubspec.contains('version: 1.0.0+1'), isTrue,
-          reason: 'Production version must be 1.0.0+1');
+      expect(pubspec.contains(RegExp(r'version: \d+\.\d+\.\d+\+\d+')), isTrue,
+          reason: 'pubspec must declare a version with a build number');
       expect(pubspec.contains('Offline-first Amharic Augmentative and Alternative Communication (AAC)'), isTrue,
           reason: 'Professional non-prototype description required');
     });

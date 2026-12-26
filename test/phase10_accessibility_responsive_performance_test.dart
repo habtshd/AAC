@@ -310,9 +310,10 @@ void main() {
           await _pumpLoaded(tester);
           expect(errors, isEmpty, reason: '${v.$3} rotated error: $errors');
           final barText = tester
-              .widget<TextField>(find.byKey(const Key('communicator_search_field')))
-              .controller!
-              .text;
+              .widget<Text>(find.byKey(const Key('sentence_popup_text')))
+              .data;
+          await tester.tap(find.byKey(const Key('sentence_popup_close')));
+          await _pumpLoaded(tester);
           expect(barText, 'ውሃ እፈልጋለሁ');
 
           // Navigate back and verify Search + Favorites/Folders render overflow-free
@@ -326,7 +327,9 @@ void main() {
           expect(find.byKey(const Key('offline_search_view')), findsOneWidget);
           expect(errors, isEmpty, reason: '${v.$3} Search error: $errors');
 
-          await tester.tap(find.byKey(const Key('communicator_back_button')));
+          await tester.tap(find.byKey(Key(v.$1.shortestSide < 600
+              ? 'inline_search_close_btn'
+              : 'communicator_back_button')));
           await _pumpLoaded(tester);
           await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
           await _pumpLoaded(tester);

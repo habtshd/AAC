@@ -130,7 +130,7 @@ void main() {
       final pubspec = File('pubspec.yaml');
       final pubspecContent = pubspec.readAsStringSync();
       expect(pubspecContent, contains('name: ethiopian_aac'));
-      expect(pubspecContent, contains('version: 1.0.0+1'));
+      expect(pubspecContent, matches(RegExp(r'version: \d+\.\d+\.\d+\+\d+')));
     });
   });
 

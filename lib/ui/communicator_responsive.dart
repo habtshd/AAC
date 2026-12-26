@@ -11,14 +11,11 @@ class CommunicatorLayoutSpec {
     required this.viewportSize,
     required this.isTablet,
     required this.isPhoneLandscape,
-    required this.isCompactHeader,
     required this.maxContentWidth,
     required this.minTileSize,
     required this.gridSpacing,
     required this.outerPadding,
-    required this.yesNoHelpHeight,
-    required this.yesNoHelpSideWidth,
-    required this.slimHeaderHeight,
+    required this.yesNoHeight,
     required this.baseLabelFontSize,
     required this.sentenceFontSize,
     required this.preferredColumns,
@@ -35,7 +32,6 @@ class CommunicatorLayoutSpec {
     final isPhoneLandscape = viewportSize.height < 420;
     final isPhonePortrait =
         !isTablet && !isPhoneLandscape && viewportSize.width < 600;
-    final isCompactHeader = viewportSize.width < 560 && !isPhoneLandscape;
     final maxContentWidth =
         viewportSize.width > 1200 ? 1200.0 : viewportSize.width;
     final minTileSize = isTablet ? 88.0 : (isPhonePortrait ? 84.0 : 72.0);
@@ -55,14 +51,11 @@ class CommunicatorLayoutSpec {
       viewportSize: viewportSize,
       isTablet: isTablet,
       isPhoneLandscape: isPhoneLandscape,
-      isCompactHeader: isCompactHeader,
       maxContentWidth: maxContentWidth,
       minTileSize: minTileSize,
       gridSpacing: gridSpacing,
       outerPadding: outerPadding,
-      yesNoHelpHeight: isTablet ? 60.0 : (isPhonePortrait ? 56.0 : 54.0),
-      yesNoHelpSideWidth: 88.0,
-      slimHeaderHeight: 54.0,
+      yesNoHeight: isTablet ? 60.0 : (isPhonePortrait ? 56.0 : 54.0),
       baseLabelFontSize: baseLabelFontSize,
       sentenceFontSize: sentenceFontSize,
       preferredColumns: preferredColumns.clamp(2, 6),
@@ -73,14 +66,11 @@ class CommunicatorLayoutSpec {
   final Size viewportSize;
   final bool isTablet;
   final bool isPhoneLandscape;
-  final bool isCompactHeader;
   final double maxContentWidth;
   final double minTileSize;
   final double gridSpacing;
   final EdgeInsets outerPadding;
-  final double yesNoHelpHeight;
-  final double yesNoHelpSideWidth;
-  final double slimHeaderHeight;
+  final double yesNoHeight;
   final double baseLabelFontSize;
   final double sentenceFontSize;
   final int preferredColumns;
@@ -252,5 +242,4 @@ class CommunicatorPalette {
 
   static Color yesButtonColor() => const Color(0xFF059669);
   static Color noButtonColor() => const Color(0xFFE11D48);
-  static Color helpButtonColor() => const Color(0xFFEA580C);
 }

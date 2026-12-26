@@ -873,6 +873,7 @@ class AppSettings {
     this.animateSymbols = true,
     this.language = 'am',
     this.showPredictionStrip = false,
+    this.showFavoritesOnHome = true,
     this.showAmharicKeyboard = false,
     this.voiceGender = 'female',
   });
@@ -923,6 +924,9 @@ class AppSettings {
   /// Optional prediction strip toggle in Settings (OFF by default).
   final bool showPredictionStrip;
 
+  /// Whether the row of favorite tiles is shown at the top of Home.
+  final bool showFavoritesOnHome;
+
   /// Optional in-app Amharic / Ethiopic keyboard toggle in Settings (OFF by default).
   final bool showAmharicKeyboard;
 
@@ -950,6 +954,7 @@ class AppSettings {
     bool? animateSymbols,
     String? language,
     bool? showPredictionStrip,
+    bool? showFavoritesOnHome,
     bool? showAmharicKeyboard,
     String? voiceGender,
   }) =>
@@ -972,6 +977,7 @@ class AppSettings {
         animateSymbols: animateSymbols ?? this.animateSymbols,
         language: language ?? this.language,
         showPredictionStrip: showPredictionStrip ?? this.showPredictionStrip,
+        showFavoritesOnHome: showFavoritesOnHome ?? this.showFavoritesOnHome,
         showAmharicKeyboard: showAmharicKeyboard ?? this.showAmharicKeyboard,
         voiceGender: voiceGender ?? this.voiceGender,
       );

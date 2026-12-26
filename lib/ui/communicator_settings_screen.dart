@@ -1,6 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,8 @@ import 'device_account_gate.dart';
 import 'feedback_sheet.dart';
 import 'pro_subscription_page.dart';
 import 'voice_packs_screen.dart';
+import 'update_dialog.dart';
+import '../services/update_service.dart';
 import '../services/voice_pack_store.dart';
 
 class _DefaultHubCardEntry {
@@ -416,6 +419,33 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
           ref.read(editPinProvider.notifier).state = next;
         }
       }
+    }
+
+    Future<void> checkForAppUpdate() async {
+      final result = await ref.read(updateServiceProvider).checkForUpdate();
+      if (!context.mounted) return;
+      if (result.hasUpdate) {
+        await showAppUpdateDialog(context, result.updateInfo!);
+        return;
+      }
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(result.status == UpdateCheckStatus.upToDate
+              ? t('The app is up to date.', 'መተግበሪያው ወቅታዊ ነው',
+                  'Appiin haaraadha.', 'ኣፕ ሓድሽ እዩ።')
+              : result.status == UpdateCheckStatus.serverUnavailable
+                  ? t(
+                      'The update is not available right now. Try again later.',
+                      'ማሻሻያው አሁን አይገኝም። ቆይተው እንደገና ይሞክሩ።',
+                      'Haaromsi amma hin argamu. Booda irra deebi\'ii yaali.',
+                      'እቲ ምምሕያሽ ሕጂ ኣይርከብን። ድሕሪ ግዜ ፈትኑ።')
+                  : t(
+                  'Could not check. Connect to the internet and try again.',
+                  'መፈተሽ አልተቻለም። ኢንተርኔት አገናኝተው እንደገና ይሞክሩ።',
+                  'Ilaaluun hin danda\'amne. Interneetii qabsiisii yaali.',
+                  'ምፍታሽ ኣይተኻእለን። ኢንተርኔት ኣራኺብኩም ፈትኑ።')),
+        ));
     }
 
     Future<void> exportBackupToClipboard() async {
@@ -1030,6 +1060,21 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                   ),
                                   onTap: restoreBackupFromClipboard,
                                 ),
+                                // Only the installed Android app updates itself.
+                                if (!kIsWeb &&
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.android)
+                                  actionPill(
+                                    buttonKey:
+                                        const Key('settings_check_update_btn'),
+                                    label: t(
+                                      'Check for update',
+                                      'ማሻሻያ ይፈልጉ',
+                                      'Haaromsa barbaadi',
+                                      'ምምሕያሽ ድለ',
+                                    ),
+                                    onTap: checkForAppUpdate,
+                                  ),
                               ],
                             ),
                           ],

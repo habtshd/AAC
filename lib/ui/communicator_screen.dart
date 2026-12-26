@@ -350,6 +350,9 @@ final communicatorSentenceProvider =
 /// Active tab inside Favorites screen (`'starred'` or `'recent'`).
 final favoritesTabProvider = StateProvider<String>((ref) => 'starred');
 
+/// Whether the pop-up with the spoken sentence is on screen.
+final sentencePopupOpenProvider = StateProvider<bool>((ref) => false);
+
 /// Controls the in-page Search overlay opened from the bottom menu.
 final inlineSearchOpenProvider = StateProvider<bool>((ref) => false);
 
@@ -469,7 +472,7 @@ final communicatorFavoriteSubCategoryTilesProvider = FutureProvider.family<
 });
 
 /// Phase 4–5 response/request-oriented communicator shell:
-/// 3 zones (Sentence Bar top, Grid middle, fixed Yes/No/Help bar) plus
+/// fixed Yes/No on top, the tiles, and a floating menu over them, plus
 /// caregiver edit mode, custom words, Favorites + Recent, Phrases, and Settings.
 double _effectiveTileFontSize(double base, int? textSizeOverride) {
   if (textSizeOverride == null) return base;
@@ -503,9 +506,9 @@ class CommunicatorScreen extends ConsumerWidget {
         navStack.isNotEmpty ? navStack.last : const CommunicatorRoute.home();
     final canPop = navStack.length > 1;
     final inlineSearchOpen = ref.watch(inlineSearchOpenProvider);
+    final popupOpen = ref.watch(sentencePopupOpenProvider);
 
     final sentenceState = ref.watch(communicatorSentenceProvider);
-    final engineState = ref.watch(communicationEngineProvider);
     final engine = ref.read(communicationEngineProvider.notifier);
     final isSpeaking = ref.watch(isSpeakingProvider);
 
@@ -534,9 +537,6 @@ class CommunicatorScreen extends ConsumerWidget {
     final mediaQuery = MediaQuery.of(context);
     final textScale = mediaQuery.textScaler.scale(1.0);
     final fixedBarAsync = ref.watch(communicatorFixedBarTilesProvider);
-    final searchTilesAsync = ref.watch(communicatorSearchTilesProvider);
-    final searchTiles =
-        searchTilesAsync.valueOrNull ?? const <CommunicationTile>[];
 
     void invalidateTileProviders() {
       ref.read(tileDataVersionProvider.notifier).state++;
@@ -557,7 +557,6 @@ class CommunicatorScreen extends ConsumerWidget {
       ref.invalidate(communicatorWordSubCategoryTilesProvider);
       ref.invalidate(communicatorFavoriteSubCategoryTilesProvider);
       ref.invalidate(communicatorCustomTilesProvider);
-      ref.invalidate(communicatorCoreHomeTilesProvider);
       ref.invalidate(communicationFoldersProvider);
       ref.invalidate(giveMeCategoriesProvider);
       ref.invalidate(giveMeCategoryTilesProvider);
@@ -767,10 +766,12 @@ class CommunicatorScreen extends ConsumerWidget {
     }
 
     return PopScope(
-      canPop: !canPop && !inlineSearchOpen,
+      canPop: !canPop && !inlineSearchOpen && !popupOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (inlineSearchOpen) {
+        if (popupOpen) {
+          ref.read(sentencePopupOpenProvider.notifier).state = false;
+        } else if (inlineSearchOpen) {
           ref.read(inlineSearchOpenProvider.notifier).state = false;
         } else if (canPop) {
           ref.read(communicatorNavProvider.notifier).popRoute();
@@ -787,21 +788,29 @@ class CommunicatorScreen extends ConsumerWidget {
               hc ? Brightness.light : Brightness.dark,
           systemNavigationBarContrastEnforced: true,
         ),
-        child: Scaffold(
-          backgroundColor:
-              CommunicatorPalette.scaffoldBackground(highContrast: hc),
-          body: SafeArea(
-            top: true,
-            bottom: true,
-            left: true,
-            right: true,
-            minimum: EdgeInsets.zero,
-            child: LayoutBuilder(
+        child: Theme(
+          // Short messages appear above the floating menu, never over it.
+          data: Theme.of(context).copyWith(
+            snackBarTheme: const SnackBarThemeData(
+              behavior: SnackBarBehavior.floating,
+              insetPadding: EdgeInsets.fromLTRB(
+                12,
+                4,
+                12,
+                CommunicatorOverlappedBottomMenu.height + 12,
+              ),
+            ),
+          ),
+          child: Scaffold(
+            backgroundColor:
+                CommunicatorPalette.scaffoldBackground(highContrast: hc),
+            body: LayoutBuilder(
               builder: (context, viewportConstraints) {
+                final safe = MediaQuery.paddingOf(context);
                 final spec = CommunicatorLayoutSpec.fromConstraints(
                   viewportSize: Size(
-                    viewportConstraints.maxWidth,
-                    viewportConstraints.maxHeight,
+                    viewportConstraints.maxWidth - safe.horizontal,
+                    viewportConstraints.maxHeight - safe.vertical,
                   ),
                   preferredColumns: settings.gridColumns,
                   textSizeIndex: settings.textSize,
@@ -813,7 +822,22 @@ class CommunicatorScreen extends ConsumerWidget {
                     fixedBarAsync.valueOrNull ?? const <CommunicationTile>[];
                 final yesTile = fixedTiles.isNotEmpty ? fixedTiles[0] : null;
                 final noTile = fixedTiles.length > 1 ? fixedTiles[1] : null;
-                final helpTile = fixedTiles.length > 2 ? fixedTiles[2] : null;
+
+                // The sentence appears in a pop-up, only when it is spoken.
+                void showSentence({
+                  required String text,
+                  BuiltSentence? builtSentence,
+                  CommunicationTile? activeTile,
+                  String? selectedKey,
+                }) {
+                  ref.read(communicatorSentenceProvider.notifier).setSentence(
+                        text: text,
+                        builtSentence: builtSentence,
+                        activeTile: activeTile,
+                        selectedKey: selectedKey,
+                      );
+                  ref.read(sentencePopupOpenProvider.notifier).state = true;
+                }
 
                 Future<void> handleSpeakTile(
                   CommunicationTile tile, {
@@ -825,16 +849,16 @@ class CommunicatorScreen extends ConsumerWidget {
                   if (currentRoute.slug.startsWith('word_sub:')) {
                     // Words hub: speak and show only the word, e.g. "Water".
                     final word = tile.displayLabel(lang);
-                    ref.read(communicatorSentenceProvider.notifier).setSentence(
-                          text: word,
-                          builtSentence: BuiltSentence(
-                            language: lang,
-                            text: word,
-                            templateType: 'response',
-                          ),
-                          activeTile: tile,
-                          selectedKey: selectedKeyOverride ?? tile.tileKey,
-                        );
+                    showSentence(
+                      text: word,
+                      builtSentence: BuiltSentence(
+                        language: lang,
+                        text: word,
+                        templateType: 'response',
+                      ),
+                      activeTile: tile,
+                      selectedKey: selectedKeyOverride ?? tile.tileKey,
+                    );
                     unawaited(
                       ref
                           .read(communicatorSpeechServiceProvider)
@@ -862,13 +886,12 @@ class CommunicatorScreen extends ConsumerWidget {
                         SnackBar(content: Text(strings.unavailableExpression)),
                       );
                   } else {
-                    ref.read(communicatorSentenceProvider.notifier).setSentence(
-                          text:
-                              ref.read(communicationEngineProvider).displayText,
-                          builtSentence: resolved.sentence,
-                          activeTile: tile,
-                          selectedKey: selectedKeyOverride ?? tile.tileKey,
-                        );
+                    showSentence(
+                      text: ref.read(communicationEngineProvider).displayText,
+                      builtSentence: resolved.sentence,
+                      activeTile: tile,
+                      selectedKey: selectedKeyOverride ?? tile.tileKey,
+                    );
                     unawaited(
                       ref
                           .read(communicatorSpeechServiceProvider)
@@ -909,42 +932,38 @@ class CommunicatorScreen extends ConsumerWidget {
                   }
                 }
 
-                Future<void> handleSpeakSentenceBar() async {
-                  if (!engineState.isEmpty) {
+                /// Says the sentence in the pop-up again.
+                Future<void> handleSpeakAgain() async {
+                  final current = ref.read(communicatorSentenceProvider);
+                  if (current.text.trim().isEmpty) return;
+                  final message = ref.read(communicationEngineProvider);
+                  if (!message.isEmpty && message.displayText == current.text) {
                     await engine.speakMessage();
                     return;
                   }
-                  final current = ref.read(communicatorSentenceProvider);
-                  if (current.text.trim().isEmpty) return;
-                  final speech = ref.read(communicatorSpeechServiceProvider);
                   final built = current.builtSentence ??
                       BuiltSentence(
                         language: lang,
                         text: current.text,
                         templateType: 'response',
                       );
-                  await speech.speakSentence(built, tile: current.activeTile);
+                  await ref
+                      .read(communicatorSpeechServiceProvider)
+                      .speakSentence(built, tile: current.activeTile);
                 }
 
-                void handleDeleteLastSentenceBar() {
-                  engine.deleteLast();
-                  final remaining = ref.read(communicationEngineProvider);
-                  if (remaining.isEmpty) {
-                    ref.read(communicatorSentenceProvider.notifier).clear();
-                  } else {
-                    final last = remaining.tokens.last;
-                    ref.read(communicatorSentenceProvider.notifier).setSentence(
-                          text: remaining.displayText,
-                          builtSentence: last.resolved.sentence,
-                          activeTile: last.tile,
-                          selectedKey: last.tile.tileKey,
-                        );
-                  }
-                }
-
-                void handleClearSentenceBar() {
-                  engine.clear();
-                  ref.read(communicatorSentenceProvider.notifier).clear();
+                Future<void> handleSpeakText(String typed) async {
+                  final clean = typed.trim();
+                  if (clean.isEmpty) return;
+                  final built = BuiltSentence(
+                    language: lang,
+                    text: clean,
+                    templateType: 'response',
+                  );
+                  showSentence(text: clean, builtSentence: built);
+                  await ref
+                      .read(communicatorSpeechServiceProvider)
+                      .speakSentence(built);
                 }
 
                 Future<void> handleOpenKeyboard() async {
@@ -953,26 +972,8 @@ class CommunicatorScreen extends ConsumerWidget {
                     initialText: ref.read(communicatorSentenceProvider).text,
                     highContrast: hc,
                   );
-                  if (typed == null ||
-                      typed.trim().isEmpty ||
-                      !context.mounted) {
-                    return;
-                  }
-                  final clean = typed.trim();
-                  final built = BuiltSentence(
-                    language: lang,
-                    text: clean,
-                    templateType: 'response',
-                  );
-                  ref.read(communicatorSentenceProvider.notifier).setSentence(
-                        text: clean,
-                        builtSentence: built,
-                        activeTile: null,
-                        selectedKey: null,
-                      );
-                  await ref
-                      .read(communicatorSpeechServiceProvider)
-                      .speakSentence(built);
+                  if (typed == null || !context.mounted) return;
+                  await handleSpeakText(typed);
                 }
 
                 // Adding and editing words is for the caregiver. Edit mode was
@@ -1063,7 +1064,9 @@ class CommunicatorScreen extends ConsumerWidget {
                     context: context,
                     builder: (ctx) => AlertDialog(
                       title: Text(
-                        kUiLanguage == 'am' ? 'ምን ላድርግ?' : 'What do you want to do?',
+                        kUiLanguage == 'am'
+                            ? 'ምን ላድርግ?'
+                            : 'What do you want to do?',
                       ),
                       actions: [
                         TextButton(
@@ -1304,106 +1307,117 @@ class CommunicatorScreen extends ConsumerWidget {
                   );
                 }
 
-                final middleContent = _buildMiddleZone(
-                  context: context,
-                  ref: ref,
-                  route: currentRoute,
-                  spec: spec,
-                  language: lang,
-                  strings: strings,
-                  selectedKey: sentenceState.selectedKey,
-                  highContrast: hc,
-                  editMode: editMode,
-                  onTapTile: (
-                    tile, {
-                    String? selectedKeyOverride,
-                    CommunicationIntention? intentionOverride,
-                  }) async {
-                    if (editMode) {
-                      if (currentRoute.kind ==
-                          CommunicatorPageKind.sentenceHub) {
-                        final catList = ref
-                                .read(communicatorHubSentenceTilesProvider((
-                                  hubSlug: currentRoute.slug,
-                                  subSlug:
-                                      currentRoute.subCategorySlug ?? 'all',
-                                  includeHidden: true,
-                                )))
-                                .valueOrNull ??
-                            <CommunicationTile>[tile];
-                        await openTileEditActions(tile, catList, null);
-                        return;
-                      }
-                      if (currentRoute.kind == CommunicatorPageKind.category &&
-                          currentRoute.slug.startsWith('word_sub:')) {
-                        final catList = ref
-                                .read(communicatorWordSubCategoryTilesProvider((
-                                  subSlug:
-                                      currentRoute.subCategorySlug ?? 'all',
-                                  includeHidden: true,
-                                )))
-                                .valueOrNull ??
-                            <CommunicationTile>[tile];
-                        await openTileEditActions(tile, catList, null);
-                        return;
-                      }
-                      if (currentRoute.kind == CommunicatorPageKind.phrases &&
-                          currentRoute.subCategorySlug != null &&
-                          currentRoute.subCategorySlug != 'all') {
-                        final catList = ref
-                                .read(communicatorHubSentenceTilesProvider((
-                                  hubSlug: 'all',
-                                  subSlug: currentRoute.subCategorySlug!,
-                                  includeHidden: true,
-                                )))
-                                .valueOrNull ??
-                            <CommunicationTile>[tile];
-                        await openTileEditActions(tile, catList, null);
-                        return;
-                      }
-                      final catSlug = currentRoute.kind ==
-                              CommunicatorPageKind.category
-                          ? currentRoute.slug
-                          : (currentRoute.kind == CommunicatorPageKind.favorites
-                              ? 'favorites'
-                              : tile.communicatorCategory);
-                      final catList = currentRoute.kind ==
-                              CommunicatorPageKind.favorites
-                          ? (ref
-                                  .read(communicatorFavoritesProvider)
-                                  .valueOrNull ??
-                              <CommunicationTile>[tile])
-                          : (ref
-                                  .read(communicatorCategoryTilesEditProvider(
-                                      catSlug))
-                                  .valueOrNull ??
-                              <CommunicationTile>[tile]);
-                      await openTileEditActions(tile, catList, catSlug);
-                      return;
-                    }
-                    await handleSpeakTile(
-                      tile,
-                      selectedKeyOverride: selectedKeyOverride,
-                      intentionOverride: currentRoute.intention,
+                Widget buildMiddleContent(BuildContext context) =>
+                    _buildMiddleZone(
+                      context: context,
+                      ref: ref,
+                      route: currentRoute,
+                      spec: spec,
+                      language: lang,
+                      strings: strings,
+                      selectedKey: sentenceState.selectedKey,
+                      highContrast: hc,
+                      editMode: editMode,
+                      onTapTile: (
+                        tile, {
+                        String? selectedKeyOverride,
+                        CommunicationIntention? intentionOverride,
+                      }) async {
+                        if (editMode) {
+                          if (currentRoute.kind ==
+                              CommunicatorPageKind.sentenceHub) {
+                            final catList = ref
+                                    .read(communicatorHubSentenceTilesProvider((
+                                      hubSlug: currentRoute.slug,
+                                      subSlug:
+                                          currentRoute.subCategorySlug ?? 'all',
+                                      includeHidden: true,
+                                    )))
+                                    .valueOrNull ??
+                                <CommunicationTile>[tile];
+                            await openTileEditActions(tile, catList, null);
+                            return;
+                          }
+                          if (currentRoute.kind ==
+                                  CommunicatorPageKind.category &&
+                              currentRoute.slug.startsWith('word_sub:')) {
+                            final catList = ref
+                                    .read(
+                                        communicatorWordSubCategoryTilesProvider((
+                                      subSlug:
+                                          currentRoute.subCategorySlug ?? 'all',
+                                      includeHidden: true,
+                                    )))
+                                    .valueOrNull ??
+                                <CommunicationTile>[tile];
+                            await openTileEditActions(tile, catList, null);
+                            return;
+                          }
+                          if (currentRoute.kind ==
+                                  CommunicatorPageKind.phrases &&
+                              currentRoute.subCategorySlug != null &&
+                              currentRoute.subCategorySlug != 'all') {
+                            final catList = ref
+                                    .read(communicatorHubSentenceTilesProvider((
+                                      hubSlug: 'all',
+                                      subSlug: currentRoute.subCategorySlug!,
+                                      includeHidden: true,
+                                    )))
+                                    .valueOrNull ??
+                                <CommunicationTile>[tile];
+                            await openTileEditActions(tile, catList, null);
+                            return;
+                          }
+                          final catSlug =
+                              currentRoute.kind == CommunicatorPageKind.category
+                                  ? currentRoute.slug
+                                  : (currentRoute.kind ==
+                                          CommunicatorPageKind.favorites
+                                      ? 'favorites'
+                                      : tile.communicatorCategory);
+                          final catList = currentRoute.kind ==
+                                  CommunicatorPageKind.favorites
+                              ? (ref
+                                      .read(communicatorFavoritesProvider)
+                                      .valueOrNull ??
+                                  <CommunicationTile>[tile])
+                              : (ref
+                                      .read(
+                                          communicatorCategoryTilesEditProvider(
+                                              catSlug))
+                                      .valueOrNull ??
+                                  <CommunicationTile>[tile]);
+                          await openTileEditActions(tile, catList, catSlug);
+                          return;
+                        }
+                        await handleSpeakTile(
+                          tile,
+                          selectedKeyOverride: selectedKeyOverride,
+                          intentionOverride: currentRoute.intention,
+                        );
+                      },
+                      onToggleFavorite: handleToggleFavorite,
+                      onLongPressTile: handleLongPressTile,
+                      onLongPressCategory: handleLongPressCategory,
+                      onLongPressHub: handleLongPressHub,
+                      onLongPressFolder: handleLongPressFolder,
+                      onTapOneTapSubtile: handleOneTapSubtile,
+                      onEditHomeCategory: (cat) => openCategoryFolderEditor(cat,
+                          overridePrefix: 'home_cat'),
+                      onEditWordsCategory: (cat) => openCategoryFolderEditor(
+                          cat,
+                          overridePrefix: 'word_cat'),
+                      onEditRequestsSubtile: openRequestsSubtileEdit,
+                      onInvalidate: invalidateTileProviders,
+                      onToggleFavoritesOnHome: () async {
+                        if (!await unlockCaregiver()) return;
+                        await ref
+                            .read(settingsProvider.notifier)
+                            .setShowFavoritesOnHome(
+                                !settings.showFavoritesOnHome);
+                      },
+                      onSpeakText: handleSpeakText,
                     );
-                  },
-                  onToggleFavorite: handleToggleFavorite,
-                  onLongPressTile: handleLongPressTile,
-                  onLongPressCategory: handleLongPressCategory,
-                  onLongPressHub: handleLongPressHub,
-                  onLongPressFolder: handleLongPressFolder,
-                  onTapOneTapSubtile: handleOneTapSubtile,
-                  onEditHomeCategory: (cat) =>
-                      openCategoryFolderEditor(cat, overridePrefix: 'home_cat'),
-                  onEditWordsCategory: (cat) =>
-                      openCategoryFolderEditor(cat, overridePrefix: 'word_cat'),
-                  onEditRequestsSubtile: openRequestsSubtileEdit,
-                  onInvalidate: invalidateTileProviders,
-                );
-
-                final displayedSentenceText = !engineState.isEmpty
-                    ? engineState.displayText
-                    : sentenceState.text;
 
                 final breadcrumbSegments = navStack
                     .skip(1)
@@ -1415,45 +1429,9 @@ class CommunicatorScreen extends ConsumerWidget {
                     : '${breadcrumbSegments.join('/')}/';
 
                 Widget? directoryBar;
-                if (!isMobile) {
-                  if (directoryPath != null) {
-                    directoryBar = Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        key: const Key('communicator_directory_bar'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: hc
-                              ? const Color(0xFF1F2937)
-                              : const Color(0xFFEFF4FA),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color:
-                                hc ? Colors.white54 : const Color(0xFFD5DCE6),
-                          ),
-                        ),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Text(
-                            directoryPath,
-                            key: const Key('communicator_directory_path'),
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: 'Menbere',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: CommunicatorPalette.primaryText(
-                                  highContrast: hc),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                } else if (canPop || directoryPath != null) {
+                final showKeyboardButton =
+                    !isMobile && settings.showAmharicKeyboard;
+                if (canPop || showKeyboardButton) {
                   directoryBar = Row(
                     key: const Key('communicator_directory_bar'),
                     children: [
@@ -1479,7 +1457,7 @@ class CommunicatorScreen extends ConsumerWidget {
                               horizontal: 10,
                               vertical: 4,
                             ),
-                            minimumSize: const Size(0, 34),
+                            minimumSize: Size(0, isMobile ? 34 : 48),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text(
@@ -1530,175 +1508,77 @@ class CommunicatorScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
+                      if (showKeyboardButton) ...[
+                        const Spacer(),
+                        OutlinedButton(
+                          key: const Key('communicator_keyboard_button'),
+                          onPressed: handleOpenKeyboard,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                          ),
+                          child: Text(
+                            'Keyboard',
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontWeight: FontWeight.w700,
+                              color: CommunicatorPalette.primaryText(
+                                  highContrast: hc),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   );
                 }
 
-                final header = CommunicatorSentenceBar(
-                  spec: spec,
-                  strings: strings,
-                  sentenceText: displayedSentenceText,
-                  // On phones the directory bar shows Back whenever a page
-                  // can pop; the sentence bar only adds one to close search,
-                  // so Back never appears twice.
-                  canPop: isMobile ? (!canPop && inlineSearchOpen) : canPop,
-                  isSpeaking: isSpeaking,
+                final yesNoBar = CommunicatorYesNoBar(
+                  yesLabel: yesTile?.displayLabel(lang) ??
+                      (lang == 'en' ? 'Yes' : 'አዎ'),
+                  noLabel: noTile?.displayLabel(lang) ??
+                      (lang == 'en' ? 'No' : 'አይ'),
+                  yesImagePath: yesTile?.imagePath ?? 'symbols/yes.png',
+                  yesIsPlaceholder: yesTile?.placeholderSymbol ?? false,
+                  noImagePath: noTile?.imagePath ?? 'symbols/no.png',
+                  noIsPlaceholder: noTile?.placeholderSymbol ?? false,
+                  editMode: editMode,
+                  minButtonSize: spec.yesNoHeight,
+                  labelFontSize: spec.baseLabelFontSize,
+                  selectedSlug: sentenceState.selectedKey,
                   highContrast: hc,
-                  language: lang,
-                  searchableTiles: searchTiles,
-                  screenTitle: null,
-                  showKeyboardButton: !isMobile && settings.showAmharicKeyboard,
-                  onOpenKeyboard: !isMobile ? handleOpenKeyboard : null,
-                  hasDeletableToken: !engineState.isEmpty,
-                  onDeleteLast: handleDeleteLastSentenceBar,
-                  onOpenSearch: isMobile
-                      ? null
-                      : () {
-                          ref.read(offlineSearchQueryProvider.notifier).state =
-                              '';
-                          ref.read(communicatorNavProvider.notifier).pushRoute(
-                                const CommunicatorRoute(
-                                  kind: CommunicatorPageKind.search,
-                                  slug: 'search',
-                                  colorValue: CommunicatorPalette.neutralColor,
-                                  titlesByLang: <String, String>{
-                                    'am': 'ፍለጋ',
-                                    'en': 'Search',
-                                    'om': 'Barbaacha',
-                                    'ti': 'ድለያ',
-                                  },
-                                ),
-                              );
-                        },
-                  onSelectSuggestion: (tile) async {
-                    if (!context.mounted) return;
+                  touchDelayMs: settings.touchDelayMs,
+                  onTapYes: () {
+                    if (yesTile == null) return;
                     if (editMode) {
-                      ref
-                          .read(communicatorSentenceProvider.notifier)
-                          .setSentence(
-                            text: tile.displayLabel(lang),
-                            builtSentence: null,
-                            activeTile: tile,
-                            selectedKey: tile.tileKey,
-                          );
-                      return;
-                    }
-                    await handleSpeakTile(
-                      tile,
-                      selectedKeyOverride: tile.tileKey,
-                      intentionOverride: _inferIntentionForTile(tile),
-                    );
-                  },
-                  onSpeakCustomText: (typedText) async {
-                    final clean = typedText.trim();
-                    if (clean.isEmpty) return;
-                    final built = BuiltSentence(
-                      language: lang,
-                      text: clean,
-                      templateType: 'response',
-                    );
-                    ref.read(communicatorSentenceProvider.notifier).setSentence(
-                          text: clean,
-                          builtSentence: built,
-                          activeTile: null,
-                          selectedKey: null,
-                        );
-                    await ref
-                        .read(communicatorSpeechServiceProvider)
-                        .speakSentence(built);
-                  },
-                  onBack: () {
-                    if (inlineSearchOpen) {
-                      ref.read(inlineSearchOpenProvider.notifier).state = false;
+                      openTileEditActions(
+                        yesTile,
+                        const <CommunicationTile>[],
+                        null,
+                        allowHide: false,
+                      );
                     } else {
-                      ref.read(communicatorNavProvider.notifier).popRoute();
+                      handleSpeakTile(
+                        yesTile,
+                        intentionOverride: CommunicationIntention.response,
+                      );
                     }
                   },
-                  onGoHome: () {
-                    ref.read(inlineSearchOpenProvider.notifier).state = false;
-                    ref.read(communicatorNavProvider.notifier).resetHome();
+                  onTapNo: () {
+                    if (noTile == null) return;
+                    if (editMode) {
+                      openTileEditActions(
+                        noTile,
+                        const <CommunicationTile>[],
+                        null,
+                        allowHide: false,
+                      );
+                    } else {
+                      handleSpeakTile(
+                        noTile,
+                        intentionOverride: CommunicationIntention.response,
+                      );
+                    }
                   },
-                  isOnSearchPage: inlineSearchOpen ||
-                      currentRoute.kind == CommunicatorPageKind.search,
-                  onSpeak: handleSpeakSentenceBar,
-                  onStop: () =>
-                      ref.read(communicatorSpeechServiceProvider).stop(),
-                  onClear: handleClearSentenceBar,
-                  onQuickAdd: handleQuickAdd,
-                  onSettings: handleOpenSettings,
                 );
-
-                Widget buildFixedBar(Axis axis) {
-                  return CommunicatorYesNoHelpBar(
-                    axis: axis,
-                    yesLabel: yesTile?.displayLabel(lang) ??
-                        (lang == 'en' ? 'Yes' : 'አዎ'),
-                    noLabel: noTile?.displayLabel(lang) ??
-                        (lang == 'en' ? 'No' : 'አይ'),
-                    helpLabel: helpTile?.displayLabel(lang) ??
-                        (lang == 'en' ? 'Help' : 'እርዳኝ!'),
-                    yesImagePath: yesTile?.imagePath ?? 'symbols/yes.png',
-                    yesIsPlaceholder: yesTile?.placeholderSymbol ?? false,
-                    noImagePath: noTile?.imagePath ?? 'symbols/no.png',
-                    noIsPlaceholder: noTile?.placeholderSymbol ?? false,
-                    helpImagePath: helpTile?.imagePath ?? 'symbols/help_me.png',
-                    helpIsPlaceholder: helpTile?.placeholderSymbol ?? false,
-                    editMode: editMode,
-                    minButtonSize: spec.yesNoHelpHeight,
-                    labelFontSize: spec.baseLabelFontSize,
-                    selectedSlug: sentenceState.selectedKey,
-                    highContrast: hc,
-                    touchDelayMs: settings.touchDelayMs,
-                    onTapYes: () {
-                      if (yesTile == null) return;
-                      if (editMode) {
-                        openTileEditActions(
-                          yesTile,
-                          const <CommunicationTile>[],
-                          null,
-                          allowHide: false,
-                        );
-                      } else {
-                        handleSpeakTile(
-                          yesTile,
-                          intentionOverride: CommunicationIntention.response,
-                        );
-                      }
-                    },
-                    onTapNo: () {
-                      if (noTile == null) return;
-                      if (editMode) {
-                        openTileEditActions(
-                          noTile,
-                          const <CommunicationTile>[],
-                          null,
-                          allowHide: false,
-                        );
-                      } else {
-                        handleSpeakTile(
-                          noTile,
-                          intentionOverride: CommunicationIntention.response,
-                        );
-                      }
-                    },
-                    onTapHelp: () {
-                      if (helpTile == null) return;
-                      if (editMode) {
-                        openTileEditActions(
-                          helpTile,
-                          const <CommunicationTile>[],
-                          null,
-                          allowHide: false,
-                        );
-                      } else {
-                        handleSpeakTile(
-                          helpTile,
-                          intentionOverride: CommunicationIntention.request,
-                        );
-                      }
-                    },
-                  );
-                }
 
                 Widget? editBanner;
                 if (editMode) {
@@ -1816,16 +1696,14 @@ class CommunicatorScreen extends ConsumerWidget {
                                 }
                               }
                               final fallbackText = pItem.primaryLabel(lang);
-                              ref
-                                  .read(communicatorSentenceProvider.notifier)
-                                  .setSentence(
-                                    text: fallbackText,
-                                    builtSentence: BuiltSentence(
-                                      language: lang,
-                                      text: fallbackText,
-                                      templateType: 'response',
-                                    ),
-                                  );
+                              showSentence(
+                                text: fallbackText,
+                                builtSentence: BuiltSentence(
+                                  language: lang,
+                                  text: fallbackText,
+                                  templateType: 'response',
+                                ),
+                              );
                               await ref
                                   .read(audioServiceProvider)
                                   .speak([pItem]);
@@ -1851,12 +1729,36 @@ class CommunicatorScreen extends ConsumerWidget {
                   strings: strings,
                   highContrast: hc,
                   isHomeActive: currentRoute.kind == CommunicatorPageKind.home,
-                  isSearchOpen: inlineSearchOpen,
+                  isSearchOpen: inlineSearchOpen ||
+                      currentRoute.kind == CommunicatorPageKind.search,
                   onHome: () {
                     ref.read(inlineSearchOpenProvider.notifier).state = false;
                     ref.read(communicatorNavProvider.notifier).resetHome();
                   },
                   onToggleSearch: () {
+                    if (!isMobile) {
+                      // Tablets have room for a full search page.
+                      final nav = ref.read(communicatorNavProvider.notifier);
+                      if (currentRoute.kind == CommunicatorPageKind.search) {
+                        nav.popRoute();
+                        return;
+                      }
+                      ref.read(offlineSearchQueryProvider.notifier).state = '';
+                      nav.pushRoute(
+                        const CommunicatorRoute(
+                          kind: CommunicatorPageKind.search,
+                          slug: 'search',
+                          colorValue: CommunicatorPalette.neutralColor,
+                          titlesByLang: <String, String>{
+                            'am': 'ፍለጋ',
+                            'en': 'Search',
+                            'om': 'Barbaacha',
+                            'ti': 'ድለያ',
+                          },
+                        ),
+                      );
+                      return;
+                    }
                     final next = !ref.read(inlineSearchOpenProvider);
                     if (next) {
                       ref.read(offlineSearchQueryProvider.notifier).state = '';
@@ -1915,7 +1817,8 @@ class CommunicatorScreen extends ConsumerWidget {
                               onPressed: () => ref
                                   .read(movingTileProvider.notifier)
                                   .state = null,
-                              child: Text(kUiLanguage == 'am' ? 'ተው' : 'Cancel'),
+                              child:
+                                  Text(kUiLanguage == 'am' ? 'ተው' : 'Cancel'),
                             ),
                           ],
                         ),
@@ -1937,6 +1840,7 @@ class CommunicatorScreen extends ConsumerWidget {
                             tile,
                             intentionOverride: _inferIntentionForTile(tile),
                           ),
+                          onSpeakText: handleSpeakText,
                         ),
                       )
                     : null;
@@ -1951,109 +1855,97 @@ class CommunicatorScreen extends ConsumerWidget {
                   });
                 }
 
-                return Center(
+                // While typing a search, the menu would cover the results.
+                final showMenu = mediaQuery.viewInsets.bottom == 0;
+                final menuInset = showMenu
+                    ? CommunicatorOverlappedBottomMenu.height + 8
+                    : 0.0;
+
+                final board = Center(
                   child: ConstrainedBox(
                     key: const Key('communicator_centered_shell'),
                     constraints: BoxConstraints(maxWidth: spec.maxContentWidth),
                     child: Padding(
-                      // Phones: no bottom padding, so tiles run down to the
-                      // system nav bar and the menu floats over them.
-                      padding: isMobile
-                          ? spec.outerPadding.copyWith(bottom: 0)
-                          : spec.outerPadding,
-                      child: !isMobile
-                          ? Column(
+                      // No bottom padding: tiles run down to the system nav
+                      // bar and the menu floats over them.
+                      padding: spec.outerPadding.copyWith(bottom: 0),
+                      child: Column(
+                        // Core words stay in one fixed place on every page.
+                        children: [
+                          SizedBox(height: spec.yesNoHeight, child: yesNoBar),
+                          for (final bar in [
+                            directoryBar,
+                            editBanner,
+                            moveBanner,
+                            if (!isMobile) predictionStrip,
+                          ])
+                            if (bar != null) ...[
+                              SizedBox(height: spec.isPhoneLandscape ? 4 : 6),
+                              bar,
+                            ],
+                          SizedBox(height: spec.gridSpacing),
+                          Expanded(
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                header,
-                                if (directoryBar != null) ...[
-                                  const SizedBox(height: 6),
-                                  directoryBar,
-                                ],
-                                if (editBanner != null) ...[
-                                  const SizedBox(height: 6),
-                                  editBanner,
-                                ],
-                                if (moveBanner != null) ...[
-                                  const SizedBox(height: 6),
-                                  moveBanner,
-                                ],
-                                if (predictionStrip != null) ...[
-                                  const SizedBox(height: 6),
-                                  predictionStrip,
-                                ],
-                                SizedBox(height: spec.gridSpacing),
-                                Expanded(child: middleContent),
-                                SizedBox(height: spec.gridSpacing),
-                                SizedBox(
-                                  height: spec.yesNoHelpHeight,
-                                  child: buildFixedBar(Axis.horizontal),
+                                // Tiles scroll under the menu; this padding
+                                // lets the last row end above it.
+                                MediaQuery(
+                                  data: MediaQuery.of(context).copyWith(
+                                    padding: EdgeInsets.only(bottom: menuInset),
+                                  ),
+                                  child: Builder(builder: buildMiddleContent),
                                 ),
-                              ],
-                            )
-                          : Column(
-                              // Phones keep the sentence bar (message + Speak)
-                              // and the fixed Yes / No / Help bar on screen:
-                              // core words must stay in one fixed place.
-                              children: [
-                                header,
-                                if (directoryBar != null) ...[
-                                  SizedBox(
-                                      height: spec.isPhoneLandscape ? 4 : 6),
-                                  directoryBar,
-                                ],
-                                if (editBanner != null) ...[
-                                  const SizedBox(height: 6),
-                                  editBanner,
-                                ],
-                                if (moveBanner != null) ...[
-                                  const SizedBox(height: 6),
-                                  moveBanner,
-                                ],
-                                SizedBox(height: spec.gridSpacing),
-                                Expanded(
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            Positioned.fill(
-                                                child: middleContent),
-                                              if (inlineSearchPanel != null)
-                                                inlineSearchPanel,
-                                          ],
+                                if (inlineSearchPanel != null)
+                                  inlineSearchPanel,
+                                if (showMenu)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 4,
+                                    child: Center(
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 640,
                                         ),
+                                        child: bottomMenu,
                                       ),
-                                      // Phone landscape: Yes / No / Help stand
-                                      // in a fixed column beside the tiles.
-                                      if (spec.isPhoneLandscape) ...[
-                                        SizedBox(width: spec.gridSpacing),
-                                        SizedBox(
-                                          width: spec.yesNoHelpSideWidth,
-                                          child: buildFixedBar(Axis.vertical),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                if (!spec.isPhoneLandscape) ...[
-                                  SizedBox(height: spec.gridSpacing),
-                                  SizedBox(
-                                    height: spec.yesNoHelpHeight,
-                                    child: buildFixedBar(Axis.horizontal),
-                                  ),
-                                ],
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    top: spec.isPhoneLandscape ? 4 : 6,
-                                    bottom: spec.isPhoneLandscape ? 6 : 8,
-                                  ),
-                                  child: bottomMenu,
-                                ),
                               ],
                             ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                );
+
+                final popupTile = sentenceState.activeTile;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SafeArea(child: board),
+                    if (popupOpen && sentenceState.text.trim().isNotEmpty)
+                      CommunicatorSentencePopup(
+                        spec: spec,
+                        strings: strings,
+                        text: sentenceState.text,
+                        imagePath:
+                            popupTile == null || popupTile.placeholderSymbol
+                                ? null
+                                : popupTile.imagePath,
+                        slug: popupTile?.slug ?? '',
+                        isSpeaking: isSpeaking,
+                        highContrast: hc,
+                        onSpeak: handleSpeakAgain,
+                        onStop: () =>
+                            ref.read(communicatorSpeechServiceProvider).stop(),
+                        onClose: () => ref
+                            .read(sentencePopupOpenProvider.notifier)
+                            .state = false,
+                      ),
+                  ],
                 );
               },
             ),
@@ -2104,6 +1996,8 @@ class CommunicatorScreen extends ConsumerWidget {
     required Future<void> Function(CommunicatorCategoryTile sub)
         onEditRequestsSubtile,
     required VoidCallback onInvalidate,
+    required VoidCallback onToggleFavoritesOnHome,
+    required Future<void> Function(String text) onSpeakText,
   }) {
     switch (route.kind) {
       case CommunicatorPageKind.home:
@@ -2384,275 +2278,314 @@ class CommunicatorScreen extends ConsumerWidget {
         final foldersAsync = ref.watch(communicationFoldersProvider);
 
         return Builder(builder: (insetCtx) {
-        // On mobile the Back/breadcrumb bar floats over this page; the
-        // inset it reserves is exposed through MediaQuery padding.
-        final topInset = MediaQuery.paddingOf(insetCtx).top;
-        return Column(
-          key: const Key('favorites_screen_view'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 8),
-              // One scrollable row, so large text never pushes the page down.
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  spacing: 10,
-                children: [
-                  ChoiceChip(
-                    key: const Key('favorites_tab_starred'),
-                    showCheckmark: false,
-                    selected: activeTab == 'starred',
-                    selectedColor: highContrast
-                        ? Colors.white
-                        : const Color(CommunicatorPalette.neutralColor),
-                    label: Text(
-                      'Favorites',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontWeight: FontWeight.w700,
-                        color: activeTab == 'starred'
-                            ? (highContrast ? Colors.black : Colors.white)
-                            : CommunicatorPalette.primaryText(
-                                highContrast: highContrast),
-                      ),
-                    ),
-                    onSelected: (_) =>
-                        ref.read(favoritesTabProvider.notifier).state = 'starred',
-                  ),
-                  ChoiceChip(
-                    key: const Key('favorites_tab_recent'),
-                    showCheckmark: false,
-                    selected: activeTab == 'recent',
-                    selectedColor: highContrast
-                        ? Colors.white
-                        : const Color(CommunicatorPalette.neutralColor),
-                    label: Text(
-                      'Recent',
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontWeight: FontWeight.w700,
-                        color: activeTab == 'recent'
-                            ? (highContrast ? Colors.black : Colors.white)
-                            : CommunicatorPalette.primaryText(
-                                highContrast: highContrast),
-                      ),
-                    ),
-                    onSelected: (_) =>
-                        ref.read(favoritesTabProvider.notifier).state = 'recent',
-                  ),
-                  ChoiceChip(
-                    key: const Key('favorites_tab_folders'),
-                    showCheckmark: false,
-                    selected: activeTab == 'folders',
-                    selectedColor: highContrast
-                        ? Colors.white
-                        : const Color(CommunicatorPalette.neutralColor),
-                    label: Text(
-                      strings.foldersTab,
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontWeight: FontWeight.w700,
-                        color: activeTab == 'folders'
-                            ? (highContrast ? Colors.black : Colors.white)
-                            : CommunicatorPalette.primaryText(
-                                highContrast: highContrast),
-                      ),
-                    ),
-                    onSelected: (_) =>
-                        ref.read(favoritesTabProvider.notifier).state = 'folders',
-                  ),
-                ],
-                ),
-              ),
-            ),
-            if ((activeTab == 'recent' || activeTab == 'folders') && editMode)
+          // On mobile the Back/breadcrumb bar floats over this page; the
+          // inset it reserves is exposed through MediaQuery padding.
+          final topInset = MediaQuery.paddingOf(insetCtx).top;
+          return Column(
+            key: const Key('favorites_screen_view'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: OutlinedButton(
-                  key: activeTab == 'recent'
-                      ? const Key('favorites_clear_recent_btn')
-                      : const Key('folders_manage_btn'),
-                  onPressed: () async {
-                    if (activeTab == 'recent') {
-                      await ref.read(tileRepositoryProvider).clearRecents();
-                      onInvalidate();
-                    } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const CategoryManagementScreen(
-                            initialTab: 'folders',
+                padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 8),
+                // One scrollable row, so large text never pushes the page down.
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      ChoiceChip(
+                        key: const Key('favorites_tab_starred'),
+                        showCheckmark: false,
+                        selected: activeTab == 'starred',
+                        selectedColor: highContrast
+                            ? Colors.white
+                            : const Color(CommunicatorPalette.neutralColor),
+                        label: Text(
+                          'Favorites',
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontWeight: FontWeight.w700,
+                            color: activeTab == 'starred'
+                                ? (highContrast ? Colors.black : Colors.white)
+                                : CommunicatorPalette.primaryText(
+                                    highContrast: highContrast),
                           ),
                         ),
-                      );
-                    }
-                  },
-                  child: Text(
-                    activeTab == 'recent' ? 'Clear Recent' : 'Manage Folders',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      color: CommunicatorPalette.primaryText(
-                          highContrast: highContrast),
-                    ),
+                        onSelected: (_) => ref
+                            .read(favoritesTabProvider.notifier)
+                            .state = 'starred',
+                      ),
+                      ChoiceChip(
+                        key: const Key('favorites_tab_recent'),
+                        showCheckmark: false,
+                        selected: activeTab == 'recent',
+                        selectedColor: highContrast
+                            ? Colors.white
+                            : const Color(CommunicatorPalette.neutralColor),
+                        label: Text(
+                          'Recent',
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontWeight: FontWeight.w700,
+                            color: activeTab == 'recent'
+                                ? (highContrast ? Colors.black : Colors.white)
+                                : CommunicatorPalette.primaryText(
+                                    highContrast: highContrast),
+                          ),
+                        ),
+                        onSelected: (_) => ref
+                            .read(favoritesTabProvider.notifier)
+                            .state = 'recent',
+                      ),
+                      ChoiceChip(
+                        key: const Key('favorites_tab_folders'),
+                        showCheckmark: false,
+                        selected: activeTab == 'folders',
+                        selectedColor: highContrast
+                            ? Colors.white
+                            : const Color(CommunicatorPalette.neutralColor),
+                        label: Text(
+                          strings.foldersTab,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontWeight: FontWeight.w700,
+                            color: activeTab == 'folders'
+                                ? (highContrast ? Colors.black : Colors.white)
+                                : CommunicatorPalette.primaryText(
+                                    highContrast: highContrast),
+                          ),
+                        ),
+                        onSelected: (_) => ref
+                            .read(favoritesTabProvider.notifier)
+                            .state = 'folders',
+                      ),
+                    ],
                   ),
                 ),
               ),
-            SizedBox(height: spec.gridSpacing),
-            Expanded(
-              child: MediaQuery.removePadding(
-                context: insetCtx,
-                removeTop: true,
-                child: activeTab == 'folders'
-                  ? foldersAsync.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(child: Text('$err')),
-                      data: (folders) {
-                        if (folders.isEmpty) {
-                          return Center(
-                            child: Text(
-                              strings.emptyFolders,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontSize: spec.baseLabelFontSize + 1,
-                                color: CommunicatorPalette.mutedText(
-                                    highContrast: highContrast),
-                              ),
+              if (activeTab == 'starred')
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: OutlinedButton(
+                    key: const Key('favorites_toggle_home_btn'),
+                    onPressed: onToggleFavoritesOnHome,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: Text(
+                      ref.watch(settingsProvider
+                              .select((s) => s.showFavoritesOnHome))
+                          ? strings.hideFavoritesFromHome
+                          : strings.showFavoritesOnHome,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
+                        color: CommunicatorPalette.primaryText(
+                            highContrast: highContrast),
+                      ),
+                    ),
+                  ),
+                ),
+              if ((activeTab == 'recent' || activeTab == 'folders') && editMode)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: OutlinedButton(
+                    key: activeTab == 'recent'
+                        ? const Key('favorites_clear_recent_btn')
+                        : const Key('folders_manage_btn'),
+                    onPressed: () async {
+                      if (activeTab == 'recent') {
+                        await ref.read(tileRepositoryProvider).clearRecents();
+                        onInvalidate();
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CategoryManagementScreen(
+                              initialTab: 'folders',
                             ),
-                          );
-                        }
-                        return LayoutBuilder(
-                          builder: (ctx, constraints) {
-                            final cols = spec.computeRequestsColumns(
-                              constraints.maxWidth,
-                            );
-                            final tileW = (constraints.maxWidth -
-                                    (cols - 1) * spec.gridSpacing) /
-                                cols;
-                            final tileH = spec.computeTileHeight(
-                              tileW,
-                              availableHeight: constraints.maxHeight,
-                              isRequestsHub: true,
-                            );
-                            return GridView.builder(
-                              key: const Key('folders_browser_grid'),
-                              cacheExtent: 300,
-                              itemCount: folders.length,
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: cols,
-                                crossAxisSpacing: spec.gridSpacing,
-                                mainAxisSpacing: spec.gridSpacing,
-                                mainAxisExtent: tileH,
-                              ),
-                              itemBuilder: (ctx, index) {
-                                final folder = folders[index];
-                                final folderLabel = switch (language) {
-                                  'en' =>
-                                    (folder.nameEn?.trim().isNotEmpty ?? false)
-                                        ? folder.nameEn!
-                                        : folder.nameAm,
-                                  'om' =>
-                                    (folder.nameOm?.trim().isNotEmpty ?? false)
-                                        ? folder.nameOm!
-                                        : folder.nameAm,
-                                  'ti' =>
-                                    (folder.nameTi?.trim().isNotEmpty ?? false)
-                                        ? folder.nameTi!
-                                        : folder.nameAm,
-                                  _ => folder.nameAm,
-                                };
-                                return CommunicatorTileCard(
-                                  key: Key('folder_browser_tile_${folder.id}'),
-                                  tileKey: 'folder_${folder.id}',
-                                  slug: 'folder_${folder.id}',
-                                  label: folderLabel,
-                                  imagePath:
-                                      folder.iconPath ?? 'symbols/all_core.png',
-                                  isPlaceholder: false,
-                                  showOneTapDot: false,
-                                  categoryColorValue: folder.color,
-                                  highContrast: highContrast,
-                                  labelFontSize: spec.baseLabelFontSize,
-                                  minTouchTarget: spec.minTileSize,
-                                  editMode: false,
-                                  onActivate: () {
-                                    if (folder.id == null) return;
-                                    ref
-                                        .read(communicatorNavProvider.notifier)
-                                        .pushRoute(
-                                          CommunicatorRoute(
-                                            kind: CommunicatorPageKind
-                                                .folderItems,
-                                            slug: 'folder_${folder.id}',
-                                            folderId: folder.id,
-                                            colorValue: folder.color,
-                                            titlesByLang: <String, String>{
-                                              'am': folder.nameAm,
-                                              if (folder.nameEn?.isNotEmpty ??
-                                                  false)
-                                                'en': folder.nameEn!,
-                                              if (folder.nameOm?.isNotEmpty ??
-                                                  false)
-                                                'om': folder.nameOm!,
-                                              if (folder.nameTi?.isNotEmpty ??
-                                                  false)
-                                                'ti': folder.nameTi!,
-                                            },
-                                          ),
-                                        );
+                          ),
+                        );
+                      }
+                    },
+                    child: Text(
+                      activeTab == 'recent' ? 'Clear Recent' : 'Manage Folders',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        color: CommunicatorPalette.primaryText(
+                            highContrast: highContrast),
+                      ),
+                    ),
+                  ),
+                ),
+              SizedBox(height: spec.gridSpacing),
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: insetCtx,
+                  removeTop: true,
+                  child: activeTab == 'folders'
+                      ? foldersAsync.when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (err, _) => Center(child: Text('$err')),
+                          data: (folders) {
+                            if (folders.isEmpty) {
+                              return Center(
+                                child: Text(
+                                  strings.emptyFolders,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'Menbere',
+                                    fontSize: spec.baseLabelFontSize + 1,
+                                    color: CommunicatorPalette.mutedText(
+                                        highContrast: highContrast),
+                                  ),
+                                ),
+                              );
+                            }
+                            return LayoutBuilder(
+                              builder: (ctx, constraints) {
+                                final cols = spec.computeRequestsColumns(
+                                  constraints.maxWidth,
+                                );
+                                final tileW = (constraints.maxWidth -
+                                        (cols - 1) * spec.gridSpacing) /
+                                    cols;
+                                final tileH = spec.computeTileHeight(
+                                  tileW,
+                                  availableHeight: constraints.maxHeight -
+                                      MediaQuery.paddingOf(context).bottom,
+                                  isRequestsHub: true,
+                                );
+                                return GridView.builder(
+                                  key: const Key('folders_browser_grid'),
+                                  cacheExtent: 300,
+                                  itemCount: folders.length,
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: cols,
+                                    crossAxisSpacing: spec.gridSpacing,
+                                    mainAxisSpacing: spec.gridSpacing,
+                                    mainAxisExtent: tileH,
+                                  ),
+                                  itemBuilder: (ctx, index) {
+                                    final folder = folders[index];
+                                    final folderLabel = switch (language) {
+                                      'en' =>
+                                        (folder.nameEn?.trim().isNotEmpty ??
+                                                false)
+                                            ? folder.nameEn!
+                                            : folder.nameAm,
+                                      'om' =>
+                                        (folder.nameOm?.trim().isNotEmpty ??
+                                                false)
+                                            ? folder.nameOm!
+                                            : folder.nameAm,
+                                      'ti' =>
+                                        (folder.nameTi?.trim().isNotEmpty ??
+                                                false)
+                                            ? folder.nameTi!
+                                            : folder.nameAm,
+                                      _ => folder.nameAm,
+                                    };
+                                    return CommunicatorTileCard(
+                                      key: Key(
+                                          'folder_browser_tile_${folder.id}'),
+                                      tileKey: 'folder_${folder.id}',
+                                      slug: 'folder_${folder.id}',
+                                      label: folderLabel,
+                                      imagePath: folder.iconPath ??
+                                          'symbols/all_core.png',
+                                      isPlaceholder: false,
+                                      showOneTapDot: false,
+                                      categoryColorValue: folder.color,
+                                      highContrast: highContrast,
+                                      labelFontSize: spec.baseLabelFontSize,
+                                      minTouchTarget: spec.minTileSize,
+                                      editMode: false,
+                                      onActivate: () {
+                                        if (folder.id == null) return;
+                                        ref
+                                            .read(communicatorNavProvider
+                                                .notifier)
+                                            .pushRoute(
+                                              CommunicatorRoute(
+                                                kind: CommunicatorPageKind
+                                                    .folderItems,
+                                                slug: 'folder_${folder.id}',
+                                                folderId: folder.id,
+                                                colorValue: folder.color,
+                                                titlesByLang: <String, String>{
+                                                  'am': folder.nameAm,
+                                                  if (folder
+                                                          .nameEn?.isNotEmpty ??
+                                                      false)
+                                                    'en': folder.nameEn!,
+                                                  if (folder
+                                                          .nameOm?.isNotEmpty ??
+                                                      false)
+                                                    'om': folder.nameOm!,
+                                                  if (folder
+                                                          .nameTi?.isNotEmpty ??
+                                                      false)
+                                                    'ti': folder.nameTi!,
+                                                },
+                                              ),
+                                            );
+                                      },
+                                    );
                                   },
                                 );
                               },
                             );
                           },
-                        );
-                      },
-                    )
-                  : (activeTab == 'recent' ? recentAsync : favAsync).when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(child: Text('$err')),
-                      data: (tiles) => _buildItemGrid(
-                        tiles: tiles,
-                        colorValue: CommunicatorPalette.neutralColor,
-                        spec: spec,
-                        language: language,
-                        emptyMessage: activeTab == 'recent'
-                            ? 'No recently spoken words yet.'
-                            : strings.emptyFavorites,
-                        selectedKey: selectedKey,
-                        highContrast: highContrast,
-                        editMode: editMode,
-                        onTapTile: (tile, {selectedKeyOverride}) {
-                          final storedIntent = CommunicationIntention.tryParse(
-                            favRecords[tile.tileKey]?.defaultIntention,
-                          );
-                          return onTapTile(
-                            tile,
-                            selectedKeyOverride: selectedKeyOverride,
-                            intentionOverride:
-                                storedIntent ?? _inferIntentionForTile(tile),
-                          );
-                        },
-                        onToggleFavorite: (tile) => onToggleFavorite(tile),
-                        onLongPressTile: (tile) {
-                          final storedIntent = CommunicationIntention.tryParse(
-                            favRecords[tile.tileKey]?.defaultIntention,
-                          );
-                          return onLongPressTile(
-                            tile,
-                            intentionOverride:
-                                storedIntent ?? _inferIntentionForTile(tile),
-                          );
-                        },
-                      ),
-                    ),
+                        )
+                      : (activeTab == 'recent' ? recentAsync : favAsync).when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (err, _) => Center(child: Text('$err')),
+                          data: (tiles) => _buildItemGrid(
+                            tiles: tiles,
+                            colorValue: CommunicatorPalette.neutralColor,
+                            spec: spec,
+                            language: language,
+                            emptyMessage: activeTab == 'recent'
+                                ? 'No recently spoken words yet.'
+                                : strings.emptyFavorites,
+                            selectedKey: selectedKey,
+                            highContrast: highContrast,
+                            editMode: editMode,
+                            onTapTile: (tile, {selectedKeyOverride}) {
+                              final storedIntent =
+                                  CommunicationIntention.tryParse(
+                                favRecords[tile.tileKey]?.defaultIntention,
+                              );
+                              return onTapTile(
+                                tile,
+                                selectedKeyOverride: selectedKeyOverride,
+                                intentionOverride: storedIntent ??
+                                    _inferIntentionForTile(tile),
+                              );
+                            },
+                            onToggleFavorite: (tile) => onToggleFavorite(tile),
+                            onLongPressTile: (tile) {
+                              final storedIntent =
+                                  CommunicationIntention.tryParse(
+                                favRecords[tile.tileKey]?.defaultIntention,
+                              );
+                              return onLongPressTile(
+                                tile,
+                                intentionOverride: storedIntent ??
+                                    _inferIntentionForTile(tile),
+                              );
+                            },
+                          ),
+                        ),
+                ),
               ),
-            ),
-          ],
-        );
+            ],
+          );
         });
 
       case CommunicatorPageKind.folderItems:
@@ -2702,6 +2635,7 @@ class CommunicatorScreen extends ConsumerWidget {
             intentionOverride: _inferIntentionForTile(tile),
           ),
           onToggleFavorite: (tile) => onToggleFavorite(tile),
+          onSpeakText: onSpeakText,
           onLongPressTile: (tile) => onLongPressTile(
             tile,
             intentionOverride: _inferIntentionForTile(tile),
@@ -2813,9 +2747,14 @@ class CommunicatorScreen extends ConsumerWidget {
     required Future<void> Function(CommunicationFolder folder)
         onLongPressFolder,
   }) {
-    final coreTiles =
-        ref.watch(communicatorCoreHomeTilesProvider).valueOrNull ??
-            const <CommunicationTile>[];
+    // The top row holds only the favorites, and can be switched off in the
+    // Favorites page.
+    final showFavorites =
+        ref.watch(settingsProvider.select((s) => s.showFavoritesOnHome));
+    final favoriteTiles = showFavorites
+        ? ref.watch(communicatorFavoritesProvider).valueOrNull ??
+            const <CommunicationTile>[]
+        : const <CommunicationTile>[];
     final userFolders = ref.watch(communicationFoldersProvider).valueOrNull ??
         const <CommunicationFolder>[];
     final perTileStyles = ref.watch(perTileStylesProvider);
@@ -2832,12 +2771,12 @@ class CommunicatorScreen extends ConsumerWidget {
         final cols = spec.computeHubColumns(constraints.maxWidth);
         final totalHubCount = visibleDestinations.length + userFolders.length;
         final rowCount = (totalHubCount / cols).ceil();
-        final freqStripHeight =
+        final favStripHeight =
             spec.isPhoneLandscape ? 76.0 : (spec.isTablet ? 104.0 : 88.0);
-        final freqTileWidth =
+        final favTileWidth =
             spec.isPhoneLandscape ? 88.0 : (spec.isTablet ? 108.0 : 92.0);
         final stripTotalHeight =
-            coreTiles.isEmpty ? 0.0 : (freqStripHeight + gap);
+            favoriteTiles.isEmpty ? 0.0 : (favStripHeight + gap);
         // On mobile the bottom menu floats over this grid; MediaQuery padding
         // carries the space it needs so the last tile ends above it.
         final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -2850,22 +2789,22 @@ class CommunicatorScreen extends ConsumerWidget {
         final canFitWithoutScroll = (!spec.isPhonePortrait || rowCount <= 3) &&
             hubAvailH >= minNeededHeight;
 
-        Widget? freqStrip;
-        if (coreTiles.isNotEmpty) {
-          freqStrip = SizedBox(
-            key: const Key('home_frequent_words_strip'),
-            height: freqStripHeight,
+        Widget? favStrip;
+        if (favoriteTiles.isNotEmpty) {
+          favStrip = SizedBox(
+            key: const Key('home_favorites_strip'),
+            height: favStripHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: coreTiles.length,
+              itemCount: favoriteTiles.length,
               separatorBuilder: (_, __) => SizedBox(width: gap),
               itemBuilder: (_, idx) {
-                final tile = coreTiles[idx];
+                final tile = favoriteTiles[idx];
                 final style = perTileStyles[tile.tileKey];
                 return SizedBox(
-                  width: freqTileWidth,
+                  width: favTileWidth,
                   child: CommunicatorTileCard(
-                    key: Key('home_freq_tile_${tile.tileKey}'),
+                    key: Key('home_favorite_tile_${tile.tileKey}'),
                     tileKey: tile.tileKey,
                     slug: tile.slug,
                     label: tile.displayLabel(language),
@@ -3090,8 +3029,8 @@ class CommunicatorScreen extends ConsumerWidget {
             child: Column(
               key: const Key('communicator_home_grid'),
               children: [
-                if (freqStrip != null) ...[
-                  freqStrip,
+                if (favStrip != null) ...[
+                  favStrip,
                   SizedBox(height: gap),
                 ],
                 for (int r = 0; r < rowCount; r++) ...[
@@ -3114,8 +3053,8 @@ class CommunicatorScreen extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: bottomInset),
           child: Column(
             children: [
-              if (freqStrip != null) ...[
-                freqStrip,
+              if (favStrip != null) ...[
+                favStrip,
                 SizedBox(height: gap),
               ],
               for (int r = 0; r < rowCount; r++) ...[
@@ -3172,7 +3111,8 @@ class CommunicatorScreen extends ConsumerWidget {
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
         final tileH = spec.computeTileHeight(
           tileW,
-          availableHeight: constraints.maxHeight,
+          availableHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
           isRequestsHub: true,
         );
 
@@ -3264,7 +3204,8 @@ class CommunicatorScreen extends ConsumerWidget {
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
         final tileH = spec.computeTileHeight(
           tileW,
-          availableHeight: constraints.maxHeight,
+          availableHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
           isRequestsHub: true,
         );
 
@@ -3366,7 +3307,8 @@ class CommunicatorScreen extends ConsumerWidget {
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
         final tileH = spec.computeTileHeight(
           tileW,
-          availableHeight: constraints.maxHeight,
+          availableHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
           isRequestsHub: true,
         );
 
@@ -3452,7 +3394,8 @@ class CommunicatorScreen extends ConsumerWidget {
             (constraints.maxWidth - (cols - 1) * spec.gridSpacing) / cols;
         final tileH = spec.computeTileHeight(
           tileW,
-          availableHeight: constraints.maxHeight,
+          availableHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
           isRequestsHub: true,
         );
 
@@ -3692,7 +3635,8 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
                 cols;
         final tileH = widget.spec.computeTileHeight(
           tileW,
-          availableHeight: constraints.maxHeight,
+          availableHeight:
+              constraints.maxHeight - MediaQuery.paddingOf(context).bottom,
         );
         _lastCols = cols;
         _lastRowExtent = tileH + widget.spec.gridSpacing;
@@ -4132,6 +4076,42 @@ class _SheetActionButton extends StatelessWidget {
   }
 }
 
+/// Says exactly what was typed, for words that have no tile.
+class _SpeakTypedTextButton extends StatelessWidget {
+  const _SpeakTypedTextButton({
+    required this.label,
+    required this.highContrast,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool highContrast;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      key: const Key('search_speak_text_btn'),
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: highContrast ? Colors.white : const Color(0xFF111827),
+        foregroundColor: highContrast ? Colors.black : Colors.white,
+        minimumSize: const Size(0, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontFamily: 'Menbere',
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
 class _OfflineSearchView extends ConsumerStatefulWidget {
   const _OfflineSearchView({
     required this.spec,
@@ -4143,6 +4123,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
     required this.favoriteRecords,
     required this.onTapTile,
     required this.onToggleFavorite,
+    required this.onSpeakText,
     this.onLongPressTile,
     this.onOpenCategory,
   });
@@ -4158,6 +4139,7 @@ class _OfflineSearchView extends ConsumerStatefulWidget {
   final Future<void> Function(CommunicationTile tile) onToggleFavorite;
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
   final void Function(Category category)? onOpenCategory;
+  final Future<void> Function(String text) onSpeakText;
 
   @override
   ConsumerState<_OfflineSearchView> createState() => _OfflineSearchViewState();
@@ -4224,6 +4206,12 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
               ),
             ),
             if (query.trim().isNotEmpty) ...[
+              const SizedBox(width: 8),
+              _SpeakTypedTextButton(
+                label: widget.strings.speak,
+                highContrast: hc,
+                onPressed: () => widget.onSpeakText(query),
+              ),
               const SizedBox(width: 8),
               OutlinedButton(
                 key: const Key('offline_search_clear_btn'),
@@ -4364,7 +4352,8 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                                   cols;
                               final tileH = widget.spec.computeTileHeight(
                                 tileW,
-                                availableHeight: constraints.maxHeight,
+                                availableHeight: constraints.maxHeight -
+                                    MediaQuery.paddingOf(context).bottom,
                               );
                               return GridView.builder(
                                 key: const Key('offline_search_results_grid'),
@@ -4435,6 +4424,7 @@ class _MobileOverlappedSearchOverlay extends ConsumerStatefulWidget {
     required this.selectedKey,
     required this.onClose,
     required this.onTapTile,
+    required this.onSpeakText,
   });
 
   final CommunicatorLayoutSpec spec;
@@ -4445,6 +4435,7 @@ class _MobileOverlappedSearchOverlay extends ConsumerStatefulWidget {
   final String? selectedKey;
   final VoidCallback onClose;
   final Future<void> Function(CommunicationTile tile) onTapTile;
+  final Future<void> Function(String text) onSpeakText;
 
   @override
   ConsumerState<_MobileOverlappedSearchOverlay> createState() =>
@@ -4604,6 +4595,12 @@ class _MobileOverlappedSearchOverlayState
                     ),
                   ),
                   if (hasQuery) ...[
+                    const SizedBox(height: 6),
+                    _SpeakTypedTextButton(
+                      label: '${widget.strings.speak}: ${query.trim()}',
+                      highContrast: hc,
+                      onPressed: () => widget.onSpeakText(query),
+                    ),
                     const SizedBox(height: 6),
                     Material(
                       color: surface,

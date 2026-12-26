@@ -1,8 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../data/tile_repository.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
 import 'forgot_pin_dialog.dart';
@@ -24,20 +24,6 @@ class CommunicatorStrings {
         _ => 'ለመናገር አንዱን ይንኩ',
       };
 
-  String get searchHint => switch (language) {
-        'en' => 'Search or tap any tile...',
-        'om' => 'Barbaadi ykn mallattoo tuqi...',
-        'ti' => 'ድለይ ወይ ዝኾነ ምልክት ጠውቕ...',
-        _ => 'ቃል ይፈልጉ ወይም ምልክት ይንኩ...',
-      };
-
-  String get noMatches => switch (language) {
-        'en' => 'No matching words — tap Speak to say it',
-        'om' => 'Jechi wal fakkaatu hin jiru',
-        'ti' => 'ዝመሳሰል ቃል የለን',
-        _ => 'ተዛማጅ ቃል አልተገኘም — ለመናገር ተናገር ይንኩ',
-      };
-
   String get back => switch (language) {
         'en' => 'Back',
         'om' => 'Duuba',
@@ -57,6 +43,13 @@ class CommunicatorStrings {
         'om' => 'Dhaabi',
         'ti' => 'ጠጠው',
         _ => 'አቁም',
+      };
+
+  String get close => switch (language) {
+        'en' => 'Close',
+        'om' => 'Cufi',
+        'ti' => 'ዕጸው',
+        _ => 'ዝጋ',
       };
 
   String get clear => switch (language) {
@@ -122,13 +115,6 @@ class CommunicatorStrings {
         _ => 'እሺ',
       };
 
-  String get deleteLast => switch (language) {
-        'en' => 'Delete',
-        'om' => 'Balleessi',
-        'ti' => 'ደምስስ',
-        _ => 'ሰርዝ',
-      };
-
   String get unavailableExpression => switch (language) {
         'en' => 'Expression unavailable for this intention',
         'om' => 'Ibsi kun hin argamne',
@@ -164,6 +150,20 @@ class CommunicatorStrings {
         _ => 'በአማርኛ ቃል ወይም ምድብ ይፈልጉ...',
       };
 
+  String get hideFavoritesFromHome => switch (language) {
+        'en' => 'Remove favorites from Home',
+        'om' => 'Jaallatamoo Mana irraa kaasi',
+        'ti' => 'ዝተፈተዉ ካብ መበገሲ ኣልግስ',
+        _ => 'ተወዳጆችን ከመነሻ ገጽ አንሳ',
+      };
+
+  String get showFavoritesOnHome => switch (language) {
+        'en' => 'Show favorites on Home',
+        'om' => 'Jaallatamoo Mana irratti agarsiisi',
+        'ti' => 'ዝተፈተዉ ኣብ መበገሲ ኣርእይ',
+        _ => 'ተወዳጆችን በመነሻ ገጽ አሳይ',
+      };
+
   String get foldersTab => switch (language) {
         'en' => 'Folders',
         'om' => 'Kuusaawwan',
@@ -179,786 +179,214 @@ class CommunicatorStrings {
       };
 }
 
-/// Top zone sentence bar with live word search suggestions dropdown, optional
-/// Back, Clear, primary Speak/Stop button, and Settings button (no icons).
-class CommunicatorSentenceBar extends StatefulWidget {
-  const CommunicatorSentenceBar({
+/// The spoken sentence, large, over a blurred screen. It closes by itself a few
+/// seconds after the voice stops, or when the person taps outside or Close.
+class CommunicatorSentencePopup extends StatefulWidget {
+  const CommunicatorSentencePopup({
     super.key,
     required this.spec,
     required this.strings,
-    required this.sentenceText,
-    required this.canPop,
+    required this.text,
     required this.isSpeaking,
     required this.highContrast,
-    required this.onBack,
     required this.onSpeak,
     required this.onStop,
-    required this.onClear,
-    required this.onSettings,
-    this.screenTitle,
-    this.showKeyboardButton = false,
-    this.onOpenKeyboard,
-    this.language = 'en',
-    this.searchableTiles = const <CommunicationTile>[],
-    this.onSelectSuggestion,
-    this.onSpeakCustomText,
-    this.hasDeletableToken = false,
-    this.onDeleteLast,
-    this.onOpenSearch,
-    this.onQuickAdd,
-    this.onGoHome,
-    this.isOnSearchPage = false,
+    required this.onClose,
+    this.imagePath,
+    this.slug = '',
   });
 
   final CommunicatorLayoutSpec spec;
   final CommunicatorStrings strings;
-  final String sentenceText;
-  final bool canPop;
+  final String text;
+  final String? imagePath;
+  final String slug;
   final bool isSpeaking;
   final bool highContrast;
-  final VoidCallback onBack;
   final VoidCallback onSpeak;
   final VoidCallback onStop;
-  final VoidCallback onClear;
-  final VoidCallback onSettings;
-  final String? screenTitle;
-  final bool showKeyboardButton;
-  final VoidCallback? onOpenKeyboard;
-  final String language;
-  final List<CommunicationTile> searchableTiles;
-  final ValueChanged<CommunicationTile>? onSelectSuggestion;
-  final ValueChanged<String>? onSpeakCustomText;
-  final bool hasDeletableToken;
-  final VoidCallback? onDeleteLast;
-  final VoidCallback? onOpenSearch;
-  final VoidCallback? onQuickAdd;
-  final VoidCallback? onGoHome;
-  final bool isOnSearchPage;
+  final VoidCallback onClose;
+
+  /// How long the sentence stays readable once nothing is being spoken.
+  static const Duration closeDelay = Duration(seconds: 5);
 
   @override
-  State<CommunicatorSentenceBar> createState() =>
-      _CommunicatorSentenceBarState();
+  State<CommunicatorSentencePopup> createState() =>
+      _CommunicatorSentencePopupState();
 }
 
-class _CommunicatorSentenceBarState extends State<CommunicatorSentenceBar> {
-  late final TextEditingController _controller;
-  late final FocusNode _focusNode;
-  final LayerLink _layerLink = LayerLink();
-  final GlobalKey _barKey = GlobalKey();
-  final Object _tapRegionGroupId = Object();
-  OverlayEntry? _overlayEntry;
-  bool _isUserTyping = false;
+class _CommunicatorSentencePopupState extends State<CommunicatorSentencePopup> {
+  Timer? _closeTimer;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.sentenceText);
-    _focusNode = FocusNode()..addListener(_handleFocusChange);
+    _restartTimer();
   }
 
   @override
-  void didUpdateWidget(covariant CommunicatorSentenceBar oldWidget) {
+  void didUpdateWidget(covariant CommunicatorSentencePopup oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.sentenceText != widget.sentenceText &&
-        widget.sentenceText != _controller.text) {
-      _controller.value = TextEditingValue(
-        text: widget.sentenceText,
-        selection: TextSelection.collapsed(offset: widget.sentenceText.length),
-      );
-      _isUserTyping = false;
-      _removeOverlay();
-    } else if (_overlayEntry != null &&
-        (oldWidget.searchableTiles != widget.searchableTiles ||
-            oldWidget.language != widget.language ||
-            oldWidget.highContrast != widget.highContrast)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _overlayEntry?.markNeedsBuild();
-      });
+    if (oldWidget.isSpeaking != widget.isSpeaking ||
+        oldWidget.text != widget.text) {
+      _restartTimer();
     }
   }
 
   @override
   void dispose() {
-    _removeOverlay();
-    _focusNode.removeListener(_handleFocusChange);
-    _focusNode.dispose();
-    _controller.dispose();
+    _closeTimer?.cancel();
     super.dispose();
   }
 
-  void _handleFocusChange() {
-    if (_focusNode.hasFocus && _isUserTyping && _controller.text.trim().isNotEmpty) {
-      _syncOverlay();
-    }
-  }
-
-  void _removeOverlay() {
-    _overlayEntry?.remove();
-    _overlayEntry = null;
-  }
-
-  void _syncOverlay() {
-    if (!_isUserTyping || _controller.text.trim().isEmpty) {
-      _removeOverlay();
-      return;
-    }
-    if (_overlayEntry != null) {
-      _overlayEntry!.markNeedsBuild();
-      return;
-    }
-    final overlay = Overlay.maybeOf(context);
-    if (overlay == null) return;
-    _overlayEntry = OverlayEntry(builder: _buildDropdownOverlay);
-    overlay.insert(_overlayEntry!);
-  }
-
-  List<CommunicationTile> _findMatches(String rawQuery) {
-    final query = rawQuery.trim().toLowerCase();
-    if (query.isEmpty) return const <CommunicationTile>[];
-
-    final scored = <({CommunicationTile tile, int score, String primary})>[];
-    for (final tile in widget.searchableTiles) {
-      final primary = tile.displayLabel(widget.language).trim();
-      final primaryLower = primary.toLowerCase();
-
-      int? score;
-      if (primaryLower == query) {
-        score = 0;
-      } else if (primaryLower.startsWith(query)) {
-        score = 1;
-      } else if (primaryLower.contains(query)) {
-        score = 2;
-      } else {
-        final candidates = <String?>[
-          tile.labelEn,
-          tile.labelAm,
-          tile.labelOm,
-          tile.labelTi,
-          tile.sentenceOverrideFor('am'),
-          tile.sentenceOverrideFor('en'),
-          tile.sentenceOverrideFor('om'),
-          tile.sentenceOverrideFor('ti'),
-          tile.communicatorCategory,
-          tile.slug.replaceAll('_', ' '),
-        ];
-        for (final raw in candidates) {
-          final c = raw?.trim().toLowerCase() ?? '';
-          if (c.isEmpty) continue;
-          if (c.startsWith(query)) {
-            score = (score == null || 3 < score) ? 3 : score;
-          } else if (c.contains(query)) {
-            score = (score == null || 4 < score) ? 4 : score;
-          }
-        }
-      }
-
-      if (score != null) {
-        scored.add((tile: tile, score: score, primary: primary));
-      }
-    }
-
-    scored.sort((a, b) {
-      final byScore = a.score.compareTo(b.score);
-      if (byScore != 0) return byScore;
-      final byLen = a.primary.length.compareTo(b.primary.length);
-      if (byLen != 0) return byLen;
-      return a.primary.compareTo(b.primary);
+  void _restartTimer() {
+    _closeTimer?.cancel();
+    if (widget.isSpeaking) return;
+    _closeTimer = Timer(CommunicatorSentencePopup.closeDelay, () {
+      if (mounted) widget.onClose();
     });
-
-    return scored.take(12).map((e) => e.tile).toList(growable: false);
-  }
-
-  String _prettyCategoryLabel(String raw) {
-    final clean = raw.trim();
-    if (clean.isEmpty) return 'Word';
-    final short = clean.startsWith('requests_')
-        ? clean.substring('requests_'.length)
-        : clean;
-    final words = short.split('_').where((w) => w.isNotEmpty);
-    return words
-        .map((w) => w[0].toUpperCase() + w.substring(1))
-        .join(' ');
-  }
-
-  String? _secondaryLabelFor(CommunicationTile tile, String primary) {
-    final en = tile.labelEn?.trim() ?? '';
-    if (widget.language != 'en' &&
-        en.isNotEmpty &&
-        en.toLowerCase() != primary.toLowerCase()) {
-      return en;
-    }
-    return null;
-  }
-
-  void _selectSuggestion(CommunicationTile tile) {
-    _removeOverlay();
-    _isUserTyping = false;
-    if (_focusNode.hasFocus) _focusNode.unfocus();
-    widget.onSelectSuggestion?.call(tile);
-  }
-
-  void _handleSubmitOrSpeak() {
-    final clean = _controller.text.trim();
-    if (clean.isEmpty) return;
-    if (_isUserTyping) {
-      _removeOverlay();
-      _isUserTyping = false;
-      if (_focusNode.hasFocus) _focusNode.unfocus();
-      final matches = _findMatches(clean);
-      if (matches.isNotEmpty &&
-          matches.first.displayLabel(widget.language).trim().toLowerCase() ==
-              clean.toLowerCase() &&
-          widget.onSelectSuggestion != null) {
-        widget.onSelectSuggestion!(matches.first);
-        return;
-      }
-      if (widget.onSpeakCustomText != null) {
-        widget.onSpeakCustomText!(clean);
-        return;
-      }
-    }
-    widget.onSpeak();
-  }
-
-  void _handleClearPressed() {
-    _controller.clear();
-    setState(() => _isUserTyping = false);
-    _removeOverlay();
-    if (_focusNode.hasFocus) _focusNode.unfocus();
-    widget.onClear();
-  }
-
-  Widget _buildDropdownOverlay(BuildContext context) {
-    final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
-    final width = (box != null && box.hasSize) ? box.size.width : 320.0;
-    final height = (box != null && box.hasSize) ? box.size.height : 52.0;
-
-    final hc = widget.highContrast;
-    final surface = hc ? const Color(0xFF141414) : Colors.white;
-    final borderColor = hc ? Colors.white54 : const Color(0xFFE2E8F0);
-    final textColor = hc ? Colors.white : const Color(0xFF0F172A);
-    final mutedColor = CommunicatorPalette.mutedText(highContrast: hc);
-    final pillBg = hc ? const Color(0xFF262626) : const Color(0xFFF1F5F9);
-    final thumbBg = hc ? const Color(0xFF1F1F1F) : const Color(0xFFF8FAFC);
-
-    final matches = _findMatches(_controller.text);
-
-    return Positioned(
-      width: width,
-      child: CompositedTransformFollower(
-        link: _layerLink,
-        showWhenUnlinked: false,
-        offset: Offset(0, height + 6),
-        child: TapRegion(
-          groupId: _tapRegionGroupId,
-          child: Material(
-            color: surface,
-            elevation: hc ? 0 : 8,
-            shadowColor: const Color(0x240F172A),
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: borderColor, width: hc ? 1.5 : 1),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 280),
-              child: matches.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      child: Text(
-                        widget.strings.noMatches,
-                        style: TextStyle(
-                          fontFamily: 'Menbere',
-                          fontSize: 13.5,
-                          color: mutedColor,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      shrinkWrap: true,
-                      itemCount: matches.length,
-                      separatorBuilder: (_, __) => Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: borderColor,
-                      ),
-                      itemBuilder: (context, index) {
-                        final tile = matches[index];
-                        final primary = tile.displayLabel(widget.language);
-                        final secondary = _secondaryLabelFor(tile, primary);
-                        final hasImage = !tile.placeholderSymbol &&
-                            (tile.imagePath?.trim().isNotEmpty ?? false);
-
-                        return InkWell(
-                          key: Key('search_suggestion_${tile.tileKey}'),
-                          onTap: () => _selectSuggestion(tile),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              child: Row(
-                                children: [
-                                  if (hasImage) ...[
-                                    Container(
-                                      width: 34,
-                                      height: 34,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: thumbBg,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: borderColor),
-                                      ),
-                                      child: AacSymbol(
-                                        path: tile.imagePath,
-                                        slug: tile.slug,
-                                        size: 28,
-                                        fallback: const SizedBox.shrink(),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                  ],
-                                  Expanded(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          primary,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontFamily: 'Menbere',
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: textColor,
-                                          ),
-                                        ),
-                                        if (secondary != null)
-                                          Text(
-                                            secondary,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontFamily: 'Menbere',
-                                              fontSize: 11.5,
-                                              color: mutedColor,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: pillBg,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      _prettyCategoryLabel(
-                                        tile.communicatorCategory,
-                                      ),
-                                      style: TextStyle(
-                                        fontFamily: 'Menbere',
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: mutedColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final surface = CommunicatorPalette.surfaceBackground(
-      highContrast: widget.highContrast,
-    );
-    final borderColor =
-        widget.highContrast ? Colors.white70 : const Color(0xFFD5DCE6);
-    final textColor =
-        CommunicatorPalette.primaryText(highContrast: widget.highContrast);
-    final hintColor =
-        CommunicatorPalette.mutedText(highContrast: widget.highContrast);
+    final hc = widget.highContrast;
+    final surface = CommunicatorPalette.surfaceBackground(highContrast: hc);
+    final textColor = CommunicatorPalette.primaryText(highContrast: hc);
+    final hasImage = widget.imagePath?.trim().isNotEmpty ?? false;
+    final imageSize = widget.spec.isPhoneLandscape
+        ? 88.0
+        : (widget.spec.isTablet ? 200.0 : 150.0);
 
-    final speakBg = widget.highContrast ? Colors.white : const Color(0xFF111827);
-    final speakFg = widget.highContrast ? Colors.black : Colors.white;
-
-    final hasText = _controller.text.trim().isNotEmpty ||
-        widget.sentenceText.trim().isNotEmpty;
-
-    Widget buildTextControl({
-      required Key buttonKey,
-      required String label,
-      required VoidCallback onPressed,
-      Color? bgColor,
-      Color? fgColor,
-      Color? outlineColor,
-    }) {
-      return Semantics(
-        button: true,
-        label: label,
-        child: OutlinedButton(
-          key: buttonKey,
-          onPressed: onPressed,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: bgColor ?? surface,
-            foregroundColor: fgColor ?? textColor,
-            side: BorderSide(
-              color: outlineColor ?? borderColor,
-              width: widget.highContrast ? 2.0 : 1.2,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            padding: EdgeInsets.symmetric(
-              horizontal:
-                  (widget.spec.isPhoneLandscape || widget.spec.isCompactHeader)
-                      ? 8
-                      : 12,
-              vertical: widget.spec.isPhoneLandscape ? 4 : 8,
-            ),
-            minimumSize: Size(0, widget.spec.isPhoneLandscape ? 44 : 48),
+    ButtonStyle buttonStyle(Color bg, Color fg, Color border) =>
+        FilledButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          minimumSize: const Size(0, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: border, width: 1.5),
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: 'Menbere',
-                fontWeight: FontWeight.w700,
-                fontSize: widget.spec.isPhoneLandscape ? 13 : 15,
+        );
+    Widget buttonLabel(String label) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              fontFamily: 'Menbere',
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+            ),
+          ),
+        );
+    final speakBg = hc ? Colors.white : const Color(0xFF111827);
+
+    return BlockSemantics(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              key: const Key('sentence_popup_barrier'),
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onClose,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.28)),
               ),
             ),
           ),
-        ),
-      );
-    }
-
-    final speakButton = FilledButton(
-      key: const Key('communicator_speak_button'),
-      onPressed:
-          widget.isSpeaking ? widget.onStop : (hasText ? _handleSubmitOrSpeak : null),
-      style: FilledButton.styleFrom(
-        backgroundColor: speakBg,
-        foregroundColor: speakFg,
-        disabledBackgroundColor: widget.highContrast
-            ? const Color(0xFF2B2B2B)
-            : const Color(0xFF4B5563),
-        disabledForegroundColor: Colors.white70,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.spec.isPhoneLandscape ? 14 : 18,
-          vertical: widget.spec.isPhoneLandscape ? 6 : 10,
-        ),
-        minimumSize: Size(
-          widget.spec.isPhoneLandscape ? 72 : 84,
-          widget.spec.isPhoneLandscape ? 40 : 46,
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          widget.isSpeaking ? widget.strings.stop : widget.strings.speak,
-          maxLines: 1,
-          style: const TextStyle(
-            fontFamily: 'Menbere',
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-          ),
-        ),
-      ),
-    );
-
-    final sentenceCard = TapRegion(
-      groupId: _tapRegionGroupId,
-      onTapOutside: (_) {
-        _removeOverlay();
-        if (_focusNode.hasFocus) _focusNode.unfocus();
-      },
-      child: CompositedTransformTarget(
-        link: _layerLink,
-        child: KeyedSubtree(
-          key: _barKey,
-          child: Container(
-            key: const Key('communicator_sentence_bar'),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.spec.isPhoneLandscape ? 10 : 12,
-              vertical: widget.spec.isPhoneLandscape ? 4 : 6,
-            ),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: widget.isSpeaking
-                    ? (widget.highContrast
-                        ? Colors.white
-                        : const Color(0xFF111827))
-                    : borderColor,
-                width: widget.isSpeaking
-                    ? 2.5
-                    : (widget.highContrast ? 2.0 : 1.2),
-              ),
-            ),
-            child: LayoutBuilder(
-              builder: (context, cardConstraints) {
-                final gapW = (widget.spec.isPhoneLandscape ||
-                        widget.spec.isCompactHeader)
-                    ? 4.0
-                    : 8.0;
-                final buttonsRow = Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.hasDeletableToken && widget.onDeleteLast != null) ...[
-                      SizedBox(width: gapW),
-                      buildTextControl(
-                        buttonKey: const Key('communicator_delete_button'),
-                        label: widget.strings.deleteLast,
-                        onPressed: widget.onDeleteLast!,
-                      ),
-                    ],
-                    if (hasText) ...[
-                      SizedBox(width: gapW),
-                      buildTextControl(
-                        buttonKey: const Key('communicator_clear_button'),
-                        label: widget.strings.clear,
-                        onPressed: _handleClearPressed,
-                      ),
-                    ],
-                    SizedBox(width: gapW),
-                    speakButton,
-                  ],
-                );
-                return Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('communicator_search_field'),
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        maxLines: 1,
-                        textInputAction: TextInputAction.search,
-                        style: TextStyle(
-                          fontFamily: 'Menbere',
-                          fontSize: widget.spec.sentenceFontSize,
-                          fontWeight: FontWeight.w700,
-                          color: textColor,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: widget.strings.searchHint,
-                          hintStyle: TextStyle(
-                            fontFamily: 'Menbere',
-                            fontSize: widget.spec.sentenceFontSize,
-                            fontWeight: FontWeight.w500,
-                            color: hintColor,
-                          ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          isCollapsed: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        ),
-                        onChanged: (v) {
-                          setState(() {
-                            _isUserTyping = v.trim().isNotEmpty;
-                          });
-                          _syncOverlay();
-                        },
-                        onTap: () {
-                          if (_controller.text.trim().isNotEmpty && _isUserTyping) {
-                            _syncOverlay();
-                          }
-                        },
-                        onSubmitted: (_) => _handleSubmitOrSpeak(),
-                      ),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Material(
+                    key: const Key('communicator_sentence_popup'),
+                    color: surface,
+                    elevation: hc ? 0 : 12,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28),
+                      side: hc
+                          ? const BorderSide(color: Colors.white, width: 2)
+                          : BorderSide.none,
                     ),
-                    if (cardConstraints.maxWidth < 340)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: cardConstraints.maxWidth * 0.65,
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: buttonsRow,
-                        ),
-                      )
-                    else
-                      buttonsRow,
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-
-    if (widget.spec.isTablet) {
-      final keyboardBtn =
-          widget.showKeyboardButton && widget.onOpenKeyboard != null
-              ? buildTextControl(
-                  buttonKey: const Key('communicator_keyboard_button'),
-                  label: 'Keyboard',
-                  onPressed: widget.onOpenKeyboard!,
-                )
-              : null;
-      final quickAddBtn = widget.onQuickAdd != null
-          ? buildTextControl(
-              buttonKey: const Key('communicator_quick_add_button'),
-              label: '+',
-              onPressed: widget.onQuickAdd!,
-            )
-          : null;
-      final searchBtn = (widget.onOpenSearch != null && !widget.isOnSearchPage)
-          ? buildTextControl(
-              buttonKey: const Key('communicator_open_search_btn'),
-              label: widget.strings.searchButton,
-              onPressed: widget.onOpenSearch!,
-            )
-          : null;
-      final homeBtn = (widget.canPop && widget.onGoHome != null)
-          ? buildTextControl(
-              buttonKey: const Key('communicator_home_button'),
-              label: widget.strings.homeButton,
-              onPressed: widget.onGoHome!,
-            )
-          : null;
-
-      return Row(
-        children: [
-          if (widget.canPop) ...[
-            buildTextControl(
-              buttonKey: const Key('communicator_back_button'),
-              label: widget.strings.back,
-              onPressed: widget.onBack,
-            ),
-            const SizedBox(width: 8),
-            if (homeBtn != null) ...[
-              homeBtn,
-              const SizedBox(width: 8),
-            ],
-          ],
-          Expanded(child: sentenceCard),
-          if (keyboardBtn != null) ...[
-            const SizedBox(width: 8),
-            keyboardBtn,
-          ],
-          if (searchBtn != null) ...[
-            const SizedBox(width: 8),
-            searchBtn,
-          ],
-          if (quickAddBtn != null) ...[
-            const SizedBox(width: 8),
-            quickAddBtn,
-          ],
-          const SizedBox(width: 8),
-          buildTextControl(
-            buttonKey: const Key('communicator_settings_button'),
-            label: widget.strings.settings,
-            onPressed: widget.onSettings,
-          ),
-        ],
-      );
-    }
-
-    if (widget.spec.isPhoneLandscape) {
-      return SizedBox(
-        height: widget.spec.slimHeaderHeight,
-        child: Row(
-          children: [
-            if (widget.canPop) ...[
-              buildTextControl(
-                buttonKey: const Key('communicator_back_button'),
-                label: widget.strings.back,
-                onPressed: widget.onBack,
-              ),
-              const SizedBox(width: 6),
-            ],
-            Expanded(child: sentenceCard),
-          ],
-        ),
-      );
-    }
-
-    if (widget.spec.isCompactHeader) {
-      if (!widget.canPop) {
-        return sentenceCard;
-      }
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: Row(
-              children: [
-                buildTextControl(
-                  buttonKey: const Key('communicator_back_button'),
-                  label: widget.strings.back,
-                  onPressed: widget.onBack,
-                ),
-                if (widget.screenTitle != null &&
-                    widget.screenTitle!.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.screenTitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Menbere',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (hasImage) ...[
+                            Center(
+                              child: AacSymbol(
+                                path: widget.imagePath,
+                                slug: widget.slug,
+                                size: imageSize,
+                                fallback: const SizedBox.shrink(),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          Text(
+                            widget.text,
+                            key: const Key('sentence_popup_text'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontSize: widget.spec.sentenceFontSize + 6,
+                              fontWeight: FontWeight.w700,
+                              color: textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton(
+                                  key: const Key('sentence_popup_close'),
+                                  onPressed: widget.onClose,
+                                  style: buttonStyle(
+                                    surface,
+                                    textColor,
+                                    hc
+                                        ? Colors.white70
+                                        : const Color(0xFFD5DCE6),
+                                  ),
+                                  child: buttonLabel(widget.strings.close),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: FilledButton(
+                                  key: const Key('communicator_speak_button'),
+                                  onPressed: widget.isSpeaking
+                                      ? widget.onStop
+                                      : widget.onSpeak,
+                                  style: buttonStyle(
+                                    speakBg,
+                                    hc ? Colors.black : Colors.white,
+                                    speakBg,
+                                  ),
+                                  child: buttonLabel(widget.isSpeaking
+                                      ? widget.strings.stop
+                                      : widget.strings.speak),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          sentenceCard,
         ],
-      );
-    }
-
-    return Row(
-      children: [
-        if (widget.canPop) ...[
-          buildTextControl(
-            buttonKey: const Key('communicator_back_button'),
-            label: widget.strings.back,
-            onPressed: widget.onBack,
-          ),
-          const SizedBox(width: 8),
-        ],
-        Expanded(child: sentenceCard),
-      ],
+      ),
     );
   }
 }
@@ -988,6 +416,9 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
   final VoidCallback onToggleSearch;
   final VoidCallback onQuickAdd;
   final VoidCallback onSettings;
+
+  /// Space the menu takes; pages add it below their last tile.
+  static const double height = 64;
 
   @override
   Widget build(BuildContext context) {
@@ -1023,6 +454,8 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: bg,
           foregroundColor: fg,
+          elevation: highContrast ? 0 : 5,
+          shadowColor: const Color(0x660F172A),
           side: BorderSide(
             color: border,
             width: highlighted || primary ? 1.8 : 1.1,
@@ -1031,7 +464,7 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, 52),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: FittedBox(
@@ -1519,15 +952,12 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
   }
 }
 
-/// Fixed Yes / No / Help bar rendered horizontally at bottom (portrait & tablet
-/// landscape) or vertically on the right side (`height < 420` phone landscape).
-class CommunicatorYesNoHelpBar extends StatelessWidget {
-  const CommunicatorYesNoHelpBar({
+/// Fixed Yes / No bar at the top of every page.
+class CommunicatorYesNoBar extends StatelessWidget {
+  const CommunicatorYesNoBar({
     super.key,
-    required this.axis,
     required this.yesLabel,
     required this.noLabel,
-    required this.helpLabel,
     required this.minButtonSize,
     required this.labelFontSize,
     required this.selectedSlug,
@@ -1535,20 +965,15 @@ class CommunicatorYesNoHelpBar extends StatelessWidget {
     required this.touchDelayMs,
     required this.onTapYes,
     required this.onTapNo,
-    required this.onTapHelp,
     this.yesImagePath = 'symbols/yes.png',
     this.yesIsPlaceholder = false,
     this.noImagePath = 'symbols/no.png',
     this.noIsPlaceholder = false,
-    this.helpImagePath = 'symbols/help_me.png',
-    this.helpIsPlaceholder = false,
     this.editMode = false,
   });
 
-  final Axis axis;
   final String yesLabel;
   final String noLabel;
-  final String helpLabel;
   final double minButtonSize;
   final double labelFontSize;
   final String? selectedSlug;
@@ -1556,18 +981,14 @@ class CommunicatorYesNoHelpBar extends StatelessWidget {
   final int touchDelayMs;
   final VoidCallback onTapYes;
   final VoidCallback onTapNo;
-  final VoidCallback onTapHelp;
   final String? yesImagePath;
   final bool yesIsPlaceholder;
   final String? noImagePath;
   final bool noIsPlaceholder;
-  final String? helpImagePath;
-  final bool helpIsPlaceholder;
   final bool editMode;
 
   @override
   Widget build(BuildContext context) {
-    final gap = axis == Axis.horizontal ? 10.0 : 8.0;
     final buttons = <Widget>[
       Expanded(
         child: _FixedBarButton(
@@ -1582,15 +1003,11 @@ class CommunicatorYesNoHelpBar extends StatelessWidget {
           isSelected: selectedSlug == 'home.yes' || selectedSlug == 'yes',
           highContrast: highContrast,
           touchDelayMs: touchDelayMs,
-          verticalLayout: axis == Axis.vertical,
           editMode: editMode,
           onActivate: onTapYes,
         ),
       ),
-      SizedBox(
-        width: axis == Axis.horizontal ? gap : 0,
-        height: axis == Axis.vertical ? gap : 0,
-      ),
+      const SizedBox(width: 10),
       Expanded(
         child: _FixedBarButton(
           key: const Key('fixed_bar_no'),
@@ -1604,52 +1021,23 @@ class CommunicatorYesNoHelpBar extends StatelessWidget {
           isSelected: selectedSlug == 'home.no' || selectedSlug == 'no',
           highContrast: highContrast,
           touchDelayMs: touchDelayMs,
-          verticalLayout: axis == Axis.vertical,
           editMode: editMode,
           onActivate: onTapNo,
-        ),
-      ),
-      SizedBox(
-        width: axis == Axis.horizontal ? gap : 0,
-        height: axis == Axis.vertical ? gap : 0,
-      ),
-      Expanded(
-        child: _FixedBarButton(
-          key: const Key('fixed_bar_help'),
-          slug: 'help_me',
-          imagePath: helpImagePath,
-          isPlaceholder: helpIsPlaceholder,
-          label: helpLabel,
-          backgroundColor: CommunicatorPalette.helpButtonColor(),
-          minSize: minButtonSize,
-          labelFontSize: labelFontSize,
-          isSelected:
-              selectedSlug == 'home.help_me' || selectedSlug == 'help_me',
-          highContrast: highContrast,
-          touchDelayMs: touchDelayMs,
-          verticalLayout: axis == Axis.vertical,
-          editMode: editMode,
-          onActivate: onTapHelp,
         ),
       ),
     ];
 
     return KeyedSubtree(
-      key: const Key('communicator_yes_no_help_bar'),
-      child: axis == Axis.horizontal
-          ? Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: buttons,
-                ),
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: buttons,
-            ),
+      key: const Key('communicator_yes_no_bar'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: buttons,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1667,7 +1055,6 @@ class _FixedBarButton extends StatefulWidget {
     required this.isSelected,
     required this.highContrast,
     required this.touchDelayMs,
-    required this.verticalLayout,
     required this.editMode,
     required this.onActivate,
   });
@@ -1682,7 +1069,6 @@ class _FixedBarButton extends StatefulWidget {
   final bool isSelected;
   final bool highContrast;
   final int touchDelayMs;
-  final bool verticalLayout;
   final bool editMode;
   final VoidCallback onActivate;
 
@@ -1740,9 +1126,7 @@ class _FixedBarButtonState extends State<_FixedBarButton> {
       builder: (context, constraints) {
         final maxH = constraints.maxHeight;
         final maxW = constraints.maxWidth;
-        final symbolSize = widget.verticalLayout
-            ? (maxH * 0.38).clamp(20.0, 30.0)
-            : (maxH * 0.50).clamp(22.0, 32.0);
+        final symbolSize = (maxH * 0.50).clamp(22.0, 32.0);
 
         final textWidget = Text(
           widget.label,
@@ -1769,35 +1153,6 @@ class _FixedBarButtonState extends State<_FixedBarButton> {
                   child: textWidget,
                 ),
               ),
-            ),
-          );
-        }
-
-        if (widget.verticalLayout) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AacSymbol(
-                  path: widget.imagePath,
-                  slug: widget.slug,
-                  size: symbolSize,
-                  fallback: const SizedBox.shrink(),
-                ),
-                const SizedBox(height: 4),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: (maxW - 12).clamp(24.0, 300.0),
-                      ),
-                      child: textWidget,
-                    ),
-                  ),
-                ),
-              ],
             ),
           );
         }
