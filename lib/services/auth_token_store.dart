@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'auth_token_store_stub.dart'
     if (dart.library.js_interop) 'auth_token_store_web.dart'
     if (dart.library.io) 'auth_token_store_io.dart';
@@ -10,10 +12,22 @@ Future<void> initAuthTokenStore() => initAuthTokenStoreImpl();
 /// synced settings or backups.
 String? readAuthToken() => readAuthTokenImpl();
 
-void writeAuthToken(String? token) => writeAuthTokenImpl(token);
+void writeAuthToken(String? token) {
+  writeAuthTokenImpl(token);
+  accountSessionChanges.value++;
+}
 
-/// Remembers (in the browser) that this device has had an account, so the
+/// Changes on every sign-in and sign-out, so the account gate can react.
+final ValueNotifier<int> accountSessionChanges = ValueNotifier<int>(0);
+
+/// Remembers (on this device only) that this device has had an account, so the
 /// communicator still opens if the sign-in later expires.
 bool readAccountReady() => readAccountReadyImpl();
 
-void markAccountReady() => markAccountReadyImpl();
+void markAccountReady() => setAccountReadyImpl(true);
+
+/// Called on a deliberate sign-out: the app then asks for an account again.
+void clearAccountReady() {
+  setAccountReadyImpl(false);
+  accountSessionChanges.value++;
+}

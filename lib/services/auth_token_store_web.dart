@@ -31,9 +31,13 @@ bool readAccountReadyImpl() {
   }
 }
 
-void markAccountReadyImpl() {
+void setAccountReadyImpl(bool ready) {
   try {
-    web.window.localStorage.setItem(_kReadyKey, 'true');
+    if (ready) {
+      web.window.localStorage.setItem(_kReadyKey, 'true');
+    } else {
+      web.window.localStorage.removeItem(_kReadyKey);
+    }
   } catch (_) {}
 }
 

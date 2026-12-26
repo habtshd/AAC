@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign-in stays on this device: a reinstall must ask for the account. -->
+<full-backup-content>
+    <exclude domain="file" path="account_session.json" />
+</full-backup-content>

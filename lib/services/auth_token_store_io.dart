@@ -50,7 +50,7 @@ void writeAuthTokenImpl(String? token) {
 
 bool readAccountReadyImpl() => _ready;
 
-void markAccountReadyImpl() {
-  _ready = true;
+void setAccountReadyImpl(bool ready) {
+  _ready = ready;
   _save();
 }

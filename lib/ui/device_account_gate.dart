@@ -30,7 +30,8 @@ Future<void> offerDeviceAccount(BuildContext context, AccountApi api) async {
 }
 
 /// Keeps the communicator closed until this device has had an account once.
-/// After that it opens offline too, even if the sign-in has expired.
+/// After that it opens offline too, even if the sign-in has expired. Signing
+/// out closes it again.
 class AccountRequiredGate extends ConsumerStatefulWidget {
   const AccountRequiredGate({super.key, required this.child, this.api});
 
@@ -42,31 +43,37 @@ class AccountRequiredGate extends ConsumerStatefulWidget {
 }
 
 class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
-  static const String _readyKey = 'account_ready';
-
   late final AccountApi _api = widget.api ?? AccountApi();
   bool? _ready;
 
   @override
   void initState() {
     super.initState();
+    accountSessionChanges.addListener(_onSessionChange);
     _check(offerDevice: kIsWeb);
   }
 
+  @override
+  void dispose() {
+    accountSessionChanges.removeListener(_onSessionChange);
+    super.dispose();
+  }
+
+  void _onSessionChange() {
+    if (_api.hasToken) markAccountReady();
+    if (mounted) setState(() => _ready = readAccountReady());
+  }
+
   Future<void> _check({bool offerDevice = false}) async {
-    final repo = ref.read(repositoryProvider);
-    var ready = _api.hasToken ||
-        readAccountReady() ||
-        await repo.getSetting(_readyKey) == 'true';
+    // Never read from the settings: those travel in backups and web sync, which
+    // would open the app on a device that has no account.
+    var ready = _api.hasToken || readAccountReady();
     if (!ready && offerDevice && mounted) {
       // A device that already has an automatic account keeps its saved work.
       await showDeviceAccountDialog(context, _api);
       ready = _api.hasToken;
     }
-    if (ready) {
-      markAccountReady();
-      await repo.saveSetting(_readyKey, 'true');
-    }
+    if (ready) markAccountReady();
     if (!mounted) return;
     setState(() => _ready = ready);
   }

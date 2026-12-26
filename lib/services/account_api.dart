@@ -270,6 +270,7 @@ class AccountApi {
   void signOut() {
     FreeTierLimits.adminUnlocked = false;
     writeAuthToken(null);
+    clearAccountReady();
   }
 
   Future<AccountInfo> updateName(String name) async {
