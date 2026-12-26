@@ -19,6 +19,9 @@ import { ACCESS_MESSAGES, caregiverAccess, ensureOrgSchema, handleAppAdminOrgRou
 import { handleTts } from './tts.js';
 import { handleVoicePackRoutes } from './voice_packs.js';
 import { convertDevice, ensureConversionSchema, handleDeviceRoutes, savedDataSql } from './conversion.js';
+import {
+  DEVICE_SCHEMA, deviceName, handleAccountDeviceRoutes, handleDeviceCheck, installHashOf,
+} from './devices.js';
 import { ensureFeedbackSchema, handleAdminFeedbackRoutes, handleSendFeedback } from './feedback.js';
 
 const ROLES = ['caregiver', 'clinical', 'admin'];
@@ -116,7 +119,7 @@ async function signToken(env, accountId) {
   return `${payload}.${b64urlEncode(new Uint8Array(sig))}`;
 }
 
-/** Returns the account id inside a valid, unexpired token, else null. */
+/** Returns { sub, iat, exp } from a valid, unexpired token, else null. */
 async function verifyToken(env, token) {
   try {
     const [payload, sig] = String(token || '').split('.');
@@ -130,7 +133,7 @@ async function verifyToken(env, token) {
     if (!ok) return null;
     const data = JSON.parse(new TextDecoder().decode(b64urlDecode(payload)));
     if (typeof data.sub !== 'string' || typeof data.exp !== 'number' || data.exp < Date.now()) return null;
-    return data.sub;
+    return data;
   } catch (_) {
     return null;
   }
@@ -204,6 +207,9 @@ async function ensureAuthSchema(env, sql) {
        PRIMARY KEY (account_id, day)
      );`,
   );
+  // Tokens issued before this moment are refused (set when the PIN changes).
+  run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS token_valid_after BIGINT NOT NULL DEFAULT 0;');
+  DEVICE_SCHEMA.forEach(run);
   await runSchema(env, sql, statements);
   _schemaReady = true;
 }
@@ -268,11 +274,24 @@ async function authenticate(request, env, sql) {
   const header = request.headers.get('Authorization') || '';
   const m = /^Bearer\s+(.+)$/i.exec(header);
   if (!m) return null;
-  const id = await verifyToken(env, m[1].trim());
-  if (!id) return null;
-  const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE id = $1;', [id]);
+  const token = await verifyToken(env, m[1].trim());
+  if (!token) return null;
+  const installHash = await installHashOf(request);
+  const res = await sql(
+    env.DATABASE_URL,
+    `SELECT a.*, (SELECT d.removed_at FROM aac_account_devices d
+                   WHERE d.account_id = a.id AND d.install_hash = $2) AS device_removed_at
+       FROM aac_accounts a WHERE a.id = $1;`,
+    [token.sub, installHash],
+  );
   const row = (res.rows || [])[0];
   if (!row || row.status === 'suspended') return null;
+  const issued = Number(token.iat) || 0;
+  // Signed in before the PIN was changed, or before this device was removed.
+  if (issued < Number(row.token_valid_after ?? 0)) return null;
+  if (row.device_removed_at != null && issued <= Number(row.device_removed_at)) return null;
+  row.install_hash = installHash;
+  row.device_name = deviceName(request);
   // An automatically created account has no session until its owner has set
   // their own credentials, so it can never reach a sensitive operation.
   if (row.must_confirm === true) return null;
@@ -416,12 +435,14 @@ async function changePin(request, env, sql, h, account) {
     await audit(env, sql, account.id, 'change_pin_failed', account.id);
     return json({ error: 'Current PIN is not correct.' }, 401, h);
   }
-  await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET pin_hash = $2 WHERE id = $1;', [
+  // Signs every other device out; this one continues with a new token.
+  await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET pin_hash = $2, token_valid_after = $3 WHERE id = $1;', [
     account.id,
     await hashPin(newPin),
+    Date.now(),
   ]);
   await audit(env, sql, account.id, 'change_pin', account.id);
-  return json({ ok: true }, 200, h);
+  return json({ ok: true, token: await signToken(env, account.id) }, 200, h);
 }
 
 async function updateProfile(request, env, sql, h, account) {
@@ -567,6 +588,10 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     if (path === '/api/auth/register' && request.method === 'POST') return await register(request, env, sql, headers);
     if (path === '/api/auth/login' && request.method === 'POST') return await login(request, env, sql, headers);
 
+    if (path === '/api/auth/device-check' && request.method === 'POST') {
+      return await handleDeviceCheck(request, (text, params = []) => sql(env.DATABASE_URL, text, params), { json }, headers);
+    }
+
     const account = await authenticate(request, env, sql);
     if (path === '/api/auth/billing/plans' && request.method === 'GET') {
       return await handleBillingRoutes(request, env, url, headers, sql, account, billingCore());
@@ -582,6 +607,10 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     }
     if (path === '/api/auth/plan' && request.method === 'GET') {
       return json(await planStatus(env, sql, account), 200, headers);
+    }
+    if (path === '/api/auth/devices' || path.startsWith('/api/auth/devices/')) {
+      const res = await handleAccountDeviceRoutes(request, env, url, headers, sql, account, { json, audit });
+      return res || json({ error: 'not found' }, 404, headers);
     }
     if (path === '/api/auth/me' && request.method === 'GET') {
       return json({ account: publicAccount(account) }, 200, headers);

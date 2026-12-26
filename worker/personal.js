@@ -18,6 +18,7 @@ import {
   saveReceipt, unitAmount,
 } from './billing.js';
 import { caregiverAccess } from './clinic.js';
+import { DEVICE_LIMIT, claimDevice } from './devices.js';
 
 const DAY_MS = 86400000;
 let _ready = false;
@@ -99,11 +100,12 @@ function subscriptionView(row, now = Date.now()) {
   };
 }
 
-async function view(env, q, account, extra = {}) {
-  const [sub, pays, pricing] = await Promise.all([
+async function view(env, sql, q, account, extra = {}) {
+  const [sub, pays, pricing, status] = await Promise.all([
     q('SELECT * FROM aac_user_subs WHERE account_id = $1;', [account.id]),
     q('SELECT * FROM aac_user_payments WHERE account_id = $1 ORDER BY id DESC LIMIT 50;', [account.id]),
     loadPricing(env, q),
+    planStatus(env, sql, account),
   ]);
   const payments = (pays.rows || []).map(paymentRow);
   return {
@@ -111,6 +113,8 @@ async function view(env, q, account, extra = {}) {
     open_payment: payments.find((p) => p.status === 'awaiting_payment' || p.status === 'submitted') || null,
     payments,
     pricing: pricingPublic(pricing),
+    // Paid, but already in use on the allowed number of other devices.
+    device_blocked: status.device_blocked === true,
     ...extra,
   };
 }
@@ -141,6 +145,11 @@ export async function planStatus(env, sql, account, now = Date.now()) {
     ...extra,
   });
 
+  const pro = async (extra) => {
+    if (await claimDevice(q, account, now)) return out('pro', extra);
+    return out(freeEnds > now ? 'free' : 'free_ended', { device_blocked: true, device_limit: DEVICE_LIMIT });
+  };
+
   if (account.role === 'admin') return out('admin');
   if (account.org_id) {
     const access = await caregiverAccess(env, sql, account);
@@ -152,7 +161,7 @@ export async function planStatus(env, sql, account, now = Date.now()) {
 
   const sub = (await q('SELECT cycle, expires_at FROM aac_user_subs WHERE account_id = $1;', [account.id])).rows?.[0];
   if (sub && n(sub.expires_at) > now) {
-    return out('pro', { paid_until: n(sub.expires_at), cycle: normalizeCycle(sub.cycle) });
+    return pro({ paid_until: n(sub.expires_at), cycle: normalizeCycle(sub.cycle) });
   }
   // PRO granted by the owner in the admin portal is stored by phone.
   if (account.phone) {
@@ -169,7 +178,7 @@ export async function planStatus(env, sql, account, now = Date.now()) {
     }
     const until = grant ? new Date(grant.expires_at).getTime() : 0;
     if (until > now) {
-      return out('pro', { paid_until: until, cycle: grant.plan === 'pro_yearly' ? 'yearly' : 'monthly' });
+      return pro({ paid_until: until, cycle: grant.plan === 'pro_yearly' ? 'yearly' : 'monthly' });
     }
   }
   return out(freeEnds > now ? 'free' : 'free_ended');
@@ -191,7 +200,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
   }
 
   if (path === '/api/auth/billing/me' && method === 'GET') {
-    return core.json(await view(env, q, account), 200, headers);
+    return core.json(await view(env, sql, q, account), 200, headers);
   }
 
   if (path === '/api/auth/billing/checkout' && method === 'POST') {
@@ -211,7 +220,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
       if (msg) return core.json({ error: msg }, 409, headers);
       throw err;
     }
-    return core.json(await view(env, q, account), 201, headers);
+    return core.json(await view(env, sql, q, account), 201, headers);
   }
 
   let m = /^\/api\/auth\/billing\/payments\/(\d+)\/reference$/.exec(path);
@@ -245,7 +254,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
     if (!(res.rows || []).length) return core.json({ error: 'This payment cannot accept a reference.' }, 409, headers);
     if (image) await saveReceipt(q, 'user', Number(m[1]), image);
     await core.audit(env, sql, account.id, 'billing_reference', `payment ${m[1]}`, `${pm.id} ${reference}`);
-    return core.json(await view(env, q, account), 200, headers);
+    return core.json(await view(env, sql, q, account), 200, headers);
   }
 
   m = /^\/api\/auth\/billing\/payments\/(\d+)\/cancel$/.exec(path);
@@ -255,7 +264,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
       [Number(m[1]), account.id],
     );
     if (!(res.rows || []).length) return core.json({ error: 'Only unpaid payments can be cancelled.' }, 409, headers);
-    return core.json(await view(env, q, account), 200, headers);
+    return core.json(await view(env, sql, q, account), 200, headers);
   }
   return core.json({ error: 'not found' }, 404, headers);
 }

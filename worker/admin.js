@@ -14,6 +14,8 @@
 // Subscriptions are linked to accounts by the last 9 digits of the phone
 // number, so "0911 234 567" and "+251 911 234 567" refer to the same person.
 
+import { DEVICE_LIMIT, listAccountDevices, removeAccountDevice } from './devices.js';
+
 const DAY_MS = 86400000;
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 const ACTIVE_WINDOW_MS = 30 * DAY_MS;
@@ -561,7 +563,7 @@ async function userDetail(q, id, deps, admin) {
   const acct = await q('SELECT device_user_id FROM aac_accounts WHERE id = $1;', [id]);
   const deviceUserId = (acct.rows || [])[0]?.device_user_id || '';
 
-  const [history, sessions, days, activity, usage] = await Promise.all([
+  const [history, sessions, days, activity, usage, devices] = await Promise.all([
     q(
       `SELECT id, at, plan, status, expires_at, amount_birr, transaction_id, event
        FROM aac_subscription_history WHERE ${PH('phone')} = ${PH('$1')}
@@ -581,6 +583,7 @@ async function userDetail(q, id, deps, admin) {
       [id],
     ),
     usageStats(q, deviceUserId),
+    listAccountDevices(q, id),
   ]);
 
   await deps.audit(deps.env, deps.sql, admin.id, 'admin_view_user', id, 'viewed full profile');
@@ -607,6 +610,8 @@ async function userDetail(q, id, deps, admin) {
       usage,
     },
     activity: (activity.rows || []).map(auditRow),
+    devices,
+    device_limit: DEVICE_LIMIT,
   };
 }
 
@@ -720,6 +725,7 @@ async function deleteAccount(q, request, id, deps, admin) {
   );
   if (!(del.rows || []).length) return deps.json({ error: 'There must be at least one active admin.' }, 400, deps.headers);
   await q('DELETE FROM aac_activity_days WHERE account_id = $1;', [target.id]);
+  await q('DELETE FROM aac_account_devices WHERE account_id = $1;', [target.id]);
   await deps.audit(deps.env, deps.sql, admin.id, 'admin_delete', target.id, `deleted ${target.role} "${target.display_name}"`);
   return deps.json({ ok: true }, 200, deps.headers);
 }
@@ -1025,7 +1031,7 @@ export async function handleAdminRoutes(request, env, url, headers, sql, admin, 
   const q = (text, params = []) => sql(env.DATABASE_URL, text, params);
   const deps = { ...helpers, env, sql, headers };
 
-  const userMatch = /^\/api\/admin\/users\/([A-Za-z0-9]+)(\/subscription|\/delete)?$/.exec(path);
+  const userMatch = /^\/api\/admin\/users\/([A-Za-z0-9]+)(\/subscription|\/delete|\/devices\/\d{1,15}\/remove)?$/.exec(path);
   const simple = {
     '/api/admin/overview': overview,
     '/api/admin/users': listUsers,
@@ -1060,6 +1066,12 @@ export async function handleAdminRoutes(request, env, url, headers, sql, admin, 
       return d ? respond(d) : helpers.json({ error: 'account not found' }, 404, headers);
     }
     if (sub === '/subscription' && method === 'POST') return subscriptionAction(q, request, id, deps, admin);
+    if (sub?.startsWith('/devices/') && method === 'POST') {
+      const gone = await removeAccountDevice(q, id, Number(sub.split('/')[2]), 'admin');
+      if (!gone) return helpers.json({ error: 'That device is no longer on this account.' }, 404, headers);
+      await helpers.audit(env, sql, admin.id, 'admin_device_removed', id, gone.name);
+      return respond({ ok: true });
+    }
     if (sub === '/delete' && method === 'POST') return deleteAccount(q, request, id, deps, admin);
   }
   return null;
