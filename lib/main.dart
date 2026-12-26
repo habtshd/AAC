@@ -33,6 +33,8 @@ Future<void> main() async {
     await identity.timeout(const Duration(seconds: 2), onTimeout: () {});
   }
 
+  await initAuthTokenStore();
+
   Repository repo;
   AppSettings settings;
   String? pin;
@@ -122,9 +124,25 @@ Future<void> main() async {
     child: const AacApp(),
   ));
 
+  unawaited(_dropProIfDeviceRemoved(container));
+
   if (kIsWeb && webMemRepo != null) {
     unawaited(_hydrateAndSyncWebState(webMemRepo, container));
   }
+}
+
+/// A device whose sign-in has ended keeps its saved PRO plan, so it asks the
+/// server whether the owner removed it. Offline, nothing changes.
+Future<void> _dropProIfDeviceRemoved(ProviderContainer container) async {
+  final api = AccountApi();
+  final sub = container.read(subscriptionProvider);
+  if (api.hasToken || !sub.isPro || sub.transactionId == 'clinic') return;
+  try {
+    final check = await api.deviceCheck();
+    if (check['removed'] == true) {
+      await container.read(subscriptionProvider.notifier).applyPlan(check);
+    }
+  } catch (_) {}
 }
 
 Future<void> _hydrateAndSyncWebState(

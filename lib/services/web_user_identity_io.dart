@@ -61,6 +61,10 @@ Future<void> ensureWebUserIdImpl() async {
       installId = _randomHex(16);
     }
     _installId = installId;
+    // Saved before going online: a new ID at every offline start would look
+    // like a new device each time.
+    await file.writeAsString(
+        jsonEncode({'userId': userId, 'installId': installId}));
 
     final isLegacy = userId.startsWith('u_');
     if (userId.isEmpty || isLegacy) {

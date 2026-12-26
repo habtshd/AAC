@@ -352,11 +352,11 @@ void main() {
       expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_request_want')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('hub_tile_favorites')));
-      expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsOneWidget);
       expect(find.byKey(const Key('placeholder_tile_home_request')), findsNothing);
       expect(find.byKey(const Key('placeholder_tile_home_question')), findsNothing);
-      expect(find.byKey(const Key('placeholder_tile_home_favorites')), findsNothing);
+      expect(find.byKey(const Key('placeholder_tile_home_my_custom_tiles')), findsNothing);
 
       // Request -> Food -> tap Injera builds & speaks "I want injera."
       await tester.ensureVisible(find.byKey(const Key('hub_tile_request_want')));

@@ -216,7 +216,7 @@ void main() {
       expect(find.byKey(const Key('hub_tile_request_want')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_question')), findsOneWidget);
       expect(find.byKey(const Key('hub_tile_preference')), findsOneWidget);
-      expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+      expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsOneWidget);
       expect(find.byKey(const Key('communicator_settings_button')), findsOneWidget);
       expect(find.byKey(const Key('communicator_sentence_bar')), findsOneWidget);
       expect(find.byKey(const Key('communicator_yes_no_help_bar')), findsOneWidget);
@@ -449,6 +449,9 @@ void main() {
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpLoaded(tester);
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.tap(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpLoaded(tester);
 
@@ -491,7 +494,7 @@ void main() {
         await _pumpLoaded(tester);
 
         expect(find.byKey(const Key('hub_tile_greeting')), findsOneWidget);
-        expect(find.byKey(const Key('hub_tile_favorites')), findsOneWidget);
+        expect(find.byKey(const Key('hub_tile_my_custom_tiles')), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Overflow/exception on $size');
 
         // Also test Request -> Objects with Delete + Clear + Speak visible on this viewport
@@ -672,6 +675,35 @@ void main() {
       await _pumpLoaded(tester);
       expect(find.text('ቦርሳ እፈልጋለሁ'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Long-press asks for the caregiver PIN when one is set', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final tileRepo = TileRepository(repository: baseSeedRepo);
+      await tester.runAsync(() => tileRepo.preload());
+      await tester.pumpWidget(_buildTestApp(repo: baseSeedRepo, tileRepo: tileRepo));
+      await _pumpLoaded(tester);
+      ProviderScope.containerOf(tester.element(find.byType(CommunicatorScreen)))
+          .read(editPinProvider.notifier)
+          .state = '1234';
+
+      Future<void> holdAndEnter(String pin) async {
+        await tester.longPress(find.byKey(const Key('hub_tile_greeting')));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const Key('tile_choice_edit')), findsNothing);
+        await tester.enterText(find.byKey(const Key('communicator_pin_field')), pin);
+        await tester.tap(find.byKey(const Key('communicator_pin_ok')));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      await holdAndEnter('0000');
+      expect(find.byKey(const Key('tile_choice_edit')), findsNothing);
+      await holdAndEnter('1234');
+      expect(find.byKey(const Key('tile_choice_edit')), findsOneWidget);
     });
 
     testWidgets('11. Long-press opens Spotlight Editor Popup for Category and Item tiles (size, text, sound, image)', (tester) async {

@@ -18,6 +18,7 @@ import 'device_account_gate.dart';
 import 'feedback_sheet.dart';
 import 'pro_subscription_page.dart';
 import 'voice_packs_screen.dart';
+import '../services/voice_pack_store.dart';
 
 class _DefaultHubCardEntry {
   const _DefaultHubCardEntry({
@@ -84,13 +85,6 @@ const List<_DefaultHubCardEntry> _defaultHubCards = <_DefaultHubCardEntry>[
     am: 'ምርጫ',
     om: 'Filannoo',
     ti: 'ምርጫ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'favorites',
-    en: 'Favorites',
-    am: 'ተወዳጆች',
-    om: 'Jaallatamoo',
-    ti: 'ዝተፈተዉ',
   ),
   _DefaultHubCardEntry(
     slug: 'my_custom_tiles',
@@ -329,6 +323,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
         final entered = await showCommunicatorPinDialog(
           context,
           strings: strings,
+          canReset: true,
         );
         if (!context.mounted || entered == null) return;
         if (entered != currentPin) {
@@ -549,7 +544,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     ),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
-                                      onTap: () {
+                                      onTap: () async {
                                         if (opt.pro && !sub.hasAllVoices) {
                                           Navigator.of(context).push(
                                             MaterialPageRoute<void>(
@@ -561,7 +556,29 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           );
                                           return;
                                         }
-                                        notifier.setLanguage(opt.code);
+                                        final gender = ref
+                                            .read(settingsProvider)
+                                            .voiceGender;
+                                        await notifier.setLanguage(opt.code);
+                                        // Oromo and Tigrinya sounds are not in
+                                        // the app: offer the download. The web
+                                        // streams them instead.
+                                        if (kIsWeb ||
+                                            (opt.code != 'om' &&
+                                                opt.code != 'ti')) {
+                                          return;
+                                        }
+                                        if (await isVoicePackDownloaded(
+                                            '${opt.code}_$gender')) {
+                                          return;
+                                        }
+                                        if (!context.mounted) return;
+                                        await Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                const VoicePacksScreen(),
+                                          ),
+                                        );
                                       },
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(

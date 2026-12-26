@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 import '../app_config.dart';
 import 'voice_pack_store.dart';
+import 'web_user_identity.dart';
 
 /// Metadata for one downloadable PRO voice pack.
 class VoicePackInfo {
@@ -82,7 +83,7 @@ class VoicePackService {
     return Options(
       responseType: responseType,
       headers: token != null && token.isNotEmpty
-          ? {'Authorization': 'Bearer $token'}
+          ? {...webIdentityHeaders(), 'Authorization': 'Bearer $token'}
           : null,
     );
   }
@@ -173,6 +174,10 @@ class VoicePackService {
         downloadedBytes: downloadedBytes,
         totalBytes: totalBytes,
       ));
+    }
+    if (files.isNotEmpty && cancelToken?.isCancelled != true) {
+      await storeVoicePackFile(
+          packId, kVoicePackCompleteMarker, Uint8List.fromList(const [1]));
     }
   }
 

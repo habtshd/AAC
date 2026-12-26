@@ -36,3 +36,5 @@ void markAccountReadyImpl() {
     web.window.localStorage.setItem(_kReadyKey, 'true');
   } catch (_) {}
 }
+
+Future<void> initAuthTokenStoreImpl() async {}

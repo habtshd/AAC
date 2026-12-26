@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'web_user_identity_stub.dart'
     if (dart.library.js_interop) 'web_user_identity_web.dart'
     if (dart.library.io) 'web_user_identity_io.dart';
@@ -29,8 +31,14 @@ bool wasAccountPromptShown() => wasAccountPromptShownImpl();
 void markAccountPromptShown() => markAccountPromptShownImpl();
 
 /// Headers that identify this device and installation to the server.
+///
+/// A web app on localhost calls the live server across origins, and that server
+/// does not yet allow the install header: the browser would block every request
+/// ("Could not reach the server"). So it is left out there.
 Map<String, String> webIdentityHeaders() {
-  final install = getInstallId();
+  final host = Uri.base.host;
+  final localWeb = kIsWeb && (host == 'localhost' || host == '127.0.0.1');
+  final install = localWeb ? '' : getInstallId();
   return <String, String>{
     'X-AAC-User-Id': getWebUserId(),
     if (install.isNotEmpty) 'X-AAC-Install-Id': install,

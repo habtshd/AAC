@@ -115,7 +115,9 @@ class _CaregiverPlanViewState extends ConsumerState<CaregiverPlanView> {
         final methods = asMaps(pricing['methods']);
         final active = sub['active'] == true;
         final confirmed = payments.where((p) => p['status'] == 'confirmed');
-        _syncLocal(sub, confirmed.isEmpty ? 'server' : (confirmed.first['reference'] ?? 'server').toString());
+        // Paid, but in use on the allowed number of other devices.
+        final blocked = data['device_blocked'] == true;
+        if (!blocked) _syncLocal(sub, confirmed.isEmpty ? 'server' : (confirmed.first['reference'] ?? 'server').toString());
         return ListView(
           padding: const EdgeInsets.only(bottom: 40),
           children: [
@@ -135,6 +137,16 @@ class _CaregiverPlanViewState extends ConsumerState<CaregiverPlanView> {
                       : 'Upgrade to unlock every caregiver tool.',
                   key: const Key('caregiver_plan_status'),
                 ),
+                if (blocked)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'This plan is already used on the maximum number of devices, so PRO is off here. '
+                      'Open Account > My devices to remove one.',
+                      key: Key('caregiver_device_blocked'),
+                      style: TextStyle(color: AdminColors.bad),
+                    ),
+                  ),
               ]),
             ),
             const SizedBox(height: 14),

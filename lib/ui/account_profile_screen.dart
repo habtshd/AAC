@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers.dart';
 import '../services/account_api.dart';
 import '../services/web_user_identity.dart';
+import 'account_devices_dialog.dart';
 import 'admin_dashboard_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'clinic_login_screen.dart';
@@ -826,6 +829,24 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     } catch (_) {}
   }
 
+  /// Shows the devices of this account. Freeing a place can give this device
+  /// PRO, so the plan is asked for again.
+  Future<void> _openDevices(String accountId) async {
+    final changed = await showAccountDevicesDialog(context, _api, t);
+    if (!changed || !mounted) return;
+    _planFor = null;
+    await _ensurePlan(accountId);
+    final plan = _plan;
+    if (plan == null || !mounted) return;
+    try {
+      await ProviderScope.containerOf(context, listen: false)
+          .read(subscriptionProvider.notifier)
+          .applyPlan(plan);
+    } catch (_) {
+      // Applied at the next start.
+    }
+  }
+
   List<Widget> _planRows() {
     final p = _plan;
     if (p == null) return const [];
@@ -866,6 +887,21 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       row(Icons.record_voice_over_outlined,
           t('Includes', 'የሚያካትተው', 'Kan hammatu', 'ዘጠቓልሎ'), includes,
           'account_includes'),
+      if (p['device_blocked'] == true)
+        Padding(
+          key: const Key('account_device_blocked'),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            t(
+                'PRO is already used on ${p['device_limit']} other devices. Talking still works here. To use PRO on this device, open "My devices" and remove one.',
+                'PRO በሌሎች ${p['device_limit']} መሣሪያዎች ላይ ጥቅም ላይ ውሏል። እዚህ መናገር ይሰራል። PROን እዚህ ለመጠቀም "የእኔ መሣሪያዎች"ን ከፍተው አንዱን ያስወግዱ።',
+                'PRO meeshaalee biroo ${p['device_limit']} irratti fayyadamaa jira. Dubbachuun asitti ni hojjeta. PRO asitti fayyadamuuf "Meeshaalee koo" banii tokko haqi.',
+                'PRO ኣብ ካልኦት ${p['device_limit']} መሳርሒታት ኣብ ጥቕሚ ኣሎ። ምዝራብ ኣብዚ ይሰርሕ። PRO ኣብዚ ንምጥቃም "መሳርሒታተይ" ከፊትኩም ሓደ ኣውጽኡ።'),
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontWeight: FontWeight.w600),
+          ),
+        ),
     ];
   }
 
@@ -1155,6 +1191,16 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
                   MaterialPageRoute<void>(
                       builder: (_) => AdminDashboardScreen(api: _api)),
                 ),
+              ),
+            ],
+            if (!a.isAdmin && !a.isOrg) ...[
+              const Divider(height: 1),
+              _actionTile(
+                key: const Key('account_my_devices_btn'),
+                icon: Icons.phonelink_lock_outlined,
+                label: t('My devices', 'የእኔ መሣሪያዎች', 'Meeshaalee koo',
+                    'መሳርሒታተይ'),
+                onTap: () => _openDevices(a.id),
               ),
             ],
             const Divider(height: 1),

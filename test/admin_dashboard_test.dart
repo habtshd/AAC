@@ -118,6 +118,16 @@ class _FakeServer implements HttpClientAdapter {
           'last_active_day': DateTime.now().millisecondsSinceEpoch,
           'usage': {'custom_words': 5, 'categories': 2, 'favorites': null, 'folders': 0, 'shared_items': 1},
         },
+        'device_limit': 2,
+        'devices': [
+          {
+            'id': 7,
+            'name': 'Chrome on Windows',
+            'first_seen_at': DateTime.now().millisecondsSinceEpoch,
+            'last_seen_at': DateTime.now().millisecondsSinceEpoch,
+            'current': false,
+          }
+        ],
         'activity': [
           {'id': '1', 'at': DateTime.now().millisecondsSinceEpoch, 'actor_id': 'ACTRIAL02', 'target': 'ACTRIAL02', 'action': 'login_ok', 'detail': ''},
         ],
@@ -324,6 +334,14 @@ void main() {
     expect(find.text('Subscription history'), findsOneWidget);
     expect(find.byKey(const Key('admin_extend_btn')), findsOneWidget);
     expect(find.byKey(const Key('admin_delete_ACTRIAL02')), findsOneWidget);
+    expect(find.byKey(const Key('admin_grant_pro_ACTRIAL02')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('admin_device_remove_7')));
+    await tester.tap(find.byKey(const Key('admin_device_remove_7')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(server.requests, contains('POST /api/admin/users/ACTRIAL02/devices/7/remove'));
     expect(tester.takeException(), isNull);
   });
 

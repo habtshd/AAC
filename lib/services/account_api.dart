@@ -183,7 +183,13 @@ class AccountApi {
         await Future<void>.delayed(const Duration(seconds: 1));
         return _send(method, path, query: query, retried: true);
       }
-      if (status == 401 && path != '/api/auth/login') {
+      // A wrong password on a sign-in call must not end the current session.
+      const signInPaths = {
+        '/api/auth/login',
+        '/api/org/login',
+        '/api/device/login',
+      };
+      if (status == 401 && !signInPaths.contains(path)) {
         // Token expired, revoked, or account suspended.
         writeAuthToken(null);
       }
@@ -273,9 +279,22 @@ class AccountApi {
   }
 
   Future<void> changePin(String oldPin, String newPin) async {
-    await _send('POST', '/api/auth/change-pin',
-        body: {'old_pin': oldPin, 'new_pin': newPin});
+    // Other devices are signed out; this one gets a new session.
+    _storeFull(await _send('POST', '/api/auth/change-pin',
+        body: {'old_pin': oldPin, 'new_pin': newPin}));
   }
+
+  // --- Devices using this PRO account ---
+
+  Future<Map<dynamic, dynamic>> accountDevices() =>
+      _send('GET', '/api/auth/devices');
+
+  Future<Map<dynamic, dynamic>> removeAccountDevice(int id) =>
+      _send('POST', '/api/auth/devices/$id/remove');
+
+  /// Whether this installation was removed from its account. Works signed out.
+  Future<Map<dynamic, dynamic>> deviceCheck() =>
+      _send('POST', '/api/auth/device-check');
 
   // --- Clinical organizations ---
 

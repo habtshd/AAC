@@ -94,6 +94,8 @@ const _actionLabels = {
   'admin_delete': 'Account deleted',
   'admin_view_user': 'Admin viewed a profile',
   'admin_denied': 'Blocked admin access attempt',
+  'device_removed': 'Device removed by the owner',
+  'admin_device_removed': 'Device removed by admin',
   'change_pin': 'PIN changed',
   'change_pin_failed': 'PIN change failed',
   'update_profile': 'Profile updated',

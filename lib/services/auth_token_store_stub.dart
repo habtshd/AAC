@@ -9,3 +9,5 @@ bool _ready = false;
 bool readAccountReadyImpl() => _ready;
 
 void markAccountReadyImpl() => _ready = true;
+
+Future<void> initAuthTokenStoreImpl() async {}

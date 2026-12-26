@@ -782,6 +782,9 @@ void main() {
       await _pumpLoaded(tester);
 
       // Open Favorites from Main Hub -> verify both favorites appear
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.tap(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpLoaded(tester);
       expect(find.byKey(const Key('item_tile_greetings.hello')), findsOneWidget);
@@ -808,6 +811,9 @@ void main() {
       await tester.pumpWidget(
         _buildApp(repo: repo, tileRepo: tileRepoRestarted),
       );
+      await _pumpLoaded(tester);
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.tap(find.byKey(const Key('hub_tile_my_custom_tiles')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpLoaded(tester);
@@ -901,6 +907,9 @@ void main() {
       );
       await _pumpLoaded(tester);
 
+      await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await tester.tap(find.byKey(const Key('hub_tile_my_custom_tiles')));
+      await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('hub_tile_favorites')));
       await _pumpLoaded(tester);
       await tester.tap(find.byKey(const Key('favorites_tab_folders')));

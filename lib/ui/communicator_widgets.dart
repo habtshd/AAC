@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/tile_repository.dart';
 import 'communicator_responsive.dart';
 import 'symbol_widget.dart';
+import 'forgot_pin_dialog.dart';
 
 /// Localized UI labels for communicator controls (no icons).
 /// Menus and buttons are always Amharic. The chosen language only changes the
@@ -98,6 +99,13 @@ class CommunicatorStrings {
         'om' => 'PIN dogoggoraa dha',
         'ti' => 'ጌጋ PIN',
         _ => 'የተሳሳተ PIN',
+      };
+
+  String get forgotPin => switch (language) {
+        'en' => 'Forgot PIN?',
+        'om' => 'PIN dagattee?',
+        'ti' => 'PIN ረሲዕካ?',
+        _ => 'PIN ረሱ?',
       };
 
   String get cancel => switch (language) {
@@ -1895,17 +1903,23 @@ class _FixedBarButtonState extends State<_FixedBarButton> {
 Future<String?> showCommunicatorPinDialog(
   BuildContext context, {
   required CommunicatorStrings strings,
+  bool canReset = false,
 }) {
   return showDialog<String>(
     context: context,
-    builder: (_) => _CommunicatorPinDialog(strings: strings),
+    builder: (_) =>
+        _CommunicatorPinDialog(strings: strings, canReset: canReset),
   );
 }
 
 class _CommunicatorPinDialog extends StatefulWidget {
-  const _CommunicatorPinDialog({required this.strings});
+  const _CommunicatorPinDialog(
+      {required this.strings, required this.canReset});
 
   final CommunicatorStrings strings;
+
+  /// True when unlocking, false when choosing a new PIN.
+  final bool canReset;
 
   @override
   State<_CommunicatorPinDialog> createState() => _CommunicatorPinDialogState();
@@ -1940,6 +1954,19 @@ class _CommunicatorPinDialogState extends State<_CommunicatorPinDialog> {
         ),
       ),
       actions: [
+        if (widget.canReset)
+          TextButton(
+            key: const Key('communicator_pin_forgot'),
+            onPressed: () async {
+              final reset = await showForgotPinDialog(context,
+                  language: widget.strings.language);
+              if (reset && context.mounted) Navigator.pop(context);
+            },
+            child: Text(
+              widget.strings.forgotPin,
+              style: const TextStyle(fontFamily: 'Menbere'),
+            ),
+          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(

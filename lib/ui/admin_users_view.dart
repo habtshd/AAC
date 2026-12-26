@@ -565,6 +565,20 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
         await widget.api.adminPost('/api/admin/users/${u.id}/subscription', body);
       }, done: done);
 
+  Future<void> _removeDevice(PortalUser u, Map<String, dynamic> d) async {
+    if (!await confirmDialog(context,
+        title: 'Remove ${d['name']}?',
+        message: 'It is signed out and loses PRO when it next goes online. '
+            'Talking keeps working on it.',
+        confirmLabel: 'Remove',
+        destructive: true)) {
+      return;
+    }
+    await _run(() async {
+      await widget.api.adminPost('/api/admin/users/${u.id}/devices/${d['id']}/remove', {});
+    }, done: 'Device removed.');
+  }
+
   Future<void> _grant(PortalUser u) async {
     var plan = 'pro_monthly';
     final days = TextEditingController(text: '30');
@@ -770,6 +784,7 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
     final trialHistory = history.where((h) => h['plan'] == 'pro_trial').toList();
     final subHistory = history.where((h) => h['plan'] != 'pro_trial').toList();
     final activity = asMaps(data['activity']);
+    final devices = asMaps(data['devices']);
     final isPending = u.status == 'pending';
     final suspended = u.status == 'suspended';
 
@@ -930,6 +945,31 @@ class _UserDetailDialogState extends State<UserDetailDialog> {
                   )
                 : Column(children: [personal, const SizedBox(height: 12), engagement]);
           }),
+          if (data['device_limit'] != null && u.role != 'admin' && !u.role.startsWith('org_')) ...[
+            const SizedBox(height: 12),
+            Panel(
+              title: 'PRO devices',
+              subtitle: 'PRO works on ${data['device_limit']} devices per account.',
+              child: devices.isEmpty
+                  ? const Text('No device has used PRO on this account yet.')
+                  : Column(children: [
+                      for (final d in devices)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.devices_outlined),
+                          title: Text('${d['name']}'),
+                          subtitle: Text('Added ${fmtDate(asIntOrNull(d['first_seen_at']))}'
+                              ' · last used ${fmtDateTime(asIntOrNull(d['last_seen_at']))}'),
+                          trailing: OutlinedButton(
+                            key: Key('admin_device_remove_${d['id']}'),
+                            style: OutlinedButton.styleFrom(foregroundColor: AdminColors.bad),
+                            onPressed: () => _removeDevice(u, d),
+                            child: const Text('Remove'),
+                          ),
+                        ),
+                    ]),
+            ),
+          ],
           const SizedBox(height: 12),
           Panel(
             title: 'Subscription',

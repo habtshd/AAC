@@ -116,6 +116,18 @@ class _MainHubDestination {
       };
 }
 
+/// Favorites opens from inside My Tiles, not from the home grid.
+const _MainHubDestination _favoritesDestination = _MainHubDestination(
+  slug: 'favorites',
+  kind: CommunicatorPageKind.favorites,
+  am: 'ተወዳጆች',
+  en: 'Favorites',
+  om: 'Jaallatamoo',
+  ti: 'ዝተፈተዉ',
+  symbolPath: 'symbols/happy.png',
+  colorValue: CommunicatorPalette.thingsColor,
+);
+
 const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
   _MainHubDestination(
     slug: 'greeting',
@@ -216,16 +228,6 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     ti: 'ቃላት',
     symbolPath: 'symbols/all_core.png',
     colorValue: 0xFF37474F,
-  ),
-  _MainHubDestination(
-    slug: 'favorites',
-    kind: CommunicatorPageKind.favorites,
-    am: 'ተወዳጆች',
-    en: 'Favorites',
-    om: 'Jaallatamoo',
-    ti: 'ዝተፈተዉ',
-    symbolPath: 'symbols/happy.png',
-    colorValue: CommunicatorPalette.thingsColor,
   ),
   _MainHubDestination(
     slug: 'my_custom_tiles',
@@ -973,7 +975,26 @@ class CommunicatorScreen extends ConsumerWidget {
                       .speakSentence(built);
                 }
 
+                // Adding and editing words is for the caregiver. Edit mode was
+                // already unlocked with the PIN, so it is not asked again there.
+                Future<bool> unlockCaregiver() async {
+                  final pin = ref.read(editPinProvider);
+                  if (editMode || pin == null || pin.isEmpty) return true;
+                  final entered = await showCommunicatorPinDialog(
+                    context,
+                    strings: strings,
+                    canReset: true,
+                  );
+                  if (!context.mounted || entered == null) return false;
+                  if (entered == pin) return true;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text(strings.pinWrong)));
+                  return false;
+                }
+
                 Future<void> handleQuickAdd() async {
+                  if (!await unlockCaregiver() || !context.mounted) return;
                   final repo = ref.read(repositoryProvider);
                   final registry = ref.read(assetRegistryProvider);
                   bool? saved;
@@ -1067,6 +1088,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   List<String>? orderedKeys,
                   bool skipChooser = false,
                 }) async {
+                  if (!await unlockCaregiver() || !context.mounted) return;
                   final styleNotifier =
                       ref.read(perTileStylesProvider.notifier);
                   final currentStyle =
@@ -1129,6 +1151,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   Category cat,
                   CommunicationIntention intention,
                 ) async {
+                  if (!await unlockCaregiver() || !context.mounted) return;
                   final choice = await askEditOrMove();
                   if (!context.mounted || choice == null) return;
                   if (choice == 'move') {
@@ -1183,6 +1206,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 Future<void> handleLongPressHub(
                   CommunicatorCategoryTile hubTile,
                 ) async {
+                  if (!await unlockCaregiver() || !context.mounted) return;
                   final choice = await askEditOrMove();
                   if (!context.mounted || choice == null) return;
                   if (choice == 'move') {
@@ -1230,6 +1254,7 @@ class CommunicatorScreen extends ConsumerWidget {
                 Future<void> handleLongPressFolder(
                   CommunicationFolder folder,
                 ) async {
+                  if (!await unlockCaregiver() || !context.mounted) return;
                   final styleKey = 'folder_${folder.id}';
                   final styleNotifier =
                       ref.read(perTileStylesProvider.notifier);
@@ -1260,6 +1285,7 @@ class CommunicatorScreen extends ConsumerWidget {
                     final entered = await showCommunicatorPinDialog(
                       context,
                       strings: strings,
+                      canReset: true,
                     );
                     if (!context.mounted || entered == null) return;
                     if (entered != currentPin) {
@@ -2283,6 +2309,12 @@ class CommunicatorScreen extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, _) => Center(child: Text('$err')),
             data: (tiles) => _buildItemGrid(
+              leadingCard: _buildFavoritesCard(
+                ref: ref,
+                spec: spec,
+                language: language,
+                highContrast: highContrast,
+              ),
               tiles: tiles,
               colorValue: route.colorValue,
               spec: spec,
@@ -3484,6 +3516,41 @@ class CommunicatorScreen extends ConsumerWidget {
     );
   }
 
+  /// First card on the My Tiles page: opens Favorites (starred, recent, folders).
+  Widget _buildFavoritesCard({
+    required WidgetRef ref,
+    required CommunicatorLayoutSpec spec,
+    required String language,
+    required bool highContrast,
+  }) {
+    const dest = _favoritesDestination;
+    return CommunicatorTileCard(
+      key: const Key('hub_tile_favorites'),
+      tileKey: 'home_favorites',
+      slug: dest.slug,
+      label: dest.labelFor(language),
+      imagePath: dest.symbolPath,
+      isPlaceholder: false,
+      showOneTapDot: false,
+      categoryColorValue: dest.colorValue,
+      highContrast: highContrast,
+      labelFontSize: spec.baseLabelFontSize,
+      minTouchTarget: spec.minTileSize,
+      editMode: false,
+      onActivate: () {
+        ref.read(communicatorSentenceProvider.notifier).clearSelectedKey();
+        ref.read(communicatorNavProvider.notifier).pushRoute(
+              CommunicatorRoute(
+                kind: dest.kind,
+                slug: dest.slug,
+                colorValue: dest.colorValue,
+                titlesByLang: dest.titlesByLang,
+              ),
+            );
+      },
+    );
+  }
+
   Widget _buildItemGrid({
     required List<CommunicationTile> tiles,
     required int colorValue,
@@ -3499,6 +3566,7 @@ class CommunicatorScreen extends ConsumerWidget {
     }) onTapTile,
     Future<void> Function(CommunicationTile tile)? onToggleFavorite,
     Future<void> Function(CommunicationTile tile)? onLongPressTile,
+    Widget? leadingCard,
   }) {
     return _CategoryItemGrid(
       tiles: tiles,
@@ -3512,6 +3580,7 @@ class CommunicatorScreen extends ConsumerWidget {
       onTapTile: onTapTile,
       onToggleFavorite: onToggleFavorite,
       onLongPressTile: onLongPressTile,
+      leadingCard: leadingCard,
     );
   }
 }
@@ -3529,6 +3598,7 @@ class _CategoryItemGrid extends ConsumerStatefulWidget {
     required this.onTapTile,
     this.onToggleFavorite,
     this.onLongPressTile,
+    this.leadingCard,
   });
 
   final List<CommunicationTile> tiles;
@@ -3545,6 +3615,9 @@ class _CategoryItemGrid extends ConsumerStatefulWidget {
   }) onTapTile;
   final Future<void> Function(CommunicationTile tile)? onToggleFavorite;
   final Future<void> Function(CommunicationTile tile)? onLongPressTile;
+
+  /// Optional card shown before the tiles; it is never dragged or reordered.
+  final Widget? leadingCard;
 
   @override
   ConsumerState<_CategoryItemGrid> createState() => _CategoryItemGridState();
@@ -3575,7 +3648,7 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       final cols = _lastCols < 1 ? 1 : _lastCols;
-      final row = idx ~/ cols;
+      final row = (idx + (widget.leadingCard == null ? 0 : 1)) ~/ cols;
       final rawOffset = row * _lastRowExtent - _lastRowExtent * 0.5;
       final maxScroll = _scrollController.position.maxScrollExtent;
       final targetOffset = rawOffset.clamp(0.0, maxScroll);
@@ -3591,24 +3664,24 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.tiles.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            widget.emptyMessage,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Menbere',
-              fontSize: widget.spec.baseLabelFontSize + 2,
-              fontWeight: FontWeight.w600,
-              color: CommunicatorPalette.mutedText(
-                highContrast: widget.highContrast,
-              ),
-            ),
+    final leadingCard = widget.leadingCard;
+    final emptyText = Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(
+        widget.emptyMessage,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontFamily: 'Menbere',
+          fontSize: widget.spec.baseLabelFontSize + 2,
+          fontWeight: FontWeight.w600,
+          color: CommunicatorPalette.mutedText(
+            highContrast: widget.highContrast,
           ),
         ),
-      );
+      ),
+    );
+    if (widget.tiles.isEmpty && leadingCard == null) {
+      return Center(child: emptyText);
     }
 
     return LayoutBuilder(
@@ -3627,11 +3700,28 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
         final perTileStyles = ref.watch(perTileStylesProvider);
         ref.watch(movingTileProvider); // rebuild when a tile is chosen to move
 
+        if (widget.tiles.isEmpty) {
+          return ListView(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SizedBox(
+                  width: tileW,
+                  height: tileH,
+                  child: leadingCard,
+                ),
+              ),
+              emptyText,
+            ],
+          );
+        }
+
+        final leadingCount = leadingCard == null ? 0 : 1;
         return GridView.builder(
           key: const Key('communicator_category_grid'),
           controller: _scrollController,
           cacheExtent: 300,
-          itemCount: widget.tiles.length,
+          itemCount: widget.tiles.length + leadingCount,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
             crossAxisSpacing: widget.spec.gridSpacing,
@@ -3639,7 +3729,8 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
             mainAxisExtent: tileH,
           ),
           itemBuilder: (context, index) {
-            final tile = widget.tiles[index];
+            if (index < leadingCount) return leadingCard!;
+            final tile = widget.tiles[index - leadingCount];
             final needsTranslation = (tile.isCustom || tile.hasOverride) &&
                 tile.needsTranslation(widget.language);
             final noRecording = (tile.isCustom || tile.hasOverride) &&

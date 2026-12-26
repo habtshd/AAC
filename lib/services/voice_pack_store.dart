@@ -33,6 +33,13 @@ import 'voice_pack_store_stub.dart'
   return ('${lang}_${isMale ? 'male' : 'female'}', filename);
 }
 
+/// Written after every clip of a pack is saved. Single clips fetched while
+/// playing do not count as a downloaded pack.
+const String kVoicePackCompleteMarker = '.complete';
+
+Future<bool> isVoicePackDownloaded(String packId) =>
+    hasVoicePackFile(packId, kVoicePackCompleteMarker);
+
 /// Returns a playable [Source] for a downloaded clip, or `null` if missing.
 Future<Source?> readVoicePackSource(String packId, String filename) =>
     readVoicePackSourceImpl(packId, filename);

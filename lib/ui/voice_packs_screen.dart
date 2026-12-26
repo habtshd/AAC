@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/auth_token_store.dart';
 import '../services/voice_pack_service.dart';
+import '../services/voice_pack_store.dart';
 import '../providers.dart';
 import 'pro_subscription_page.dart';
 import 'communicator_widgets.dart';
@@ -62,8 +63,13 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     });
     try {
       final packs = await _service.fetchCatalog();
+      final saved = <String>[
+        for (final pack in packs)
+          if (await isVoicePackDownloaded(pack.id)) pack.id,
+      ];
       if (!mounted) return;
       setState(() {
+        _downloaded.addAll(saved);
         _packs = packs;
         _loading = false;
       });

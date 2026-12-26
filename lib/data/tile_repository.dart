@@ -337,17 +337,8 @@ class TileRepository {
   };
 
   /// Words hub: vocabulary-only subcategories (no sentences, no "All").
+  /// Feelings is left out because it has its own home button.
   static const List<CommunicatorCategoryTile> wordsHubSubCategories = [
-    CommunicatorCategoryTile(
-      slug: 'feeling',
-      en: 'Feelings',
-      am: 'ስሜቶች',
-      om: 'Miira',
-      ti: 'ስምዒታት',
-      color: 0xFFF9A825,
-      colorRole: 'yellow',
-      imagePath: 'symbols/happy.png',
-    ),
     CommunicatorCategoryTile(
       slug: 'food_drink',
       en: 'Food & Drink',
