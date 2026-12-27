@@ -465,6 +465,7 @@ class UpdateService {
     String url,
     CancelToken? cancelToken,
   ) async {
+    if (_hasCustomDio) return null;
     try {
       final resp = await _dio.head<void>(
         url,
@@ -558,26 +559,29 @@ class UpdateService {
               writeOffset += bytes.length;
             }
 
-            await for (final chunk in body.stream) {
-              if (cancelToken != null && cancelToken.isCancelled) {
-                throw DioException.requestCancelled(
-                  requestOptions: response.requestOptions,
-                  reason: 'Cancelled by user',
-                );
+            try {
+              await for (final chunk in body.stream) {
+                if (cancelToken != null && cancelToken.isCancelled) {
+                  throw DioException.requestCancelled(
+                    requestOptions: response.requestOptions,
+                    reason: 'Cancelled by user',
+                  );
+                }
+                final remaining = rangeEnd - cursor + 1;
+                if (remaining <= 0) break;
+                final slice = chunk.length > remaining
+                    ? Uint8List.sublistView(chunk, 0, remaining)
+                    : chunk;
+                buffer.add(slice);
+                cursor += slice.length;
+                reportProgress(slice.length);
+                if (buffer.length >= _writeBufferBytes) {
+                  flushBuffer();
+                }
               }
-              final remaining = rangeEnd - cursor + 1;
-              if (remaining <= 0) break;
-              final slice = chunk.length > remaining
-                  ? Uint8List.sublistView(chunk, 0, remaining)
-                  : chunk;
-              buffer.add(slice);
-              cursor += slice.length;
-              reportProgress(slice.length);
-              if (buffer.length >= _writeBufferBytes) {
-                flushBuffer();
-              }
+            } finally {
+              flushBuffer();
             }
-            flushBuffer();
           } catch (e) {
             final cancelled = cancelToken?.isCancelled ?? false;
             final refused =
@@ -661,11 +665,11 @@ class UpdateService {
               }
             }
           }
+          output.flushSync();
+        } finally {
           if (buffer.isNotEmpty) {
             output.writeFromSync(buffer.takeBytes());
           }
-          output.flushSync();
-        } finally {
           output.closeSync();
         }
         if (total <= 0 || received >= total) return received;
