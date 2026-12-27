@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  11,
-    "versionName":  "1.0.10",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.10/aac-1.0.10.apk",
-    "sha256":  "3c650de7edaa3ac90ae7ce14c56d2c08cd4d02aa91ed48b9943b67d2494bcf3f",
-    "notes":  "ማሻሻያ: ፈጣን ማሻሻያ ማውረድ (v1.0.10)",
+    "latestVersionCode":  12,
+    "versionName":  "1.0.11",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.11/aac-1.0.11.apk",
+    "sha256":  "c979a8e7f324a1ccb638ce9fd02367be3ada3493cfaf58262d886b1dd3814598",
+    "notes":  "ማሻሻያ: የድምፅ ሙከራ ለሁሉም ቋንቋዎች፣ የPRO ድምፅ ጥበቃ እና የቅንብር ማሻሻያዎች",
     "mandatory":  false
 }
