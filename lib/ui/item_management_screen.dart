@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
+import 'pro_subscription_page.dart';
 import '../data/tile_repository.dart';
 import '../providers.dart';
 import '../services/media_store.dart' as media_store;
@@ -88,6 +90,19 @@ class _ItemManagementScreenState extends ConsumerState<ItemManagementScreen> {
 
   Future<void> _openEditor({CommunicationTile? existing}) async {
     final repo = ref.read(repositoryProvider);
+    if (existing == null && FreeTierLimits.limited) {
+      final items = await repo.allItems();
+      if (items.where((i) => i.isCustom).length >=
+          FreeTierLimits.maxCustomTiles) {
+        if (mounted) {
+          await openProUpgradePage(
+            context,
+            requestedFeature: 'Unlimited words and photos',
+          );
+        }
+        return;
+      }
+    }
     final initialCatIds = existing != null
         ? (await repo.getItemCategoryIds(existing.tileKey)).toSet()
         : <int>{
@@ -602,6 +617,12 @@ class _ItemEditorPageState extends ConsumerState<_ItemEditorPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text('Communication item saved.')));
       Navigator.of(context).pop(true);
+    } on FreeTierLimitException {
+      if (!mounted) return;
+      await openProUpgradePage(
+        context,
+        requestedFeature: 'Unlimited words and photos',
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

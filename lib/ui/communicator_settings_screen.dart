@@ -614,15 +614,14 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                   label: (settings.voiceGender == 'male'
                                           ? '● '
                                           : '') +
-                                      t('Male', 'ወንድ', 'Dhiira', 'ወንድ'),
+                                      t('Male', 'ወንድ', 'Dhiira', 'ወንድ') +
+                                      (!sub.hasAllVoices ? ' · PRO' : ''),
                                   onTap: () async {
                                     if (FreeTierLimits.voicesLimited) {
-                                      Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                              builder: (_) =>
-                                                  const ProSubscriptionPage(
-                                                      requestedFeature:
-                                                          'Male voice')));
+                                      await openProUpgradePage(
+                                        context,
+                                        requestedFeature: 'Male voice',
+                                      );
                                       return;
                                     }
                                     final ready =
@@ -651,11 +650,26 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                         'ጥቕልታት ድምፂ',
                                       ) +
                                       (!sub.hasAllVoices ? ' · PRO' : ''),
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => const VoicePacksScreen(),
-                                    ),
-                                  ),
+                                  onTap: () {
+                                    if (!sub.hasAllVoices) {
+                                      openProUpgradePage(
+                                        context,
+                                        requestedFeature: t(
+                                          'Voice Packs',
+                                          'የድምፅ ጥቅሎች',
+                                          'Kuusaa Sagalee',
+                                          'ጥቕልታት ድምፂ',
+                                        ),
+                                      );
+                                      return;
+                                    }
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const VoicePacksScreen(),
+                                      ),
+                                    );
+                                  },
                                 ),
                               ],
                             ),
@@ -713,12 +727,27 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                       buttonKey:
                                           const Key('settings_open_tts_btn'),
                                       label: t(
-                                        'Voice Settings',
-                                        'የድምፅ ቅንብር',
-                                        'Qindaa\'ina Sagalee',
-                                        'ቅንብር ድምፂ',
-                                      ),
-                                      onTap: () => tts.openTtsSettings(),
+                                            'Voice Settings',
+                                            'የድምፅ ቅንብር',
+                                            'Qindaa\'ina Sagalee',
+                                            'ቅንብር ድምፂ',
+                                          ) +
+                                          (!sub.isPro ? ' · PRO' : ''),
+                                      onTap: () {
+                                        if (!sub.isPro) {
+                                          openProUpgradePage(
+                                            context,
+                                            requestedFeature: t(
+                                              'Voice Settings',
+                                              'የድምፅ ቅንብር',
+                                              'Qindaa\'ina Sagalee',
+                                              'ቅንብር ድምፂ',
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        tts.openTtsSettings();
+                                      },
                                     ),
                                     if (tts is MethodChannelTtsService)
                                       actionPill(
@@ -941,6 +970,23 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                   ),
                                   primary: false,
                                   onTap: () async {
+                                    if (FreeTierLimits.limited) {
+                                      final items = await ref
+                                          .read(repositoryProvider)
+                                          .allItems();
+                                      if (items.where((i) => i.isCustom).length >=
+                                          FreeTierLimits.maxCustomTiles) {
+                                        if (context.mounted) {
+                                          await openProUpgradePage(
+                                            context,
+                                            requestedFeature:
+                                                'Unlimited words and photos',
+                                          );
+                                        }
+                                        return;
+                                      }
+                                    }
+                                    if (!context.mounted) return;
                                     final changed =
                                         await Navigator.of(context).push<bool>(
                                       MaterialPageRoute<bool>(

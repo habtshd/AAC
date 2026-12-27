@@ -8,7 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
+import 'pro_subscription_page.dart';
 import '../data/tile_repository.dart';
 import '../providers.dart';
 import '../services/media_store.dart' as media_store;
@@ -868,6 +870,13 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
 
       if (mounted && Navigator.of(context).canPop()) {
         Navigator.pop(context, true);
+      }
+    } on FreeTierLimitException {
+      if (mounted) {
+        await openProUpgradePage(
+          context,
+          requestedFeature: 'Unlimited words and photos',
+        );
       }
     } on ArgumentError catch (e) {
       if (mounted) {

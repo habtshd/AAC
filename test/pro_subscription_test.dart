@@ -19,6 +19,8 @@ import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/services/subscription_service.dart';
 import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/pro_subscription_page.dart';
+import 'package:ethiopian_aac/ui/quick_add_dialogs.dart';
+import 'package:ethiopian_aac/ui/shared_library_dialog.dart';
 
 void main() {
   final testCategories = [
@@ -442,6 +444,118 @@ void main() {
       player.playedSources.clear();
       expect(await audio.speak([waterItem]), isTrue);
       expect(player.playedSources, ['audio/am/water.mp3']);
+    });
+
+    testWidgets(
+        'Free plan user opening Shared Library is redirected to ProSubscriptionPage',
+        (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      FreeTierLimits.proOnlyLocked = true;
+      addTearDown(() {
+        FreeTierLimits.proOnlyLocked = false;
+        FreeTierLimits.enabled = false;
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: ElevatedButton(
+                  onPressed: () => showSharedLibraryBrowserDialog(
+                    context,
+                    repository: repo,
+                    language: 'am',
+                    highContrast: false,
+                  ),
+                  child: const Text('Open Library'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Library'));
+      await tester.pumpAndSettle();
+
+      expect(
+          find.byKey(const Key('shared_library_browser_dialog')), findsNothing);
+      expect(find.byType(ProSubscriptionPage), findsOneWidget);
+      expect(find.text('Shared Community Library'), findsWidgets);
+    });
+
+    testWidgets(
+        'Clicking PRO settings (Voice Packs / Voice Settings) or hitting Free add limits directs to ProSubscriptionPage',
+        (tester) async {
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final subService = SubscriptionService(
+        repo,
+        backend: InMemorySubscriptionBackend(isAvailable: false),
+      );
+      final initialSub = await subService.loadAndCheckSubscription();
+      FreeTierLimits.enabled = true;
+      FreeTierLimits.voicesLocked = true;
+      FreeTierLimits.proOnlyLocked = true;
+      addTearDown(() {
+        FreeTierLimits.enabled = false;
+        FreeTierLimits.voicesLocked = false;
+        FreeTierLimits.proOnlyLocked = false;
+      });
+
+      final container = ProviderContainer(
+        overrides: [
+          repositoryProvider.overrideWithValue(repo),
+          subscriptionServiceProvider.overrideWithValue(subService),
+          initialSubscriptionProvider.overrideWithValue(initialSub),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: CommunicatorSettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tapping Voice Packs on Free plan redirects to ProSubscriptionPage
+      await tester.ensureVisible(find.byKey(const Key('settings_voice_packs')));
+      await tester.tap(find.byKey(const Key('settings_voice_packs')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProSubscriptionPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Tapping Voice Settings on Free plan redirects to ProSubscriptionPage
+      await tester.ensureVisible(find.byKey(const Key('settings_open_tts_btn')));
+      await tester.tap(find.byKey(const Key('settings_open_tts_btn')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProSubscriptionPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Save 1 folder (maxFolders = 1), then showQuickAddFolderDialog redirects to ProSubscriptionPage
+      await repo.saveFolder(const CommunicationFolder(
+        nameAm: 'ማህደር',
+        nameEn: 'Folder 1',
+        createdAt: 0,
+      ));
+      await showQuickAddFolderDialog(
+        tester.element(find.byType(CommunicatorSettingsScreen)),
+        repository: repo,
+        registry: AssetRegistry(preloadedAssetPaths: const {}),
+        language: 'am',
+        highContrast: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quick_add_folder_dialog')), findsNothing);
+      expect(find.byType(ProSubscriptionPage), findsOneWidget);
     });
   });
 }

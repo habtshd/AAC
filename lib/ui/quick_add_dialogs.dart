@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/tile_repository.dart';
@@ -12,6 +13,7 @@ import '../services/media_store.dart' as media_store;
 import '../services/shared_library_service.dart';
 import 'caregiver_asset_picker.dart';
 import 'communicator_responsive.dart';
+import 'pro_subscription_page.dart';
 import 'shared_library_dialog.dart';
 import 'symbol_widget.dart';
 import 'communicator_widgets.dart';
@@ -64,7 +66,19 @@ Future<bool?> showQuickAddFolderDialog(
   required AssetRegistry registry,
   required String language,
   required bool highContrast,
-}) {
+}) async {
+  if (FreeTierLimits.limited &&
+      (await repository.getFolders(includeHidden: true)).length >=
+          FreeTierLimits.maxFolders) {
+    if (context.mounted) {
+      await openProUpgradePage(
+        context,
+        requestedFeature: 'Unlimited folders',
+      );
+    }
+    return false;
+  }
+  if (!context.mounted) return false;
   return showDialog<bool>(
     context: context,
     builder: (_) => _QuickAddNameAndImageDialog(
@@ -104,7 +118,21 @@ Future<bool?> showQuickAddCategoryDialog(
   required CommunicationIntention intention,
   required String language,
   required bool highContrast,
-}) {
+}) async {
+  if (FreeTierLimits.limited &&
+      (await repository.categories())
+              .where((c) => c.slug.startsWith('custom_cat'))
+              .length >=
+          FreeTierLimits.maxCategories) {
+    if (context.mounted) {
+      await openProUpgradePage(
+        context,
+        requestedFeature: 'Unlimited categories',
+      );
+    }
+    return false;
+  }
+  if (!context.mounted) return false;
   return showDialog<bool>(
     context: context,
     builder: (_) => _QuickAddNameAndImageDialog(
@@ -153,7 +181,19 @@ Future<bool?> showQuickAddSentenceDialog(
   CommunicationIntention? intention,
   String? intentionCategorySlug,
   int? folderId,
-}) {
+}) async {
+  if (FreeTierLimits.limited &&
+      (await repository.allItems()).where((i) => i.isCustom).length >=
+          FreeTierLimits.maxCustomTiles) {
+    if (context.mounted) {
+      await openProUpgradePage(
+        context,
+        requestedFeature: 'Unlimited words and photos',
+      );
+    }
+    return false;
+  }
+  if (!context.mounted) return false;
   return showDialog<bool>(
     context: context,
     builder: (_) => _QuickAddSentenceDialog(
@@ -721,6 +761,16 @@ class _QuickAddNameAndImageDialogState
     try {
       await widget.onSave(text, _imagePath);
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -983,6 +1033,16 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
       }
 
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1829,6 +1889,16 @@ class _TileLongPressEditorDialogState
         await widget.tileRepository.resetTileOverride(widget.tile.tileKey);
       }
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1948,6 +2018,16 @@ class _TileLongPressEditorDialogState
       }
 
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2350,6 +2430,16 @@ class _CategoryLongPressEditorDialogState
       );
 
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2491,6 +2581,16 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
         categorySlug: 'home',
       );
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2509,6 +2609,16 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
       await widget.tileRepository
           .resetTileOverride('home_cat:${widget.hubTile.slug}');
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2559,6 +2669,16 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
       );
 
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2726,6 +2846,16 @@ class _FolderLongPressEditorDialogState
     try {
       await widget.repository.deleteFolder(folderId);
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -2773,6 +2903,16 @@ class _FolderLongPressEditorDialogState
       );
 
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

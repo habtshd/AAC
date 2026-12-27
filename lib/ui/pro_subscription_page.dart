@@ -8,6 +8,18 @@ import 'caregiver_dashboard_screen.dart';
 /// Professional PRO Subscription management & upgrade screen for caregivers.
 /// Clearly presents Free vs PRO benefits, configurable Monthly/Yearly plans,
 /// server-validated Subscribe, and Restore Purchase.
+/// Navigates directly to the PRO upgrade screen for [requestedFeature].
+Future<void> openProUpgradePage(
+  BuildContext context, {
+  String? requestedFeature,
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => ProSubscriptionPage(requestedFeature: requestedFeature),
+    ),
+  );
+}
+
 class ProSubscriptionPage extends ConsumerStatefulWidget {
   const ProSubscriptionPage({super.key, this.requestedFeature});
 
@@ -155,6 +167,7 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                       'English, Afaan Oromoo, Tigrigna',
                       'Male voice',
                       'Unlimited words and photos',
+                      'Shared Community Library',
                     ],
                   );
                   final proCard = _DetailedPlanCard(
@@ -177,6 +190,7 @@ class _ProSubscriptionPageState extends ConsumerState<ProSubscriptionPage> {
                       'Saved phrases & quick sentences',
                       'Custom layouts, themes & sizes',
                       'Extra vocabulary packs',
+                      'Shared Community Library',
                       'Cloud sync & device restore',
                     ],
                   );

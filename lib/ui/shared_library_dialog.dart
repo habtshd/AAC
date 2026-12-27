@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../services/shared_library_service.dart';
+import 'pro_subscription_page.dart';
 import 'symbol_widget.dart';
 import 'communicator_widgets.dart';
 
@@ -30,6 +32,9 @@ Future<bool> showShareToLibraryPrompt(
   required String language,
   required bool highContrast,
 }) async {
+  if (FreeTierLimits.limited || FreeTierLimits.proOnlyLimited) {
+    return false;
+  }
   final res = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -152,7 +157,21 @@ Future<bool?> showSharedLibraryBrowserDialog(
   required String language,
   required bool highContrast,
   SharedLibraryService? service,
-}) {
+}) async {
+  if (FreeTierLimits.limited || FreeTierLimits.proOnlyLimited) {
+    final featureLabel = switch (language) {
+      'am' => 'የጋራ ላይብረሪ (Shared Library)',
+      'om' => 'Kuusaa Waliinii (Shared Library)',
+      'ti' => 'ናይ ሓባር ላይብረሪ (Shared Library)',
+      _ => 'Shared Library',
+    };
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProSubscriptionPage(requestedFeature: featureLabel),
+      ),
+    );
+    return false;
+  }
   return showDialog<bool>(
     context: context,
     builder: (_) => _SharedLibraryBrowserDialog(

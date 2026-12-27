@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/free_tier_limits.dart';
 import '../data/models.dart';
+import 'pro_subscription_page.dart';
 import '../providers.dart';
 import '../services/media_store.dart' as media_store;
 import 'caregiver_asset_picker.dart';
@@ -150,6 +152,21 @@ class _CategoryManagementScreenState
     final hc = ref.read(settingsProvider).highContrast;
     final registry = ref.read(assetRegistryProvider);
     final repo = ref.read(repositoryProvider);
+
+    if (existing == null && FreeTierLimits.limited) {
+      final cats = await repo.categories();
+      if (cats.where((c) => c.slug.startsWith('custom_cat')).length >=
+          FreeTierLimits.maxCategories) {
+        if (mounted) {
+          await openProUpgradePage(
+            context,
+            requestedFeature: 'Unlimited categories',
+          );
+        }
+        return;
+      }
+    }
+    if (!mounted) return;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -302,6 +319,16 @@ class _CategoryManagementScreenState
     final hc = ref.read(settingsProvider).highContrast;
     final registry = ref.read(assetRegistryProvider);
     final repo = ref.read(repositoryProvider);
+
+    if (existing == null &&
+        FreeTierLimits.limited &&
+        _folders.length >= FreeTierLimits.maxFolders) {
+      await openProUpgradePage(
+        context,
+        requestedFeature: 'Unlimited folders',
+      );
+      return;
+    }
 
     final saved = await showDialog<bool>(
       context: context,
@@ -928,6 +955,16 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
         intention: widget.intentionKey,
       );
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1115,6 +1152,16 @@ class _FolderEditorDialogState extends State<_FolderEditorDialog> {
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
+    } on FreeTierLimitException catch (e) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(false);
+      await nav.push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ProSubscriptionPage(requestedFeature: 'Unlimited ${e.what}s'),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
