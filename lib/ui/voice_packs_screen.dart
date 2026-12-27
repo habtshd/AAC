@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,85 @@ import '../services/voice_pack_store.dart';
 import '../providers.dart';
 import 'pro_subscription_page.dart';
 import 'communicator_widgets.dart';
+
+/// Returns `true` if the male voice pack for [lang] is ready (or on web).
+/// Otherwise prompts the user to download it from [VoicePacksScreen] or
+/// switch back to female, and returns whether the pack is now downloaded.
+Future<bool> ensureMaleVoicePackOrPrompt(
+  BuildContext context,
+  WidgetRef ref,
+  String lang,
+) async {
+  if (kIsWeb) return true;
+  final packId = '${lang}_male';
+  if (await isVoicePackDownloaded(packId)) return true;
+  if (!context.mounted) return false;
+
+  String t(String en, String am, String om, String ti) => switch (lang) {
+        'am' => am,
+        'om' => om,
+        'ti' => ti,
+        _ => en,
+      };
+
+  final downloadNow = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(
+        t(
+          'Download Male Voice',
+          'የወንድ ድምፅ ያውርዱ',
+          'Sagalee Dhiiraa Buufadhu',
+          'ናይ ወዲ ድምፂ ኣውርዱ',
+        ),
+      ),
+      content: Text(
+        t(
+          'The male voice pack is not downloaded yet. Download it now to use the male voice.',
+          'የወንድ ድምፅ ጥቅል ገና አልወረደም። የወንድ ድምፅ ለመጠቀም አሁን ያውርዱት።',
+          'Kuusaan sagalee dhiiraa amma hin buufamne. Sagalee dhiiraa fayyadamuuf amma buufadhaa.',
+          'ጥቕሊ ድምፂ ወዲ ገና ኣይወረደን። ናይ ወዲ ድምፂ ንምጥቃም ሕጂ ኣውርዱዎ።',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(
+            t(
+              'Use Female',
+              'የሴት ድምፅ ተጠቀም',
+              'Dubartii fayyadami',
+              'ናይ ሰበይቲ ተጠቐም',
+            ),
+          ),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(
+            t(
+              'Download',
+              'አውርድ',
+              'Buufadhu',
+              'ኣውርድ',
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  if (downloadNow == true && context.mounted) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const VoicePacksScreen(),
+      ),
+    );
+    if (await isVoicePackDownloaded(packId)) return true;
+  }
+
+  await ref.read(settingsProvider.notifier).setVoiceGender('female');
+  return false;
+}
 
 /// Manage downloadable PRO voice packs for both APK and Web.
 ///

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ import 'quick_add_dialogs.dart';
 import 'sentences_page.dart';
 import 'shared_library_dialog.dart';
 import 'symbol_widget.dart';
+import 'voice_packs_screen.dart';
 
 enum CommunicatorPageKind {
   home,
@@ -846,6 +848,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   CommunicationIntention? intentionOverride,
                   String? requestModeOverride,
                 }) async {
+                  if (!kIsWeb && ref.read(settingsProvider).voiceGender == 'male') {
+                    if (!await ensureMaleVoicePackOrPrompt(context, ref, lang)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                  }
                   ref.read(lastSpokenTileProvider.notifier).state = tile;
                   if (currentRoute.slug.startsWith('word_sub:')) {
                     // Words hub: speak and show only the word, e.g. "Water".
@@ -938,6 +946,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   final current = ref.read(communicatorSentenceProvider);
                   if (current.text.trim().isEmpty) return;
                   final message = ref.read(communicationEngineProvider);
+                  if (!kIsWeb && ref.read(settingsProvider).voiceGender == 'male') {
+                    if (!await ensureMaleVoicePackOrPrompt(context, ref, lang)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                  }
                   if (!message.isEmpty && message.displayText == current.text) {
                     await engine.speakMessage();
                     return;
@@ -956,6 +970,12 @@ class CommunicatorScreen extends ConsumerWidget {
                 Future<void> handleSpeakText(String typed) async {
                   final clean = typed.trim();
                   if (clean.isEmpty) return;
+                  if (!kIsWeb && ref.read(settingsProvider).voiceGender == 'male') {
+                    if (!await ensureMaleVoicePackOrPrompt(context, ref, lang)) {
+                      return;
+                    }
+                    if (!context.mounted) return;
+                  }
                   final built = BuiltSentence(
                     language: lang,
                     text: clean,
