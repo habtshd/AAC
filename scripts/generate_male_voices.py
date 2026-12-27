@@ -101,14 +101,15 @@ def tile_sources() -> list[tuple[str, str, str]]:
     for section in ("communicator_tiles", "response_items"):
         for entry in data.get(section, []):
             out += _from_entry(entry)
-    conv = json.loads(CONVERSATIONS.read_text(encoding="utf-8"))
-    for c in conv.get("conversations", []):
-        for turn in c.get("turns", []):
-            for lang in LANGS:
-                text = (turn.get(f"text_{lang}") or "").strip()
-                path = turn.get(f"audio_{lang}")
-                if text and path:
-                    out.append((lang, text, path))
+    if CONVERSATIONS.exists():
+        conv = json.loads(CONVERSATIONS.read_text(encoding="utf-8"))
+        for c in conv.get("conversations", []):
+            for turn in c.get("turns", []):
+                for lang in LANGS:
+                    text = (turn.get(f"text_{lang}") or "").strip()
+                    path = turn.get(f"audio_{lang}")
+                    if text and path:
+                        out.append((lang, text, path))
     return out
 
 
@@ -172,10 +173,11 @@ def voice_text(text: str) -> str:
 
 
 def male_path(female: str) -> str | None:
-    """`audio/<lang>/<name>.mp3` -> `audio/<lang>/<name>_male.mp3`."""
+    """`audio/<lang>/<name>.mp3` -> `audio/<lang>/<name>_male.mp3` (or `audio/am_male/` for `am`)."""
     if not female.startswith("audio/"):
         return None
-    stem, dot, ext = female.rpartition(".")
+    mapped = female.replace("audio/am/", "audio/am_male/", 1) if female.startswith("audio/am/") else female
+    stem, dot, ext = mapped.rpartition(".")
     return f"{stem}_male.{ext}" if dot else None
 
 
@@ -209,8 +211,9 @@ def plan(
 
 
 def female_path_for(rel: str) -> str:
-    """`audio/<lang>/<name>_male.mp3` -> `audio/<lang>/<name>.mp3`."""
-    return re.sub(r"_male(\.[^.]+)$", r"\1", rel)
+    """`audio/<lang>/<name>_male.mp3` (or `audio/am_male/`) -> `audio/<lang>/<name>.mp3`."""
+    base = rel.replace("audio/am_male/", "audio/am/", 1) if rel.startswith("audio/am_male/") else rel
+    return re.sub(r"_male(\.[^.]+)$", r"\1", base)
 
 
 def probe_mp3_metrics(audio_bytes: bytes) -> dict:

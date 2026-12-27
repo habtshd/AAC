@@ -53,7 +53,7 @@ def build_packs(out_dir: Path, manifest_only: bool = False, version: str = "1") 
     summary_packs = []
 
     for pack_id, lang, gender, label in PACK_DEFS:
-        src_dir = AUDIO_ROOT / lang
+        src_dir = AUDIO_ROOT / ("am_male" if pack_id == "am_male" else lang)
         if not src_dir.exists():
             continue
         files = sorted(

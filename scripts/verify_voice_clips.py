@@ -114,6 +114,8 @@ def azure_transcribe(wav: Path, locale: str, key: str, region: str) -> str:
 def check_clip(rel: str, text: str, use_stt: bool, key: str | None, region: str | None) -> dict:
     path = ROOT / "assets" / rel
     lang = rel.split("/")[1]
+    if lang == "am_male":
+        lang = "am"
     result = {"file": rel, "lang": lang, "text": text, "problems": [], "transcript": None, "similarity": None}
     if not path.exists() or path.stat().st_size == 0:
         result["problems"].append("missing or empty file")
