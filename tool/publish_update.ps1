@@ -23,6 +23,7 @@ $TargetApkPath = "build\app\outputs\flutter-apk\$ApkFileName"
 Write-Host "1/4 Building signed release APK ($VersionName+$VersionCode)..." -ForegroundColor Cyan
 flutter build apk --release --android-skip-build-dependency-validation --build-name=$VersionName --build-number=$VersionCode
 
+if ($LASTEXITCODE -ne 0) { throw "flutter build failed" }
 if (-not (Test-Path $BuildApkPath)) {
     throw "Release APK was not found at $BuildApkPath"
 }
@@ -34,12 +35,19 @@ $Sha256 = (Get-FileHash -Path $TargetApkPath -Algorithm SHA256).Hash.ToLower()
 Write-Host "    SHA-256: $Sha256" -ForegroundColor Green
 
 Write-Host "3/4 Uploading $ApkFileName to GitHub Releases ($Repo -> $Tag)..." -ForegroundColor Cyan
-gh release view $Tag --repo $Repo 2>$null | Out-Null
-if ($LASTEXITCODE -eq 0) {
+# A new tag makes gh write "release not found" to stderr, which Windows
+# PowerShell turns into a fatal error while ErrorActionPreference is Stop.
+$ErrorActionPreference = "Continue"
+gh release view $Tag --repo $Repo 2>&1 | Out-Null
+$ReleaseExists = $LASTEXITCODE -eq 0
+$ErrorActionPreference = "Stop"
+if ($ReleaseExists) {
     gh release upload $Tag $TargetApkPath --clobber --repo $Repo
 } else {
     gh release create $Tag $TargetApkPath --title "Ethiopian AAC $Tag" --notes $Notes --repo $Repo
 }
+
+if ($LASTEXITCODE -ne 0) { throw "Uploading the APK to GitHub failed" }
 
 $ApkUrl = "https://github.com/$Repo/releases/download/$Tag/$ApkFileName"
 
@@ -71,6 +79,8 @@ if ($ExistingSha) {
         -f content="$B64" `
         -f branch="main" | Out-Null
 }
+
+if ($LASTEXITCODE -ne 0) { throw "Updating version.json failed" }
 
 Write-Host "=== Update $VersionName ($VersionCode) is now LIVE for all users! ===" -ForegroundColor Green
 Write-Host "Manifest URL : https://raw.githubusercontent.com/$Repo/main/version.json"
