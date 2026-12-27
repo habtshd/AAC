@@ -663,11 +663,12 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                       ? const SoundUpdateMark()
                                       : null,
                                   label: t(
-                                    'Voice Packs',
-                                    'የድምፅ ጥቅሎች',
-                                    'Kuusaa Sagalee',
-                                    'ጥቕልታት ድምፂ',
-                                  ),
+                                        'Voice Packs',
+                                        'የድምፅ ጥቅሎች',
+                                        'Kuusaa Sagalee',
+                                        'ጥቕልታት ድምፂ',
+                                      ) +
+                                      (!sub.hasAllVoices ? ' · PRO' : ''),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => const VoicePacksScreen(),
@@ -720,16 +721,10 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                       ),
                                       onTap: () => ref
                                           .read(audioServiceProvider)
-                                          .speakTtsOnly(
-                                            switch (lang) {
-                                              'en' =>
-                                                'Hello, I am ready to speak.',
-                                              'om' =>
-                                                'Akkam, dubbachuuf qophiidha.',
-                                              'ti' => 'ሰላም፣ ንምዝራብ ድሉው እየ።',
-                                              _ => 'ሰላም፣ ለመናገር ዝግጁ ነኝ።',
-                                            },
+                                          .playVoiceSample(
                                             languageOverride: lang,
+                                            genderOverride:
+                                                settings.voiceGender,
                                           ),
                                     ),
                                     actionPill(
@@ -748,12 +743,31 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                         buttonKey:
                                             Key('settings_install_tts_$lang'),
                                         label: t(
-                                          'Install Voice',
-                                          'ድምፅ ጫን',
-                                          'Sagalee Fe\'i',
-                                          'ድምፂ ጽዓን',
-                                        ),
-                                        onTap: () => tts.installVoiceData(),
+                                              'Install Voice',
+                                              'ድምፅ ጫን',
+                                              'Sagalee Fe\'i',
+                                              'ድምፂ ጽዓን',
+                                            ) +
+                                            (!sub.isPro ? ' · PRO' : ''),
+                                        onTap: () {
+                                          if (!sub.isPro) {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    ProSubscriptionPage(
+                                                  requestedFeature: t(
+                                                    'Install Voice',
+                                                    'ድምፅ ጫን',
+                                                    'Sagalee Fe\'i',
+                                                    'ድምፂ ጽዓን',
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                            return;
+                                          }
+                                          tts.installVoiceData();
+                                        },
                                       ),
                                   ],
                                 ),

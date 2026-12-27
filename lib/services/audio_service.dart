@@ -368,7 +368,7 @@ class AudioService {
         return false;
       }
 
-      if (ttsText.isNotEmpty) {
+      if (ttsText.isNotEmpty && !FreeTierLimits.proOnlyLimited) {
         final ttsAvailable = await _ttsService.isLanguageAvailable(language);
         if (gen != _currentGen || _isDisposed) return false;
         if (ttsAvailable) {
@@ -477,7 +477,9 @@ class AudioService {
         }
 
         if (text.isNotEmpty) {
-          final ttsAvailable = (language == 'om' || language == 'ti')
+          final ttsAvailable = (FreeTierLimits.proOnlyLimited ||
+                  language == 'om' ||
+                  language == 'ti')
               ? false
               : await _ttsService.isLanguageAvailable(language);
           if (gen != _currentGen || _isDisposed) break;
@@ -866,6 +868,100 @@ class AudioService {
     }
   }
 
+  /// Plays a studio-recorded voice sample ("Hello, thank you") matching every
+  /// combination of [languageOverride] (`am`, `en`, `om`, `ti`) and
+  /// [genderOverride] (`female`, `male`). Respects subscription limits.
+  Future<bool> playVoiceSample({
+    String? languageOverride,
+    String? genderOverride,
+  }) async {
+    if (_isDisposed) return false;
+    final rawLang = (languageOverride ?? language).trim();
+    final targetLang = FreeTierLimits.voicesLimited
+        ? 'am'
+        : (const {'am', 'en', 'om', 'ti'}.contains(rawLang) ? rawLang : 'am');
+    final targetGender = FreeTierLimits.voicesLimited
+        ? 'female'
+        : ((genderOverride ?? voiceGender) == 'male' ? 'male' : 'female');
+
+    final gen = ++_currentGen;
+    if (_itemCompleter?.isCompleted == false) {
+      _itemCompleter!.complete();
+    }
+    _itemCompleter = null;
+    speaking.value = true;
+
+    final stopFutures = <Future<void>>[
+      _player.stop().catchError((_) {}),
+    ];
+    if (_ttsService.isSpeaking.value) {
+      stopFutures.add(_ttsService.stop().catchError((_) {}));
+    }
+    await Future.wait(stopFutures);
+    if (gen != _currentGen || _isDisposed) return false;
+
+    Future<Source?> resolveSampleClip(String slug) async {
+      final isMale = targetGender == 'male';
+      final filename = isMale ? '${slug}_male.mp3' : '$slug.mp3';
+      if (!FreeTierLimits.voicesLimited &&
+          !(targetLang == 'am' && !isMale)) {
+        final packId = '${targetLang}_$targetGender';
+        final stored = await readVoicePackSource(packId, filename);
+        if (stored != null) return stored;
+      }
+      final assetPath = (targetLang == 'am' && isMale)
+          ? 'audio/am_male/$filename'
+          : 'audio/$targetLang/$filename';
+      final exists = _assetExists[assetPath] ??= await _checkAsset(assetPath);
+      if (exists) return AssetSource(assetPath);
+      if (!FreeTierLimits.voicesLimited && cloudClip != null) {
+        final packId = '${targetLang}_$targetGender';
+        try {
+          final bytes =
+              await cloudClip!(packId, filename).timeout(maleVoiceWait);
+          if (bytes != null && bytes.isNotEmpty) return BytesSource(bytes);
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    const sampleSlugs = ['hello', 'thank_you'];
+    var playedAny = false;
+    try {
+      for (var i = 0; i < sampleSlugs.length; i++) {
+        if (gen != _currentGen || _isDisposed) break;
+        final src = await resolveSampleClip(sampleSlugs[i]);
+        if (gen != _currentGen || _isDisposed) break;
+        if (src == null) continue;
+        const synthetic = Item(
+          id: -1,
+          categoryId: -1,
+          labelAm: 'ሰላም',
+          labelEn: 'Hello',
+          labelOm: 'Akkam',
+          labelTi: 'ሰላም',
+        );
+        final ok = await _playSequence(
+          const [synthetic],
+          gen,
+          gapMs: 0,
+          preResolvedSource: src,
+        );
+        if (ok) playedAny = true;
+        if (i < sampleSlugs.length - 1 &&
+            gen == _currentGen &&
+            !_isDisposed) {
+          await Future<void>.delayed(const Duration(milliseconds: 90));
+        }
+      }
+      return playedAny;
+    } finally {
+      if (gen == _currentGen && !_isDisposed) {
+        speaking.value = false;
+      }
+    }
+  }
+
   /// Speaks [text] directly via device TTS in [languageOverride] (or active [language]) for all four languages.
   Future<bool> speakTtsOnly(
     String text, {
@@ -933,7 +1029,9 @@ class AudioService {
         }
       }
 
-      final ttsAvailable = await _ttsService.isLanguageAvailable(targetLang);
+      final ttsAvailable = FreeTierLimits.proOnlyLimited
+          ? false
+          : await _ttsService.isLanguageAvailable(targetLang);
       if (gen != _currentGen || _isDisposed) return SpokenBy.nothing;
 
       if (ttsAvailable) {
@@ -1056,6 +1154,10 @@ class AudioService {
   /// Resolves an `audio/<lang>/<file>` path from bundled assets first, then
   /// from a downloaded PRO voice pack (APK folder or Web Cache Storage).
   Future<Source?> _assetOrVoicePackSource(String norm) async {
+    if (FreeTierLimits.voicesLimited &&
+        (norm.endsWith('_male.mp3') || !norm.startsWith('audio/am/'))) {
+      return null;
+    }
     // Amharic male clips live in their own folder, apart from the female ones.
     final places = <String>[
       if (norm.startsWith('audio/am/') && norm.endsWith('_male.mp3'))
@@ -1067,6 +1169,7 @@ class AudioService {
       if (ok) return AssetSource(place);
     }
     final pack = voicePackForAssetPath(norm);
+    if (pack == null || FreeTierLimits.voicesLimited) return null;
     if (pack == null) return null;
     // Male voice: try the male clip before the female one outside the bundle.
     if (_allowedVoice == 'male' && !norm.endsWith('_male.mp3')) {

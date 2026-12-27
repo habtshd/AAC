@@ -424,31 +424,63 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   ),
                 ),
                 if (!isPro)
-                  const Icon(Icons.lock_rounded, color: Colors.amber)
-                else if (isDownloading)
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    tooltip: t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'),
-                    onPressed: () => _cancel(pack.id),
-                  )
-                else if (isDone)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    tooltip: t('Delete', 'አጥፋ', 'Haqi', 'ሰርዝ'),
-                    onPressed: () => _remove(pack),
-                  )
-                else
-                  SizedBox(
-                    height: 44,
-                    child: FilledButton.icon(
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: Text(
-                        t('Download', 'አውርድ', 'Buusi', 'ኣውርድ'),
-                        style: const TextStyle(fontFamily: 'Menbere'),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              ProSubscriptionPage(requestedFeature: pack.label),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.lock_rounded, color: Colors.amber, size: 18),
+                    label: Text(
+                      isDone
+                          ? t('PRO Required', 'PRO ያስፈልጋል', 'PRO Barbaada', 'PRO የድልዮ')
+                          : 'PRO',
+                      style: const TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w700,
                       ),
-                      onPressed: () => _download(pack),
                     ),
+                  )
+                else ...[
+                  IconButton(
+                    key: Key('voice_pack_test_${pack.id}'),
+                    icon: const Icon(Icons.volume_up_rounded),
+                    tooltip: t('Test Voice', 'ድምፅ ሞክር', 'Sagalee Yaali', 'ድምፂ ፈትን'),
+                    onPressed: () => ref
+                        .read(audioServiceProvider)
+                        .playVoiceSample(
+                          languageOverride: pack.lang,
+                          genderOverride: pack.gender,
+                        ),
                   ),
+                  if (isDownloading)
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'),
+                      onPressed: () => _cancel(pack.id),
+                    )
+                  else if (isDone)
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      tooltip: t('Delete', 'አጥፋ', 'Haqi', 'ሰርዝ'),
+                      onPressed: () => _remove(pack),
+                    )
+                  else
+                    SizedBox(
+                      height: 44,
+                      child: FilledButton.icon(
+                        icon: const Icon(Icons.download_rounded, size: 18),
+                        label: Text(
+                          t('Download', 'አውርድ', 'Buusi', 'ኣውርድ'),
+                          style: const TextStyle(fontFamily: 'Menbere'),
+                        ),
+                        onPressed: () => _download(pack),
+                      ),
+                    ),
+                ],
               ],
             ),
             if (isPro && !isDownloading && _updates.contains(pack.id)) ...[
