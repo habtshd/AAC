@@ -43,6 +43,9 @@ $ReleaseExists = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
 if ($ReleaseExists) {
     gh release upload $Tag $TargetApkPath --clobber --repo $Repo
+    if ($LASTEXITCODE -eq 0) {
+        gh release edit $Tag --draft=false --latest --repo $Repo
+    }
 }
 else {
     gh release create $Tag $TargetApkPath --title "Ethiopian AAC $Tag" --notes $Notes --repo $Repo

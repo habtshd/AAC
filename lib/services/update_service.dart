@@ -172,7 +172,7 @@ class UpdateService {
         _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: kUpdateCheckTimeout,
+                connectTimeout: const Duration(seconds: 30),
                 receiveTimeout: kUpdateCheckTimeout,
                 sendTimeout: kUpdateCheckTimeout,
               ),
@@ -371,11 +371,27 @@ class UpdateService {
     }
 
     try {
+      final baseUri = Uri.parse(_updateJsonUrl);
+      final checkUrl = _hasCustomDio
+          ? _updateJsonUrl
+          : baseUri.replace(
+              queryParameters: {
+                ...baseUri.queryParameters,
+                't': _clock().millisecondsSinceEpoch.toString(),
+              },
+            ).toString();
       final response = await _dio.get<dynamic>(
-        _updateJsonUrl,
+        checkUrl,
         options: Options(
           responseType: ResponseType.plain,
+          sendTimeout: kUpdateCheckTimeout,
           receiveTimeout: kUpdateCheckTimeout,
+          headers: _hasCustomDio
+              ? null
+              : const {
+                  'Cache-Control': 'no-cache',
+                  'Pragma': 'no-cache',
+                },
         ),
       );
 
