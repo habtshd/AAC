@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -428,12 +429,19 @@ class UpdateService {
 
   /// Computes the lowercase hex SHA-256 digest of [file].
   static Future<String> computeFileSha256(File file) async {
+    if (!kIsWeb) {
+      return Isolate.run(() => _computeFileSha256Sync(file.path));
+    }
+    return _computeFileSha256Sync(file.path);
+  }
+
+  static String _computeFileSha256Sync(String path) {
     // Read in small pieces so a large APK is never held in memory.
     late final Digest digest;
     final input = sha256.startChunkedConversion(
       ChunkedConversionSink<Digest>.withCallback((d) => digest = d.single),
     );
-    final reader = file.openSync();
+    final reader = File(path).openSync();
     try {
       final buffer = Uint8List(64 * 1024);
       int read;
@@ -447,6 +455,147 @@ class UpdateService {
     return digest.toString().toLowerCase();
   }
 
+  static const int _writeBufferBytes = 256 * 1024;
+  static const int _parallelThresholdBytes = 2 * 1024 * 1024;
+  static const int _parallelConnections = 6;
+
+  /// Probes whether [url] supports HTTP byte-range requests and is large enough
+  /// to benefit from parallel chunked downloading. Returns total bytes or null.
+  Future<int?> _probeParallelSupport(
+    String url,
+    CancelToken? cancelToken,
+  ) async {
+    try {
+      final resp = await _dio.head<void>(
+        url,
+        cancelToken: cancelToken,
+        options: Options(
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
+      final acceptRanges =
+          resp.headers.value('accept-ranges')?.toLowerCase() ?? '';
+      if (!acceptRanges.contains('bytes')) return null;
+      final len = int.tryParse(
+          resp.headers.value(Headers.contentLengthHeader) ?? '');
+      if (len == null || len < _parallelThresholdBytes) return null;
+      return len;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Downloads [url] into [file] using [_parallelConnections] concurrent byte
+  /// range requests.
+  Future<int> _downloadParallel(
+    String url,
+    File file,
+    int total, {
+    void Function(int percent)? onProgressPercent,
+    CancelToken? cancelToken,
+  }) async {
+    final raf = file.openSync(mode: FileMode.write);
+    raf.truncateSync(total);
+
+    var received = 0;
+    var lastPercent = -1;
+
+    void reportProgress(int delta) {
+      received += delta;
+      final pct = ((received / total) * 100).round().clamp(0, 100);
+      if (pct != lastPercent) {
+        lastPercent = pct;
+        onProgressPercent?.call(pct);
+      }
+    }
+
+    final chunkSize = (total + _parallelConnections - 1) ~/ _parallelConnections;
+    final ranges = <(int, int)>[];
+    for (var i = 0; i < _parallelConnections; i++) {
+      final start = i * chunkSize;
+      if (start >= total) break;
+      final end = (start + chunkSize - 1).clamp(start, total - 1);
+      ranges.add((start, end));
+    }
+
+    try {
+      await Future.wait(ranges.map((range) async {
+        final rangeStart = range.$1;
+        final rangeEnd = range.$2;
+        var cursor = rangeStart;
+        var stalled = 0;
+
+        while (cursor <= rangeEnd) {
+          final before = cursor;
+          try {
+            final response = await _dio.get<ResponseBody>(
+              url,
+              cancelToken: cancelToken,
+              options: Options(
+                responseType: ResponseType.stream,
+                receiveTimeout: const Duration(seconds: 60),
+                headers: {'range': 'bytes=$cursor-$rangeEnd'},
+              ),
+            );
+            final body = response.data;
+            if (body == null || response.statusCode != 206) {
+              throw DioException.badResponse(
+                statusCode: response.statusCode ?? 0,
+                requestOptions: response.requestOptions,
+                response: response,
+              );
+            }
+
+            final buffer = BytesBuilder(copy: false);
+            var writeOffset = cursor;
+
+            void flushBuffer() {
+              if (buffer.isEmpty) return;
+              final bytes = buffer.takeBytes();
+              raf.setPositionSync(writeOffset);
+              raf.writeFromSync(bytes);
+              writeOffset += bytes.length;
+            }
+
+            await for (final chunk in body.stream) {
+              if (cancelToken != null && cancelToken.isCancelled) {
+                throw DioException.requestCancelled(
+                  requestOptions: response.requestOptions,
+                  reason: 'Cancelled by user',
+                );
+              }
+              final remaining = rangeEnd - cursor + 1;
+              if (remaining <= 0) break;
+              final slice = chunk.length > remaining
+                  ? Uint8List.sublistView(chunk, 0, remaining)
+                  : chunk;
+              buffer.add(slice);
+              cursor += slice.length;
+              reportProgress(slice.length);
+              if (buffer.length >= _writeBufferBytes) {
+                flushBuffer();
+              }
+            }
+            flushBuffer();
+          } catch (e) {
+            final cancelled = cancelToken?.isCancelled ?? false;
+            final refused =
+                e is DioException && e.type == DioExceptionType.badResponse;
+            if (cancelled || refused || e is FileSystemException) rethrow;
+            stalled = cursor > before ? 0 : stalled + 1;
+            if (stalled >= _maxStalledAttempts) rethrow;
+            await Future<void>.delayed(retryDelay);
+          }
+        }
+      }));
+      raf.flushSync();
+      return received;
+    } finally {
+      raf.closeSync();
+    }
+  }
+
   /// Streams [url] into [file] and returns the number of bytes written. When
   /// the connection drops it asks only for the missing part and appends it.
   Future<int> _downloadWithResume(
@@ -458,6 +607,7 @@ class UpdateService {
     var received = 0;
     var total = -1;
     var stalled = 0;
+    var lastPercent = -1;
     while (true) {
       final before = received;
       try {
@@ -486,9 +636,10 @@ class UpdateService {
             body.headers[Headers.contentLengthHeader]?.firstOrNull ?? '');
         if (length != null) total = received + length;
 
-        // Write each chunk straight to disk; the APK can be hundreds of MB.
+        // Write buffered chunks to disk; the APK can be hundreds of MB.
         final output = file.openSync(
             mode: received > 0 ? FileMode.append : FileMode.write);
+        final buffer = BytesBuilder(copy: false);
         try {
           await for (final chunk in body.stream) {
             if (cancelToken != null && cancelToken.isCancelled) {
@@ -497,12 +648,21 @@ class UpdateService {
                 reason: 'Cancelled by user',
               );
             }
-            output.writeFromSync(chunk);
+            buffer.add(chunk);
             received += chunk.length;
-            if (total > 0) {
-              onProgressPercent?.call(
-                  ((received / total) * 100).round().clamp(0, 100));
+            if (buffer.length >= _writeBufferBytes) {
+              output.writeFromSync(buffer.takeBytes());
             }
+            if (total > 0) {
+              final pct = ((received / total) * 100).round().clamp(0, 100);
+              if (pct != lastPercent) {
+                lastPercent = pct;
+                onProgressPercent?.call(pct);
+              }
+            }
+          }
+          if (buffer.isNotEmpty) {
+            output.writeFromSync(buffer.takeBytes());
           }
           output.flushSync();
         } finally {
@@ -589,40 +749,62 @@ class UpdateService {
         'ethiopian_aac_update_${safeVersion}_${updateInfo.latestVersionCode}.apk',
       );
       apkFile = File(filePath);
+      final expectedSha = updateInfo.sha256?.trim().toLowerCase();
+      var alreadyVerified = false;
       if (apkFile.existsSync()) {
-        apkFile.deleteSync();
+        if (expectedSha != null &&
+            expectedSha.isNotEmpty &&
+            await computeFileSha256(apkFile) == expectedSha) {
+          alreadyVerified = true;
+        } else {
+          apkFile.deleteSync();
+        }
       }
 
-      onProgressPercent?.call(0);
+      if (!alreadyVerified) {
+        onProgressPercent?.call(0);
 
-      final receivedBytes =
-          await _downloadWithResume(updateInfo.apkUrl, apkFile,
-              onProgressPercent: onProgressPercent, cancelToken: cancelToken);
+        final parallelTotal =
+            await _probeParallelSupport(updateInfo.apkUrl, cancelToken);
+        final receivedBytes = parallelTotal != null
+            ? await _downloadParallel(
+                updateInfo.apkUrl,
+                apkFile,
+                parallelTotal,
+                onProgressPercent: onProgressPercent,
+                cancelToken: cancelToken,
+              )
+            : await _downloadWithResume(
+                updateInfo.apkUrl,
+                apkFile,
+                onProgressPercent: onProgressPercent,
+                cancelToken: cancelToken,
+              );
 
-      if (receivedBytes == 0) {
-        apkFile.deleteSync();
-        return const UpdateInstallResult(
-          status: UpdateInstallStatus.failed,
-          messageAm: UpdateMessagesAm.downloadFailed,
-        );
+        if (receivedBytes == 0) {
+          apkFile.deleteSync();
+          return const UpdateInstallResult(
+            status: UpdateInstallStatus.failed,
+            messageAm: UpdateMessagesAm.downloadFailed,
+          );
+        }
+
+        // Verify optional SHA-256 checksum before installing
+        if (expectedSha != null && expectedSha.isNotEmpty) {
+          final actualSha = await computeFileSha256(apkFile);
+          if (actualSha != expectedSha) {
+            if (apkFile.existsSync()) {
+              apkFile.deleteSync();
+            }
+            return const UpdateInstallResult(
+              status: UpdateInstallStatus.checksumMismatch,
+              messageAm: UpdateMessagesAm.checksumFailed,
+            );
+          }
+        }
       }
 
       onProgressPercent?.call(100);
-
-      // Verify optional SHA-256 checksum before installing
-      final expectedSha = updateInfo.sha256?.trim().toLowerCase();
-      if (expectedSha != null && expectedSha.isNotEmpty) {
-        final actualSha = await computeFileSha256(apkFile);
-        if (actualSha != expectedSha) {
-          if (apkFile.existsSync()) {
-            apkFile.deleteSync();
-          }
-          return const UpdateInstallResult(
-            status: UpdateInstallStatus.checksumMismatch,
-            messageAm: UpdateMessagesAm.checksumFailed,
-          );
-        }
-      }
 
       // Check / request Android 8+ "Install unknown apps" permission
       final hasPermission = await _requestInstallPermission();
