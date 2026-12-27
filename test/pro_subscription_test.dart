@@ -546,7 +546,7 @@ void main() {
         nameEn: 'Folder 1',
         createdAt: 0,
       ));
-      await showQuickAddFolderDialog(
+      showQuickAddFolderDialog(
         tester.element(find.byType(CommunicatorSettingsScreen)),
         repository: repo,
         registry: AssetRegistry(preloadedAssetPaths: const {}),
