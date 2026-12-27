@@ -101,10 +101,16 @@ Future<void> main() async {
     }
   } catch (_) {}
 
-  // If subscription is not active PRO, ensure language falls back to Free ('am' or 'en').
-  if (!subState.hasAllVoices && settings.resolvedLanguage != 'am') {
-    settings = settings.copyWith(language: 'am');
-    await repo.saveSetting('language', 'am');
+  // If subscription does not allow PRO voices, force Free defaults ('am' + 'female').
+  if (!subState.hasAllVoices) {
+    if (settings.resolvedLanguage != 'am') {
+      settings = settings.copyWith(language: 'am');
+      await repo.saveSetting('app_language', 'am');
+    }
+    if (settings.voiceGender != 'female') {
+      settings = settings.copyWith(voiceGender: 'female');
+      await repo.saveSetting('voice_gender', 'female');
+    }
   }
 
   final container = ProviderContainer(

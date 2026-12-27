@@ -41,8 +41,15 @@ class FreeTierLimits {
   /// The 30-day trial is over and nothing was bought.
   static bool voicesLocked = false;
 
+  /// Features strictly requiring an active paid PRO subscription (e.g. Install Voice / offline TTS).
+  static bool proOnlyLocked = false;
+
   /// Only Amharic with the female voice.
   static bool get voicesLimited => voicesLocked && !adminUnlocked;
+
+  /// Installed device TTS (`ድምፅ ጫን`) is disabled when not an active PRO subscriber.
+  static bool get proOnlyLimited =>
+      (voicesLocked || proOnlyLocked) && !adminUnlocked;
 
   static void check(String what, int existing, int max) {
     if (limited && existing >= max) {

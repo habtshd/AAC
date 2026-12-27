@@ -477,9 +477,15 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
     final initial = ref.read(initialSubscriptionProvider);
     FreeTierLimits.enabled = !initial.isPro || initial.isTrial;
     FreeTierLimits.voicesLocked = !initial.hasAllVoices;
+    FreeTierLimits.proOnlyLocked = !initial.isPro;
+    final lifecycle = AppLifecycleListener(onResume: () {
+      refresh();
+    });
+    ref.onDispose(lifecycle.dispose);
     ref.listenSelf((_, next) {
       FreeTierLimits.enabled = !next.isPro || next.isTrial;
       FreeTierLimits.voicesLocked = !next.hasAllVoices;
+      FreeTierLimits.proOnlyLocked = !next.isPro;
     });
     return initial;
   }
@@ -553,9 +559,12 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
 
   Future<void> _ensureFreeLanguageIfNotPro(SubscriptionState sub) async {
     if (!sub.hasAllVoices) {
-      final lang = ref.read(settingsProvider).resolvedLanguage;
-      if (lang != 'am') {
+      final current = ref.read(settingsProvider);
+      if (current.resolvedLanguage != 'am') {
         await ref.read(settingsProvider.notifier).setLanguage('am');
+      }
+      if (current.voiceGender != 'female') {
+        await ref.read(settingsProvider.notifier).setVoiceGender('female');
       }
     }
   }

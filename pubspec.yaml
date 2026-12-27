@@ -33,19 +33,33 @@ flutter:
     - assets/seed/
     - assets/audio/am/
     # Other voices come from the cloud or a downloaded voice pack. Only
-    # Yes, No and Help stay bundled, so they always speak offline.
+    # Yes, No, Help, and voice-test samples (Hello + Thank You) stay bundled.
+    - assets/audio/am_male/hello_male.mp3
+    - assets/audio/am_male/thank_you_male.mp3
+    - assets/audio/en/hello.mp3
+    - assets/audio/en/hello_male.mp3
+    - assets/audio/en/thank_you.mp3
+    - assets/audio/en/thank_you_male.mp3
     - assets/audio/en/yes.mp3
     - assets/audio/en/yes_male.mp3
     - assets/audio/en/no.mp3
     - assets/audio/en/no_male.mp3
     - assets/audio/en/help_me.mp3
     - assets/audio/en/help_me_male.mp3
+    - assets/audio/om/hello.mp3
+    - assets/audio/om/hello_male.mp3
+    - assets/audio/om/thank_you.mp3
+    - assets/audio/om/thank_you_male.mp3
     - assets/audio/om/yes.mp3
     - assets/audio/om/yes_male.mp3
     - assets/audio/om/no.mp3
     - assets/audio/om/no_male.mp3
     - assets/audio/om/help_me.mp3
     - assets/audio/om/help_me_male.mp3
+    - assets/audio/ti/hello.mp3
+    - assets/audio/ti/hello_male.mp3
+    - assets/audio/ti/thank_you.mp3
+    - assets/audio/ti/thank_you_male.mp3
     - assets/audio/ti/yes.mp3
     - assets/audio/ti/yes_male.mp3
     - assets/audio/ti/no.mp3
