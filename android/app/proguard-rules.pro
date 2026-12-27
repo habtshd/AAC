@@ -28,6 +28,11 @@
 -keep class androidx.core.content.FileProvider { *; }
 -keep class com.crazecoder.openfile.** { *; }
 
+# JNI & Device Plugins
+-keep class com.github.dart_lang.jni.** { *; }
+-keep class com.baseflow.permissionhandler.** { *; }
+-keep class dev.fluttercommunity.plus.** { *; }
+
 # General JNI and Reflection Safety
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepclasseswithmembers class * {

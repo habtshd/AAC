@@ -21,7 +21,7 @@ $BuildApkPath = "build\app\outputs\flutter-apk\app-release.apk"
 $TargetApkPath = "build\app\outputs\flutter-apk\$ApkFileName"
 
 Write-Host "1/4 Building signed release APK ($VersionName+$VersionCode)..." -ForegroundColor Cyan
-flutter build apk --release --android-skip-build-dependency-validation --build-name=$VersionName --build-number=$VersionCode
+flutter build apk --release --android-skip-build-dependency-validation --target-platform android-arm,android-arm64 --split-debug-info=build/app/outputs/symbols --build-name=$VersionName --build-number=$VersionCode
 
 if ($LASTEXITCODE -ne 0) { throw "flutter build failed" }
 if (-not (Test-Path $BuildApkPath)) {
