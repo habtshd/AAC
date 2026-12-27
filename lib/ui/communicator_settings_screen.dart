@@ -633,7 +633,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                           ? '● '
                                           : '') +
                                       t('Male', 'ወንድ', 'Dhiira', 'ወንድ'),
-                                  onTap: () {
+                                  onTap: () async {
                                     if (FreeTierLimits.voicesLimited) {
                                       Navigator.of(context).push(
                                           MaterialPageRoute<void>(
@@ -643,9 +643,71 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                                           'Male voice')));
                                       return;
                                     }
-                                    ref
+                                    await ref
                                         .read(settingsProvider.notifier)
                                         .setVoiceGender('male');
+                                    if (kIsWeb) return;
+                                    final packId = '${lang}_male';
+                                    if (await isVoicePackDownloaded(packId)) {
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
+                                    final downloadNow = await showDialog<bool>(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        title: Text(
+                                          t(
+                                            'Download Male Voice',
+                                            'የወንድ ድምፅ ያውርዱ',
+                                            'Sagalee Dhiiraa Buufadhu',
+                                            'ናይ ወዲ ድምፂ ኣውርዱ',
+                                          ),
+                                        ),
+                                        content: Text(
+                                          t(
+                                            'The male voice pack is not downloaded yet. Download it now for reliable offline speech.',
+                                            'የወንድ ድምፅ ጥቅል ገና አልወረደም። ያለ ኢንተርኔት በአስተማማኝ ሁኔታ እንዲሰራ አሁን ያውርዱት።',
+                                            'Kuusaan sagalee dhiiraa amma hin buufamne. Interneetii malee akka hojjetuuf amma buufadhaa.',
+                                            'ጥቕሊ ድምፂ ወዲ ገና ኣይወረደን። ብዘይ ኢንተርኔት ብዘተኣማምን ክሰርሕ ሕጂ ኣውርዱዎ።',
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.of(ctx).pop(false),
+                                            child: Text(
+                                              t(
+                                                'Not now',
+                                                'አሁን አይደለም',
+                                                'Amma miti',
+                                                'ሕጂ ኣይኮነን',
+                                              ),
+                                            ),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () =>
+                                                Navigator.of(ctx).pop(true),
+                                            child: Text(
+                                              t(
+                                                'Download',
+                                                'አውርድ',
+                                                'Buufadhu',
+                                                'ኣውርድ',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (downloadNow == true &&
+                                        context.mounted) {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const VoicePacksScreen(),
+                                        ),
+                                      );
+                                    }
                                   },
                                 ),
                                 actionPill(
