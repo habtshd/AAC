@@ -1,4 +1,4 @@
-still the app sparam(
+param(
     [Parameter(Mandatory = $false)]
     [string]$VersionName = "1.0.1",
 
@@ -6,7 +6,7 @@ still the app sparam(
     [int]$VersionCode = 2,
 
     [Parameter(Mandatory = $false)]
-    [string]$Notes = "ማሻሻያ: አዲስ ድምፆች ተጨምረዋል",
+    [string]$Notes = "Update available",
 
     [Parameter(Mandatory = $false)]
     [string]$Repo = "habtshd/aac-updates"
