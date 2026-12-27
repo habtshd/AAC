@@ -1,7 +1,17 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:ethiopian_aac/data/free_tier_limits.dart';
+import 'package:ethiopian_aac/services/asset_registry.dart';
+import 'package:ethiopian_aac/services/audio_service.dart';
+import 'package:ethiopian_aac/services/tts_service.dart';
+import 'package:ethiopian_aac/services/voice_pack_store.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'audio_validation_test.dart' show FakeAudioPlayer;
 
 import 'package:ethiopian_aac/data/models.dart';
 import 'package:ethiopian_aac/data/repository.dart';
@@ -299,5 +309,185 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).resolvedLanguage, 'ti');
     });
+
+    test(
+        'Test Voice (playVoiceSample) plays correct sample for every language (am, en, om, ti) and gender (female, male)',
+        () async {
+      final bundledSamples = <String>{
+        'audio/am/hello.mp3',
+        'audio/am/thank_you.mp3',
+        'audio/am_male/hello_male.mp3',
+        'audio/am_male/thank_you_male.mp3',
+        'audio/en/hello.mp3',
+        'audio/en/thank_you.mp3',
+        'audio/en/hello_male.mp3',
+        'audio/en/thank_you_male.mp3',
+        'audio/om/hello.mp3',
+        'audio/om/thank_you.mp3',
+        'audio/om/hello_male.mp3',
+        'audio/om/thank_you_male.mp3',
+        'audio/ti/hello.mp3',
+        'audio/ti/thank_you.mp3',
+        'audio/ti/hello_male.mp3',
+        'audio/ti/thank_you_male.mp3',
+      };
+      final player = FakeAudioPlayer();
+      final audio = AudioService(
+        player: player,
+        assetRegistry: AssetRegistry(preloadedAssetPaths: bundledSamples),
+        maleVoiceFetcher: (_, __) async => null,
+      );
+      addTearDown(audio.dispose);
+
+      FreeTierLimits.voicesLocked = false;
+      FreeTierLimits.proOnlyLocked = false;
+
+      for (final lang in ['am', 'en', 'om', 'ti']) {
+        for (final gender in ['female', 'male']) {
+          player.playedSources.clear();
+          final ok = await audio.playVoiceSample(
+            languageOverride: lang,
+            genderOverride: gender,
+          );
+          expect(ok, isTrue, reason: 'Failed for $lang / $gender');
+          final expectedDir =
+              (lang == 'am' && gender == 'male') ? 'audio/am_male' : 'audio/$lang';
+          final suffix = gender == 'male' ? '_male.mp3' : '.mp3';
+          expect(
+            player.playedSources,
+            ['$expectedDir/hello$suffix', '$expectedDir/thank_you$suffix'],
+            reason: 'Wrong clips played for $lang / $gender',
+          );
+        }
+      }
+    });
+
+    test(
+        'Expired PRO subscription blocks already-downloaded voice packs and installed TTS (ድምፅ ጫን)',
+        () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final dir = Directory.systemTemp.createTempSync('aac_sub_packs_');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => dir.path,
+      );
+      var ttsCalls = 0;
+      final fakeTts = _FakeTtsService(onSpeak: () {
+        ttsCalls++;
+        return true;
+      });
+      final player = FakeAudioPlayer();
+      final audio = AudioService(
+        player: player,
+        ttsService: fakeTts,
+        assetRegistry: AssetRegistry(preloadedAssetPaths: const {
+          'audio/am/water.mp3',
+        }),
+        maleVoiceFetcher: (_, __) async => Uint8List.fromList([1, 2, 3]),
+      );
+      addTearDown(() async {
+        FreeTierLimits.voicesLocked = false;
+        FreeTierLimits.proOnlyLocked = false;
+        await deleteVoicePack('om_female');
+        await deleteVoicePack('am_male');
+        audio.dispose();
+      });
+
+      // Simulate packs already downloaded while the user had active PRO.
+      await storeVoicePackFile(
+          'om_female', 'water.mp3', Uint8List.fromList([9, 9, 9]));
+      await storeVoicePackFile(
+          'am_male', 'water_male.mp3', Uint8List.fromList([8, 8, 8]));
+
+      const waterItem = Item(
+        id: 1,
+        categoryId: 1,
+        slug: 'home.water',
+        labelAm: 'ውሃ',
+        labelEn: 'Water',
+        labelOm: 'Bishaan',
+        labelTi: 'ማይ',
+        audioPath: 'audio/am/water.mp3',
+      );
+
+      // Active PRO subscriber: downloaded Oromo pack & installed TTS work.
+      FreeTierLimits.voicesLocked = false;
+      FreeTierLimits.proOnlyLocked = false;
+      audio
+        ..language = 'om'
+        ..voiceGender = 'female';
+      expect(await audio.speak([waterItem]), isTrue);
+      expect(await audio.speakTtsOnly('ሰላም', languageOverride: 'am'), isTrue);
+      expect(ttsCalls, 1);
+
+      // PRO subscription finishes: already-downloaded packs and installed TTS
+      // are immediately blocked!
+      FreeTierLimits.voicesLocked = true;
+      FreeTierLimits.proOnlyLocked = true;
+
+      player.playedSources.clear();
+      // Oromo downloaded pack must NOT play when PRO is expired.
+      expect(await audio.speak([waterItem]), isFalse);
+      expect(player.playedSources, isEmpty);
+
+      // Installed TTS (`ድምፅ ጫን`) must NOT speak when PRO is expired.
+      expect(await audio.speakTtsOnly('ሰላም', languageOverride: 'am'), isFalse);
+      expect(ttsCalls, 1);
+
+      // Downloaded Amharic Male pack must NOT play; falls back to free Amharic Female.
+      audio
+        ..language = 'am'
+        ..voiceGender = 'male';
+      player.playedSources.clear();
+      expect(await audio.speak([waterItem]), isTrue);
+      expect(player.playedSources, ['audio/am/water.mp3']);
+    });
   });
+}
+
+class _FakeTtsService implements TtsService {
+  _FakeTtsService({required this.onSpeak});
+
+  final bool Function() onSpeak;
+
+  @override
+  final ValueNotifier<TtsVoiceStatus> statusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  @override
+  final ValueNotifier<TtsVoiceStatus> englishStatusNotifier =
+      ValueNotifier<TtsVoiceStatus>(TtsVoiceStatus.available);
+
+  @override
+  ValueNotifier<TtsVoiceStatus> statusFor(String language) => statusNotifier;
+
+  @override
+  final ValueNotifier<bool> isSpeaking = ValueNotifier<bool>(false);
+
+  @override
+  final ValueNotifier<String?> lastVisualFeedback =
+      ValueNotifier<String?>(null);
+
+  @override
+  Future<TtsVoiceStatus> checkStatus({String language = 'am'}) async =>
+      TtsVoiceStatus.available;
+
+  @override
+  Future<bool> isAmharicAvailable() async => true;
+
+  @override
+  Future<bool> isLanguageAvailable(String language) async => true;
+
+  @override
+  Future<bool> speak(String text, {String language = 'am'}) async => onSpeak();
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> openTtsSettings() async {}
+
+  @override
+  void dispose() {}
 }

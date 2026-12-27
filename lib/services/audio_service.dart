@@ -1170,7 +1170,7 @@ class AudioService {
     }
     final pack = voicePackForAssetPath(norm);
     if (pack == null || FreeTierLimits.voicesLimited) return null;
-    if (pack == null) return null;
+
     // Male voice: try the male clip before the female one outside the bundle.
     if (_allowedVoice == 'male' && !norm.endsWith('_male.mp3')) {
       final male = await _assetOrVoicePackSource(
