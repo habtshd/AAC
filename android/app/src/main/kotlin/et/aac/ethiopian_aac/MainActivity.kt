@@ -25,6 +25,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
         const val KIOSK_PREFS = "aac_kiosk_prefs"
         const val KEY_DEDICATED_MODE = "dedicated_mode_enabled"
         private const val REQUEST_PICK_AUDIO = 9401
+        @Volatile
+        var isInForeground: Boolean = false
     }
 
     private val CHANNEL = "et.aac/tts"
@@ -72,6 +74,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        AutoUpdateManager.schedule(this, triggerImmediate = true)
+
         val deviceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "et.aac/device")
         deviceChannel.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -105,6 +109,23 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 "stopKioskMode" -> {
                     result.success(stopKioskMode())
                 }
+                "installApk" -> {
+                    val path = call.argument<String>("path")
+                    if (path.isNullOrBlank()) {
+                        result.success(false)
+                    } else {
+                        val file = File(path)
+                        java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+                            val ok = AutoUpdateManager.installApk(this, file)
+                            runOnUiThread { result.success(ok) }
+                        }
+                    }
+                }
+                "scheduleAutoUpdate" -> {
+                    val immediate = call.argument<Boolean>("immediate") ?: false
+                    AutoUpdateManager.schedule(this, triggerImmediate = immediate)
+                    result.success(true)
+                }
                 "pickAudioFile" -> {
                     if (pendingAudioPickResult != null) {
                         result.error("ALREADY_ACTIVE", "Audio picker already active", null)
@@ -129,6 +150,8 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
 
     override fun onResume() {
         super.onResume()
+        isInForeground = true
+        AutoUpdateManager.resumePendingInstallIfReady(this)
         val prefs = getSharedPreferences(KIOSK_PREFS, Context.MODE_PRIVATE)
         if (prefs.getBoolean(KEY_DEDICATED_MODE, false)) {
             val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
@@ -140,6 +163,11 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
                 applyImmersiveSystemUi(true)
             }
         }
+    }
+
+    override fun onPause() {
+        isInForeground = false
+        super.onPause()
     }
 
     private fun getLockTaskModeState(): Int {

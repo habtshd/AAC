@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
@@ -278,6 +279,11 @@ class UpdateService {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return true;
     }
+    try {
+      final ok = await const MethodChannel('et.aac/device')
+          .invokeMethod<bool>('installApk', {'path': apkPath});
+      if (ok == true) return true;
+    } catch (_) {}
     try {
       final result = await OpenFilex.open(
         apkPath,

@@ -18,6 +18,8 @@ class KioskBootReceiver : BroadcastReceiver() {
             return
         }
 
+        AutoUpdateManager.schedule(context, triggerImmediate = true)
+
         val prefs = context.getSharedPreferences(MainActivity.KIOSK_PREFS, Context.MODE_PRIVATE)
         val isDedicated = prefs.getBoolean(MainActivity.KEY_DEDICATED_MODE, false)
         if (!isDedicated) return
