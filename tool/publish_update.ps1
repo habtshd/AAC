@@ -1,4 +1,4 @@
-param(
+still the app sparam(
     [Parameter(Mandatory = $false)]
     [string]$VersionName = "1.0.1",
 
@@ -43,7 +43,8 @@ $ReleaseExists = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
 if ($ReleaseExists) {
     gh release upload $Tag $TargetApkPath --clobber --repo $Repo
-} else {
+}
+else {
     gh release create $Tag $TargetApkPath --title "Ethiopian AAC $Tag" --notes $Notes --repo $Repo
 }
 
@@ -61,7 +62,7 @@ $VersionObj = [ordered]@{
     mandatory         = $false
 }
 $JsonContent = $VersionObj | ConvertTo-Json -Depth 4
-[System.IO.File]::WriteAllText("$PWD\version.json", $JsonContent, [System.Text.Encoding]::UTF8)
+[System.IO.File]::WriteAllText("$PWD\version.json", $JsonContent, [System.Text.UTF8Encoding]::new($false))
 
 $ExistingSha = gh api "repos/$Repo/contents/version.json" --jq ".sha" 2>$null
 $Bytes = [System.IO.File]::ReadAllBytes("$PWD\version.json")
@@ -73,7 +74,8 @@ if ($ExistingSha) {
         -f content="$B64" `
         -f sha="$ExistingSha" `
         -f branch="main" | Out-Null
-} else {
+}
+else {
     gh api --method PUT "repos/$Repo/contents/version.json" `
         -f message="chore: release $VersionName ($VersionCode)" `
         -f content="$B64" `

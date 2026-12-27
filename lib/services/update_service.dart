@@ -389,7 +389,9 @@ class UpdateService {
       } else if (response.data is Map) {
         decoded = Map<String, dynamic>.from(response.data as Map);
       } else {
-        decoded = jsonDecode(response.data.toString()) as Map<String, dynamic>;
+        decoded = jsonDecode(
+            response.data.toString().replaceFirst('\uFEFF', ''))
+            as Map<String, dynamic>;
       }
 
       final updateInfo = AppUpdateInfo.fromJson(decoded);
