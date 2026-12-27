@@ -76,8 +76,9 @@ class CommunicatorRoute {
       slug;
 }
 
-class _MainHubDestination {
-  const _MainHubDestination({
+/// A built-in card on the home grid. Settings lists the same cards.
+class MainHubDestination {
+  const MainHubDestination({
     required this.slug,
     required this.kind,
     required this.am,
@@ -117,7 +118,7 @@ class _MainHubDestination {
 }
 
 /// Favorites opens from inside My Tiles, not from the home grid.
-const _MainHubDestination _favoritesDestination = _MainHubDestination(
+const MainHubDestination _favoritesDestination = MainHubDestination(
   slug: 'favorites',
   kind: CommunicatorPageKind.favorites,
   am: 'ተወዳጆች',
@@ -128,8 +129,8 @@ const _MainHubDestination _favoritesDestination = _MainHubDestination(
   colorValue: CommunicatorPalette.thingsColor,
 );
 
-const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
-  _MainHubDestination(
+const List<MainHubDestination> mainHubDestinations = <MainHubDestination>[
+  MainHubDestination(
     slug: 'greeting',
     kind: CommunicatorPageKind.intentionDirect,
     am: 'ሰላምታ',
@@ -140,7 +141,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: CommunicatorPalette.responsesColor,
     intention: CommunicationIntention.greeting,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'response',
     kind: CommunicatorPageKind.intentionDirect,
     am: 'መልስ',
@@ -151,7 +152,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: CommunicatorPalette.actionsColor,
     intention: CommunicationIntention.response,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'request_want',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'እፈልጋለሁ',
@@ -163,7 +164,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.request,
     requestMode: 'want',
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'request_give_me',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'እባክህ ስጠኝ',
@@ -175,7 +176,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     intention: CommunicationIntention.request,
     requestMode: 'give_me',
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'pain',
     kind: CommunicatorPageKind.intentionItems,
     am: 'ህመም',
@@ -186,7 +187,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: 0xFFC62828,
     intention: CommunicationIntention.request,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'feelings',
     kind: CommunicatorPageKind.intentionItems,
     am: 'ስሜቶች',
@@ -197,7 +198,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: 0xFFF9A825,
     intention: CommunicationIntention.request,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'question',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'ጥያቄ',
@@ -208,7 +209,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: CommunicatorPalette.placesColor,
     intention: CommunicationIntention.question,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'preference',
     kind: CommunicatorPageKind.intentionCategories,
     am: 'ምርጫ',
@@ -219,7 +220,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     colorValue: CommunicatorPalette.peopleColor,
     intention: CommunicationIntention.preference,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'words',
     kind: CommunicatorPageKind.hubSubCategories,
     am: 'ቃላት',
@@ -229,7 +230,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     symbolPath: 'symbols/all_core.png',
     colorValue: 0xFF37474F,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'my_custom_tiles',
     kind: CommunicatorPageKind.category,
     am: 'የእኔ ካርዶች',
@@ -239,7 +240,7 @@ const List<_MainHubDestination> _mainHubDestinations = <_MainHubDestination>[
     symbolPath: 'symbols/all_core.png',
     colorValue: CommunicatorPalette.neutralColor,
   ),
-  _MainHubDestination(
+  MainHubDestination(
     slug: 'shared_library',
     kind: CommunicatorPageKind.category,
     am: 'የጋራ ላይብረሪ',
@@ -2653,7 +2654,7 @@ class CommunicatorScreen extends ConsumerWidget {
             ref
                 .read(communicationEngineProvider.notifier)
                 .selectCategory(cat.slug);
-            final reqDest = _mainHubDestinations.firstWhere(
+            final reqDest = mainHubDestinations.firstWhere(
               (d) => d.slug == 'request_want',
             );
             ref
@@ -2766,7 +2767,7 @@ class CommunicatorScreen extends ConsumerWidget {
     final perTileStyles = ref.watch(perTileStylesProvider);
     final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
         const <String, CommunicatorTilePref>{};
-    final visibleDestinations = _mainHubDestinations
+    final visibleDestinations = mainHubDestinations
         .where((d) =>
             editMode || tilePrefs['home_cat:${d.slug}']?.isHidden != true)
         .toList(growable: false);
@@ -2843,7 +2844,7 @@ class CommunicatorScreen extends ConsumerWidget {
           );
         }
 
-        void openDestination(_MainHubDestination dest) {
+        void openDestination(MainHubDestination dest) {
           ref.read(communicatorSentenceProvider.notifier).clearSelectedKey();
           if (dest.intention != null) {
             ref

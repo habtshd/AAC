@@ -14,6 +14,7 @@ import '../services/tts_service.dart';
 import 'account_profile_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'communicator_widgets.dart';
+import 'communicator_screen.dart' show mainHubDestinations;
 import 'custom_word_screen.dart';
 import 'device_account_gate.dart';
 import 'feedback_sheet.dart';
@@ -23,80 +24,12 @@ import 'update_dialog.dart';
 import '../services/update_service.dart';
 import '../services/voice_pack_store.dart';
 
-class _DefaultHubCardEntry {
-  const _DefaultHubCardEntry({
-    required this.slug,
-    required this.en,
-    required this.am,
-    required this.om,
-    required this.ti,
-  });
-
-  final String slug;
-  final String en;
-  final String am;
-  final String om;
-  final String ti;
-}
-
-const List<_DefaultHubCardEntry> _defaultHubCards = <_DefaultHubCardEntry>[
-  _DefaultHubCardEntry(
-    slug: 'greeting',
-    en: 'Greeting',
-    am: 'ሰላምታ',
-    om: 'Nagaa',
-    ti: 'ሰላምታ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'response',
-    en: 'Response',
-    am: 'መልስ',
-    om: 'Deebii',
-    ti: 'መልሲ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'request_want',
-    en: 'I want...',
-    am: 'እፈልጋለሁ',
-    om: 'Nan barbaada',
-    ti: 'ይደሊ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'request_give_me',
-    en: 'Give me...',
-    am: 'እባክህ ስጠኝ',
-    om: 'Maaloo naaf kenni',
-    ti: 'በጃኻ ሃበኒ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'pain',
-    en: 'Pain',
-    am: 'ህመም',
-    om: 'Dhukkubbii',
-    ti: 'ቃንዛ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'question',
-    en: 'Question',
-    am: 'ጥያቄ',
-    om: 'Gaaffii',
-    ti: 'ሕቶ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'preference',
-    en: 'Preference',
-    am: 'ምርጫ',
-    om: 'Filannoo',
-    ti: 'ምርጫ',
-  ),
-  _DefaultHubCardEntry(
-    slug: 'my_custom_tiles',
-    en: 'My Tiles',
-    am: 'የእኔ ካርዶች',
-    om: 'Kaardii Koo',
-    ti: 'ናተይ ካርድታት',
-  ),
-];
+/// Every folder, hidden ones included, so each can be switched back on.
+final _settingsFoldersProvider =
+    FutureProvider.autoDispose<List<CommunicationFolder>>((ref) {
+  ref.watch(tileDataVersionProvider);
+  return ref.watch(tileRepositoryProvider).getFolders(includeHidden: true);
+});
 
 /// Simplified, modern Settings screen (icon-free, WCAG AA, localized in 4 languages).
 /// Covers Language & Voice, Display & Touch (grid 3..6, text size, touch hold,
@@ -116,6 +49,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final tts = ref.watch(ttsServiceProvider);
     final tilePrefs = ref.watch(communicatorTilePrefsProvider).valueOrNull ??
         const <String, CommunicatorTilePref>{};
+    final folders = ref.watch(_settingsFoldersProvider).valueOrNull ??
+        const <CommunicationFolder>[];
     final strings = CommunicatorStrings(kUiLanguage);
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
@@ -366,9 +301,24 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
       ref.invalidate(communicatorTilePrefsProvider);
     }
 
+    Future<void> setFolderVisible(
+      CommunicationFolder folder,
+      bool visible,
+    ) async {
+      await ref
+          .read(repositoryProvider)
+          .saveFolder(folder.copyWith(isVisible: visible));
+      ref.read(tileDataVersionProvider.notifier).state++;
+    }
+
     Future<void> restoreAllDefaultHubs() async {
       final tileRepo = ref.read(tileRepositoryProvider);
-      for (final hub in _defaultHubCards) {
+      for (final folder in folders.where((f) => !f.isVisible)) {
+        await ref
+            .read(repositoryProvider)
+            .saveFolder(folder.copyWith(isVisible: true));
+      }
+      for (final hub in mainHubDestinations) {
         if (tilePrefs['home_cat:${hub.slug}']?.isHidden == true) {
           await tileRepo.setTileHidden(
             'home_cat:${hub.slug}',
@@ -1136,10 +1086,10 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               padding: const EdgeInsets.only(bottom: 8),
                               child: Text(
                                 t(
-                                  'Show or restore default cards on the main screen',
-                                  'በዋናው ገፅ ላይ ያሉ ነባሪ ካርዶችን ያሳዩ ወይም ይመልሱ',
-                                  'Kaardiiwwan fuula duraa agarsiisi ykn deebisi',
-                                  'ኣብ ቀንዲ ገፅ ዘለዉ ነባሪ ካርድታት ኣርኢ ወይ ምለስ',
+                                  'Show or hide cards on the main screen',
+                                  'በዋናው ገፅ ላይ ያሉ ካርዶችን ያሳዩ ወይም ይደብቁ',
+                                  'Kaardiiwwan fuula duraa agarsiisi ykn dhoksi',
+                                  'ኣብ ቀንዲ ገፅ ዘለዉ ካርድታት ኣርኢ ወይ ሕባእ',
                                 ),
                                 style: TextStyle(
                                   fontFamily: 'Menbere',
@@ -1148,25 +1098,38 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            for (int i = 0;
-                                i < _defaultHubCards.length;
-                                i++) ...[
+                            for (final (i, card) in <({
+                              String key,
+                              String label,
+                              bool visible,
+                              ValueChanged<bool> onChanged,
+                            })>[
+                              for (final hub in mainHubDestinations)
+                                (
+                                  key: hub.slug,
+                                  label: hub.labelFor(kUiLanguage),
+                                  visible: tilePrefs['home_cat:${hub.slug}']
+                                          ?.isHidden !=
+                                      true,
+                                  onChanged: (v) => setHubVisible(hub.slug, v),
+                                ),
+                              for (final folder in folders)
+                                (
+                                  key: 'folder_${folder.id}',
+                                  label: folder.primaryName(kUiLanguage),
+                                  visible: folder.isVisible,
+                                  onChanged: (v) => setFolderVisible(folder, v),
+                                ),
+                            ].indexed) ...[
                               if (i > 0)
                                 Divider(height: 1, color: dividerColor),
                               SwitchListTile(
-                                key: Key(
-                                  'settings_hub_toggle_${_defaultHubCards[i].slug}',
-                                ),
+                                key: Key('settings_hub_toggle_${card.key}'),
                                 contentPadding: EdgeInsets.zero,
                                 activeThumbColor: onAccent,
                                 activeTrackColor: accent,
                                 title: Text(
-                                  t(
-                                    _defaultHubCards[i].en,
-                                    _defaultHubCards[i].am,
-                                    _defaultHubCards[i].om,
-                                    _defaultHubCards[i].ti,
-                                  ),
+                                  card.label,
                                   style: TextStyle(
                                     fontFamily: 'Menbere',
                                     fontSize: 14.5,
@@ -1174,12 +1137,8 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                                     color: textColor,
                                   ),
                                 ),
-                                value: tilePrefs[
-                                            'home_cat:${_defaultHubCards[i].slug}']
-                                        ?.isHidden !=
-                                    true,
-                                onChanged: (v) =>
-                                    setHubVisible(_defaultHubCards[i].slug, v),
+                                value: card.visible,
+                                onChanged: card.onChanged,
                               ),
                             ],
                             const SizedBox(height: 10),
