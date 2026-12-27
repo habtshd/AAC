@@ -399,6 +399,16 @@ final updateServiceProvider = Provider<UpdateService>((ref) {
 final voicePackServiceProvider = Provider<VoicePackService>(
     (ref) => VoicePackService(authTokenProvider: () async => readAuthToken()));
 
+/// Whether a newer APK update is available on Android (checked silently in background).
+final appUpdateAvailableProvider = FutureProvider<bool>((ref) async {
+  final service = ref.watch(updateServiceProvider);
+  if (!service.isRealDeviceAutoCheckEnabled) return false;
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  final res = await service.checkForUpdateInBackground();
+  return res.hasUpdate;
+});
+
 /// Downloaded voice packs that have newer sounds on the server. Checked at
 /// start, when the app comes back to the front and when settings open.
 final voicePackUpdatesProvider = FutureProvider<Set<String>>((ref) async {

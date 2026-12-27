@@ -669,8 +669,11 @@ void main() {
       await tester.tap(find.byKey(const Key('settings_lang_ti')));
       await _pumpSettleSafe(tester);
 
-      await tester.ensureVisible(find.byKey(const Key('settings_edit_mode_switch')));
-      await tester.tap(find.byKey(const Key('settings_edit_mode_switch')));
+      expect(find.byKey(const Key('settings_edit_mode_switch')), findsNothing);
+      final scopeContainer = ProviderScope.containerOf(
+        tester.element(find.byType(CommunicatorSettingsScreen)),
+      );
+      await scopeContainer.read(settingsProvider.notifier).setEditMode(true);
       await _pumpSettleSafe(tester);
 
       await tester.ensureVisible(find.byKey(const Key('settings_ethiopic_keyboard_switch')));

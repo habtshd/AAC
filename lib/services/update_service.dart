@@ -321,6 +321,13 @@ class UpdateService {
     }
   }
 
+  /// Whether silent background update polling should run automatically (real Android builds only).
+  bool get isRealDeviceAutoCheckEnabled =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      !_hasCustomDio &&
+      !Platform.environment.containsKey('FLUTTER_TEST');
+
   /// Runs in the background after the home screen loads, at most once every 24 hours.
   /// Never throws and never blocks the UI.
   Future<UpdateCheckResult> checkForUpdateInBackground() async {

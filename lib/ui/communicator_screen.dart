@@ -1746,12 +1746,15 @@ class CommunicatorScreen extends ConsumerWidget {
                   }
                 }
 
+                final hasVoiceUpdate = ref
+                        .watch(voicePackUpdatesProvider)
+                        .valueOrNull
+                        ?.isNotEmpty ??
+                    false;
+                final hasAppUpdate =
+                    ref.watch(appUpdateAvailableProvider).valueOrNull ?? false;
                 final bottomMenu = CommunicatorOverlappedBottomMenu(
-                  soundUpdate: ref
-                          .watch(voicePackUpdatesProvider)
-                          .valueOrNull
-                          ?.isNotEmpty ??
-                      false,
+                  soundUpdate: hasVoiceUpdate || hasAppUpdate,
                   spec: spec,
                   strings: strings,
                   highContrast: hc,

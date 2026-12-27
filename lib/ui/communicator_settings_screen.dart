@@ -273,24 +273,6 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
           ),
         );
 
-    Future<void> toggleEditMode(bool next) async {
-      if (next && currentPin != null && currentPin.isNotEmpty) {
-        final entered = await showCommunicatorPinDialog(
-          context,
-          strings: strings,
-          canReset: true,
-        );
-        if (!context.mounted || entered == null) return;
-        if (entered != currentPin) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(strings.pinWrong)));
-          return;
-        }
-      }
-      await notifier.setEditMode(next);
-    }
-
     Future<void> setHubVisible(String slug, bool visible) async {
       await ref.read(tileRepositoryProvider).setTileHidden(
             'home_cat:$slug',
@@ -925,46 +907,6 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                             'ኣላዪን ቃላትን',
                           ),
                           children: [
-                            SwitchListTile(
-                              key: const Key('settings_edit_mode_switch'),
-                              contentPadding: EdgeInsets.zero,
-                              activeThumbColor: onAccent,
-                              activeTrackColor: accent,
-                              title: Text(
-                                t(
-                                  'Edit Mode',
-                                  'የማስተካከያ ሁነታ',
-                                  'Haala Gulaallii',
-                                  'ኩነታት ምምሕያሽ',
-                                ),
-                                style: TextStyle(
-                                  fontFamily: 'Menbere',
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
-                                ),
-                              ),
-                              subtitle: Text(
-                                t(
-                                  'Add, edit, hide, star, or reorder tiles',
-                                  'ቃላትን ይጨምሩ፣ ያስተካክሉ፣ ይደብቁ ወይም ያደራጁ',
-                                  'Jechoota dabali, gulaali, dhoksi ykn qindeessi',
-                                  'ቃላት ወስኽ፣ ኣመሓይሽ፣ ሕባእ ወይ ሰርዕ',
-                                ),
-                                style: TextStyle(
-                                  fontFamily: 'Menbere',
-                                  fontSize: 12.5,
-                                  color: muted,
-                                ),
-                              ),
-                              value: settings.editMode,
-                              onChanged: toggleEditMode,
-                            ),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.only(top: 6, bottom: 12),
-                              child: Divider(height: 1, color: dividerColor),
-                            ),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,

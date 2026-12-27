@@ -8,6 +8,7 @@ import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
+import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/onboarding_screen.dart';
 
@@ -188,18 +189,17 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: const MaterialApp(
-            home: CommunicatorSettingsScreen(),
+            home: CommunicatorScreen(),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      final editSwitch = find.byKey(const Key('settings_edit_mode_switch'));
-      await tester.ensureVisible(editSwitch);
-      await tester.tap(editSwitch);
+      final settingsBtn = find.byKey(const Key('communicator_settings_button'));
+      await tester.tap(settingsBtn);
       await tester.pumpAndSettle();
 
-      // PIN dialog must appear
+      // PIN dialog must appear when opening Settings with active PIN
       expect(find.byKey(const Key('communicator_pin_field')), findsOneWidget);
 
       // Enter wrong PIN '9999'
@@ -210,12 +210,11 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pumpAndSettle();
 
-      // Edit mode must remain off
-      expect(container.read(settingsProvider).editMode, isFalse);
+      // Settings screen must remain blocked
+      expect(find.byType(CommunicatorSettingsScreen), findsNothing);
 
-      // Tap switch again and enter correct PIN '1234'
-      await tester.ensureVisible(editSwitch);
-      await tester.tap(editSwitch);
+      // Tap Settings again and enter correct PIN '1234'
+      await tester.tap(settingsBtn);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('communicator_pin_field')),
@@ -224,7 +223,8 @@ void main() {
       await tester.tap(find.byKey(const Key('communicator_pin_ok')));
       await tester.pumpAndSettle();
 
-      expect(container.read(settingsProvider).editMode, isTrue);
+      expect(find.byType(CommunicatorSettingsScreen), findsOneWidget);
+      expect(find.byKey(const Key('settings_edit_mode_switch')), findsNothing);
     });
   });
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'communicator_responsive.dart';
@@ -392,7 +391,7 @@ class _CommunicatorSentencePopupState extends State<CommunicatorSentencePopup> {
   }
 }
 
-/// Orange mark: downloaded sounds have a newer version to download.
+/// Orange notification badge: an app or voice download update is available.
 class SoundUpdateMark extends StatelessWidget {
   const SoundUpdateMark({super.key});
 
@@ -406,10 +405,10 @@ class SoundUpdateMark extends StatelessWidget {
           border: Border.all(color: Colors.white, width: 1.5),
         ),
         child: const Icon(
-          Icons.sync_rounded,
+          Icons.notifications_active_rounded,
           size: 14,
           color: Colors.white,
-          semanticLabel: 'Sound update',
+          semanticLabel: 'Update available',
         ),
       );
 }
@@ -468,7 +467,6 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
       required VoidCallback onPressed,
       bool highlighted = false,
       bool primary = false,
-      IconData? icon,
     }) {
       final bg = primary ? accentBg : (highlighted ? activeBg : normalBg);
       final fg = primary
@@ -497,24 +495,15 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 15),
-                const SizedBox(width: 3),
-              ],
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: 'Menbere',
-                  fontWeight: FontWeight.w700,
-                  fontSize:
-                      primary ? 20 : (spec.isPhonePortrait ? 12.5 : 13.5),
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontWeight: FontWeight.w700,
+              fontSize:
+                  primary ? 20 : (spec.isPhonePortrait ? 12.5 : 13.5),
+            ),
           ),
         ),
       );
@@ -566,11 +555,6 @@ class CommunicatorOverlappedBottomMenu extends StatelessWidget {
                   buildMenuButton(
                     buttonKey: const Key('communicator_settings_button'),
                     label: strings.settings,
-                    // Only the installed Android app downloads updates.
-                    icon: !kIsWeb &&
-                            defaultTargetPlatform == TargetPlatform.android
-                        ? Icons.download_rounded
-                        : null,
                     onPressed: onSettings,
                   ),
                   if (soundUpdate)
