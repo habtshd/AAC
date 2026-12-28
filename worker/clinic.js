@@ -34,6 +34,7 @@ import {
   parseReceiptImage,
   RECEIPT_TABLE_SQL,
   saveReceipt,
+  verifyReceiptWithPython,
 } from './billing.js';
 
 const DAY_MS = 86400000;
@@ -1067,7 +1068,14 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   if (reference && (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference))) {
     return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, h);
   }
-  const effectiveRef = reference || `IMG-${paymentId}`;
+  const pyCheck = image
+    ? await verifyReceiptWithPython(env, {
+        image,
+        expectedReference: reference || null,
+        expectedAmountBirr: null,
+      })
+    : null;
+  const effectiveRef = reference || pyCheck?.extracted_reference || `IMG-${paymentId}`;
   let res;
   try {
     res = await q(

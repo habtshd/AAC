@@ -205,3 +205,32 @@ export async function saveReceipt(q, kind, paymentId, image) {
     [kind, paymentId, image, Date.now()],
   );
 }
+
+/**
+ * Optional call to the Python QR/image receipt verifier service.
+ * Never throws: returns null when RECEIPT_VERIFIER_URL is not configured or unreachable.
+ */
+export async function verifyReceiptWithPython(env, { image, expectedReference, expectedAmountBirr }) {
+  const baseUrl = String(env.RECEIPT_VERIFIER_URL || '').trim().replace(/\/+$/, '');
+  if (!baseUrl || !image) return null;
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (env.RECEIPT_VERIFIER_SECRET) {
+      headers.Authorization = `Bearer ${env.RECEIPT_VERIFIER_SECRET}`;
+    }
+    const resp = await fetch(`${baseUrl}/verify`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        receipt_image: image,
+        expected_reference: expectedReference || null,
+        expected_amount_birr: expectedAmountBirr ?? null,
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch {
+    return null;
+  }
+}

@@ -15,7 +15,7 @@
 import { runSchema } from './schema.js';
 import {
   cycleDays, findMethod, loadPricing, normalizeCycle, parseReceiptImage, pricingPublic, RECEIPT_TABLE_SQL,
-  saveReceipt, unitAmount,
+  saveReceipt, unitAmount, verifyReceiptWithPython,
 } from './billing.js';
 import { caregiverAccess } from './clinic.js';
 import { DEVICE_LIMIT, claimDevice } from './devices.js';
@@ -242,7 +242,14 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
     if (reference && (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference))) {
       return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, headers);
     }
-    const effectiveRef = reference || `IMG-${Number(m[1])}`;
+    const pyCheck = image
+      ? await verifyReceiptWithPython(env, {
+          image,
+          expectedReference: reference || null,
+          expectedAmountBirr: null,
+        })
+      : null;
+    const effectiveRef = reference || pyCheck?.extracted_reference || `IMG-${Number(m[1])}`;
     let res;
     try {
       res = await q(
