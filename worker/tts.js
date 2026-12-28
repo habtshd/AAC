@@ -2,6 +2,7 @@
 // server (secret ADDIS_API_KEY); the app never sees it. Audio is cached by
 // text so a repeated word costs nothing, and each installation has a daily cap.
 import { ensureConversionSchema, proveInstallation } from './conversion.js';
+import { planStatus } from './personal.js';
 
 const ADDIS = 'https://api.addisassistant.com/api/v1/voice/generations';
 // Male voices from the Addis catalog (am-hamen, used before, is a female voice).
@@ -68,9 +69,9 @@ async function sha256Hex(s) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function handleTts(request, env, headers, sql, json, readJson) {
+export async function handleTts(request, env, headers, sql, json, readJson, authenticate = null) {
   try {
-    return await run(request, env, headers, sql, json, readJson);
+    return await run(request, env, headers, sql, json, readJson, authenticate);
   } catch (err) {
     console.error('tts error', String(err));
     return json({ error: 'tts failed', detail: String(err).slice(0, 200) }, 500, headers);
@@ -97,12 +98,23 @@ async function provenDevice(request, env, sql) {
   return proof;
 }
 
-async function run(request, env, headers, sql, json, readJson) {
+async function run(request, env, headers, sql, json, readJson, authenticate) {
   if (request.method !== 'POST') return json({ error: 'not found' }, 404, headers);
   if (!env.ADDIS_API_KEY) return json({ error: 'Male voice is not set up on the server.' }, 503, headers);
 
   const proof = await provenDevice(request, env, sql);
   if (!proof.ok) return json({ error: proof.error }, proof.status, headers);
+
+  if (authenticate) {
+    const acct = await authenticate(request, env, sql);
+    if (!acct) {
+      return json({ error: 'Please sign in to use server male voice.' }, 401, headers);
+    }
+    const { plan } = await planStatus(env, sql, acct);
+    if (!['admin', 'pro', 'clinic', 'trial'].includes(plan)) {
+      return json({ error: 'An active PRO subscription is required for server male voice.' }, 403, headers);
+    }
+  }
 
   const body = (await readJson(request)) || {};
   const text = String(body.text || '').trim();

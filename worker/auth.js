@@ -537,7 +537,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
     await ensurePersonalSchema(env, sql);
     await ensureFeedbackSchema(env, sql);
 
-    if (path === '/api/device/tts') return await handleTts(request, env, headers, sql, json, readJson);
+    if (path === '/api/device/tts') return await handleTts(request, env, headers, sql, json, readJson, authenticate);
     if (path === '/api/voice-packs' || path.startsWith('/api/voice-packs/')) {
       return await handleVoicePackRoutes(request, env, url, headers, sql, {
         authenticate,
