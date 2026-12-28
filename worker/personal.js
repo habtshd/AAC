@@ -229,22 +229,26 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
     const pricing = await loadPricing(env, q);
     const pm = findMethod(pricing, body.method);
     if (!pm) return core.json({ error: 'Choose how you paid (one of the listed payment methods).' }, 400, headers);
-    const reference = clean(body.reference, 64);
-    if (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference)) {
-      return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, headers);
-    }
     let image;
     try {
       image = parseReceiptImage(body.receipt_image);
     } catch (err) {
       return core.json({ error: err.message }, 400, headers);
     }
+    const reference = clean(body.reference, 64);
+    if (!reference && !image) {
+      return core.json({ error: 'Enter the receipt or transaction reference, or attach a receipt picture.' }, 400, headers);
+    }
+    if (reference && (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference))) {
+      return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, headers);
+    }
+    const effectiveRef = reference || `IMG-${Number(m[1])}`;
     let res;
     try {
       res = await q(
         `UPDATE aac_user_payments SET reference = $3, method = $4, status = 'submitted', submitted_at = $5
          WHERE id = $1 AND account_id = $2 AND status = 'awaiting_payment' RETURNING id;`,
-        [Number(m[1]), account.id, reference, pm.id, Date.now()],
+        [Number(m[1]), account.id, effectiveRef, pm.id, Date.now()],
       );
     } catch (err) {
       const msg = conflict(err);
@@ -253,7 +257,7 @@ export async function handleBillingRoutes(request, env, url, headers, sql, accou
     }
     if (!(res.rows || []).length) return core.json({ error: 'This payment cannot accept a reference.' }, 409, headers);
     if (image) await saveReceipt(q, 'user', Number(m[1]), image);
-    await core.audit(env, sql, account.id, 'billing_reference', `payment ${m[1]}`, `${pm.id} ${reference}`);
+    await core.audit(env, sql, account.id, 'billing_reference', `payment ${m[1]}`, `${pm.id} ${effectiveRef}`);
     return core.json(await view(env, sql, q, account), 200, headers);
   }
 

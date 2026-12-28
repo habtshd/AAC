@@ -1055,21 +1055,25 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   const pricing = await getSettings(env, q);
   const method = findMethod(pricing, body?.method);
   if (!method) return core.json({ error: 'Choose how you paid (one of the listed payment methods).' }, 400, h);
-  if (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference)) {
-    return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, h);
-  }
   let image;
   try {
     image = parseReceiptImage(body?.receipt_image);
   } catch (err) {
     return core.json({ error: err.message }, 400, h);
   }
+  if (!reference && !image) {
+    return core.json({ error: 'Enter the receipt or transaction reference, or attach a receipt picture.' }, 400, h);
+  }
+  if (reference && (reference.length < 4 || !/^[A-Za-z0-9 _./-]+$/.test(reference))) {
+    return core.json({ error: 'Enter the receipt or transaction reference (at least 4 letters or numbers).' }, 400, h);
+  }
+  const effectiveRef = reference || `IMG-${paymentId}`;
   let res;
   try {
     res = await q(
       `UPDATE aac_org_payments SET reference = $3, status = 'submitted', submitted_at = $4, method = $5
        WHERE id = $1 AND org_id = $2 AND status = 'awaiting_payment' RETURNING *;`,
-      [paymentId, org.id, reference, Date.now(), method.id],
+      [paymentId, org.id, effectiveRef, Date.now(), method.id],
     );
   } catch (err) {
     const msg = friendlyConflict(err);
@@ -1079,7 +1083,7 @@ async function submitReference(request, env, q, h, core, org, account, paymentId
   const row = (res.rows || [])[0];
   if (!row) return core.json({ error: 'This payment cannot accept a reference.' }, 409, h);
   if (image) await saveReceipt(q, 'org', paymentId, image);
-  await logOrg(q, org.id, account, 'payment_reference_submitted', `payment ${paymentId}`, `${method.label} ref ${reference}, ${row.amount_birr} ETB`);
+  await logOrg(q, org.id, account, 'payment_reference_submitted', `payment ${paymentId}`, `${method.label} ref ${effectiveRef}, ${row.amount_birr} ETB`);
   return core.json(await billingView(env, q, org), 200, h);
 }
 

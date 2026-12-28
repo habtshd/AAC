@@ -139,6 +139,11 @@ ok('clinic default cycle monthly = seats x price', r.status === 201 && r.body.pa
   ok('owner reads the picture', r.status === 200 && r.body.image === pic, r.status);
   r = await api('GET', `/api/admin/billing/receipts/user/${open}`, null, who);
   ok('nobody else can read it', r.status === 401 || r.status === 403, r.status);
+  const who2 = (await api('POST', '/api/auth/register', { phone: '0944000099', pin: 'carepin99', display_name: 'PicOnly' })).body.token;
+  r = await api('POST', '/api/auth/billing/checkout', { cycle: 'monthly' }, who2);
+  const open2 = r.body.open_payment?.id ?? r.body.payments?.[0]?.id;
+  r = await api('POST', `/api/auth/billing/payments/${open2}/reference`, { reference: '', method: 'telebirr', receipt_image: pic }, who2);
+  ok('picture without text reference accepted', r.status === 200, JSON.stringify(r.body).slice(0, 200));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

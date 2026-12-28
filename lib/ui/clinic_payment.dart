@@ -262,10 +262,10 @@ class _ClinicPaymentCardState extends State<ClinicPaymentCard> {
             if (_error != null) ClinicNotice(_error!, noticeKey: const Key('clinic_payment_error')),
             ClinicField(
               controller: _ref,
-              label: 'Receipt / transaction reference',
+              label: 'Receipt / transaction reference (optional with picture)',
               icon: Icons.tag,
               maxLength: 64,
-              helper: 'Type the reference from your receipt (Telebirr, CBE Birr or bank).',
+              helper: 'Type the reference from your receipt, or attach a receipt picture below.',
               onSubmitted: _busy ? null : _submit,
             ),
             if (_photo != null) ...[
