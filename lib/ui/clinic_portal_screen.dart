@@ -25,18 +25,15 @@ class ClinicPortalScreen extends StatefulWidget {
 
 const _sections = [
   PortalSection('overview', 'Overview', Icons.space_dashboard_outlined),
-  PortalSection('caregivers', 'Caregivers', Icons.groups_outlined),
-  PortalSection('codes', 'Invitations & Access Codes', Icons.vpn_key_outlined),
-  PortalSection('seats', 'Seat Management', Icons.event_seat_outlined),
-  PortalSection('billing', 'Subscription & Billing', Icons.credit_card_outlined),
-  PortalSection('activity', 'Activity & Logs', Icons.history),
-  PortalSection('settings', 'Organization Settings', Icons.apartment_outlined),
-  PortalSection('feedback', 'Send Feedback', Icons.feedback_outlined),
-  PortalSection('profile', 'Admin Profile', Icons.person_outline),
+  PortalSection('team', 'Team & Seats', Icons.groups_outlined),
+  PortalSection('billing', 'Billing', Icons.credit_card_outlined),
+  PortalSection('settings', 'Settings', Icons.tune_outlined),
 ];
 
 class _ClinicPortalScreenState extends State<ClinicPortalScreen> {
   String _section = 'overview';
+  int _teamTab = 0;
+  int _settingsTab = 0;
   Map<String, dynamic>? _org;
   AccountInfo? _account;
   String? _error;
@@ -71,7 +68,43 @@ class _ClinicPortalScreenState extends State<ClinicPortalScreen> {
   }
 
   void _go(String id) {
-    setState(() => _section = id);
+    setState(() {
+      switch (id) {
+        case 'caregivers':
+          _section = 'team';
+          _teamTab = 0;
+          break;
+        case 'codes':
+          _section = 'team';
+          _teamTab = 1;
+          break;
+        case 'seats':
+          _section = 'team';
+          _teamTab = 2;
+          break;
+        case 'team':
+          _section = 'team';
+          break;
+        case 'settings':
+          _section = 'settings';
+          _settingsTab = 0;
+          break;
+        case 'profile':
+          _section = 'settings';
+          _settingsTab = 1;
+          break;
+        case 'activity':
+          _section = 'settings';
+          _settingsTab = 2;
+          break;
+        case 'feedback':
+          _section = 'settings';
+          _settingsTab = 3;
+          break;
+        default:
+          _section = id;
+      }
+    });
   }
 
   void _signOut() {
@@ -90,17 +123,31 @@ class _ClinicPortalScreenState extends State<ClinicPortalScreen> {
 
   Widget _content() {
     final ctx = _ctx;
-    final key = ValueKey('$_section-$_epoch');
+    final key = ValueKey('$_section-$_teamTab-$_settingsTab-$_epoch');
     return switch (_section) {
       'overview' => ClinicOverviewView(key: key, ctx: ctx),
-      'caregivers' => ClinicCaregiversView(key: key, ctx: ctx),
-      'codes' => ClinicCodesView(key: key, ctx: ctx),
-      'seats' => ClinicSeatsView(key: key, ctx: ctx),
+      'team' => _ClinicTabbedSection(
+          key: key,
+          initialIndex: _teamTab,
+          tabs: const ['Caregivers', 'Access Codes', 'Seats'],
+          views: [
+            ClinicCaregiversView(ctx: ctx),
+            ClinicCodesView(ctx: ctx),
+            ClinicSeatsView(ctx: ctx),
+          ],
+        ),
       'billing' => ClinicBillingView(key: key, ctx: ctx),
-      'activity' => ClinicActivityView(key: key, ctx: ctx),
-      'settings' => ClinicSettingsView(key: key, ctx: ctx),
-      'feedback' => FeedbackView(key: key, api: widget.api),
-      _ => ClinicProfileView(key: key, ctx: ctx),
+      _ => _ClinicTabbedSection(
+          key: key,
+          initialIndex: _settingsTab,
+          tabs: const ['Organization', 'Profile', 'Activity', 'Feedback'],
+          views: [
+            ClinicSettingsView(ctx: ctx),
+            ClinicProfileView(ctx: ctx),
+            ClinicActivityView(ctx: ctx),
+            FeedbackView(api: widget.api),
+          ],
+        ),
     };
   }
 
@@ -130,6 +177,42 @@ class _ClinicPortalScreenState extends State<ClinicPortalScreen> {
           onPressed: _load,
         ),
       ],
+    );
+  }
+}
+
+class _ClinicTabbedSection extends StatelessWidget {
+  const _ClinicTabbedSection({
+    super.key,
+    required this.initialIndex,
+    required this.tabs,
+    required this.views,
+  });
+
+  final int initialIndex;
+  final List<String> tabs;
+  final List<Widget> views;
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: tabs.length,
+      initialIndex: initialIndex.clamp(0, tabs.length - 1),
+      child: Column(
+        children: [
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [for (final t in tabs) Tab(text: t)],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(children: views),
+          ),
+        ],
+      ),
     );
   }
 }
