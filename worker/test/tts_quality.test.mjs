@@ -46,9 +46,19 @@ env.ADDIS_API_KEY = 'test-key';
 
 await db.query('CREATE TABLE IF NOT EXISTS aac_settings (owner_id text, key text, value text)');
 await worker.fetch(new Request('https://t.test/api/auth/me'), env, {});
+const reg = await (await worker.fetch(new Request('https://t.test/api/auth/register', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ phone: '0911223344', pin: 'carepin22', display_name: 'TTS Test' }),
+}), env, {})).json();
 const id = (await (await worker.fetch(new Request('https://t.test/api/user/new', { method: 'POST' }), env, {})).json()).id;
 const install = 'd'.repeat(32);
-const headers = { 'content-type': 'application/json', 'X-AAC-User-Id': id, 'X-AAC-Install-Id': install };
+const headers = {
+  'content-type': 'application/json',
+  Authorization: `Bearer ${reg.token}`,
+  'X-AAC-User-Id': id,
+  'X-AAC-Install-Id': install,
+};
 await worker.fetch(new Request('https://t.test/api/sync/ops', { method: 'POST', headers, body: JSON.stringify({ ops: [] }) }), env, {});
 const tts = async (text) => {
   const res = await worker.fetch(new Request('https://t.test/api/device/tts', { method: 'POST', headers, body: JSON.stringify({ text, language: 'am' }) }), env, {});

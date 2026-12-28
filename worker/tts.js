@@ -111,7 +111,7 @@ async function run(request, env, headers, sql, json, readJson, authenticate) {
       return json({ error: 'Please sign in to use server male voice.' }, 401, headers);
     }
     const { plan } = await planStatus(env, sql, acct);
-    if (!['admin', 'pro', 'clinic', 'trial'].includes(plan)) {
+    if (!['admin', 'pro', 'clinic', 'free'].includes(plan)) {
       return json({ error: 'An active PRO subscription is required for server male voice.' }, 403, headers);
     }
   }

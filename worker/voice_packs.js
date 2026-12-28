@@ -40,10 +40,10 @@ async function requireProAccount(request, env, sql, { authenticate, json }, head
   if (!acct) {
     return { ok: false, response: json({ error: 'Please sign in to download voice packs.' }, 401, headers) };
   }
-  // Admins, paying caregivers, clinic seats and active 30-day trials ('trial'):
-  // expired/free accounts are blocked.
+  // Admins, paying caregivers, clinic seats and active 30-day trials ('free'):
+  // expired accounts ('free_ended') are blocked.
   const { plan } = await planStatus(env, sql, acct);
-  if (!['admin', 'pro', 'clinic', 'trial'].includes(plan)) {
+  if (!['admin', 'pro', 'clinic', 'free'].includes(plan)) {
     return {
       ok: false,
       response: json({ error: 'An active PRO subscription is required to download this voice pack.' }, 403, headers),
