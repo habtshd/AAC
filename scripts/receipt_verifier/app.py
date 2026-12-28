@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import hmac
 import os
-from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import FastAPI, Header, HTTPException  # type: ignore[import-not-found]
+from pydantic import BaseModel  # type: ignore[import-not-found]
 
 from verifier import verify_receipt_image
 

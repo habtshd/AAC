@@ -217,7 +217,7 @@ async def fetch_js_page_and_nested_qr(url: str) -> tuple[str, str, list[str], li
     """
     warnings: list[str] = []
     try:
-        from playwright.async_api import async_playwright
+        from playwright.async_api import async_playwright  # type: ignore[import-not-found]
 
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
