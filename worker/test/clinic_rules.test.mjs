@@ -89,6 +89,11 @@ await api('POST', `/api/org/admin/billing/payments/${rp}/reference`, { reference
 await api('POST', `/api/admin/orgs/${A.org}/payments/${rp}`, { action: 'confirm' }, owner);
 r = await api('POST', '/api/org/login', { identifier: 'nurse0', password: 'BrandNew123', as: 'caregiver' });
 ok('after renewal caregiver can sign in again', r.status === 200, r.status);
+const cgToken = r.body.token;
+const d1 = await api('GET', '/api/auth/plan', null, cgToken, { 'X-AAC-Install-Id': '1'.repeat(32) });
+ok('caregiver 1st device gets clinic plan', d1.status === 200 && d1.body.plan === 'clinic', JSON.stringify(d1.body));
+const d2 = await api('GET', '/api/auth/plan', null, cgToken, { 'X-AAC-Install-Id': '2'.repeat(32) });
+ok('caregiver 2nd device is blocked (1 device per code)', d2.status === 200 && d2.body.plan !== 'clinic' && d2.body.device_blocked === true && d2.body.device_limit === 1, JSON.stringify(d2.body));
 // cross-tenant endpoints for non-owner
 r = await api('GET', '/api/admin/orgs', null, A.t);
 ok('org admin cannot use owner admin API', r.status === 403 || r.status === 401, r.status);

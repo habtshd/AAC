@@ -18,7 +18,7 @@ import {
   saveReceipt, unitAmount, verifyReceiptWithPython,
 } from './billing.js';
 import { caregiverAccess } from './clinic.js';
-import { DEVICE_LIMIT, claimDevice } from './devices.js';
+import { CLINIC_DEVICE_LIMIT, DEVICE_LIMIT, claimDevice } from './devices.js';
 
 const DAY_MS = 86400000;
 let _ready = false;
@@ -156,7 +156,16 @@ export async function planStatus(env, sql, account, now = Date.now()) {
     // A clinic admin is not a seat member, so look at the organization itself.
     const org = (await q('SELECT status, next_billing_at, admin_account_id FROM aac_orgs WHERE id = $1;', [account.org_id])).rows?.[0];
     const adminPaid = org?.admin_account_id === account.id && ['active', 'past_due'].includes(org.status);
-    if (access.allowed || adminPaid) return out('clinic', { paid_until: nOrNull(org?.next_billing_at) });
+    if (adminPaid) return out('clinic', { paid_until: nOrNull(org?.next_billing_at) });
+    if (access.allowed) {
+      if (await claimDevice(q, account, now, CLINIC_DEVICE_LIMIT)) {
+        return out('clinic', { paid_until: nOrNull(org?.next_billing_at) });
+      }
+      return out(freeEnds > now ? 'free' : 'free_ended', {
+        device_blocked: true,
+        device_limit: CLINIC_DEVICE_LIMIT,
+      });
+    }
   }
 
   const sub = (await q('SELECT cycle, expires_at FROM aac_user_subs WHERE account_id = $1;', [account.id])).rows?.[0];

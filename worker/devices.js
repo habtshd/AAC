@@ -10,6 +10,7 @@
 //           /api/auth/device-check            was this installation removed? (no sign-in)
 
 export const DEVICE_LIMIT = 2;
+export const CLINIC_DEVICE_LIMIT = 1;
 export const REMOVALS_PER_MONTH = 2;
 
 const DAY_MS = 86400000;
@@ -69,7 +70,7 @@ export function deviceName(request) {
  * Gives this installation one of the account's places, or keeps the one it
  * has. Returns false only when every place is taken by another device.
  */
-export async function claimDevice(q, account, now = Date.now()) {
+export async function claimDevice(q, account, now = Date.now(), limit = DEVICE_LIMIT) {
   const hash = account.install_hash;
   // Old app versions send no installation ID; they cannot be told apart.
   if (!hash) return true;
@@ -98,7 +99,7 @@ export async function claimDevice(q, account, now = Date.now()) {
                last_seen_at = EXCLUDED.last_seen_at, removed_at = NULL, removed_by = ''
            WHERE aac_account_devices.removed_at IS NOT NULL
          RETURNING id;`,
-        [account.id, hash, account.device_name || '', now, DEVICE_LIMIT],
+        [account.id, hash, account.device_name || '', now, limit],
       );
       if ((got.rows || []).length) return true;
     } catch (err) {
@@ -187,7 +188,7 @@ export async function handleAccountDeviceRoutes(request, env, url, headers, sql,
   const path = url.pathname;
   const q = (text, params = []) => sql(env.DATABASE_URL, text, params);
   const view = async () => core.json({
-    limit: DEVICE_LIMIT,
+    limit: account.org_id && account.role !== 'org_admin' ? CLINIC_DEVICE_LIMIT : DEVICE_LIMIT,
     removals_left: await removalsLeft(q, account.id, Date.now()),
     devices: await listAccountDevices(q, account.id, account.install_hash),
   }, 200, headers);
