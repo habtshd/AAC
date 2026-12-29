@@ -64,12 +64,9 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
     final borderColor = hc ? Colors.white54 : const Color(0xFFE2E8F0);
     final dividerColor = hc ? Colors.white24 : const Color(0xFFF1F5F9);
 
-    String t(String en, String am, String om, String ti) => switch (kUiLanguage) {
-          'en' => en,
-          'om' => om,
-          'ti' => ti,
-          _ => am,
-        };
+    // Settings page UI strings are intentionally limited to English and Amharic.
+    String t(String en, String am, [String? om, String? ti]) =>
+        kUiLanguage == 'en' ? en : am;
 
     String voiceStatusLabel(TtsVoiceStatus status) => switch (status) {
           TtsVoiceStatus.available => t(
@@ -1396,12 +1393,10 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                           title: t(
                             'ABOUT',
                             'ስለ መተግበሪያው',
-                            'WAA\'EE',
-                            'ብዛዕባ',
                           ),
                           children: [
                             _AboutSectionBody(
-                              t: t,
+                              t: (en, am) => t(en, am),
                               textColor: textColor,
                               muted: muted,
                               trackBg: trackBg,
@@ -1436,7 +1431,7 @@ class _AboutSectionBody extends StatefulWidget {
     required this.hc,
   });
 
-  final String Function(String en, String am, String om, String ti) t;
+  final String Function(String en, String am) t;
   final Color textColor;
   final Color muted;
   final Color trackBg;
@@ -1515,8 +1510,6 @@ class _AboutSectionBodyState extends State<_AboutSectionBody> {
                     t(
                       'Offline-first communication aid for Ethiopia',
                       'ለኢትዮጵያ የተዘጋጀ ከኢንተርኔት ውጭ የሚሰራ የመግባቢያ መተግበሪያ',
-                      'Meeshaa wal-qunnamtii Itiyoophiyaaf qophaa\'e kan interneetii malee hojjetu',
-                      'ንኢትዮጵያ ዝተዳለወ ብዘይ ኢንተርኔት ዝሰርሕ መራኸቢ ኣፕ',
                     ),
                     style: TextStyle(
                       fontFamily: 'Menbere',
@@ -1537,7 +1530,7 @@ class _AboutSectionBodyState extends State<_AboutSectionBody> {
           Row(
             children: [
               Text(
-                t('Version', 'ስሪት', 'Gosa', 'ስሪት'),
+                t('Version', 'ስሪት'),
                 style: TextStyle(
                   fontFamily: 'Menbere',
                   fontSize: 14,
@@ -1564,7 +1557,7 @@ class _AboutSectionBodyState extends State<_AboutSectionBody> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              t('Languages', 'ቋንቋዎች', 'Afaanota', 'ቋንቋታት'),
+              t('Languages', 'ቋንቋዎች'),
               style: TextStyle(
                 fontFamily: 'Menbere',
                 fontSize: 14,
@@ -1620,8 +1613,6 @@ class _AboutSectionBodyState extends State<_AboutSectionBody> {
                   t(
                     'Open-source licenses',
                     'የክፍት ምንጭ ፈቃዶች',
-                    'Hayyama madda banaa',
-                    'ፍቓዳት ክፉት ምንጪ',
                   ),
                   style: TextStyle(
                     fontFamily: 'Menbere',
@@ -1649,7 +1640,7 @@ class _ProfileButton extends StatefulWidget {
     required this.muted,
   });
 
-  final String Function(String en, String am, String om, String ti) t;
+  final String Function(String en, String am) t;
   final Color accent;
   final Color onAccent;
   final Color textColor;
@@ -1694,12 +1685,12 @@ class _ProfileButtonState extends State<_ProfileButton> {
         ? ''
         : ' · ${DateTime.fromMillisecondsSinceEpoch(paidUntil).toString().split(' ').first}';
     return switch ('${p['plan']}') {
-      'free' => '${t('Free trial', 'ነፃ ሙከራ', 'Yaalii bilisaa', 'ነፃ ፈተነ')} · '
-          '${p['free_days_left']} ${t('days left', 'ቀናት ቀርተዋል', 'guyyoota hafan', 'መዓልታት ተሪፎም')}',
-      'free_ended' => t('Free plan', 'ነፃ ዕቅድ', 'Karoora bilisaa', 'ነፃ መደብ'),
+      'free' => '${t('Free trial', 'ነፃ ሙከራ')} · '
+          '${p['free_days_left']} ${t('days left', 'ቀናት ቀርተዋል')}',
+      'free_ended' => t('Free plan', 'ነፃ ዕቅድ'),
       'pro' => 'PRO$until',
-      'clinic' => '${t('Clinic plan', 'የክሊኒክ ዕቅድ', 'Karoora kilinikaa', 'መደብ ክሊኒክ')}$until',
-      'admin' => t('Administrator', 'አስተዳዳሪ', 'Bulchaa', 'ኣመሓዳሪ'),
+      'clinic' => '${t('Clinic plan', 'የክሊኒክ ዕቅድ')}$until',
+      'admin' => t('Administrator', 'አስተዳዳሪ'),
       final other => other,
     };
   }
@@ -1725,8 +1716,7 @@ class _ProfileButtonState extends State<_ProfileButton> {
           ),
         );
     return Tooltip(
-      message: widget.t('Profile & Account', 'መገለጫ እና መለያ',
-          'Ibsa fi Akkaawuntii', 'መግለጺን ኣካውንትን'),
+      message: widget.t('Profile & Account', 'መገለጫ እና መለያ'),
       child: InkWell(
         key: const Key('settings_open_account_profile'),
         borderRadius: BorderRadius.circular(24),
