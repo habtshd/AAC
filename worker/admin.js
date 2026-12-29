@@ -25,10 +25,20 @@ const PLAN_DAYS = { pro_monthly: 30, pro_yearly: 365 };
 
 const PH = (col) => `right(regexp_replace(${col}, '[^0-9]', '', 'g'), 9)`;
 
+// Excludes admin accounts and unconfirmed bulk-converted ghost rows from
+// headline growth, DAU/WAU/MAU, and retention KPIs so metrics reflect real users.
+const realAccountFilter = (alias = '') => {
+  const p = alias ? `${alias}.` : '';
+  return `${p}role <> 'admin' AND NOT (COALESCE(${p}auto_created, false) = true AND COALESCE(${p}must_confirm, false) = true)`;
+};
+const REAL_ACCOUNT_FILTER = realAccountFilter();
+
 // One row per account with its current subscription tier.
 const USERS_CTE = `
   SELECT a.id, a.display_name, a.phone, a.role, a.status, a.created_at,
          a.last_login_at, a.last_seen_at, a.locked_until,
+         COALESCE(a.auto_created, false) AS auto_created,
+         COALESCE(a.must_confirm, false) AS must_confirm,
          s.plan AS sub_plan, s.status AS sub_status, s.amount_birr, s.transaction_id,
          (extract(epoch FROM s.purchased_at) * 1000)::bigint AS sub_started_at,
          (extract(epoch FROM s.expires_at) * 1000)::bigint AS sub_expires_at,
@@ -38,7 +48,8 @@ const USERS_CTE = `
   FROM aac_accounts a
   LEFT JOIN LATERAL (
     SELECT * FROM aac_pro_subscriptions p
-    WHERE ${PH('p.phone')} = ${PH('a.phone')}
+    WHERE a.phone IS NOT NULL AND a.phone NOT LIKE 'device:%'
+      AND ${PH('p.phone')} = ${PH('a.phone')}
     ORDER BY p.expires_at DESC LIMIT 1
   ) s ON true`;
 
@@ -185,19 +196,19 @@ async function counts(q, now, deps) {
   const b = boundaries(now, deps);
   const res = await q(
     `WITH u AS (${USERS_CTE})
-     SELECT count(*) AS total,
-       count(*) FILTER (WHERE status = 'active') AS active_status,
-       count(*) FILTER (WHERE status = 'pending') AS pending,
-       count(*) FILTER (WHERE status = 'suspended') AS suspended,
-       count(*) FILTER (WHERE locked_until > $6::bigint) AS locked,
-       count(*) FILTER (WHERE created_at >= $1::bigint) AS new_today,
-       count(*) FILTER (WHERE created_at >= $2::bigint) AS new_week,
-       count(*) FILTER (WHERE created_at >= $3::bigint) AS new_month,
-       count(*) FILTER (WHERE COALESCE(last_seen_at, 0) >= $4::bigint) AS online,
-       count(*) FILTER (WHERE GREATEST(COALESCE(last_seen_at, 0), COALESCE(last_login_at, 0)) >= $5::bigint) AS active_30d,
-       count(*) FILTER (WHERE tier = 'pro') AS pro,
-       count(*) FILTER (WHERE tier = 'trial') AS trial,
-       count(*) FILTER (WHERE tier = 'free') AS free
+     SELECT count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER}) AS total,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND status = 'active') AS active_status,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND status = 'pending') AS pending,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND status = 'suspended') AS suspended,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND locked_until > $6::bigint) AS locked,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND created_at >= $1::bigint) AS new_today,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND created_at >= $2::bigint) AS new_week,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND created_at >= $3::bigint) AS new_month,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND COALESCE(last_seen_at, 0) >= $4::bigint) AS online,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND GREATEST(COALESCE(last_seen_at, 0), COALESCE(last_login_at, 0)) >= $5::bigint) AS active_30d,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND tier = 'pro') AS pro,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND tier = 'trial') AS trial,
+       count(*) FILTER (WHERE ${REAL_ACCOUNT_FILTER} AND tier = 'free') AS free
      FROM u;`,
     [b.today, b.week, b.month, now - ONLINE_WINDOW_MS, now - ACTIVE_WINDOW_MS, now],
   );
@@ -226,6 +237,7 @@ async function registrationSeries(q, fromDay, toDay, deps) {
     `SELECT (created_at + $1::bigint) / 86400000 AS d, count(*) AS n
      FROM aac_accounts
      WHERE created_at >= $2::bigint AND created_at < $3::bigint
+       AND ${REAL_ACCOUNT_FILTER}
      GROUP BY d;`,
     [tz * 60000, dayStartMs(fromDay, tz), dayStartMs(toDay + 1, tz)],
   );
@@ -748,28 +760,48 @@ async function analytics(q, url, deps) {
   const [c, regs, before, dau, logins, wau, mau, wauNow, retention, cohorts, conv, plans, hist] = await Promise.all([
     counts(q, now, deps),
     registrationSeries(q, fromDay, toDay, deps),
-    q('SELECT count(*) AS n FROM aac_accounts WHERE created_at < $1::bigint;', [fromMs]),
-    q('SELECT day, count(*) AS n FROM aac_activity_days WHERE day BETWEEN $1 AND $2 GROUP BY day;', [fromDay, toDay]),
+    q(`SELECT count(*) AS n FROM aac_accounts WHERE created_at < $1::bigint AND ${REAL_ACCOUNT_FILTER};`, [fromMs]),
     q(
-      `SELECT (at + $3::bigint) / 86400000 AS d, count(*) AS n, count(DISTINCT actor_id) AS u
-       FROM aac_audit_log WHERE action = 'login_ok' AND at >= $1::bigint AND at < $2::bigint GROUP BY d;`,
+      `SELECT d.day, count(*) AS n FROM aac_activity_days d
+       JOIN aac_accounts a ON a.id = d.account_id
+       WHERE d.day BETWEEN $1 AND $2 AND ${realAccountFilter('a')}
+       GROUP BY d.day;`,
+      [fromDay, toDay],
+    ),
+    q(
+      `SELECT (l.at + $3::bigint) / 86400000 AS d, count(*) AS n, count(DISTINCT l.actor_id) AS u
+       FROM aac_audit_log l
+       JOIN aac_accounts a ON a.id = l.actor_id
+       WHERE l.action = 'login_ok' AND l.at >= $1::bigint AND l.at < $2::bigint
+         AND ${realAccountFilter('a')}
+       GROUP BY d;`,
       [fromMs, toMs, tz * 60000],
     ),
     q(
-      `SELECT (day + 3) / 7 AS wk, count(DISTINCT account_id) AS n FROM aac_activity_days
-       WHERE day BETWEEN $1 AND $2 GROUP BY wk ORDER BY wk;`,
+      `SELECT (d.day + 3) / 7 AS wk, count(DISTINCT d.account_id) AS n FROM aac_activity_days d
+       JOIN aac_accounts a ON a.id = d.account_id
+       WHERE d.day BETWEEN $1 AND $2
+         AND ${realAccountFilter('a')}
+       GROUP BY wk ORDER BY wk;`,
       [fromDay, toDay],
     ),
     q(
-      `SELECT to_char(date '1970-01-01' + day, 'YYYY-MM') AS m, count(DISTINCT account_id) AS n
-       FROM aac_activity_days WHERE day BETWEEN $1 AND $2 GROUP BY m ORDER BY m;`,
+      `SELECT to_char(date '1970-01-01' + d.day, 'YYYY-MM') AS m, count(DISTINCT d.account_id) AS n
+       FROM aac_activity_days d
+       JOIN aac_accounts a ON a.id = d.account_id
+       WHERE d.day BETWEEN $1 AND $2
+         AND ${realAccountFilter('a')}
+       GROUP BY m ORDER BY m;`,
       [fromDay, toDay],
     ),
     q(
-      `SELECT count(DISTINCT account_id) FILTER (WHERE day = $1) AS dau,
-              count(DISTINCT account_id) FILTER (WHERE day >= $1 - 6) AS wau,
-              count(DISTINCT account_id) FILTER (WHERE day >= $1 - 29) AS mau
-       FROM aac_activity_days WHERE day >= $1 - 29;`,
+      `SELECT count(DISTINCT d.account_id) FILTER (WHERE d.day = $1) AS dau,
+              count(DISTINCT d.account_id) FILTER (WHERE d.day >= $1 - 6) AS wau,
+              count(DISTINCT d.account_id) FILTER (WHERE d.day >= $1 - 29) AS mau
+       FROM aac_activity_days d
+       JOIN aac_accounts a ON a.id = d.account_id
+       WHERE d.day >= $1 - 29
+         AND ${realAccountFilter('a')};`,
       [todayIdx],
     ),
     track
@@ -782,7 +814,8 @@ async function analytics(q, url, deps) {
              count(*) FILTER (WHERE d + 30 <= $4) AS e30,
              count(*) FILTER (WHERE d + 30 <= $4 AND EXISTS (SELECT 1 FROM aac_activity_days x WHERE x.account_id = c.id AND x.day >= d + 30)) AS r30
            FROM (SELECT id, (created_at + $3::bigint) / 86400000 AS d FROM aac_accounts
-                 WHERE created_at >= $1::bigint AND created_at < $2::bigint AND created_at >= $5::bigint) c;`,
+                 WHERE created_at >= $1::bigint AND created_at < $2::bigint AND created_at >= $5::bigint
+                   AND ${REAL_ACCOUNT_FILTER}) c;`,
           [fromMs, toMs, tz * 60000, todayIdx, track.ms],
         )
       : Promise.resolve({ rows: [] }),
@@ -791,29 +824,30 @@ async function analytics(q, url, deps) {
           `SELECT (d + 3) / 7 AS wk, count(*) AS size,
                   count(*) FILTER (WHERE EXISTS (SELECT 1 FROM aac_activity_days x WHERE x.account_id = c.id AND x.day >= d + 7)) AS retained
            FROM (SELECT id, (created_at + $3::bigint) / 86400000 AS d FROM aac_accounts
-                 WHERE created_at >= $1::bigint AND created_at < $2::bigint AND created_at >= $5::bigint) c
+                 WHERE created_at >= $1::bigint AND created_at < $2::bigint AND created_at >= $5::bigint
+                   AND ${REAL_ACCOUNT_FILTER}) c
            WHERE d + 7 <= $4 GROUP BY wk ORDER BY wk;`,
           [fromMs, toMs, tz * 60000, todayIdx, track.ms],
         )
       : Promise.resolve({ rows: [] }),
     q(
-      `WITH acct AS (SELECT id, phone FROM aac_accounts),
+      `WITH acct AS (SELECT id, phone FROM aac_accounts WHERE ${REAL_ACCOUNT_FILTER}),
             paid AS (SELECT ${PH('phone')} AS p, min(at) AS first_at FROM aac_subscription_history
                      WHERE plan <> '${TRIAL_PLAN}' AND transaction_id NOT LIKE 'ADMIN:%'
                        AND event IN ('started', 'purchased', 'baseline') GROUP BY ${PH('phone')}),
             trial AS (SELECT ${PH('phone')} AS p, min(at) AS first_at FROM aac_subscription_history
                       WHERE plan = '${TRIAL_PLAN}' AND event IN ('started', 'purchased', 'baseline') GROUP BY ${PH('phone')})
        SELECT count(*) AS total,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM paid WHERE paid.p = ${PH('acct.phone')})) AS ever_paid,
-              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM trial WHERE trial.p = ${PH('acct.phone')})) AS ever_trial,
-              count(*) FILTER (WHERE EXISTS (
+              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (SELECT 1 FROM paid WHERE paid.p = ${PH('acct.phone')})) AS ever_paid,
+              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (SELECT 1 FROM trial WHERE trial.p = ${PH('acct.phone')})) AS ever_trial,
+              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (
                 SELECT 1 FROM trial JOIN paid ON paid.p = trial.p
                 WHERE trial.p = ${PH('acct.phone')} AND paid.first_at >= trial.first_at)) AS trial_to_paid
        FROM acct;`,
     ),
     q(
       `WITH u AS (${USERS_CTE})
-       SELECT sub_plan, count(*) AS n FROM u WHERE tier = 'pro' GROUP BY sub_plan;`,
+       SELECT sub_plan, count(*) AS n FROM u WHERE tier = 'pro' AND ${REAL_ACCOUNT_FILTER} GROUP BY sub_plan;`,
     ),
     q('SELECT min(at) AS since FROM aac_subscription_history;'),
   ]);

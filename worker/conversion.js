@@ -363,8 +363,30 @@ export async function convertDevice(env, sql, core, ownerId) {
   ).rows?.[0];
   if (existing) return { created: false, conversion: existing };
 
-  const dev = (await sql(env.DATABASE_URL, 'SELECT id, legacy_id FROM aac_users WHERE id = $1;', [ownerId])).rows?.[0];
+  const dev = (await sql(env.DATABASE_URL, 'SELECT id, legacy_id, account_id FROM aac_users WHERE id = $1;', [ownerId])).rows?.[0];
   const owners = [ownerId, dev?.legacy_id].filter(Boolean);
+  // If this device is already linked to a registered account (e.g., manual
+  // phone/PIN or clinic registration), back-link `aac_users.account_id` and
+  // never create a duplicate auto-account for it.
+  const existingAcct = (
+    await sql(
+      env.DATABASE_URL,
+      `SELECT id, display_name, username FROM aac_accounts
+       WHERE id = $1::text OR (device_user_id <> '' AND device_user_id = ANY($2::text[]))
+       ORDER BY (auto_created = false) DESC, created_at ASC
+       LIMIT 1;`,
+      [dev?.account_id || '', owners],
+    )
+  ).rows?.[0];
+  if (existingAcct) {
+    if (!dev?.account_id) {
+      await sql(env.DATABASE_URL, 'UPDATE aac_users SET account_id = $2 WHERE id = $1 AND account_id IS NULL;', [
+        ownerId,
+        existingAcct.id,
+      ]);
+    }
+    return { created: false, alreadyRegistered: true, account: existingAcct };
+  }
   const snapshot = await countOwned(env, sql, owners);
   const now = Date.now();
 
@@ -451,12 +473,12 @@ export function savedDataSql(owner) {
   return `(${tables.map((t) => `EXISTS (SELECT 1 FROM ${t} d WHERE d.owner_id = ${owner})`).join(' OR ')})`;
 }
 
-/** If a table is missing, assume there is data (the old behaviour). */
+/** If a table is missing or errors, fail closed so empty devices are never auto-converted. */
 async function hasSavedData(env, sql, ownerId) {
   try {
     return (await sql(env.DATABASE_URL, `SELECT ${savedDataSql('$1')} AS has;`, [ownerId])).rows?.[0]?.has === true;
   } catch (_) {
-    return true;
+    return false;
   }
 }
 
@@ -476,7 +498,49 @@ async function status(request, env, sql, core, h) {
     return core.json({ state: 'none', owner_id: ownerId }, 200, h);
   }
 
+  // Already linked to a manually registered account: do not auto-create a duplicate.
+  const devRow = (await sql(env.DATABASE_URL, 'SELECT legacy_id, account_id FROM aac_users WHERE id = $1;', [ownerId])).rows?.[0];
+  const ownerCandidates = [ownerId, devRow?.legacy_id].filter(Boolean);
+  const registeredAcct = (
+    await sql(
+      env.DATABASE_URL,
+      `SELECT id, display_name, username FROM aac_accounts
+       WHERE (id = $1::text OR (device_user_id <> '' AND device_user_id = ANY($2::text[])))
+         AND auto_created = false
+       ORDER BY created_at ASC LIMIT 1;`,
+      [devRow?.account_id || '', ownerCandidates],
+    )
+  ).rows?.[0];
+  if (registeredAcct) {
+    if (!devRow?.account_id) {
+      await sql(env.DATABASE_URL, 'UPDATE aac_users SET account_id = $2 WHERE id = $1 AND account_id IS NULL;', [
+        ownerId,
+        registeredAcct.id,
+      ]);
+    }
+    return core.json(
+      {
+        state: 'confirmed',
+        owner_id: ownerId,
+        account: { display_name: registeredAcct.display_name, username: registeredAcct.username },
+      },
+      200,
+      h,
+    );
+  }
+
   const made = await convertDevice(env, sql, core, ownerId);
+  if (made.alreadyRegistered && made.account) {
+    return core.json(
+      {
+        state: 'confirmed',
+        owner_id: ownerId,
+        account: { display_name: made.account.display_name, username: made.account.username },
+      },
+      200,
+      h,
+    );
+  }
   const conv = made.conversion;
   let account = await loadAccount(env, sql, conv.account_id);
   if (!account) return core.json({ error: 'Account missing.' }, 500, h);

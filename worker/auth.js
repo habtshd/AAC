@@ -139,12 +139,29 @@ async function verifyToken(env, token) {
   }
 }
 
-/** Normalises a phone number to digits with an optional leading +. */
+/**
+ * Normalises a phone number. Ethiopian mobile/landline numbers in any common
+ * format (`09...`, `07...`, `9...`, `7...`, `2519...`, `+2519...`) are
+ * canonicalised to E.164 (`+251XXXXXXXXX`) so the same person cannot create
+ * duplicate accounts with `09...` vs `+2519...`.
+ */
 function normalizePhone(raw) {
   const s = String(raw ?? '').trim();
   const digits = s.replace(/[^0-9]/g, '');
   if (digits.length < 7 || digits.length > 15) return null;
+  if (/^0[79][0-9]{8}$/.test(digits)) return `+251${digits.slice(1)}`;
+  if (/^251[79][0-9]{8}$/.test(digits)) return `+${digits}`;
+  if (/^[79][0-9]{8}$/.test(digits)) return `+251${digits}`;
   return s.startsWith('+') ? `+${digits}` : digits;
+}
+
+/** 9-digit local core for Ethiopian numbers (e.g. `911234567`), else `''`. */
+function ethiopianCore9(phone) {
+  const digits = String(phone ?? '').replace(/[^0-9]/g, '');
+  if (/^251[79][0-9]{8}$/.test(digits)) return digits.slice(3);
+  if (/^0[79][0-9]{8}$/.test(digits)) return digits.slice(1);
+  if (/^[79][0-9]{8}$/.test(digits)) return digits;
+  return '';
 }
 
 function maskPhone(phone) {
@@ -223,16 +240,22 @@ export function dayIndex(ms) {
 
 const SEEN_THROTTLE_MS = 2 * 60 * 1000;
 
-/** Records that an account is active now. Throttled so it is cheap. */
-async function touchActivity(env, sql, accountId, lastSeen, now) {
+/**
+ * Records that an account is active now. Throttled so it is cheap.
+ * When [recordDay] is false (background startup checks / admin polling), only
+ * `last_seen_at` is refreshed so `aac_activity_days` reflects meaningful use.
+ */
+async function touchActivity(env, sql, accountId, lastSeen, now, { recordDay = true, role = '' } = {}) {
   if (lastSeen != null && now - Number(lastSeen) < SEEN_THROTTLE_MS) return;
   try {
     await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET last_seen_at = $2 WHERE id = $1;', [accountId, now]);
-    await sql(
-      env.DATABASE_URL,
-      'INSERT INTO aac_activity_days (account_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING;',
-      [accountId, dayIndex(now)],
-    );
+    if (recordDay && role !== 'admin') {
+      await sql(
+        env.DATABASE_URL,
+        'INSERT INTO aac_activity_days (account_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING;',
+        [accountId, dayIndex(now)],
+      );
+    }
   } catch (_) {
     // Activity tracking must never break a request.
   }
@@ -306,7 +329,18 @@ async function authenticate(request, env, sql) {
       return null;
     }
   }
-  await touchActivity(env, sql, row.id, row.last_seen_at, Date.now());
+  const path = new URL(request.url).pathname;
+  // Admin portal polling and automatic startup token/plan checks refresh
+  // presence (`last_seen_at`) without inflating real daily active users.
+  const isBackgroundRead =
+    path.startsWith('/api/admin/') ||
+    (request.method === 'GET' && (path === '/api/auth/me' || path === '/api/auth/plan' || path === '/api/org/me'));
+  if (!path.startsWith('/api/admin/')) {
+    await touchActivity(env, sql, row.id, row.last_seen_at, Date.now(), {
+      recordDay: !isBackgroundRead,
+      role: row.role,
+    });
+  }
   return row;
 }
 
@@ -348,21 +382,37 @@ async function register(request, env, sql, h) {
   const id = `AC${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
   const pinHash = await hashPin(pin);
   const deviceUserId = String(request.headers.get('X-AAC-User-Id') || '').slice(0, 64);
+  const core9 = ethiopianCore9(phone);
+  const now = Date.now();
   // The admin code only works while no admin exists; the NOT EXISTS check
   // makes that atomic so two parallel sign-ups cannot both become admin.
+  // Also reject any Ethiopian phone already registered under another format
+  // (e.g. `09...` vs `+2519...`).
   const res = await sql(
     env.DATABASE_URL,
-    `INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at)
-     SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::bigint
+    `INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, last_login_at)
+     SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::bigint, $8::bigint
      WHERE ($9::boolean = false OR NOT EXISTS (SELECT 1 FROM aac_accounts WHERE role = 'admin'))
+       AND NOT EXISTS (
+         SELECT 1 FROM aac_accounts existing
+         WHERE existing.phone = $2::text
+            OR ($10::text <> '' AND existing.phone IS NOT NULL AND existing.phone NOT LIKE 'device:%'
+                AND right(regexp_replace(existing.phone, '[^0-9]', '', 'g'), 9) = $10::text)
+       )
      ON CONFLICT (phone) DO NOTHING
      RETURNING *;`,
-    [id, phone, pinHash, role, status, displayName, deviceUserId, Date.now(), wantsAdmin],
+    [id, phone, pinHash, role, status, displayName, deviceUserId, now, wantsAdmin, core9],
   );
   const row = (res.rows || [])[0];
   if (!row) {
     if (wantsAdmin) {
-      const taken = await sql(env.DATABASE_URL, 'SELECT 1 FROM aac_accounts WHERE phone = $1;', [phone]);
+      const taken = await sql(
+        env.DATABASE_URL,
+        `SELECT 1 FROM aac_accounts WHERE phone = $1
+            OR ($2::text <> '' AND phone IS NOT NULL AND phone NOT LIKE 'device:%'
+                AND right(regexp_replace(phone, '[^0-9]', '', 'g'), 9) = $2::text) LIMIT 1;`,
+        [phone, core9],
+      );
       if (!(taken.rows || []).length) {
         await audit(env, sql, '', 'register_admin_code_used_up', maskPhone(phone));
         return json({ error: 'An admin already exists. Ask them to promote you.' }, 403, h);
@@ -370,8 +420,49 @@ async function register(request, env, sql, h) {
     }
     return json({ error: 'This phone number is already registered. Sign in instead.' }, 409, h);
   }
+  // Link the registering device to this new account and retire any unconfirmed
+  // auto-created duplicate on that same device so media & ownership stay clean.
+  if (deviceUserId) {
+    try {
+      const ownerRes = await sql(
+        env.DATABASE_URL,
+        'SELECT id FROM aac_users WHERE id = $1 OR legacy_id = $1 LIMIT 1;',
+        [deviceUserId],
+      );
+      const ownerId = (ownerRes.rows || [])[0]?.id;
+      if (ownerId) {
+        await sql(
+          env.DATABASE_URL,
+          `WITH old_auto AS (
+             SELECT a.id FROM aac_accounts a
+             WHERE a.id <> $1::text AND a.auto_created = true AND a.must_confirm = true
+               AND a.device_user_id = $2::text
+           ),
+           u AS (
+             UPDATE aac_users SET account_id = $1::text
+             WHERE id = $2::text AND (account_id IS NULL OR account_id IN (SELECT id FROM old_auto))
+           ),
+           m AS (
+             UPDATE aac_media_assets SET account_id = $1::text
+             WHERE owner_id = $2::text AND (account_id IS NULL OR account_id IN (SELECT id FROM old_auto))
+           ),
+           dc AS (
+             DELETE FROM aac_device_conversions
+             WHERE owner_id = $2::text AND account_id IN (SELECT id FROM old_auto)
+           ),
+           ad AS (
+             DELETE FROM aac_activity_days WHERE account_id IN (SELECT id FROM old_auto)
+           )
+           DELETE FROM aac_accounts WHERE id IN (SELECT id FROM old_auto);`,
+          [row.id, ownerId],
+        );
+      }
+    } catch (_) {
+      // Best-effort device back-link; registration itself already succeeded.
+    }
+  }
   await audit(env, sql, row.id, wantsAdmin ? 'register_first_admin' : 'register', row.id, `role=${row.role} status=${row.status}`);
-  await touchActivity(env, sql, row.id, null, Date.now());
+  await touchActivity(env, sql, row.id, null, now, { recordDay: true, role: row.role });
   const token = await signToken(env, row.id);
   return json({ token, account: publicAccount(row) }, 201, h);
 }
@@ -384,7 +475,17 @@ async function login(request, env, sql, h) {
   const generic = () => json({ error: 'Phone number or PIN is not correct.' }, 401, h);
   if (!phone || pin.length === 0 || pin.length > MAX_PIN_LENGTH) return generic();
 
-  const res = await sql(env.DATABASE_URL, 'SELECT * FROM aac_accounts WHERE phone = $1;', [phone]);
+  const core9 = ethiopianCore9(phone);
+  const res = await sql(
+    env.DATABASE_URL,
+    `SELECT * FROM aac_accounts
+     WHERE phone = $1::text
+        OR ($2::text <> '' AND phone IS NOT NULL AND phone NOT LIKE 'device:%'
+            AND right(regexp_replace(phone, '[^0-9]', '', 'g'), 9) = $2::text)
+     ORDER BY (phone = $1::text) DESC, created_at ASC
+     LIMIT 1;`,
+    [phone, core9],
+  );
   const row = (res.rows || [])[0];
   if (!row) {
     await dummyVerify(pin);
@@ -418,7 +519,7 @@ async function login(request, env, sql, h) {
     [row.id, now],
   );
   await audit(env, sql, row.id, 'login_ok', row.id);
-  await touchActivity(env, sql, row.id, null, now);
+  await touchActivity(env, sql, row.id, null, now, { recordDay: true, role: row.role });
   const token = await signToken(env, row.id);
   return json({ token, account: publicAccount((upd.rows || [])[0] || row) }, 200, h);
 }

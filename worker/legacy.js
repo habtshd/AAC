@@ -25,7 +25,21 @@ const WINDOW_MS = 15 * 60000;
 let _ready = false;
 
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
-const cleanPhone = (v) => clean(v, 20);
+const cleanPhone = (v) => {
+  const s = clean(v, 20);
+  const digits = s.replace(/[^0-9]/g, '');
+  if (/^0[79][0-9]{8}$/.test(digits)) return `+251${digits.slice(1)}`;
+  if (/^251[79][0-9]{8}$/.test(digits)) return `+${digits}`;
+  if (/^[79][0-9]{8}$/.test(digits)) return `+251${digits}`;
+  return s;
+};
+const ethiopianCore9 = (v) => {
+  const digits = String(v ?? '').replace(/[^0-9]/g, '');
+  if (/^251[79][0-9]{8}$/.test(digits)) return digits.slice(3);
+  if (/^0[79][0-9]{8}$/.test(digits)) return digits.slice(1);
+  if (/^[79][0-9]{8}$/.test(digits)) return digits;
+  return '';
+};
 
 async function ensureLegacySchema(env, sql) {
   if (_ready) return;
@@ -197,6 +211,21 @@ async function legacyRoute(request, env, url, headers, sql) {
   const route = url.pathname.slice('/api/legacy/'.length);
   const phone = cleanPhone(body.phone);
   if (!phone) return json({ error: 'Phone number is required.' }, 400);
+  const core9 = ethiopianCore9(phone);
+  // Resolve an already-stored phone string (which may be `09...` on legacy rows)
+  // so `+2519...` and `09...` always hit the same record without duplicating.
+  const resolveStoredPhone = async (table) => {
+    if (!core9) return phone;
+    const hit = (
+      await q(
+        `SELECT phone FROM ${table}
+         WHERE phone = $1::text OR right(regexp_replace(phone, '[^0-9]', '', 'g'), 9) = $2::text
+         ORDER BY (phone = $1::text) DESC LIMIT 1;`,
+        [phone, core9],
+      )
+    ).rows?.[0];
+    return hit?.phone || phone;
+  };
   const device = body.device && typeof body.device === 'object' ? body.device : null;
   const deviceId = device ? clean(device.deviceId, 200) || null : null;
   const deviceName = device ? clean(device.deviceName, 200) || null : null;
@@ -217,14 +246,15 @@ async function legacyRoute(request, env, url, headers, sql) {
     const agreedAt = Number.isNaN(Date.parse(body.agreedAt)) ? new Date().toISOString() : new Date(body.agreedAt).toISOString();
     const startDate = isDate(body.startDate) ? body.startDate : new Date().toISOString().slice(0, 10);
     const pinHash = isPinHash(body.pinHash) ? String(body.pinHash).toLowerCase() : null;
+    const targetPhone = await resolveStoredPhone('aac_trial_users');
     // Anyone may create a record for a new phone, but once a PIN is set only
     // the device holding that PIN hash (it is never sent back) may change it.
-    const existing = (await q('SELECT pin_hash FROM aac_trial_users WHERE phone = $1 LIMIT 1;', [phone])).rows?.[0];
+    const existing = (await q('SELECT pin_hash FROM aac_trial_users WHERE phone = $1 LIMIT 1;', [targetPhone])).rows?.[0];
     const storedHash = String(existing?.pin_hash || '').trim().toLowerCase();
     if (storedHash && pinHash !== storedHash) {
       return json({ error: 'This phone is already registered. Sign in with its PIN.' }, 409);
     }
-    const res = await q(UPSERT_TRIAL_SQL, [phone, name, agreedAt, startDate, TRIAL_DAYS, pinHash, deviceId, deviceName, platform]);
+    const res = await q(UPSERT_TRIAL_SQL, [targetPhone, name, agreedAt, startDate, TRIAL_DAYS, pinHash, deviceId, deviceName, platform]);
     await touchDevice();
     const row = (res.rows || [])[0];
     if (!row) return json({ error: 'Could not save.' }, 500);
@@ -233,13 +263,14 @@ async function legacyRoute(request, env, url, headers, sql) {
 
   if (route === 'trial/auth') {
     const pin = String(body.pin ?? '');
-    const key = `pin:${phone}`;
+    const targetPhone = await resolveStoredPhone('aac_trial_users');
+    const key = `pin:${targetPhone}`;
     const since = Date.now() - WINDOW_MS;
     const tries = await q('SELECT count(*) AS c FROM aac_legacy_attempts WHERE key = $1 AND at > $2;', [key, since]);
     if (Number((tries.rows || [])[0]?.c ?? 0) >= MAX_WRONG_PINS) {
       return json({ error: 'Too many wrong attempts. Try again in a few minutes.' }, 429);
     }
-    const res = await q('SELECT pin_hash FROM aac_trial_users WHERE phone = $1 LIMIT 1;', [phone]);
+    const res = await q('SELECT pin_hash FROM aac_trial_users WHERE phone = $1 LIMIT 1;', [targetPhone]);
     const row = (res.rows || [])[0];
     if (!row) return json({ found: false });
     const stored = String(row.pin_hash || '').trim();
@@ -261,7 +292,7 @@ async function legacyRoute(request, env, url, headers, sql) {
          trial_status = CASE WHEN CURRENT_DATE < end_date THEN 'active' ELSE 'expired' END,
          updated_at = NOW()
        WHERE phone = $1 RETURNING ${TRIAL_COLUMNS};`,
-      [phone, deviceId, deviceName, platform],
+      [targetPhone, deviceId, deviceName, platform],
     );
     await touchDevice();
     return json({ found: true, record: (upd.rows || [])[0] });
@@ -274,7 +305,8 @@ async function legacyRoute(request, env, url, headers, sql) {
   }
 
   if (route === 'pro/restore') {
-    const res = await q(`SELECT ${PRO_COLUMNS} FROM aac_pro_subscriptions WHERE phone = $1 LIMIT 1;`, [phone]);
+    const targetPhone = await resolveStoredPhone('aac_pro_subscriptions');
+    const res = await q(`SELECT ${PRO_COLUMNS} FROM aac_pro_subscriptions WHERE phone = $1 LIMIT 1;`, [targetPhone]);
     const row = (res.rows || [])[0];
     if (!row) return json({ record: null });
     // Receipt token and transaction ID stay on the server.

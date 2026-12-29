@@ -536,8 +536,12 @@ async function registerOrg(request, env, q, h, core) {
          VALUES ($1::text, $2::text, $3::text, $4::text, $5::text, 'pending_payment', $6::int, $7::int, $8::bigint, $9::text, $15::text)
          RETURNING id),
        acct AS (
-         INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, username, email, org_id)
-         SELECT $9::text, NULL, $10::text, 'org_admin', 'active', $11::text, $12::text, $8::bigint, $13::text, $14::text, org.id FROM org
+         INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, last_login_at, username, email, org_id)
+         SELECT $9::text, NULL, $10::text, 'org_admin', 'active', $11::text, $12::text, $8::bigint, $8::bigint, $13::text, $14::text, org.id FROM org
+         RETURNING id),
+       link_dev AS (
+         UPDATE aac_users SET account_id = $9::text
+         WHERE $12::text <> '' AND (id = $12::text OR legacy_id = $12::text) AND account_id IS NULL
          RETURNING id),
        pay AS (
          INSERT INTO aac_org_payments (org_id, kind, seats, seats_delta, price_per_seat_birr, amount_birr, created_at, cycle, period_days)

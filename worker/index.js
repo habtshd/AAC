@@ -1,4 +1,4 @@
-import { handleAuthRoutes } from './auth.js';
+import { dayIndex, handleAuthRoutes } from './auth.js';
 import { ensureConversionSchema, proveInstallation } from './conversion.js';
 import { handleLegacyRoutes } from './legacy.js';
 const TEXT_ENCODER = new TextEncoder();
@@ -793,13 +793,30 @@ export default {
         }
 
         await ensureUsersSchema(env);
+        await ensureConversionSchema(env, neonSql);
+        // Rate-limit anonymous device ID creation per IP (15/hour) to stop
+        // rapid browser/bot bursts from flooding `aac_users` with empty rows.
+        const now = Date.now();
+        const ipHash = await sha256Hex(TEXT_ENCODER.encode(`newuser:${request.headers.get('CF-Connecting-IP') || 'unknown'}`));
+        const recent = await neonSql(
+          env.DATABASE_URL,
+          'SELECT count(*) AS n FROM aac_claim_attempts WHERE ip_hash = $1 AND at > $2;',
+          [ipHash, now - 60 * 60 * 1000],
+        );
+        if (Number((recent.rows || [])[0]?.n ?? 0) >= 15) {
+          return new Response(
+            JSON.stringify({ error: 'Too many new device requests from this network. Try again later.' }),
+            { status: 429, headers: jsonHeaders },
+          );
+        }
+        await neonSql(env.DATABASE_URL, 'INSERT INTO aac_claim_attempts (ip_hash, at) VALUES ($1, $2);', [ipHash, now]);
         const res = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
         const n = Number((res.rows || [])[0]?.n ?? 0);
         const id = formatUserId(n);
         await neonSql(
           env.DATABASE_URL,
           'INSERT INTO aac_users (id, seq, created_at) VALUES ($1, $2, $3);',
-          [id, n, Date.now()],
+          [id, n, now],
         );
         return new Response(JSON.stringify({ id }), { status: 201, headers: jsonHeaders });
       } catch (err) {
@@ -902,9 +919,32 @@ export default {
         if (denied) return denied;
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
+        let hasMeaningfulOp = false;
         for (const op of ops) {
           if (op && typeof op === 'object') {
+            if (op.type && op.type !== 'upsert_setting') hasMeaningfulOp = true;
             await applySyncOp(env, op, userId);
+          }
+        }
+        // Record a real activity day when a signed-up non-admin account syncs
+        // actual content edits (not startup `ops: []` pings or settings alone).
+        if (hasMeaningfulOp) {
+          try {
+            const now = Date.now();
+            await neonSql(
+              env.DATABASE_URL,
+              `WITH linked AS (
+                 SELECT a.id FROM aac_users u
+                 JOIN aac_accounts a ON a.id = u.account_id
+                 WHERE u.id = $1::text AND a.role <> 'admin' AND a.must_confirm = false
+               ),
+               seen AS (UPDATE aac_accounts SET last_seen_at = $2::bigint WHERE id IN (SELECT id FROM linked))
+               INSERT INTO aac_activity_days (account_id, day)
+               SELECT id, $3::int FROM linked ON CONFLICT DO NOTHING;`,
+              [userId, now, dayIndex(now)],
+            );
+          } catch (_) {
+            // Never fail a sync over activity tracking.
           }
         }
         return new Response(
