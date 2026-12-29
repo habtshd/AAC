@@ -29,10 +29,9 @@ import os
 import pathlib
 import re
 import sys
+import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -83,6 +82,30 @@ def pack_files(pack):
     return sorted(p for p in folder.glob("*.mp3") if p.name.endswith("_male.mp3") == male)
 
 
+_local = threading.local()
+
+
+def send(method, url, body=None, headers=None):
+    """One HTTP request on this thread's open connection. Returns status, headers, body.
+
+    Opening a connection can take seconds, so each thread keeps its own open.
+    """
+    url = urllib.parse.urlsplit(url)
+    conn = getattr(_local, "conn", None)
+    if conn is None or _local.address != (url.scheme, url.netloc):
+        kind = http.client.HTTPConnection if url.scheme == "http" else http.client.HTTPSConnection
+        conn = _local.conn = kind(url.netloc, timeout=30)
+        _local.address = (url.scheme, url.netloc)
+    try:
+        conn.request(method, url.path, body=body, headers=headers or {})
+        res = conn.getresponse()
+        return res.status, res.headers, res.read()
+    except (OSError, http.client.HTTPException):
+        conn.close()
+        _local.conn = None
+        raise
+
+
 def request(method, key, body=b"", content_type="audio/mpeg"):
     """One path-style S3 request signed with AWS Signature V4."""
     endpoint = os.environ["NEON_S3_ENDPOINT"].rstrip("/")
@@ -111,16 +134,12 @@ def request(method, key, body=b"", content_type="audio/mpeg"):
     headers["authorization"] = (
         f"AWS4-HMAC-SHA256 Credential={os.environ['NEON_S3_ACCESS_KEY_ID']}/{scope}, "
         f"SignedHeaders={names}, Signature={signature}")
-    req = urllib.request.Request(url.geturl(), data=body if method == "PUT" else None,
-                                 headers=headers, method=method)
     for attempt in range(4):
         try:
-            with urllib.request.urlopen(req, timeout=60) as res:
-                return res.status, res.headers
-        except urllib.error.HTTPError as e:
-            if e.code < 500:
-                return e.code, e.headers
-        except OSError:
+            status, res_headers, _ = send(method, url.geturl(), body if method == "PUT" else None, headers)
+            if status < 500:
+                return status, res_headers
+        except (OSError, http.client.HTTPException):
             pass
         time.sleep(2 ** attempt)
     raise SystemExit(f"Could not reach storage for {key}. Run the script again.")
@@ -138,15 +157,18 @@ def public_get(key):
     bucket = os.environ.get("NEON_S3_BUCKET", "aac-media")
     url = f"{endpoint}/{bucket}/{urllib.parse.quote(key)}"
     for attempt in range(4):
+        code = None
         try:
-            with urllib.request.urlopen(url, timeout=60) as res:
-                return res.read()
-        except (OSError, http.client.HTTPException) as e:
-            code = getattr(e, "code", None)
+            code, _, body = send("GET", url)
+            if code == 200:
+                return body
             if code == 404:
                 return None
-            if attempt == 3 or (code and code < 500 and code != 429):
-                raise OSError(f"could not read {key}: {e}") from e
+            problem = f"HTTP {code}"
+        except (OSError, http.client.HTTPException) as e:
+            problem = str(e) or type(e).__name__
+        if attempt == 3 or (code and code < 500 and code != 429):
+            raise OSError(f"could not read {key}: {problem}")
         time.sleep(2 ** attempt)
 
 
@@ -267,14 +289,16 @@ def main():
         catalog.append({"id": pack, "lang": lang, "gender": gender, "label": label,
                         "version": version, "fileCount": len(files), "totalBytes": total})
         jobs = [(pack, e, bodies[e["name"]], e["name"] in unchanged) for e in entries]
-        sent = 0
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            for done, was_sent in enumerate(pool.map(upload_clip, jobs), 1):
-                sent += was_sent
+        sent = []
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            for done, (entry, was_sent) in enumerate(zip(entries, pool.map(upload_clip, jobs)), 1):
+                if was_sent:
+                    sent.append(entry)
                 if done % 200 == 0:
                     print(f"  {done}/{len(files)}", flush=True)
-        print(f"  {sent} sent, checking all {len(files)} stored clips", flush=True)
-        confirm_clips(pack, entries, bodies)
+        # The clips not sent were already downloaded and compared just now.
+        print(f"  {len(sent)} sent, checking them", flush=True)
+        confirm_clips(pack, sent, bodies)
         upload(f"voice_packs/{pack}.manifest.json",
                json.dumps({"version": version, "files": entries, "totalBytes": total}).encode(), "application/json")
     if dry_run:
