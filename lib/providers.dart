@@ -421,17 +421,36 @@ final voicePackUpdatesProvider = FutureProvider<Set<String>>((ref) async {
   return ref.watch(voicePackServiceProvider).packsWithUpdates();
 });
 
+/// Single audio file event shown in the live voice pack download log.
+class VoicePackLogEntry {
+  const VoicePackLogEntry({
+    required this.fileName,
+    required this.packId,
+    required this.skipped,
+    required this.timestamp,
+  });
+
+  final String fileName;
+  final String packId;
+  final bool skipped;
+  final DateTime timestamp;
+}
+
 /// Active voice pack downloads kept alive across page navigation and app
 /// switching (as long as the app process stays open).
 class VoicePackDownloadsState {
   const VoicePackDownloadsState({
     this.progress = const {},
     this.errors = const {},
+    this.logs = const {},
     this.completedVersion = 0,
   });
 
   final Map<String, VoicePackProgress> progress;
   final Map<String, Object> errors;
+
+  /// Recent audio file activity per pack (newest first, capped to keep memory light).
+  final Map<String, List<VoicePackLogEntry>> logs;
 
   /// Incremented whenever a download finishes so open screens refresh status.
   final int completedVersion;
@@ -441,16 +460,19 @@ class VoicePackDownloadsState {
   VoicePackDownloadsState copyWith({
     Map<String, VoicePackProgress>? progress,
     Map<String, Object>? errors,
+    Map<String, List<VoicePackLogEntry>>? logs,
     int? completedVersion,
   }) =>
       VoicePackDownloadsState(
         progress: progress ?? this.progress,
         errors: errors ?? this.errors,
+        logs: logs ?? this.logs,
         completedVersion: completedVersion ?? this.completedVersion,
       );
 }
 
 class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
+  static const int _maxLogEntries = 60;
   final Map<String, CancelToken> _cancels = {};
 
   @override
@@ -465,6 +487,8 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
     _cancels[pack.id] = cancel;
 
     final nextErrors = Map<String, Object>.from(state.errors)..remove(pack.id);
+    final nextLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
+      ..[pack.id] = const [];
     final nextProgress = Map<String, VoicePackProgress>.from(state.progress)
       ..[pack.id] = VoicePackProgress(
         completedFiles: 0,
@@ -472,10 +496,15 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
         downloadedBytes: 0,
         totalBytes: pack.totalBytes,
       );
-    state = state.copyWith(progress: nextProgress, errors: nextErrors);
+    state = state.copyWith(
+      progress: nextProgress,
+      errors: nextErrors,
+      logs: nextLogs,
+    );
 
     try {
-      final service = serviceOverride ?? ref.read(voicePackServiceProvider);
+      final VoicePackService service =
+          serviceOverride ?? ref.read<VoicePackService>(voicePackServiceProvider);
       await service.downloadPack(
         pack.id,
         cancelToken: cancel,
@@ -483,7 +512,24 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
           if (cancel.isCancelled) return;
           final updated = Map<String, VoicePackProgress>.from(state.progress)
             ..[pack.id] = p;
-          state = state.copyWith(progress: updated);
+          Map<String, List<VoicePackLogEntry>>? updatedLogs;
+          final fileName = p.currentFile;
+          if (fileName != null && fileName.isNotEmpty) {
+            final current = state.logs[pack.id] ?? const <VoicePackLogEntry>[];
+            final entry = VoicePackLogEntry(
+              fileName: fileName,
+              packId: pack.id,
+              skipped: p.skipped,
+              timestamp: DateTime.now(),
+            );
+            final next = <VoicePackLogEntry>[entry, ...current];
+            if (next.length > _maxLogEntries) {
+              next.removeRange(_maxLogEntries, next.length);
+            }
+            updatedLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
+              ..[pack.id] = next;
+          }
+          state = state.copyWith(progress: updated, logs: updatedLogs);
         },
       );
       _cancels.remove(pack.id);
@@ -518,6 +564,13 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
       ..remove(packId);
     final nextErrors = Map<String, Object>.from(state.errors)..remove(packId);
     state = state.copyWith(progress: nextProgress, errors: nextErrors);
+  }
+
+  void clearLog(String packId) {
+    if (!state.logs.containsKey(packId)) return;
+    final nextLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
+      ..remove(packId);
+    state = state.copyWith(logs: nextLogs);
   }
 
   void clearErrors() {

@@ -48,12 +48,20 @@ class VoicePackProgress {
     required this.totalFiles,
     required this.downloadedBytes,
     required this.totalBytes,
+    this.currentFile,
+    this.skipped = false,
   });
 
   final int completedFiles;
   final int totalFiles;
   final int downloadedBytes;
   final int totalBytes;
+
+  /// Filename that was just downloaded or verified from offline storage.
+  final String? currentFile;
+
+  /// True when the clip was already stored locally and did not need downloading.
+  final bool skipped;
 
   double get fraction => totalFiles == 0 ? 0.0 : completedFiles / totalFiles;
 }
@@ -220,6 +228,8 @@ class VoicePackService {
           totalFiles: files.length,
           downloadedBytes: downloadedBytes,
           totalBytes: totalBytes,
+          currentFile: name,
+          skipped: true,
         ));
         continue;
       }
@@ -264,6 +274,8 @@ class VoicePackService {
         totalFiles: files.length,
         downloadedBytes: downloadedBytes,
         totalBytes: totalBytes,
+        currentFile: name,
+        skipped: false,
       ));
     }
     if (files.isNotEmpty && cancelToken?.isCancelled != true) {
