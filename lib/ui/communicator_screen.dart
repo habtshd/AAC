@@ -22,6 +22,7 @@ import 'sentences_page.dart';
 import 'shared_library_dialog.dart';
 import 'symbol_widget.dart';
 import 'voice_packs_screen.dart';
+import 'voice_update_prompt.dart';
 
 enum CommunicatorPageKind {
   home,
@@ -535,6 +536,12 @@ class CommunicatorScreen extends ConsumerWidget {
                   ),
           ),
         );
+    });
+
+    ref.listen<AsyncValue<Set<String>>>(voicePackUpdatesProvider, (_, next) {
+      final packs = next.valueOrNull ?? const <String>{};
+      if (next.isLoading || packs.isEmpty) return;
+      maybeShowVoiceUpdatePrompt(context, ref, packs);
     });
 
     final mediaQuery = MediaQuery.of(context);

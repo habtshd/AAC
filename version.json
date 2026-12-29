@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  17,
-    "versionName":  "1.0.16",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.16/aac-1.0.16.apk",
-    "sha256":  "912e2e017bec9e8419da34b43bd369dfe8ebccbd101c1789a57c8ac6daa64e91",
-    "notes":  "Faster voice pack downloads that recover from errors",
+    "latestVersionCode":  18,
+    "versionName":  "1.0.17",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.17/aac-1.0.17.apk",
+    "sha256":  "d8f1b28530792d3f6b9baa7f786f7b4c9b58eaf1201830687dcd64a483b96570",
+    "notes":  "የወረዱ ድምፆች ሲሻሻሉ መተግበሪያው ያሳውቃል፤ የድምፅ ጥቅሎች በፍጥነት ይወርዳሉ።",
     "mandatory":  false
 }
