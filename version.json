@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  13,
-    "versionName":  "1.0.12",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.12/aac-1.0.12.apk",
-    "sha256":  "9d16a78c9ef7d1264249a23d31a9cbc9067beb6436692d854690d2d8437efd63",
-    "notes":  "v1.0.12: trimmed/regenerated audio, 63% smaller APK, background auto-update, full PRO gating",
+    "latestVersionCode":  15,
+    "versionName":  "1.0.14",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.14/aac-1.0.14.apk",
+    "sha256":  "edb4a7dafb5daf3f92613d47564f03fc8f8a37cdde07678bbeded3ca2de14835",
+    "notes":  "v1.0.14: retry logic and accurate error reporting for voice pack downloads, plus server-side storage retry fixes.",
     "mandatory":  false
 }
