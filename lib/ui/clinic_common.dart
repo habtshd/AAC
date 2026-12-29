@@ -199,17 +199,22 @@ class _ClinicFieldState extends State<ClinicField> {
                 )
               : null,
           filled: true,
-          fillColor: const Color(0xFFF1F4F8),
+          fillColor: const Color(0xFFF8FAFC),
           counterText: '',
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AdminColors.brand, width: 1.6),
+            borderSide: const BorderSide(color: Color(0xFF1D4ED8), width: 1.8),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
       ),
     );
@@ -271,7 +276,8 @@ class ClinicButton extends StatelessWidget {
               style: FilledButton.styleFrom(
                 shape: shape,
                 textStyle: text,
-                backgroundColor: AdminColors.brand,
+                backgroundColor: const Color(0xFF1D4ED8),
+                foregroundColor: Colors.white,
               ),
               child: child,
             ),

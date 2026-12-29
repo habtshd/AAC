@@ -196,43 +196,54 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).copyWith(
-      colorScheme: ColorScheme.fromSeed(seedColor: AdminColors.brand),
-      scaffoldBackgroundColor: AdminColors.surface,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1D4ED8)),
+      scaffoldBackgroundColor: const Color(0xFFF3F6FB),
     );
     return Theme(
       data: theme,
       child: Scaffold(
         key: const Key('clinic_register_screen'),
+        backgroundColor: const Color(0xFFF3F6FB),
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
-          shape: const Border(bottom: BorderSide(color: AdminColors.line)),
-          title: const Text('Register your clinic',
-              style: TextStyle(fontWeight: FontWeight.w700)),
+          scrolledUnderElevation: 0,
+          title: const Text(
+            'Register clinic',
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+              letterSpacing: -0.3,
+            ),
+          ),
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-              children: [
-                _Stepper(step: _step),
-                const SizedBox(height: 20),
-                if (_error != null) ClinicNotice(_error!, noticeKey: const Key('clinic_register_error')),
-                if (_loadingPlans)
-                  const Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else
-                  switch (_step) {
-                    0 => _details(),
-                    1 => _seatsStep(),
-                    2 => _review(),
-                    _ => _paymentStep(),
-                  },
-              ],
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
+                  _Stepper(step: _step),
+                  const SizedBox(height: 18),
+                  if (_error != null)
+                    ClinicNotice(_error!,
+                        noticeKey: const Key('clinic_register_error')),
+                  if (_loadingPlans)
+                    const Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    switch (_step) {
+                      0 => _details(),
+                      1 => _seatsStep(),
+                      2 => _review(),
+                      _ => _paymentStep(),
+                    },
+                ],
+              ),
             ),
           ),
         ),
@@ -240,11 +251,47 @@ class _ClinicRegistrationScreenState extends State<ClinicRegistrationScreen> {
     );
   }
 
-  Widget _card(String title, String subtitle, List<Widget> children) => Panel(
-        title: title,
-        subtitle: subtitle,
+  Widget _card(String title, String subtitle, List<Widget> children) =>
+      Container(
         padding: const EdgeInsets.all(22),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            ...children,
+          ],
+        ),
       );
 
   Widget _details() => _card(
@@ -569,36 +616,52 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
-      for (var i = 0; i < _labels.length; i++) ...[
-        if (i > 0)
-          Expanded(
-            child: Container(
-              height: 2,
-              margin: const EdgeInsets.only(bottom: 18),
-              color: i <= step ? AdminColors.brand : AdminColors.line,
+    final safeStep = step.clamp(0, _labels.length - 1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _labels[safeStep],
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+              ),
             ),
-          ),
-        Column(children: [
-          CircleAvatar(
-            radius: 15,
-            backgroundColor: i <= step ? AdminColors.brand : AdminColors.line,
-            child: i < step
-                ? const Icon(Icons.check, size: 16, color: Colors.white)
-                : Text('${i + 1}',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: i <= step ? Colors.white : AdminColors.muted)),
-          ),
-          const SizedBox(height: 4),
-          Text(_labels[i],
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: i == step ? FontWeight.w700 : FontWeight.w500,
-                  color: i <= step ? AdminColors.ink : AdminColors.muted)),
-        ]),
+            Text(
+              'Step ${safeStep + 1} of ${_labels.length}',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < _labels.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i <= safeStep
+                        ? const Color(0xFF1D4ED8)
+                        : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
-    ]);
+    );
   }
 }
