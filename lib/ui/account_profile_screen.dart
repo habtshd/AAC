@@ -538,9 +538,14 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
               textInputAction: TextInputAction.next,
               decoration: inputStyle(
                 _registerMode
-                    ? tr('Telegram phone number', 'የቴሌግራም ስልክ ቁጥር')
+                    ? tr('Phone number (used for Telegram)', 'ስልክ ቁጥር (ለቴሌግራም የሚጠቀሙት)')
                     : tr('Phone number', 'ስልክ ቁጥር'),
                 Icons.phone_outlined,
+              ).copyWith(
+                helperText: _registerMode
+                    ? tr('Use the phone number registered on your Telegram',
+                        'በቴሌግራም የተመዘገበውን ስልክ ቁጥር ያስገቡ')
+                    : null,
               ),
             ),
             const SizedBox(height: 12),
