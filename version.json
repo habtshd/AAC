@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  18,
-    "versionName":  "1.0.17",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.17/aac-1.0.17.apk",
-    "sha256":  "d8f1b28530792d3f6b9baa7f786f7b4c9b58eaf1201830687dcd64a483b96570",
-    "notes":  "የወረዱ ድምፆች ሲሻሻሉ መተግበሪያው ያሳውቃል፤ የድምፅ ጥቅሎች በፍጥነት ይወርዳሉ።",
+    "latestVersionCode":  19,
+    "versionName":  "1.0.18",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.18/aac-1.0.18.apk",
+    "sha256":  "5669215ed8bb44f54253f9cb387a0e6cc75b5f4c9e0fb3a43fcc3392ccd35c0c",
+    "notes":  "Each account now keeps its own tiles.",
     "mandatory":  false
 }

@@ -67,25 +67,42 @@ $VersionObj = [ordered]@{
 $JsonContent = $VersionObj | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText("$PWD\version.json", $JsonContent, [System.Text.UTF8Encoding]::new($false))
 
-$ExistingSha = gh api "repos/$Repo/contents/version.json" --jq ".sha" 2>$null
 $Bytes = [System.IO.File]::ReadAllBytes("$PWD\version.json")
 $B64 = [Convert]::ToBase64String($Bytes)
 
-if ($ExistingSha) {
-    gh api --method PUT "repos/$Repo/contents/version.json" `
-        -f message="chore: release $VersionName ($VersionCode)" `
-        -f content="$B64" `
-        -f sha="$ExistingSha" `
-        -f branch="main" | Out-Null
-}
-else {
-    gh api --method PUT "repos/$Repo/contents/version.json" `
-        -f message="chore: release $VersionName ($VersionCode)" `
-        -f content="$B64" `
-        -f branch="main" | Out-Null
-}
+# The connection can drop here, after the APK is already uploaded. Try again,
+# reading the file first each time: it may have been saved by the last try.
+$ErrorActionPreference = "Continue"
+$Published = $false
+for ($Try = 1; $Try -le 6 -and -not $Published; $Try++) {
+    if ($Try -gt 1) {
+        Write-Host "    No answer from GitHub, trying again ($Try/6)..." -ForegroundColor Yellow
+        Start-Sleep -Seconds 3
+    }
+    $Current = gh api "repos/$Repo/contents/version.json" 2>&1 | Out-String
+    $ReadOk = $LASTEXITCODE -eq 0
+    if (-not $ReadOk -and $Current -notmatch "HTTP 404") { continue }
 
-if ($LASTEXITCODE -ne 0) { throw "Updating version.json failed" }
+    $PutArgs = @(
+        "api", "--method", "PUT", "repos/$Repo/contents/version.json",
+        "-f", "message=chore: release $VersionName ($VersionCode)",
+        "-f", "content=$B64",
+        "-f", "branch=main"
+    )
+    if ($ReadOk) {
+        $File = $Current | ConvertFrom-Json
+        if (($File.content -replace "\s", "") -eq $B64) {
+            $Published = $true
+            break
+        }
+        $PutArgs += @("-f", "sha=$($File.sha)")
+    }
+    gh @PutArgs 2>&1 | Out-Null
+    $Published = $LASTEXITCODE -eq 0
+}
+$ErrorActionPreference = "Stop"
+
+if (-not $Published) { throw "Updating version.json failed. Run this command again." }
 
 Write-Host "=== Update $VersionName ($VersionCode) is now LIVE for all users! ===" -ForegroundColor Green
 Write-Host "Manifest URL : https://raw.githubusercontent.com/$Repo/main/version.json"
