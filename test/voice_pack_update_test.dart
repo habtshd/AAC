@@ -176,7 +176,7 @@ void main() {
         ),
       ));
 
-      final pack = const VoicePackInfo(
+      const pack = VoicePackInfo(
         id: 'om_female',
         lang: 'om',
         gender: 'female',

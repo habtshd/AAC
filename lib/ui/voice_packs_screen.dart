@@ -581,6 +581,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                 (pack) => _buildPackCard(
                   pack: pack,
                   active: downloads.progress[pack.id],
+                  logs: downloads.logs[pack.id] ?? const [],
                   isPro: isPro,
                   hc: hc,
                   surface: surface,
@@ -878,6 +879,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   Widget _buildPackCard({
     required VoicePackInfo pack,
     required VoicePackProgress? active,
+    required List<VoicePackLogEntry> logs,
     required bool isPro,
     required bool hc,
     required Color surface,
@@ -1119,6 +1121,20 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
             ),
           ],
 
+          if (logs.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildActivityLog(
+              packId: pack.id,
+              logs: logs,
+              isDownloading: isDownloading,
+              hc: hc,
+              textColor: textColor,
+              muted: muted,
+              borderColor: borderColor,
+              t: t,
+            ),
+          ],
+
           // Action row
           const SizedBox(height: 12),
           if (!isPro)
@@ -1318,6 +1334,197 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   ),
               ],
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActivityLog({
+    required String packId,
+    required List<VoicePackLogEntry> logs,
+    required bool isDownloading,
+    required bool hc,
+    required Color textColor,
+    required Color muted,
+    required Color borderColor,
+    required String Function(String, String, String, String) t,
+  }) {
+    final logBg = hc ? const Color(0xFF0A0A0A) : const Color(0xFFF8FAFC);
+    final headerBg = hc ? const Color(0xFF181818) : const Color(0xFFF1F5F9);
+    final savedBg = hc ? Colors.white12 : const Color(0xFFECFDF5);
+    final savedFg = hc ? Colors.greenAccent : const Color(0xFF047857);
+    final cachedBg = hc ? Colors.white12 : const Color(0xFFEFF6FF);
+    final cachedFg = hc ? Colors.lightBlueAccent : const Color(0xFF1D4ED8);
+
+    return Container(
+      key: Key('voice_pack_log_$packId'),
+      decoration: BoxDecoration(
+        color: logBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: headerBg,
+              border: Border(bottom: BorderSide(color: borderColor)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isDownloading
+                      ? Icons.sync_rounded
+                      : Icons.receipt_long_rounded,
+                  size: 14,
+                  color: isDownloading
+                      ? (hc ? Colors.white : const Color(0xFF2563EB))
+                      : muted,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  t(
+                    'Audio Log',
+                    'የድምፅ ዝርዝር',
+                    'Galmee Sagalee',
+                    'ዝርዝር ድምፂ',
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: hc ? Colors.white12 : Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: Text(
+                    '${logs.length}',
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (isDownloading)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: hc ? Colors.greenAccent : const Color(0xFF10B981),
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                else
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => ref
+                        .read(voicePackDownloadsProvider.notifier)
+                        .clearLog(packId),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: muted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 132),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              itemCount: logs.length,
+              separatorBuilder: (_, __) => Divider(
+                height: 1,
+                thickness: 0.5,
+                indent: 30,
+                endIndent: 10,
+                color: borderColor.withValues(alpha: 0.6),
+              ),
+              itemBuilder: (context, index) {
+                final entry = logs[index];
+                final isLatest = index == 0;
+                final badgeBg = entry.skipped ? cachedBg : savedBg;
+                final badgeFg = entry.skipped ? cachedFg : savedFg;
+                final statusLabel = entry.skipped
+                    ? t('Cached', 'ያለ', 'Kuufame', 'ዝነበረ')
+                    : t('Saved', 'ወርዷል', 'Buufame', 'ወሪዱ');
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  color: isLatest && isDownloading
+                      ? (hc
+                          ? Colors.white10
+                          : const Color(0xFFEFF6FF).withValues(alpha: 0.7))
+                      : Colors.transparent,
+                  child: Row(
+                    children: [
+                      Icon(
+                        entry.skipped
+                            ? Icons.verified_rounded
+                            : Icons.download_done_rounded,
+                        size: 14,
+                        color: badgeFg,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          entry.fileName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: 11.5,
+                            fontWeight:
+                                isLatest ? FontWeight.w700 : FontWeight.w500,
+                            color: isLatest ? textColor : muted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: badgeFg,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ],
       ),
     );
