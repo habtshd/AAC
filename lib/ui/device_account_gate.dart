@@ -78,9 +78,15 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
     setState(() => _ready = ready);
   }
 
-  Future<void> _signIn() async {
+  Future<void> _openAuth({required bool register}) async {
     await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const AccountProfileScreen()));
+      MaterialPageRoute<void>(
+        builder: (_) => AccountProfileScreen(
+          initialRegisterMode: register,
+          popWhenSignedIn: true,
+        ),
+      ),
+    );
     if (_api.hasToken) {
       try {
         final plan = await _api.plan();
@@ -122,18 +128,17 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
                     key: const Key('account_required_sign_in'),
                     style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(64)),
-                    onPressed: _signIn,
-                    child: const Text('Sign in or create account'),
+                    onPressed: () => _openAuth(register: false),
+                    child: const Text('Sign in'),
                   ),
-                  if (kIsWeb) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(56)),
-                      onPressed: () => _check(offerDevice: true),
-                      child: const Text('Set up this device'),
-                    ),
-                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    key: const Key('account_required_create_account'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56)),
+                    onPressed: () => _openAuth(register: true),
+                    child: const Text('Create account'),
+                  ),
                 ],
               ),
             ),
