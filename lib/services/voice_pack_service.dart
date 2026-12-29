@@ -128,6 +128,54 @@ class VoicePackService {
     return bytes != null && sha256.convert(bytes).toString() == expectedSha;
   }
 
+  static bool _isRetryableDioError(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+      case DioExceptionType.unknown:
+        return true;
+      case DioExceptionType.badResponse:
+        final code = e.response?.statusCode ?? 0;
+        return code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
+      case DioExceptionType.cancel:
+      case DioExceptionType.badCertificate:
+        return false;
+    }
+  }
+
+  Future<Response<T>> _getWithRetry<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+    int maxAttempts = 3,
+  }) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (cancelToken?.isCancelled == true) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: path),
+          reason: 'cancelled',
+        );
+      }
+      try {
+        return await _dio.get<T>(
+          path,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+      } on DioException catch (e) {
+        lastError = e;
+        if (attempt >= maxAttempts || !_isRetryableDioError(e)) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+      }
+    }
+    throw lastError!;
+  }
+
   /// Downloads every missing/changed MP3 in [packId] for offline playback.
   ///
   /// Requires an active PRO (or admin) Bearer token from [_authTokenProvider].
@@ -138,7 +186,7 @@ class VoicePackService {
     void Function(VoicePackProgress progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final manifestResp = await _dio.get<dynamic>(
+    final manifestResp = await _getWithRetry<dynamic>(
       '/api/voice-packs/$packId/manifest',
       options: await _authOptions(responseType: ResponseType.plain),
       cancelToken: cancelToken,
@@ -174,22 +222,34 @@ class VoicePackService {
         continue;
       }
 
-      final resp = await _dio.get<List<int>>(
-        '/api/voice-packs/$packId/file/$name',
-        // Clips are cached for a year: the hash gets past an older recording.
-        queryParameters: expectedSha.isEmpty ? null : {'v': expectedSha},
-        options: await _authOptions(responseType: ResponseType.bytes),
-        cancelToken: cancelToken,
-      );
-      final bytes = Uint8List.fromList(resp.data ?? const []);
-      if (bytes.isEmpty) {
-        throw StateError('Empty audio received for $packId/$name');
-      }
-      if (expectedSha.isNotEmpty) {
-        final actualSha = sha256.convert(bytes).toString();
-        if (actualSha != expectedSha) {
-          throw StateError('Checksum mismatch for $packId/$name');
+      Uint8List bytes = Uint8List(0);
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        final resp = await _getWithRetry<List<int>>(
+          '/api/voice-packs/$packId/file/$name',
+          // Clips are cached for a year: the hash gets past an older recording.
+          queryParameters: expectedSha.isEmpty ? null : {'v': expectedSha},
+          options: await _authOptions(responseType: ResponseType.bytes),
+          cancelToken: cancelToken,
+        );
+        bytes = Uint8List.fromList(resp.data ?? const []);
+        if (bytes.isEmpty) {
+          if (attempt == 3) {
+            throw StateError('Empty audio received for $packId/$name');
+          }
+          await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+          continue;
         }
+        if (expectedSha.isNotEmpty) {
+          final actualSha = sha256.convert(bytes).toString();
+          if (actualSha != expectedSha) {
+            if (attempt == 3) {
+              throw StateError('Checksum mismatch for $packId/$name');
+            }
+            await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+            continue;
+          }
+        }
+        break;
       }
       await storeVoicePackFile(packId, name, bytes);
       if (!await _isStored(packId, name, expectedSha)) {

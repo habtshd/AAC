@@ -53,13 +53,11 @@ Future<void> storeVoicePackFileImpl(
   String filename,
   Uint8List bytes,
 ) async {
-  try {
-    final dir = await _packDir(packId);
-    final file = File('${dir.path}/$filename');
-    final tmp = File('${file.path}.part');
-    await tmp.writeAsBytes(bytes, flush: true);
-    await tmp.rename(file.path);
-  } catch (_) {}
+  final dir = await _packDir(packId);
+  final file = File('${dir.path}/$filename');
+  final tmp = File('${file.path}.part');
+  await tmp.writeAsBytes(bytes, flush: true);
+  await tmp.rename(file.path);
 }
 
 Future<void> deleteVoicePackImpl(String packId) async {

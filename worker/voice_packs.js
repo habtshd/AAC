@@ -28,11 +28,27 @@ function s3Base(env) {
 }
 
 // `fresh` skips Cloudflare's copy, which can be an older recording.
+// Returns { resp, status } so callers can distinguish missing objects (404)
+// from transient upstream storage errors (429 / 5xx).
 async function fetchS3Object(env, objectKey, fresh = false) {
-  if (!env.NEON_S3_ENDPOINT) return null;
-  const resp = await fetch(`${s3Base(env)}/${objectKey}`, fresh ? { cache: 'no-store' } : undefined);
-  if (!resp.ok) return null;
-  return resp;
+  if (!env.NEON_S3_ENDPOINT) return { resp: null, status: 503 };
+  const url = `${s3Base(env)}/${objectKey}`;
+  const init = fresh ? { cache: 'no-store' } : undefined;
+  let lastStatus = 502;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const resp = await fetch(url, init);
+      if (resp.ok) return { resp, status: 200 };
+      lastStatus = resp.status;
+      if (resp.status === 404) return { resp: null, status: 404 };
+      if (resp.status !== 429 && resp.status < 500) {
+        return { resp: null, status: resp.status };
+      }
+    } catch {
+      lastStatus = 502;
+    }
+  }
+  return { resp: null, status: lastStatus };
 }
 
 async function requireProAccount(request, env, sql, { authenticate, json }, headers) {
@@ -66,9 +82,11 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
 
   // 1. Public catalog: pack IDs, labels, file counts, and sizes.
   if (path === '/api/voice-packs') {
-    const upstream = await fetchS3Object(env, 'voice_packs/manifest.json', true);
+    const { resp: upstream, status } = await fetchS3Object(env, 'voice_packs/manifest.json', true);
     if (!upstream) {
-      return json({ error: 'Voice pack catalog not uploaded yet.' }, 404, headers);
+      return status === 404
+        ? json({ error: 'Voice pack catalog not uploaded yet.' }, 404, headers)
+        : json({ error: 'Voice pack storage is temporarily unavailable.' }, status, headers);
     }
     const text = await upstream.text();
     return new Response(text, {
@@ -87,9 +105,11 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
   if (rest.length === 2 && rest[1] === 'manifest') {
     const auth = await requireProAccount(request, env, sql, deps, headers);
     if (!auth.ok) return auth.response;
-    const upstream = await fetchS3Object(env, `voice_packs/${packId}.manifest.json`, true);
+    const { resp: upstream, status } = await fetchS3Object(env, `voice_packs/${packId}.manifest.json`, true);
     if (!upstream) {
-      return json({ error: 'Voice pack manifest not found.' }, 404, headers);
+      return status === 404
+        ? json({ error: 'Voice pack manifest not found.' }, 404, headers)
+        : json({ error: 'Voice pack storage is temporarily unavailable.' }, status, headers);
     }
     const text = await upstream.text();
     return new Response(text, {
@@ -106,9 +126,11 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
     }
     const auth = await requireProAccount(request, env, sql, deps, headers);
     if (!auth.ok) return auth.response;
-    const upstream = await fetchS3Object(env, `voice_packs/${packId}/${filename}`, url.searchParams.has('v'));
+    const { resp: upstream, status } = await fetchS3Object(env, `voice_packs/${packId}/${filename}`, url.searchParams.has('v'));
     if (!upstream) {
-      return json({ error: 'Voice clip not found.' }, 404, headers);
+      return status === 404
+        ? json({ error: 'Voice clip not found.' }, 404, headers)
+        : json({ error: 'Voice clip storage is temporarily unavailable.' }, status, headers);
     }
     return new Response(upstream.body, {
       status: 200,

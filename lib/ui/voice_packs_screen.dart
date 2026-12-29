@@ -249,22 +249,86 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
         _cancels.remove(pack.id);
         _progress.remove(pack.id);
         if (!cancel.isCancelled) {
-          _error = e is DioException && e.response?.statusCode == 403
-              ? _text(
-                  'This voice pack needs PRO.',
-                  'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
-                  'Kuusaan sagalee kun PRO barbaada.',
-                  'እዚ ጥቕል ድምፂ PRO የድልዮ።',
-                )
-              : _text(
-                  'Download failed. Check your internet and try again.',
-                  'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',
-                  'Buusuun hin milkoofne. Interneetii keessan ilaalaa irra deebi\'aa yaalaa.',
-                  'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።',
-                );
+          _error = _describeDownloadError(e);
         }
       });
     }
+  }
+
+  String _describeDownloadError(Object e) {
+    if (e is DioException) {
+      final status = e.response?.statusCode;
+      if (status == 401) {
+        return _text(
+          'Your session expired. Please sign in again and retry.',
+          'መግቢያዎ ጊዜው አልፏል። እባክዎ እንደገና ይግቡና ይሞክሩ።',
+          'Yeroon seenaa keessanii dhumeera. Irra deebi\'aa seenaa yaalaa.',
+          'እቲ መእተዊ ግዚኡ ሓሊፉ። በጃኹም እንደገና እተዉ እሞ ፈትኑ።',
+        );
+      }
+      if (status == 403) {
+        return _text(
+          'This voice pack needs PRO.',
+          'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
+          'Kuusaan sagalee kun PRO barbaada.',
+          'እዚ ጥቕል ድምፂ PRO የድልዮ።',
+        );
+      }
+      if (status == 404) {
+        return _text(
+          'A voice file is missing on the server (404). Tap Download again to resume or contact support.',
+          'አንድ የድምፅ ፋይል በሰርቨሩ ላይ አልተገኘም (404)። ለመቀጠል እንደገና ይሞክሩ።',
+          'Faayiliin sagalee tokko sarvaraa irratti hin argamne (404). Itti fufuuf irra deebi\'aa yaalaa.',
+          'ሓደ ናይ ድምፂ ፋይል ኣብ ሰርቨር ኣይተረኽበን (404)። ንምቕፃል እንደገና ፈትኑ።',
+        );
+      }
+      if (status == 429) {
+        return _text(
+          'Server is busy (429). Please wait a moment and tap Download again to resume.',
+          'ሰርቨሩ በስራ ተጠምዷል (429)። ትንሽ ይጠብቁና ለመቀጠል እንደገና ይሞክሩ።',
+          'Sarvarri hojiin muddameera (429). Xiqqoo eegaa irra deebi\'aa yaalaa.',
+          'ሰርቨር ብስራሕ ተፀቂጡ ኣሎ (429)። ቁሩብ ተፀበዩ እሞ ንምቕፃል እንደገና ፈትኑ።',
+        );
+      }
+      if (status != null && status >= 500) {
+        return _text(
+          'Server error ($status). Tap Download again to resume where it stopped.',
+          'የሰርቨር ስህተት ($status)። ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
+          'Dogoggora sarvaraa ($status). Bakka dhaabbatee itti fufuuf irra deebi\'aa yaalaa.',
+          'ናይ ሰርቨር ጌጋ ($status)። ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
+        );
+      }
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        return _text(
+          'Connection timed out. Tap Download again to resume where it stopped.',
+          'ግንኙነቱ ጊዜው አልፏል። ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
+          'Quunnamtiin yeroo isaa darbeera. Bakka dhaabbatee itti fufuuf irra deebi\'aa yaalaa.',
+          'እቲ ርክብ ግዚኡ ሓሊፉ። ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
+        );
+      }
+      return _text(
+        'Download failed. Check your internet and tap Download again to resume.',
+        'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
+        'Buusuun hin milkoofne. Interneetii keessan ilaalaa itti fufuuf irra deebi\'aa yaalaa.',
+        'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
+      );
+    }
+    if (e is StateError) {
+      return _text(
+        'Download interrupted: ${e.message}. Tap Download again to resume.',
+        'ማውረድ ተቋርጧል: ${e.message}። ለመቀጠል እንደገና ይሞክሩ።',
+        'Buusuun addaan cite: ${e.message}. Itti fufuuf irra deebi\'aa yaalaa.',
+        'ምውራድ ተቋሪፁ: ${e.message}። ንምቕፃል እንደገና ፈትኑ።',
+      );
+    }
+    return _text(
+      'Download failed: $e. Tap Download again to resume.',
+      'ማውረድ አልተሳካም: $e። ለመቀጠል እንደገና ይሞክሩ።',
+      'Buusuun hin milkoofne: $e. Itti fufuuf irra deebi\'aa yaalaa.',
+      'ምውራድ ኣይተዓወተን: $e። ንምቕፃል እንደገና ፈትኑ።',
+    );
   }
 
   void _cancel(String packId) {
