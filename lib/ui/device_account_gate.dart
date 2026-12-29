@@ -283,7 +283,7 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
                   )),
               const SizedBox(height: 6),
               const Text(
-                'Add your phone number and password to keep all your saved content.',
+                'Add your Telegram phone number and password to keep all your saved content.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
               ),
@@ -298,7 +298,7 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
-                decoration: field('Phone number',
+                decoration: field('Telegram phone number',
                     icon: Icons.phone_outlined, hint: '0912345678'),
               ),
               const SizedBox(height: 12),

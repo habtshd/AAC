@@ -537,7 +537,9 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               decoration: inputStyle(
-                tr('Phone number', 'ስልክ ቁጥር'),
+                _registerMode
+                    ? tr('Telegram phone number', 'የቴሌግራም ስልክ ቁጥር')
+                    : tr('Phone number', 'ስልክ ቁጥር'),
                 Icons.phone_outlined,
               ),
             ),
