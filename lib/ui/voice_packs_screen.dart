@@ -146,6 +146,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   String? _error;
   final Set<String> _downloaded = {};
   final Set<String> _updates = {};
+  final Set<String> _logShowOnlyUpdated = {};
 
   static const _autoRetryDelays = [Duration(seconds: 2), Duration(seconds: 4)];
   static const _uiInterval = Duration(milliseconds: 100);
@@ -297,6 +298,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _updates.clear();
     });
     try {
       final packs = await _service.fetchCatalog();
@@ -469,16 +471,6 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     _starting.remove(packId);
     setState(() => _held.remove(packId));
     ref.read(voicePackDownloadsProvider.notifier).cancelDownload(packId);
-  }
-
-  Future<void> _remove(VoicePackInfo pack) async {
-    await _service.removePack(pack.id);
-    if (!mounted) return;
-    setState(() {
-      _downloaded.remove(pack.id);
-      _updates.remove(pack.id);
-    });
-    ref.invalidate(voicePackUpdatesProvider);
   }
 
   ({Color fg, Color bg, String shortCode}) _langStyle(String langCode, bool hc) {
@@ -738,6 +730,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   pack: pack,
                   active: _shownProgress(pack.id),
                   logs: downloads.logs[pack.id] ?? const [],
+                  updatedCount: downloads.updatedCounts[pack.id] ?? 0,
                   isPro: isPro,
                   hc: hc,
                   surface: surface,
@@ -1036,6 +1029,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     required VoicePackInfo pack,
     required VoicePackProgress? active,
     required List<VoicePackLogEntry> logs,
+    required int updatedCount,
     required bool isPro,
     required bool hc,
     required Color surface,
@@ -1048,7 +1042,8 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   }) {
     final isDownloading = active != null;
     final isDone = _downloaded.contains(pack.id);
-    final hasUpdate = isPro && !isDownloading && _updates.contains(pack.id);
+    final hasUpdate =
+        isPro && isDone && !isDownloading && _updates.contains(pack.id);
     final ls = _langStyle(pack.lang, hc);
     final genderLabel = pack.gender == 'male'
         ? t('Male', 'ወንድ', 'Dhiira', 'ወዲ')
@@ -1282,6 +1277,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
             _buildActivityLog(
               packId: pack.id,
               logs: logs,
+              updatedCount: updatedCount,
               isDownloading: isDownloading,
               hc: hc,
               textColor: textColor,
@@ -1404,66 +1400,41 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                     ),
                   )
                 else if (isDone)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: hc
+                          ? Colors.white12
+                          : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.offline_pin_rounded,
+                          size: 16,
                           color: hc
-                              ? Colors.white12
-                              : const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(10),
+                              ? Colors.white
+                              : const Color(0xFF059669),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.offline_pin_rounded,
-                              size: 16,
-                              color: hc
-                                  ? Colors.white
-                                  : const Color(0xFF059669),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              t('Ready', 'ዝግጁ', 'Qophiidha', 'ድሉው'),
-                              style: TextStyle(
-                                fontFamily: 'Menbere',
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: hc
-                                    ? Colors.white
-                                    : const Color(0xFF059669),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      IconButton(
-                        style: IconButton.styleFrom(
-                          backgroundColor: hc
-                              ? Colors.white12
-                              : const Color(0xFFFEF2F2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                        const SizedBox(width: 5),
+                        Text(
+                          t('Ready', 'ዝግጁ', 'Qophiidha', 'ድሉው'),
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: hc
+                                ? Colors.white
+                                : const Color(0xFF059669),
                           ),
                         ),
-                        icon: Icon(
-                          Icons.delete_outline_rounded,
-                          color: hc
-                              ? Colors.red.shade200
-                              : const Color(0xFFDC2626),
-                          size: 20,
-                        ),
-                        tooltip: t('Delete', 'አጥፋ', 'Haqi', 'ሰርዝ'),
-                        onPressed: () => _remove(pack),
-                      ),
-                    ],
+                      ],
+                    ),
                   )
                 else
                   SizedBox(
@@ -1498,6 +1469,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   Widget _buildActivityLog({
     required String packId,
     required List<VoicePackLogEntry> logs,
+    required int updatedCount,
     required bool isDownloading,
     required bool hc,
     required Color textColor,
@@ -1511,6 +1483,10 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     final savedFg = hc ? Colors.greenAccent : const Color(0xFF047857);
     final cachedBg = hc ? Colors.white12 : const Color(0xFFEFF6FF);
     final cachedFg = hc ? Colors.lightBlueAccent : const Color(0xFF1D4ED8);
+    final onlyUpdated = _logShowOnlyUpdated.contains(packId);
+    final visibleLogs = onlyUpdated
+        ? logs.where((e) => !e.skipped).toList()
+        : logs;
 
     return Container(
       key: Key('voice_pack_log_$packId'),
@@ -1556,24 +1532,75 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: hc ? Colors.white12 : Colors.white,
+                if (updatedCount > 0)
+                  InkWell(
+                    key: Key('voice_pack_log_filter_$packId'),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Text(
-                    '${logs.length}',
-                    style: TextStyle(
-                      fontFamily: 'Menbere',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: muted,
+                    onTap: () => setState(() {
+                      if (onlyUpdated) {
+                        _logShowOnlyUpdated.remove(packId);
+                      } else {
+                        _logShowOnlyUpdated.add(packId);
+                      }
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: onlyUpdated
+                            ? savedFg
+                            : savedBg,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: savedFg.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        onlyUpdated
+                            ? t(
+                                '$updatedCount updated · Show all',
+                                '$updatedCount ተዘምኗል · ሁሉም',
+                                '$updatedCount haaromfame · Hunda',
+                                '$updatedCount ተሓዲሱ · ኩሉ',
+                              )
+                            : t(
+                                '$updatedCount updated',
+                                '$updatedCount ተዘምኗል',
+                                '$updatedCount haaromfame',
+                                '$updatedCount ተሓዲሱ',
+                              ),
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: onlyUpdated
+                              ? (hc ? Colors.black : Colors.white)
+                              : savedFg,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: hc ? Colors.white12 : Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Text(
+                      '${logs.length}',
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: muted,
+                      ),
                     ),
                   ),
-                ),
                 const Spacer(),
                 if (isDownloading)
                   Container(
@@ -1587,9 +1614,12 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                 else
                   InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: () => ref
-                        .read(voicePackDownloadsProvider.notifier)
-                        .clearLog(packId),
+                    onTap: () {
+                      _logShowOnlyUpdated.remove(packId);
+                      ref
+                          .read(voicePackDownloadsProvider.notifier)
+                          .clearLog(packId);
+                    },
                     child: Padding(
                       padding: const EdgeInsets.all(2),
                       child: Icon(
@@ -1603,11 +1633,11 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
             ),
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 132),
+            constraints: const BoxConstraints(maxHeight: 160),
             child: ListView.separated(
               shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: logs.length,
+              itemCount: visibleLogs.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
                 thickness: 0.5,
@@ -1616,13 +1646,13 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                 color: borderColor.withValues(alpha: 0.6),
               ),
               itemBuilder: (context, index) {
-                final entry = logs[index];
+                final entry = visibleLogs[index];
                 final isLatest = index == 0;
                 final badgeBg = entry.skipped ? cachedBg : savedBg;
                 final badgeFg = entry.skipped ? cachedFg : savedFg;
                 final statusLabel = entry.skipped
                     ? t('Cached', 'ያለ', 'Kuufame', 'ዝነበረ')
-                    : t('Saved', 'ወርዷል', 'Buufame', 'ወሪዱ');
+                    : t('Updated', 'ተዘምኗል', 'Haaromfame', 'ተሓዲሱ');
                 return Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),

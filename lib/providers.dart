@@ -443,14 +443,23 @@ class VoicePackDownloadsState {
     this.progress = const {},
     this.errors = const {},
     this.logs = const {},
+    this.updatedCounts = const {},
+    this.cachedCounts = const {},
     this.completedVersion = 0,
   });
 
   final Map<String, VoicePackProgress> progress;
   final Map<String, Object> errors;
 
-  /// Recent audio file activity per pack (newest first, capped to keep memory light).
+  /// Recent audio file activity per pack (newest first). All newly downloaded
+  /// or updated files are preserved (up to 500) so cached files never hide them.
   final Map<String, List<VoicePackLogEntry>> logs;
+
+  /// Total files downloaded/updated per pack in the latest run.
+  final Map<String, int> updatedCounts;
+
+  /// Total unchanged cached files verified per pack in the latest run.
+  final Map<String, int> cachedCounts;
 
   /// Incremented whenever a download finishes so open screens refresh status.
   final int completedVersion;
@@ -461,18 +470,23 @@ class VoicePackDownloadsState {
     Map<String, VoicePackProgress>? progress,
     Map<String, Object>? errors,
     Map<String, List<VoicePackLogEntry>>? logs,
+    Map<String, int>? updatedCounts,
+    Map<String, int>? cachedCounts,
     int? completedVersion,
   }) =>
       VoicePackDownloadsState(
         progress: progress ?? this.progress,
         errors: errors ?? this.errors,
         logs: logs ?? this.logs,
+        updatedCounts: updatedCounts ?? this.updatedCounts,
+        cachedCounts: cachedCounts ?? this.cachedCounts,
         completedVersion: completedVersion ?? this.completedVersion,
       );
 }
 
 class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
-  static const int _maxLogEntries = 60;
+  static const int _maxUpdatedLogEntries = 500;
+  static const int _maxCachedLogEntries = 40;
   final Map<String, CancelToken> _cancels = {};
 
   @override
@@ -489,6 +503,10 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
     final nextErrors = Map<String, Object>.from(state.errors)..remove(pack.id);
     final nextLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
       ..[pack.id] = const [];
+    final nextUpdated = Map<String, int>.from(state.updatedCounts)
+      ..[pack.id] = 0;
+    final nextCached = Map<String, int>.from(state.cachedCounts)
+      ..[pack.id] = 0;
     final nextProgress = Map<String, VoicePackProgress>.from(state.progress)
       ..[pack.id] = VoicePackProgress(
         completedFiles: 0,
@@ -500,6 +518,8 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
       progress: nextProgress,
       errors: nextErrors,
       logs: nextLogs,
+      updatedCounts: nextUpdated,
+      cachedCounts: nextCached,
     );
 
     try {
@@ -513,6 +533,8 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
           final updated = Map<String, VoicePackProgress>.from(state.progress)
             ..[pack.id] = p;
           Map<String, List<VoicePackLogEntry>>? updatedLogs;
+          Map<String, int>? updatedCounts;
+          Map<String, int>? cachedCounts;
           final fileName = p.currentFile;
           if (fileName != null && fileName.isNotEmpty) {
             final current = state.logs[pack.id] ?? const <VoicePackLogEntry>[];
@@ -522,14 +544,38 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
               skipped: p.skipped,
               timestamp: DateTime.now(),
             );
-            final next = <VoicePackLogEntry>[entry, ...current];
-            if (next.length > _maxLogEntries) {
-              next.removeRange(_maxLogEntries, next.length);
+            final next = <VoicePackLogEntry>[];
+            var keptUpdated = 0;
+            var keptCached = 0;
+            for (final item in <VoicePackLogEntry>[entry, ...current]) {
+              if (!item.skipped) {
+                if (keptUpdated < _maxUpdatedLogEntries) {
+                  next.add(item);
+                  keptUpdated++;
+                }
+              } else {
+                if (keptCached < _maxCachedLogEntries) {
+                  next.add(item);
+                  keptCached++;
+                }
+              }
             }
             updatedLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
               ..[pack.id] = next;
+            if (p.skipped) {
+              cachedCounts = Map<String, int>.from(state.cachedCounts)
+                ..[pack.id] = (state.cachedCounts[pack.id] ?? 0) + 1;
+            } else {
+              updatedCounts = Map<String, int>.from(state.updatedCounts)
+                ..[pack.id] = (state.updatedCounts[pack.id] ?? 0) + 1;
+            }
           }
-          state = state.copyWith(progress: updated, logs: updatedLogs);
+          state = state.copyWith(
+            progress: updated,
+            logs: updatedLogs,
+            updatedCounts: updatedCounts,
+            cachedCounts: cachedCounts,
+          );
         },
       );
       _cancels.remove(pack.id);
@@ -570,7 +616,15 @@ class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
     if (!state.logs.containsKey(packId)) return;
     final nextLogs = Map<String, List<VoicePackLogEntry>>.from(state.logs)
       ..remove(packId);
-    state = state.copyWith(logs: nextLogs);
+    final nextUpdated = Map<String, int>.from(state.updatedCounts)
+      ..remove(packId);
+    final nextCached = Map<String, int>.from(state.cachedCounts)
+      ..remove(packId);
+    state = state.copyWith(
+      logs: nextLogs,
+      updatedCounts: nextUpdated,
+      cachedCounts: nextCached,
+    );
   }
 
   void clearErrors() {

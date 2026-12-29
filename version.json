@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  16,
-    "versionName":  "1.0.15",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.15/aac-1.0.15.apk",
-    "sha256":  "0aa5fe1e9dc1ee4f81164315af88034c44ed23eb61e852618360d6953749cd30",
-    "notes":  "v1.0.15: keep voice pack downloads and progress running when leaving the page or switching apps, add live Audio Log showing downloaded and cached files, and fix voice pack checksum mismatches.",
+    "latestVersionCode":  17,
+    "versionName":  "1.0.16",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.16/aac-1.0.16.apk",
+    "sha256":  "912e2e017bec9e8419da34b43bd369dfe8ebccbd101c1789a57c8ac6daa64e91",
+    "notes":  "Faster voice pack downloads that recover from errors",
     "mandatory":  false
 }
