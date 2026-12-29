@@ -1,7 +1,7 @@
 name: ethiopian_aac
 description: Offline-first Amharic Augmentative and Alternative Communication (AAC) application for tablets and phones.
 publish_to: "none"
-version: 1.0.13+14
+version: 1.0.14+15
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
