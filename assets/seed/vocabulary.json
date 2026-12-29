@@ -1,5 +1,5 @@
 {
-  "version": 23,
+  "version": 24,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -4386,7 +4386,7 @@
           "ti": "ብደሓን መጻእካ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4422,7 +4422,7 @@
           "ti": "ከመይ ሓዲርካ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4458,7 +4458,7 @@
           "ti": "ከመይ ውዒልካ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4494,7 +4494,7 @@
           "ti": "ደሓን ዲኹም",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4509,7 +4509,7 @@
           "ti": "ሰላም",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4554,7 +4554,7 @@
           "ti": "ከመይ ኣምሲኻ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4569,7 +4569,7 @@
           "ti": "ደሓን ሕደር",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4584,7 +4584,7 @@
           "ti": "ደሓን ኩን",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4599,7 +4599,7 @@
           "ti": "ንራኸብ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4614,7 +4614,7 @@
           "ti": "እንቋዕ ሓጎሰካ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4629,7 +4629,7 @@
           "ti": "ከመይ ኣለኻ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4644,7 +4644,7 @@
           "ti": "ከመይ ኣለኺ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4659,7 +4659,7 @@
           "ti": "ሰላም",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4674,7 +4674,7 @@
           "ti": "ተጠንቀቕ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4689,7 +4689,7 @@
           "ti": "ይቕረታ ግበረለይ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4719,7 +4719,7 @@
           "ti": "ጽቡቕ መዓልቲ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4734,7 +4734,7 @@
           "ti": "ጽባሕ ንራኸብ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4749,7 +4749,7 @@
           "ti": "ኣምላኽ ይባርኽካ",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4764,7 +4764,7 @@
           "ti": "እግዚኣብሄር ይመስገን",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         },
@@ -4779,7 +4779,7 @@
           "ti": "ርሑስ በዓል",
           "article": "",
           "is_plural": false,
-          "communicator_category": "responses",
+          "communicator_category": "greetings",
           "template_type": "response",
           "sentence_override": null
         }

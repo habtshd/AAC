@@ -712,9 +712,16 @@ class TileRepository {
       if (ov != null) overrides[lang] = ov;
     }
 
-    final effectiveCommCat = (pref?.communicatorCategory != null &&
-            !item.alsoInCategories.contains(pref!.communicatorCategory))
-        ? pref.communicatorCategory!
+    // Reordering or hiding on the Response page saved 'responses' for every tile
+    // listed there, including greetings that have since left that page.
+    final prefCat = !item.isCustom &&
+            commCat == 'greetings' &&
+            pref?.communicatorCategory == 'responses'
+        ? null
+        : pref?.communicatorCategory;
+    final effectiveCommCat = (prefCat != null &&
+            !item.alsoInCategories.contains(prefCat))
+        ? prefCat
         : commCat;
 
     return CommunicationTile(

@@ -136,6 +136,34 @@ void main() {
     expect(await response(), containsAll([quick, form]));
   });
 
+  test('greetings show in Greeting; Response keeps only the ones that answer',
+      () async {
+    final inResponse = await response();
+    final inGreeting = await greeting();
+    expect(inResponse, hasLength(33));
+    expect(inGreeting, hasLength(25));
+    expect(inResponse.where((k) => k.startsWith('greetings.')), [
+      'greetings.thank_you',
+      'greetings.fine',
+      'greetings.sorry',
+      'greetings.please',
+      'greetings.no_problem',
+    ]);
+    expect(inResponse, containsAll(['home.what', 'home.today']));
+  });
+
+  test('greetings leave Response on phones that reordered or hid them there',
+      () async {
+    await tiles.reorderCategoryTiles(
+        'responses', ['greetings.hello', 'home.yes']);
+    await tiles.setTileHidden('greetings.peace', true,
+        categorySlug: 'responses');
+    expect(await response(), hasLength(33));
+    expect(await response(), isNot(contains('greetings.hello')));
+    expect(await greeting(), contains('greetings.hello'));
+    expect(await greeting(), isNot(contains('greetings.peace')));
+  });
+
   testWidgets('+ Add Word inside a folder puts the word in that folder',
       (tester) async {
     late int folderId;
