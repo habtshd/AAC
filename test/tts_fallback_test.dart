@@ -267,7 +267,7 @@ void main() {
       // Accessible visual feedback was triggered
       expect(audioService.visualFeedbackNotifier.value, isNotNull);
       expect(audioService.visualFeedbackNotifier.value, contains('ሰላም'));
-      expect(audioService.visualFeedbackNotifier.value, contains('Amharic voice not installed'));
+      expect(audioService.visualFeedbackNotifier.value, contains('የድምፅ ቅጂ አልተገኘም'));
     });
 
     test('5. Device with unsupported engine or network-required voice: rejects speech and triggers visual feedback', () async {

@@ -668,8 +668,7 @@ class AudioService {
             'No Tigrigna audio for "$text". Please add the Tigrigna recording.';
         break;
       default:
-        visualFeedbackNotifier.value =
-            'የድምፅ ቅጂ አልተገኘም: "$text" (Amharic voice not installed)';
+        visualFeedbackNotifier.value = 'የድምፅ ቅጂ አልተገኘም: "$text"';
         break;
     }
   }
