@@ -54,8 +54,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _registerMode = false;
-  bool _showForm = false; // false: the two-way chooser (caregiver / clinical)
-  bool _clinical = false;
+  bool _obscurePin = true;
   bool _showAdminCode = false;
   bool _changingPin = false;
   String? _error;
@@ -88,7 +87,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
     super.initState();
     if (widget.initialRegisterMode != null) {
       _registerMode = widget.initialRegisterMode!;
-      _showForm = true;
     }
     _load();
   }
@@ -143,7 +141,7 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
             phone: phone,
             pin: pin,
             displayName: _name.text.trim(),
-            clinical: _clinical,
+            clinical: false,
             adminCode: _showAdminCode ? _adminCode.text.trim() : '',
           );
         } else {
@@ -192,7 +190,6 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
       _error = null;
       _name.clear();
       _changingPin = false;
-      _showForm = false;
     });
   }
 
@@ -214,36 +211,46 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: scheme.surfaceContainerLowest,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          t('Profile & Account', 'መገለጫ እና መለያ', 'Ibsa fi Akkaawuntii',
-              'መግለጺን ኣካውንትን'),
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-                  children: [
-                    if (_error != null) _banner(_error!, isError: true),
-                    if (_status != null) _banner(_status!, isError: false),
-                    if (_account == null)
-                      ..._signedOut(scheme)
-                    else
-                      ..._signedIn(_account!, scheme),
-                  ],
+      backgroundColor: const Color(0xFFF3F6FB),
+      appBar: _account != null || canPop
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              title: Text(
+                _account != null
+                    ? (widget.lang == 'en' ? 'Profile & Account' : 'መገለጫ እና መለያ')
+                    : '',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            )
+          : null,
+      body: SafeArea(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (_error != null) _banner(_error!, isError: true),
+                        if (_status != null) _banner(_status!, isError: false),
+                        if (_account == null)
+                          ..._signedOut(scheme)
+                        else
+                          ..._signedIn(_account!, scheme),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -354,321 +361,300 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
 
   // ----------------------------------------------------------- signed out --
 
-  Widget _roleTile({
-    required Key key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool selected,
-    required VoidCallback onTap,
-    required ColorScheme scheme,
-  }) {
-    return Expanded(
-      child: InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: selected
-                ? scheme.primary.withValues(alpha: 0.10)
-                : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? scheme.primary : Colors.transparent,
-              width: 2,
+  List<Widget> _signedOut(ColorScheme scheme) {
+    final isEn = widget.lang == 'en';
+    String tr(String en, String am) => isEn ? en : am;
+    const brandBlue = Color(0xFF1D4ED8);
+    const ink = Color(0xFF0F172A);
+    const muted = Color(0xFF64748B);
+
+    InputDecoration inputStyle(String label, IconData icon, {Widget? suffix}) =>
+        InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon, size: 20, color: muted),
+          suffixIcon: suffix,
+          filled: true,
+          fillColor: const Color(0xFFF8FAFC),
+          counterText: '',
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: brandBlue, width: 1.8),
+          ),
+        );
+
+    Widget modePill({
+      required Key key,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          key: key,
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+          elevation: selected ? 1 : 0,
+          shadowColor: Colors.black.withValues(alpha: 0.08),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(11),
+            onTap: onTap,
+            child: Container(
+              height: 44,
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? ink : muted,
+                ),
+              ),
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: selected ? scheme.primary : scheme.outline),
-              const SizedBox(height: 8),
-              Text(title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 15)),
-              if (subtitle.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(subtitle,
-                    style: TextStyle(fontSize: 12, color: scheme.outline)),
-              ],
+        ),
+      );
+    }
+
+    return [
+      Center(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: brandBlue.withValues(alpha: 0.14),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              'assets/logo/app_logo_liquid_glass.png',
+              width: 68,
+              height: 68,
+              fit: BoxFit.cover,
+            ),
+          ),
         ),
       ),
-    );
-  }
-
-  List<Widget> _chooser(ColorScheme scheme) {
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
-    const label = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
-    return [
-      const SizedBox(height: 32),
-      Center(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Image.asset('assets/logo/app_logo_liquid_glass.png',
-              width: 88, height: 88, fit: BoxFit.cover),
-        ),
-      ),
-      const SizedBox(height: 20),
-      Text(
-        t('Welcome', 'እንኳን ደህና መጡ', 'Baga nagaan dhuftan', 'እንቋዕ ብደሓን መጻእኩም'),
+      const SizedBox(height: 16),
+      const Text(
+        'Ethio AAC',
         textAlign: TextAlign.center,
-        style: Theme.of(context)
-            .textTheme
-            .headlineSmall
-            ?.copyWith(fontWeight: FontWeight.w800),
-      ),
-      const SizedBox(height: 32),
-      SizedBox(
-        height: 56,
-        child: FilledButton(
-          key: const Key('account_register_caregiver'),
-          style: FilledButton.styleFrom(shape: shape, textStyle: label),
-          onPressed: () => setState(() {
-            _showForm = true;
-            _registerMode = true;
-            _clinical = false;
-            _error = null;
-          }),
-          child: Text(t('Create account', 'መለያ ፍጠር', 'Akkaawuntii uumi', 'ኣካውንት ፍጠር')),
-        ),
-      ),
-      const SizedBox(height: 12),
-      SizedBox(
-        height: 56,
-        child: OutlinedButton(
-          key: const Key('account_login_caregiver'),
-          style: OutlinedButton.styleFrom(shape: shape, textStyle: label),
-          onPressed: () => setState(() {
-            _showForm = true;
-            _registerMode = false;
-            _error = null;
-          }),
-          child: Text(t('Sign in', 'ግባ', 'Seeni', 'እተው')),
-        ),
-      ),
-      const SizedBox(height: 40),
-      Row(children: [
-        const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(t('For clinics', 'ለክሊኒኮች', 'Kiliinikaaf', 'ንክሊኒካት'),
-              style: TextStyle(color: scheme.outline)),
-        ),
-        const Expanded(child: Divider()),
-      ]),
-      const SizedBox(height: 8),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        children: [
-          TextButton(
-            key: const Key('account_register_clinical_org'),
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            onPressed: () => _openClinical(ClinicRegistrationScreen(api: _api)),
-            child: Text(t('Register a clinic', 'ክሊኒክ መዝግብ', 'Kiliinika galmeessi',
-                'ክሊኒክ መዝግብ')),
-          ),
-          TextButton(
-            key: const Key('account_login_clinical'),
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            onPressed: () => _openClinical(ClinicLoginScreen(api: _api)),
-            child: Text(t('Clinic sign in', 'የክሊኒክ መግቢያ', 'Seensa kiliinikaa',
-                'መእተዊ ክሊኒክ')),
-          ),
-        ],
-      ),
-    ];
-  }
-
-  List<Widget> _signedOut(ColorScheme scheme) {
-    if (!_showForm) return _chooser(scheme);
-    return [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          key: const Key('account_back_to_choice'),
-          onPressed: () => setState(() {
-            _showForm = false;
-            _error = null;
-          }),
-          icon: const Icon(Icons.arrow_back, size: 18),
-          label: Text(t('Back', 'ተመለስ', 'Duubatti', 'ተመለስ')),
+        style: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: ink,
         ),
       ),
       const SizedBox(height: 4),
-      Center(
-        child: Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [scheme.primary, scheme.tertiary],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+      Text(
+        _registerMode
+            ? tr('Create your account in one step', 'በአንድ እርምጃ መለያ ይፍጠሩ')
+            : tr('Sign in to continue', 'ለመቀጠል ይግቡ'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 14, color: muted),
+      ),
+      const SizedBox(height: 22),
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
             ),
-          ),
-          child: const Icon(Icons.person_rounded, color: Colors.white, size: 38),
-        ),
-      ),
-      const SizedBox(height: 16),
-      Center(
-        child: Text(
-          _registerMode
-              ? t('Create your account', 'መለያዎን ይፍጠሩ', 'Akkaawuntii kee uumi',
-                  'ኣካውንትካ ፍጠር')
-              : t('Welcome back', 'እንኳን ደህና መጡ', 'Baga nagaan deebitan',
-                  'እንቋዕ ደሓን መጻእኩም'),
-          style: Theme.of(context)
-              .textTheme
-              .headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-      ),
-      const SizedBox(height: 20),
-      SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<bool>(
-          key: const Key('account_mode_toggle'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-                value: false,
-                label: Text(t('Sign in', 'ግባ', 'Seeni', 'እተው'))),
-            ButtonSegment(
-                value: true,
-                label: Text(t('Create account', 'መለያ ፍጠር', 'Akkaawuntii uumi',
-                    'ኣካውንት ፍጠር'))),
           ],
-          selected: {_registerMode},
-          onSelectionChanged: (v) => setState(() {
-            _registerMode = v.first;
-            _error = null;
-          }),
         ),
-      ),
-      const SizedBox(height: 16),
-      _card(
-        scheme,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_registerMode)
-              _field(const Key('account_display_name'), _name,
-                  t('Your name', 'ስምዎ', 'Maqaa kee', 'ስምካ'),
-                  Icons.badge_outlined,
-                  maxLength: 60),
-            _field(
-              const Key('account_phone'),
-              _phone,
-              t('Phone number', 'ስልክ ቁጥር', 'Lakkoofsa bilbilaa', 'ቁጽሪ ስልኪ'),
-              Icons.phone_outlined,
-              type: TextInputType.phone,
-            ),
-            _field(
-              const Key('account_pin'),
-              _pin,
-              t('PIN (6+ characters)', 'ፒን (6+ ቁምፊ)', 'PIN (mallattoo 6+)',
-                  'ፒን (6+ ፊደል)'),
-              Icons.lock_outline,
-              obscure: true,
-            ),
-            if (_registerMode) ...[
-              const SizedBox(height: 2),
-              Row(
+            // Instant mode switch (Sign in | Create account)
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
                 children: [
-                  _roleTile(
-                    key: const Key('account_type_caregiver'),
-                    icon: Icons.person_outline,
-                    title: t('Personal', 'ግላዊ', 'Dhuunfaa', 'ውልቃዊ'),
-                    subtitle: '',
-                    selected: !_clinical,
-                    onTap: () => setState(() => _clinical = false),
-                    scheme: scheme,
+                  modePill(
+                    key: const Key('account_tab_signin'),
+                    label: tr('Sign in', 'ግባ'),
+                    selected: !_registerMode,
+                    onTap: () => setState(() {
+                      _registerMode = false;
+                      _error = null;
+                    }),
                   ),
-                  const SizedBox(width: 12),
-                  _roleTile(
-                    key: const Key('account_type_clinical'),
-                    icon: Icons.medical_services_outlined,
-                    title: _roleLabel('clinical'),
-                    subtitle: t('Needs approval', 'ፈቃድ ያስፈልጋል',
-                        'Eeyyama barbaada', 'ምርጋጽ የድሊ'),
-                    selected: _clinical,
-                    onTap: () => setState(() => _clinical = true),
-                    scheme: scheme,
+                  const SizedBox(width: 4),
+                  modePill(
+                    key: const Key('account_tab_register'),
+                    label: tr('Create account', 'መለያ ፍጠር'),
+                    selected: _registerMode,
+                    onTap: () => setState(() {
+                      _registerMode = true;
+                      _error = null;
+                    }),
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
+            ),
+            const SizedBox(height: 18),
+            if (_registerMode) ...[
+              TextField(
+                key: const Key('account_display_name'),
+                controller: _name,
+                maxLength: 60,
+                textInputAction: TextInputAction.next,
+                decoration: inputStyle(
+                  tr('Your name', 'ስምዎ'),
+                  Icons.person_outline_rounded,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              key: const Key('account_phone'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+              decoration: inputStyle(
+                tr('Phone number', 'ስልክ ቁጥር'),
+                Icons.phone_outlined,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('account_pin'),
+              controller: _pin,
+              obscureText: _obscurePin,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (!_busy) _submitAuth();
+              },
+              decoration: inputStyle(
+                tr('PIN (6+ characters)', 'ፒን (6+ ቁምፊ)'),
+                Icons.lock_outline_rounded,
+                suffix: IconButton(
+                  onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                  icon: Icon(
+                    _obscurePin
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 20,
+                    color: muted,
+                  ),
+                ),
+              ),
+            ),
+            if (_registerMode && _showAdminCode) ...[
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('account_admin_code'),
+                controller: _adminCode,
+                obscureText: true,
+                decoration: inputStyle(
+                  tr('Admin setup code', 'የአስተዳዳሪ ኮድ'),
+                  Icons.admin_panel_settings_outlined,
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                key: const Key('account_submit_btn'),
+                onPressed: _busy ? null : _submitAuth,
+                style: FilledButton.styleFrom(
+                  backgroundColor: brandBlue,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        _registerMode
+                            ? tr('Create account', 'መለያ ፍጠር')
+                            : tr('Sign in', 'ግባ'),
+                      ),
+              ),
+            ),
+            if (_registerMode) ...[
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
                   key: const Key('account_admin_code_toggle'),
                   onPressed: () =>
                       setState(() => _showAdminCode = !_showAdminCode),
-                  icon: Icon(
-                      _showAdminCode
-                          ? Icons.expand_less
-                          : Icons.vpn_key_outlined,
-                      size: 18),
-                  label: Text(t('I have an admin setup code',
-                      'የአስተዳዳሪ ማዋቀሪያ ኮድ አለኝ', 'Koodii qindaa\'ina bulchaa qaba',
-                      'ኮድ ምድላው ኣመሓዳሪ ኣለኒ')),
+                  child: Text(
+                    _showAdminCode
+                        ? tr('Hide setup code', 'ኮድ ደብቅ')
+                        : tr('Have a setup code?', 'የማዋቀሪያ ኮድ አለዎት?'),
+                    style: const TextStyle(fontSize: 12.5, color: muted),
+                  ),
                 ),
               ),
-              if (_showAdminCode)
-                _field(
-                  const Key('account_admin_code'),
-                  _adminCode,
-                  t('Admin setup code', 'የአስተዳዳሪ ማዋቀሪያ ኮድ',
-                      'Koodii qindaa\'ina bulchaa', 'ኮድ ምድላው ኣመሓዳሪ'),
-                  Icons.admin_panel_settings_outlined,
-                  obscure: true,
-                ),
             ],
-            const SizedBox(height: 6),
-            _primaryButton(
-              const Key('account_submit_btn'),
-              _registerMode
-                  ? t('Create account', 'መለያ ፍጠር', 'Akkaawuntii uumi',
-                      'ኣካውንት ፍጠር')
-                  : t('Sign in', 'ግባ', 'Seeni', 'እተው'),
-              _busy ? null : _submitAuth,
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 20),
-            if (!_registerMode)
-              _actionTile(
-                key: const Key('account_clinical_signin_from_form'),
-                icon: Icons.medical_services_outlined,
-                label: t(
-                  'Clinical caregiver / Clinic sign in',
-                  'የክሊኒክ አሳዳጊ / ክሊኒክ መግቢያ',
-                  'Seensa kunuunsaa kiliinikaa',
-                  'መእተዊ ኣላዪ ክሊኒክ / ክሊኒክ',
-                ),
-                onTap: () => _openClinical(ClinicLoginScreen(api: _api)),
-              )
-            else
-              _actionTile(
-                key: const Key('account_register_clinic_from_form'),
-                icon: Icons.business_outlined,
-                label: t(
-                  'Register a clinic',
-                  'ክሊኒክ መዝግብ',
-                  'Kiliinika galmeessi',
-                  'ክሊኒክ መዝግብ',
-                ),
-                onTap: () =>
-                    _openClinical(ClinicRegistrationScreen(api: _api)),
-              ),
           ],
         ),
+      ),
+      const SizedBox(height: 16),
+      // Clean one-tap clinic links
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          TextButton.icon(
+            key: const Key('account_login_clinical'),
+            onPressed: () => _openClinical(ClinicLoginScreen(api: _api)),
+            icon: const Icon(Icons.medical_services_outlined, size: 17),
+            label: Text(
+              tr('Clinic sign in', 'የክሊኒክ መግቢያ'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          TextButton.icon(
+            key: const Key('account_register_clinical_org'),
+            onPressed: () => _openClinical(ClinicRegistrationScreen(api: _api)),
+            icon: const Icon(Icons.business_outlined, size: 17),
+            label: Text(
+              tr('Register clinic', 'ክሊኒክ መዝግብ'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
     ];
   }

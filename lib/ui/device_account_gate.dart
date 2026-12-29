@@ -78,74 +78,13 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
     setState(() => _ready = ready);
   }
 
-  Future<void> _openAuth({required bool register}) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AccountProfileScreen(
-          initialRegisterMode: register,
-          popWhenSignedIn: true,
-        ),
-      ),
-    );
-    if (_api.hasToken) {
-      try {
-        final plan = await _api.plan();
-        await ref.read(subscriptionProvider.notifier).applyPlan(plan);
-      } on AccountApiException {
-        // Fetched again at the next start.
-      }
-    }
-    if (mounted) await _check();
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_ready == true) return widget.child;
     if (_ready == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('አካውንት ይፍጠሩ\nCreate your account',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  const Text(
-                      'An account is needed to use the app. The free trial lasts '
-                      '30 days. You need internet only for this step.',
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('account_required_sign_in'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(64)),
-                    onPressed: () => _openAuth(register: false),
-                    child: const Text('Sign in'),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    key: const Key('account_required_create_account'),
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56)),
-                    onPressed: () => _openAuth(register: true),
-                    child: const Text('Create account'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return const AccountProfileScreen(initialRegisterMode: false);
   }
 }
 
