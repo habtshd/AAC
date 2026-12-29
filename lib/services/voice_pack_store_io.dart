@@ -4,17 +4,32 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'voice_pack_store.dart' show kVoicePackCompleteMarker;
+
 // Android / desktop: one MP3 file per clip under <appSupport>/voice_packs/<packId>/.
 
 Directory? _root;
 
+/// Packs whose folder was already created by this run, so saving ~1250 clips
+/// does not check the folder every time.
+final Map<String, Future<void>> _createdDirs = {};
+
+int _tmpCounter = 0;
+
+/// Folder of [packId]; it may not exist yet.
 Future<Directory> _packDir(String packId) async {
-  _root ??= Directory('${(await getApplicationSupportDirectory()).path}/voice_packs');
-  final dir = Directory('${_root!.path}/$packId');
-  if (!await dir.exists()) {
-    await dir.create(recursive: true);
+  _root ??= Directory(
+      '${(await getApplicationSupportDirectory()).path}/voice_packs');
+  return Directory('${_root!.path}/$packId');
+}
+
+Future<void> _ensureDir(String packId, Directory dir) async {
+  try {
+    await (_createdDirs[packId] ??= dir.create(recursive: true));
+  } catch (_) {
+    _createdDirs.remove(packId);
+    rethrow;
   }
-  return dir;
 }
 
 Future<Source?> readVoicePackSourceImpl(String packId, String filename) async {
@@ -54,17 +69,49 @@ Future<void> storeVoicePackFileImpl(
   Uint8List bytes,
 ) async {
   final dir = await _packDir(packId);
-  final file = File('${dir.path}/$filename');
-  final tmp = File('${file.path}.part');
-  await tmp.writeAsBytes(bytes, flush: true);
-  await tmp.rename(file.path);
+  for (var attempt = 1;; attempt++) {
+    try {
+      await _ensureDir(packId, dir);
+      await _writeAtomically(dir, filename, bytes);
+      return;
+    } on FileSystemException {
+      if (attempt == 4) rethrow;
+      // The folder may have been deleted, or (on Windows) the clip may be
+      // open or being replaced by another writer for a moment.
+      _createdDirs.remove(packId);
+      await Future<void>.delayed(Duration(milliseconds: 20 * attempt));
+    }
+  }
+}
+
+Future<void> _writeAtomically(
+    Directory dir, String filename, Uint8List bytes) async {
+  // Unique per write, so two writers of one clip never share a file. The
+  // counter restarts with the app, so files left by a crash get reused.
+  final tmp = File('${dir.path}/${_tmpCounter++}.part');
+  try {
+    // Clips are verified by hash, so only the marker needs a slow flush.
+    await tmp.writeAsBytes(bytes, flush: filename == kVoicePackCompleteMarker);
+    await tmp.rename('${dir.path}/$filename');
+  } catch (_) {
+    try {
+      await tmp.delete();
+    } catch (_) {}
+    rethrow;
+  }
 }
 
 Future<void> deleteVoicePackImpl(String packId) async {
+  _createdDirs.remove(packId);
   try {
     final dir = await _packDir(packId);
-    if (await dir.exists()) {
-      await dir.delete(recursive: true);
-    }
-  } catch (_) {}
+    // Marker first: a half-finished delete must not look like a full pack.
+    final marker = File('${dir.path}/$kVoicePackCompleteMarker');
+    if (await marker.exists()) await marker.delete();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  } catch (_) {
+  } finally {
+    // A save running at the same time may have cached the folder again.
+    _createdDirs.remove(packId);
+  }
 }

@@ -2,17 +2,28 @@
 
     python tool/upload_voice_packs.py --dry-run   # count only, sends nothing
     python tool/upload_voice_packs.py             # upload
+    python tool/upload_voice_packs.py --verify    # check the published packs, changes nothing
 
-Needs these environment variables (the same values the Worker uses):
+--verify downloads every published clip and compares it with its pack's
+published list. It needs only NEON_S3_ENDPOINT (and NEON_S3_BUCKET if it is not
+aac-media), no secret keys, and exits 1 if anything is missing or different.
+
+Uploading needs these environment variables (the same values the Worker uses):
 NEON_S3_ENDPOINT, NEON_S3_ACCESS_KEY_ID, NEON_S3_SECRET_ACCESS_KEY,
 and optionally NEON_S3_BUCKET (aac-media) and NEON_S3_REGION.
 
-Safe to run again: unchanged files are skipped. A pack whose sounds changed gets
+Safe to run again: a file is skipped only when the stored copy has the same
+SHA-256, so wrong copies are repaired. Each pack goes up as clips, then its list,
+and the catalog comes last. Before a list is published every clip is downloaded
+and checked; bad ones are sent once more, and if any still differ the script
+stops without publishing that list. If a run stops early, run it again: until
+then some new clips may sit beside the old list and fail the app's check. A pack whose sounds changed gets
 a new version, and the app then shows an update icon to people who have it.
 """
 import datetime
 import hashlib
 import hmac
+import http.client
 import json
 import os
 import pathlib
@@ -92,20 +103,54 @@ def upload(key, body, content_type="audio/mpeg"):
         raise SystemExit(f"Upload refused ({status}) for {key}. Check the keys and region.")
 
 
-def live_manifest(pack):
-    """The pack's published file list, or an empty one before its first upload."""
+def public_get(key):
+    """Downloads one object without keys. None when it does not exist."""
     endpoint = os.environ["NEON_S3_ENDPOINT"].rstrip("/")
     bucket = os.environ.get("NEON_S3_BUCKET", "aac-media")
+    url = f"{endpoint}/{bucket}/{urllib.parse.quote(key)}"
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as res:
+                return res.read()
+        except (OSError, http.client.HTTPException) as e:
+            code = getattr(e, "code", None)
+            if code == 404:
+                return None
+            if attempt == 3 or (code and code < 500 and code != 429):
+                raise OSError(f"could not read {key}: {e}") from e
+        time.sleep(2 ** attempt)
+
+
+def live_manifest(pack):
+    """The pack's published file list, or an empty one before its first upload."""
     try:
-        with urllib.request.urlopen(
-                f"{endpoint}/{bucket}/voice_packs/{pack}.manifest.json", timeout=60) as res:
-            return json.load(res)
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return {}
-        raise SystemExit(f"Could not read the published {pack} list ({e.code}).")
-    except OSError as e:
+        body = public_get(f"voice_packs/{pack}.manifest.json")
+        return {} if body is None else json.loads(body)
+    except (OSError, ValueError) as e:
         raise SystemExit(f"Could not read the published {pack} list: {e}")
+
+
+def clip_problem(pack, name, sha256):
+    """What is wrong with the stored clip, or None when its content matches."""
+    try:
+        body = public_get(f"voice_packs/{pack}/{name}")
+    except OSError as e:
+        return str(e)
+    if body is None:
+        return "missing"
+    return None if hashlib.sha256(body).hexdigest() == sha256 else "different content"
+
+
+def find_bad(pack, entries):
+    """Checks clips in parallel. Returns {name: problem} for the bad ones."""
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        problems = pool.map(lambda e: clip_problem(pack, e["name"], e["sha256"]), entries)
+        return {e["name"]: problem for e, problem in zip(entries, problems) if problem}
+
+
+def print_bad(pack, bad):
+    for name, problem in sorted(bad.items()):
+        print(f"  BAD {pack}/{name}: {problem}", flush=True)
 
 
 def pack_version(entries, live):
@@ -117,24 +162,70 @@ def pack_version(entries, live):
 
 
 def upload_clip(job):
-    pack, path, unchanged = job
-    key = f"voice_packs/{pack}/{path.name}"
-    if unchanged:
-        status, headers = request("HEAD", key)
-        if status == 200 and headers.get("Content-Length") == str(path.stat().st_size):
-            return
-    upload(key, path.read_bytes())
+    """Sends one clip unless the stored copy is already right. True when sent."""
+    pack, entry, body, unchanged = job
+    if unchanged and clip_problem(pack, entry["name"], entry["sha256"]) is None:
+        return False
+    upload(f"voice_packs/{pack}/{entry['name']}", body)
+    return True
+
+
+def confirm_clips(pack, entries, bodies):
+    """Stops the run unless every stored clip matches the list about to go live."""
+    bad = find_bad(pack, entries)
+    if not bad:
+        return
+    print(f"  {len(bad)} stored clips are wrong, sending them again", flush=True)
+    again = [e for e in entries if e["name"] in bad]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda e: upload(f"voice_packs/{pack}/{e['name']}", bodies[e["name"]]), again))
+    bad = find_bad(pack, again)
+    if bad:
+        print_bad(pack, bad)
+        raise SystemExit(f"Stopped: {len(bad)} {pack} clips are still wrong in storage. "
+                         f"The {pack} list and the catalog were not published. Run the script again.")
+
+
+def verify():
+    """Compares every published clip with its pack's published list. Read only."""
+    if not os.environ.get("NEON_S3_ENDPOINT"):
+        raise SystemExit("Set NEON_S3_ENDPOINT first.")
+    checked = problems = 0
+    for pack in LABELS:
+        try:
+            entries = live_manifest(pack).get("files", [])
+        except SystemExit as e:
+            print(f"{pack}: {e}", flush=True)
+            problems += 1
+            continue
+        if not entries:
+            print(f"{pack}: no published list", flush=True)
+            problems += 1
+            continue
+        bad = find_bad(pack, entries)
+        print(f"{pack}: {len(entries)} clips checked, {len(bad)} bad", flush=True)
+        print_bad(pack, bad)
+        checked += len(entries)
+        problems += len(bad)
+    print(f"Total: {checked} clips checked, {problems} problems.")
+    if problems:
+        raise SystemExit(1)
 
 
 def main():
+    if "--verify" in sys.argv:
+        verify()
+        return
     dry_run = "--dry-run" in sys.argv
     catalog = []
     for pack, label in LABELS.items():
         files = pack_files(pack)
         if not files:
             raise SystemExit(f"No audio found for {pack}.")
-        entries = [{"name": p.name, "size": p.stat().st_size,
-                    "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]
+        # Read once: the bytes hashed here are exactly the bytes sent below.
+        bodies = {p.name: p.read_bytes() for p in files}
+        entries = [{"name": name, "size": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+                   for name, body in bodies.items()]
         total = sum(e["size"] for e in entries)
         print(f"{pack}: {len(files)} files, {total / 1e6:.0f} MB", flush=True)
         if dry_run:
@@ -147,10 +238,15 @@ def main():
         lang, gender = pack.split("_")
         catalog.append({"id": pack, "lang": lang, "gender": gender, "label": label,
                         "version": version, "fileCount": len(files), "totalBytes": total})
+        jobs = [(pack, e, bodies[e["name"]], e["name"] in unchanged) for e in entries]
+        sent = 0
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for done, _ in enumerate(pool.map(upload_clip, [(pack, p, p.name in unchanged) for p in files]), 1):
+            for done, was_sent in enumerate(pool.map(upload_clip, jobs), 1):
+                sent += was_sent
                 if done % 200 == 0:
                     print(f"  {done}/{len(files)}", flush=True)
+        print(f"  {sent} sent, checking all {len(files)} stored clips", flush=True)
+        confirm_clips(pack, entries, bodies)
         upload(f"voice_packs/{pack}.manifest.json",
                json.dumps({"version": version, "files": entries, "totalBytes": total}).encode(), "application/json")
     if dry_run:

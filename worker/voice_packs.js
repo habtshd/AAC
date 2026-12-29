@@ -20,6 +20,23 @@ const VALID_PACKS = new Set([
 ]);
 
 const SAFE_MP3 = /^[a-zA-Z0-9_.-]+\.mp3$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+// Waits before the 2nd and 3rd storage attempt.
+const RETRY_DELAYS_MS = [150, 400];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// One pack is ~1250 clip requests, so a successful PRO check is remembered
+// briefly in this isolate. Only a hash of the credentials is kept.
+const AUTH_TTL_MS = 60_000;
+const AUTH_MAX_ENTRIES = 500;
+const authorizedUntil = new Map();
+
+async function sha256Hex(data) {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 function s3Base(env) {
   const endpoint = String(env.NEON_S3_ENDPOINT || '').replace(/\/+$/, '');
@@ -35,7 +52,8 @@ async function fetchS3Object(env, objectKey, fresh = false) {
   const url = `${s3Base(env)}/${objectKey}`;
   const init = fresh ? { cache: 'no-store' } : undefined;
   let lastStatus = 502;
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= RETRY_DELAYS_MS.length + 1; attempt++) {
+    if (attempt > 1) await sleep(RETRY_DELAYS_MS[attempt - 2]);
     try {
       const resp = await fetch(url, init);
       if (resp.ok) return { resp, status: 200 };
@@ -66,6 +84,55 @@ async function requireProAccount(request, env, sql, { authenticate, json }, head
     };
   }
   return { ok: true, acct };
+}
+
+/**
+ * requireProAccount for the clip route, remembering successes for a minute.
+ * The key covers what authenticate() and the device limit identify a caller
+ * by: the token and the installation. Refusals are never remembered.
+ */
+async function requireProForClip(request, env, sql, deps, headers) {
+  const token = request.headers.get('Authorization') || '';
+  if (!token) return requireProAccount(request, env, sql, deps, headers);
+  const installId = request.headers.get('X-AAC-Install-Id') || '';
+  const key = await sha256Hex(JSON.stringify([token, installId]));
+  const now = Date.now();
+  if ((authorizedUntil.get(key) ?? 0) > now) return { ok: true };
+  authorizedUntil.delete(key);
+
+  const auth = await requireProAccount(request, env, sql, deps, headers);
+  if (auth.ok) {
+    // Insertion order is age order, so the first key is the oldest.
+    if (authorizedUntil.size >= AUTH_MAX_ENTRIES) {
+      authorizedUntil.delete(authorizedUntil.keys().next().value);
+    }
+    authorizedUntil.set(key, now + AUTH_TTL_MS);
+  }
+  return auth;
+}
+
+/**
+ * Downloads a clip and checks it against its expected SHA-256, fetching once
+ * more if it differs or the transfer breaks.
+ * Returns { bytes, verified } or { bytes: null, status }.
+ */
+async function fetchVerifiedClip(env, objectKey, sha256) {
+  let bytes = null;
+  let status = 502;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const got = await fetchS3Object(env, objectKey, true);
+    if (!got.resp) {
+      status = got.status;
+      break; // fetchS3Object already retried.
+    }
+    try {
+      bytes = await got.resp.arrayBuffer();
+    } catch {
+      continue;
+    }
+    if ((await sha256Hex(bytes)) === sha256) return { bytes, verified: true };
+  }
+  return { bytes, verified: false, status };
 }
 
 export async function handleVoicePackRoutes(request, env, url, headers, sql, deps) {
@@ -124,22 +191,62 @@ export async function handleVoicePackRoutes(request, env, url, headers, sql, dep
     if (!SAFE_MP3.test(filename) || filename.includes('..')) {
       return json({ error: 'Invalid filename.' }, 400, headers);
     }
-    const auth = await requireProAccount(request, env, sql, deps, headers);
+    const auth = await requireProForClip(request, env, sql, deps, headers);
     if (!auth.ok) return auth.response;
-    const { resp: upstream, status } = await fetchS3Object(env, `voice_packs/${packId}/${filename}`, url.searchParams.has('v'));
-    if (!upstream) {
-      return status === 404
+
+    const objectKey = `voice_packs/${packId}/${filename}`;
+    const clipHeaders = {
+      ...headers,
+      'Content-Type': 'audio/mpeg',
+      'Cache-Control': 'private, max-age=31536000, immutable',
+    };
+    const clipError = (status) =>
+      status === 404
         ? json({ error: 'Voice clip not found.' }, 404, headers)
         : json({ error: 'Voice clip storage is temporarily unavailable.' }, status, headers);
+
+    const version = (url.searchParams.get('v') || '').toLowerCase();
+    // Any extra parameter (the app retries with r=1) asks for a new copy.
+    const bypass = [...url.searchParams.keys()].some((name) => name !== 'v');
+
+    if (SHA256_HEX.test(version)) {
+      // Only reached after authorization; the key's host is not a public URL.
+      const cache = typeof caches !== 'undefined' ? caches.default : null;
+      const cacheKey = new Request(`https://voice-packs.cache/${packId}/${filename}/${version}`);
+      if (cache && !bypass) {
+        const hit = await cache.match(cacheKey).catch(() => null);
+        if (hit) return new Response(hit.body, { status: 200, headers: clipHeaders });
+      }
+
+      const clip = await fetchVerifiedClip(env, objectKey, version);
+      if (!clip.bytes) return clipError(clip.status);
+      if (!clip.verified) {
+        // Never let a wrong copy be kept for a year; the app checks and retries.
+        return new Response(clip.bytes, {
+          status: 200,
+          headers: { ...clipHeaders, 'Cache-Control': 'no-store' },
+        });
+      }
+      if (cache) {
+        const stored = cache
+          .put(
+            cacheKey,
+            new Response(clip.bytes, {
+              headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
+            }),
+          )
+          .catch(() => {});
+        // Without an execution context the write must finish before replying.
+        if (typeof deps.ctx?.waitUntil === 'function') deps.ctx.waitUntil(stored);
+        else await stored;
+      }
+      return new Response(clip.bytes, { status: 200, headers: clipHeaders });
     }
-    return new Response(upstream.body, {
-      status: 200,
-      headers: {
-        ...headers,
-        'Content-Type': 'audio/mpeg',
-        'Cache-Control': 'private, max-age=31536000, immutable',
-      },
-    });
+
+    const fresh = url.searchParams.has('v') || bypass;
+    const { resp: upstream, status } = await fetchS3Object(env, objectKey, fresh);
+    if (!upstream) return clipError(status);
+    return new Response(upstream.body, { status: 200, headers: clipHeaders });
   }
 
   return json({ error: 'Not Found' }, 404, headers);

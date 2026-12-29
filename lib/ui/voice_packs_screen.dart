@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -145,10 +147,121 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   final Set<String> _downloaded = {};
   final Set<String> _updates = {};
 
+  static const _autoRetryDelays = [Duration(seconds: 2), Duration(seconds: 4)];
+  static const _uiInterval = Duration(milliseconds: 100);
+
+  /// Download state on screen; trails [_latest] by at most [_uiInterval].
+  late VoicePackDownloadsState _downloads;
+  late VoicePackDownloadsState _latest;
+  Timer? _uiTimer;
+
+  /// Automatic resumes already used per pack, and the ones waiting to start.
+  final Map<String, int> _autoRetries = {};
+  final Map<String, Timer> _retryTimers = {};
+
+  /// Progress kept on screen while a pack waits to start or resume.
+  final Map<String, VoicePackProgress> _held = {};
+
+  final Set<String> _starting = {};
+  final Map<String, Future<void>> _runs = {};
+
   @override
   void initState() {
     super.initState();
+    _downloads = _latest = ref.read(voicePackDownloadsProvider);
+    ref.listenManual<VoicePackDownloadsState>(
+      voicePackDownloadsProvider,
+      _onDownloadsChanged,
+    );
     _loadCatalog();
+  }
+
+  @override
+  void dispose() {
+    _uiTimer?.cancel();
+    for (final timer in _retryTimers.values) {
+      timer.cancel();
+    }
+    super.dispose();
+  }
+
+  void _onDownloadsChanged(
+    VoicePackDownloadsState? prev,
+    VoicePackDownloadsState next,
+  ) {
+    final before = prev ?? _latest;
+    _latest = next;
+
+    for (final MapEntry(key: id, value: error) in next.errors.entries) {
+      if (identical(before.errors[id], error)) continue;
+      debugPrint('Voice pack $id download failed: $error');
+      _scheduleAutoRetry(id, error, before.progress[id]);
+    }
+    for (final id in before.progress.keys) {
+      if (next.progress.containsKey(id) || next.errors.containsKey(id)) {
+        continue;
+      }
+      _held.remove(id);
+      _autoRetries.remove(id);
+    }
+    if (before.completedVersion != next.completedVersion) {
+      _refreshLocalStatuses();
+    }
+
+    // Clips finish many times a second: only plain progress is throttled.
+    final onlyProgress = !identical(before.progress, next.progress) &&
+        identical(before.errors, next.errors) &&
+        before.completedVersion == next.completedVersion &&
+        before.progress.length == next.progress.length &&
+        before.progress.keys.every(next.progress.containsKey);
+    if (onlyProgress) {
+      _uiTimer ??= Timer(_uiInterval, _showLatest);
+    } else {
+      _showLatest();
+    }
+  }
+
+  void _showLatest() {
+    _uiTimer?.cancel();
+    _uiTimer = null;
+    if (mounted) setState(() => _downloads = _latest);
+  }
+
+  void _scheduleAutoRetry(String id, Object error, VoicePackProgress? last) {
+    final used = _autoRetries[id] ?? 0;
+    final pack = _packs.where((p) => p.id == id).firstOrNull;
+    if (pack == null ||
+        used >= _autoRetryDelays.length ||
+        !_isTransient(error)) {
+      _held.remove(id);
+      _autoRetries.remove(id);
+      return;
+    }
+    _autoRetries[id] = used + 1;
+    final held = _held[id];
+    if (last != null &&
+        (held == null || last.completedFiles >= held.completedFiles)) {
+      _held[id] = last;
+    }
+    _retryTimers[id]?.cancel();
+    _retryTimers[id] = Timer(_autoRetryDelays[used], () {
+      _retryTimers.remove(id);
+      if (!mounted) return;
+      if (identical(_latest.errors[id], error)) {
+        _start(pack);
+      } else {
+        setState(() => _held.remove(id));
+      }
+    });
+  }
+
+  /// What the pack's card shows. A resumed download first re-checks the clips
+  /// it already has, so the bar stays put until it gets past them.
+  VoicePackProgress? _shownProgress(String id) {
+    final active = _downloads.progress[id];
+    final held = _held[id];
+    if (active == null || held == null) return active ?? held;
+    return active.completedFiles >= held.completedFiles ? active : held;
   }
 
   Future<void> _refreshLocalStatuses() async {
@@ -207,6 +320,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
         _loading = false;
       });
     } catch (e) {
+      debugPrint('Voice pack catalog failed: $e');
       if (!mounted) return;
       final status = e is DioException ? e.response?.statusCode : null;
       setState(() {
@@ -223,90 +337,137 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     }
   }
 
-  void _download(VoicePackInfo pack) {
+  Future<void> _download(VoicePackInfo pack) async {
+    final id = pack.id;
+    if (_starting.contains(id) ||
+        _held.containsKey(id) ||
+        _latest.isDownloading(id)) {
+      return;
+    }
     setState(() => _error = null);
-    ref
-        .read(voicePackDownloadsProvider.notifier)
-        .startDownload(pack, serviceOverride: widget.service);
+    _autoRetries.remove(id);
+
+    // A cancelled run still winding down would clear the new run's state.
+    final previous = _runs[id];
+    if (previous != null) {
+      _starting.add(id);
+      setState(() {
+        _held[id] = VoicePackProgress(
+          completedFiles: 0,
+          totalFiles: pack.fileCount,
+          downloadedBytes: 0,
+          totalBytes: pack.totalBytes,
+        );
+      });
+      await previous;
+      if (!mounted || !_starting.remove(id)) return;
+    }
+    _start(pack);
   }
 
-  String _describeDownloadError(Object e) {
+  void _start(VoicePackInfo pack) {
+    late final Future<void> run;
+    run = ref
+        .read(voicePackDownloadsProvider.notifier)
+        .startDownload(pack, serviceOverride: widget.service)
+        .whenComplete(() {
+      if (identical(_runs[pack.id], run)) _runs.remove(pack.id);
+    });
+    _runs[pack.id] = run;
+  }
+
+  Future<void> _retryFailed() async {
+    if (_error != null || _packs.isEmpty) {
+      await _loadCatalog();
+      if (!mounted || _error != null || _packs.isEmpty) return;
+    }
+    final failed =
+        _packs.where((p) => _latest.errors.containsKey(p.id)).toList();
+    if (failed.isEmpty) {
+      ref.read(voicePackDownloadsProvider.notifier).clearErrors();
+      return;
+    }
+    for (final pack in failed) {
+      _download(pack);
+    }
+  }
+
+  static bool _isSaveFailure(Object e) {
+    if (e is StateError) return e.message.startsWith('Could not save');
+    // dart:io file errors, matched by name because this page also runs on web.
+    return RegExp(r'^(FileSystem|Path\w+|MissingPlatformDirectory)Exception')
+        .hasMatch(e.toString());
+  }
+
+  static bool _isConnectionProblem(Object e) =>
+      e is TimeoutException ||
+      (e is DioException &&
+          (e.response?.statusCode == null || e.response?.statusCode == 408));
+
+  /// Failures worth resuming without asking the user.
+  static bool _isTransient(Object e) {
+    if (_isSaveFailure(e)) return false;
     if (e is DioException) {
+      if (e.type == DioExceptionType.cancel ||
+          e.type == DioExceptionType.badCertificate) {
+        return false;
+      }
       final status = e.response?.statusCode;
-      if (status == 401) {
-        return _text(
-          'Your session expired. Please sign in again and retry.',
-          'መግቢያዎ ጊዜው አልፏል። እባክዎ እንደገና ይግቡና ይሞክሩ።',
-          'Yeroon seenaa keessanii dhumeera. Irra deebi\'aa seenaa yaalaa.',
-          'እቲ መእተዊ ግዚኡ ሓሊፉ። በጃኹም እንደገና እተዉ እሞ ፈትኑ።',
-        );
-      }
-      if (status == 403) {
-        return _text(
-          'This voice pack needs PRO.',
-          'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
-          'Kuusaan sagalee kun PRO barbaada.',
-          'እዚ ጥቕል ድምፂ PRO የድልዮ።',
-        );
-      }
-      if (status == 404) {
-        return _text(
-          'A voice file is missing on the server (404). Tap Download again to resume or contact support.',
-          'አንድ የድምፅ ፋይል በሰርቨሩ ላይ አልተገኘም (404)። ለመቀጠል እንደገና ይሞክሩ።',
-          'Faayiliin sagalee tokko sarvaraa irratti hin argamne (404). Itti fufuuf irra deebi\'aa yaalaa.',
-          'ሓደ ናይ ድምፂ ፋይል ኣብ ሰርቨር ኣይተረኽበን (404)። ንምቕፃል እንደገና ፈትኑ።',
-        );
-      }
-      if (status == 429) {
-        return _text(
-          'Server is busy (429). Please wait a moment and tap Download again to resume.',
-          'ሰርቨሩ በስራ ተጠምዷል (429)። ትንሽ ይጠብቁና ለመቀጠል እንደገና ይሞክሩ።',
-          'Sarvarri hojiin muddameera (429). Xiqqoo eegaa irra deebi\'aa yaalaa.',
-          'ሰርቨር ብስራሕ ተፀቂጡ ኣሎ (429)። ቁሩብ ተፀበዩ እሞ ንምቕፃል እንደገና ፈትኑ።',
-        );
-      }
-      if (status != null && status >= 500) {
-        return _text(
-          'Server error ($status). Tap Download again to resume where it stopped.',
-          'የሰርቨር ስህተት ($status)። ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
-          'Dogoggora sarvaraa ($status). Bakka dhaabbatee itti fufuuf irra deebi\'aa yaalaa.',
-          'ናይ ሰርቨር ጌጋ ($status)። ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
-        );
-      }
-      if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.sendTimeout) {
-        return _text(
-          'Connection timed out. Tap Download again to resume where it stopped.',
-          'ግንኙነቱ ጊዜው አልፏል። ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
-          'Quunnamtiin yeroo isaa darbeera. Bakka dhaabbatee itti fufuuf irra deebi\'aa yaalaa.',
-          'እቲ ርክብ ግዚኡ ሓሊፉ። ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
-        );
-      }
+      return _isConnectionProblem(e) ||
+          status == 429 ||
+          (status != null && status >= 500);
+    }
+    return e is TimeoutException || e is StateError;
+  }
+
+  /// A plain message for the user; the real error goes to the debug log.
+  String _describeDownloadError(Object e) {
+    final status = e is DioException ? e.response?.statusCode : null;
+    if (status == 401) {
       return _text(
-        'Download failed. Check your internet and tap Download again to resume.',
-        'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና ካቆመበት ለመቀጠል እንደገና ይሞክሩ።',
-        'Buusuun hin milkoofne. Interneetii keessan ilaalaa itti fufuuf irra deebi\'aa yaalaa.',
-        'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ ካብ ዝተቋረፀሉ ንምቕፃል እንደገና ፈትኑ።',
+        'Your session expired. Please sign in again and retry.',
+        'መግቢያዎ ጊዜው አልፏል። እባክዎ እንደገና ይግቡና ይሞክሩ።',
+        'Yeroon seenaa keessanii dhumeera. Irra deebi\'aa seenaa yaalaa.',
+        'እቲ መእተዊ ግዚኡ ሓሊፉ። በጃኹም እንደገና እተዉ እሞ ፈትኑ።',
       );
     }
-    if (e is StateError) {
+    if (status == 403) {
       return _text(
-        'Download interrupted: ${e.message}. Tap Download again to resume.',
-        'ማውረድ ተቋርጧል: ${e.message}። ለመቀጠል እንደገና ይሞክሩ።',
-        'Buusuun addaan cite: ${e.message}. Itti fufuuf irra deebi\'aa yaalaa.',
-        'ምውራድ ተቋሪፁ: ${e.message}። ንምቕፃል እንደገና ፈትኑ።',
+        'This voice pack needs PRO.',
+        'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
+        'Kuusaan sagalee kun PRO barbaada.',
+        'እዚ ጥቕል ድምፂ PRO የድልዮ።',
+      );
+    }
+    if (_isSaveFailure(e)) {
+      return _text(
+        'Could not save the sounds. Your storage may be full. Free some space and retry.',
+        'ድምፆቹን ማስቀመጥ አልተቻለም። ማከማቻዎ ሞልቶ ሊሆን ይችላል። ቦታ ያስለቅቁና እንደገና ይሞክሩ።',
+        'Sagaleewwan olkaa\'uun hin danda\'amne. Kuusaan keessan guutee ta\'uu danda\'a. Bakka banaatii irra deebi\'aa yaalaa.',
+        'ነቶም ድምፅታት ምዕቃብ ኣይተኻእለን። መኽዘንኩም መሊኡ ክኸውን ይኽእል። ቦታ ኣልቅቑ እሞ እንደገና ፈትኑ።',
+      );
+    }
+    if (_isConnectionProblem(e)) {
+      return _text(
+        'Connection problem. Downloaded sounds are kept. Check your internet and retry to continue.',
+        'የግንኙነት ችግር አለ። የወረዱት ድምፆች ተቀምጠዋል። ኢንተርኔትዎን ያረጋግጡና ለመቀጠል እንደገና ይሞክሩ።',
+        'Rakkoon quunnamtii jira. Sagaleewwan buufaman olkaa\'amaniiru. Interneetii keessan ilaalaatii itti fufuuf irra deebi\'aa yaalaa.',
+        'ናይ ርክብ ፀገም ኣሎ። ዝወረዱ ድምፅታት ተዓቂቦም ኣለዉ። ኢንተርኔትኩም ኣረጋግጹ እሞ ንምቕፃል እንደገና ፈትኑ።',
       );
     }
     return _text(
-      'Download failed: $e. Tap Download again to resume.',
-      'ማውረድ አልተሳካም: $e። ለመቀጠል እንደገና ይሞክሩ።',
-      'Buusuun hin milkoofne: $e. Itti fufuuf irra deebi\'aa yaalaa.',
-      'ምውራድ ኣይተዓወተን: $e። ንምቕፃል እንደገና ፈትኑ።',
+      'The server has a problem right now. Please retry in a little while.',
+      'ሰርቨሩ አሁን ችግር አጋጥሞታል። እባክዎ ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።',
+      'Sarvarri amma rakkoo qaba. Maaloo yeroo muraasa booda irra deebi\'aa yaalaa.',
+      'ሰርቨር ሕጂ ፀገም ኣጋጢምዎ ኣሎ። በጃኹም ድሕሪ ቁሩብ ግዜ እንደገና ፈትኑ።',
     );
   }
 
   void _cancel(String packId) {
+    _retryTimers.remove(packId)?.cancel();
+    _autoRetries.remove(packId);
+    _starting.remove(packId);
+    setState(() => _held.remove(packId));
     ref.read(voicePackDownloadsProvider.notifier).cancelDownload(packId);
   }
 
@@ -359,15 +520,13 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     const lang = kUiLanguage;
     final hc = ref.watch(settingsProvider).highContrast;
     final isPro = ref.watch(subscriptionProvider).hasAllVoices;
-    final downloads = ref.watch(voicePackDownloadsProvider);
-    ref.listen<int>(
-      voicePackDownloadsProvider.select((s) => s.completedVersion),
-      (_, __) => _refreshLocalStatuses(),
-    );
+    final downloads = _downloads;
+    // A pack waiting to resume by itself is not a failure yet.
+    final failure = downloads.errors.entries
+        .where((e) => !_held.containsKey(e.key))
+        .firstOrNull;
     final activeError = _error ??
-        (downloads.errors.isEmpty
-            ? null
-            : _describeDownloadError(downloads.errors.values.first));
+        (failure == null ? null : _describeDownloadError(failure.value));
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
     final surface = hc ? const Color(0xFF121212) : Colors.white;
@@ -441,10 +600,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                 message: activeError,
                 hc: hc,
                 t: t,
-                onRetry: () {
-                  ref.read(voicePackDownloadsProvider.notifier).clearErrors();
-                  _loadCatalog();
-                },
+                onRetry: _retryFailed,
               ),
             ],
 
@@ -580,7 +736,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
               ..._packs.map(
                 (pack) => _buildPackCard(
                   pack: pack,
-                  active: downloads.progress[pack.id],
+                  active: _shownProgress(pack.id),
                   logs: downloads.logs[pack.id] ?? const [],
                   isPro: isPro,
                   hc: hc,

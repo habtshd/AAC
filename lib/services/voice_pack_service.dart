@@ -136,6 +136,9 @@ class VoicePackService {
     return bytes != null && sha256.convert(bytes).toString() == expectedSha;
   }
 
+  static const int _maxAttempts = 5;
+  static const int _poolSize = 8;
+
   static bool _isRetryableDioError(DioException e) {
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
@@ -155,52 +158,125 @@ class VoicePackService {
     }
   }
 
-  Future<Response<T>> _getWithRetry<T>(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-    int maxAttempts = 3,
-  }) async {
-    Object? lastError;
-    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (cancelToken?.isCancelled == true) {
-        throw DioException.requestCancelled(
-          requestOptions: RequestOptions(path: path),
-          reason: 'cancelled',
-        );
-      }
+  /// How long to wait after failed [attempt] (1-based). A 429 waits as long as
+  /// the server asks, up to a minute.
+  static Duration _backoff(int attempt, [DioException? error]) {
+    final factor = 1 << (attempt - 1);
+    if (error?.response?.statusCode == 429) {
+      final asked =
+          int.tryParse(error!.response!.headers.value('retry-after') ?? '');
+      return Duration(seconds: (asked ?? 2 * factor).clamp(1, 60));
+    }
+    return Duration(milliseconds: 300 * factor);
+  }
+
+  /// Waits, but throws at once when [cancel] fires.
+  static Future<void> _pause(Duration time, CancelToken cancel) async {
+    await Future.any<void>([Future<void>.delayed(time), cancel.whenCancel]);
+    _throwIfCancelled(cancel);
+  }
+
+  static void _throwIfCancelled(CancelToken cancel) {
+    final error = cancel.cancelError;
+    if (error != null) throw error;
+  }
+
+  Future<Response<dynamic>> _getManifest(
+      String packId, Options options, CancelToken cancel) async {
+    for (var attempt = 1;; attempt++) {
+      _throwIfCancelled(cancel);
       try {
-        return await _dio.get<T>(
-          path,
-          queryParameters: queryParameters,
+        return await _dio.get<dynamic>(
+          '/api/voice-packs/$packId/manifest',
           options: options,
-          cancelToken: cancelToken,
+          cancelToken: cancel,
         );
       } on DioException catch (e) {
-        lastError = e;
-        if (attempt >= maxAttempts || !_isRetryableDioError(e)) rethrow;
-        await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+        if (attempt >= _maxAttempts || !_isRetryableDioError(e)) rethrow;
+        await _pause(_backoff(attempt, e), cancel);
       }
     }
-    throw lastError!;
+  }
+
+  /// Downloads one clip and returns it with the hash the saved file must have.
+  ///
+  /// Two separate downloads with the same unexpected content mean the manifest
+  /// is out of date, so that content is accepted. Differing content is a
+  /// damaged transfer and is retried.
+  Future<(Uint8List, String)> _downloadClip(
+    String packId,
+    String name,
+    String expectedSha, {
+    required int pass,
+    required Options options,
+    required CancelToken cancel,
+  }) async {
+    final unexpected = <String>{};
+    var bustCache = pass > 0;
+    for (var attempt = 1;; attempt++) {
+      _throwIfCancelled(cancel);
+      Object error;
+      try {
+        final resp = await _dio.get<List<int>>(
+          '/api/voice-packs/$packId/file/$name',
+          queryParameters: {
+            // Clips are cached for a year: the hash gets past an older recording.
+            if (expectedSha.isNotEmpty) 'v': expectedSha,
+            // Gets past a damaged copy cached under that hash.
+            if (bustCache) 'r': pass * _maxAttempts + attempt,
+          },
+          options: options,
+          cancelToken: cancel,
+        );
+        final bytes = Uint8List.fromList(resp.data ?? const []);
+        final type = resp.headers.value(Headers.contentTypeHeader) ?? '';
+        if (bytes.isEmpty) {
+          error = StateError('Empty audio received for $packId/$name');
+        } else {
+          final sha =
+              expectedSha.isEmpty ? '' : sha256.convert(bytes).toString();
+          if (sha == expectedSha) return (bytes, sha);
+          // A Wi-Fi sign-in page is the same every time but is not a clip.
+          final isPage = type.contains('text/') || type.contains('json');
+          if (!isPage && !unexpected.add(sha)) return (bytes, sha);
+          error = StateError('Checksum mismatch for $packId/$name');
+        }
+        bustCache = true;
+      } on DioException catch (e) {
+        if (!_isRetryableDioError(e)) rethrow;
+        error = e;
+      }
+      if (attempt >= _maxAttempts) throw error;
+      await _pause(
+          _backoff(attempt, error is DioException ? error : null), cancel);
+    }
   }
 
   /// Downloads every missing/changed MP3 in [packId] for offline playback.
   ///
   /// Requires an active PRO (or admin) Bearer token from [_authTokenProvider].
-  /// Skips files already stored with the same content, 
-  /// interrupted downloads resume and updates only fetch the changed clips.
+  /// Skips files already stored with the same content, so interrupted downloads
+  /// resume and updates only fetch the changed clips.
+  ///
+  /// Several clips download at once. A clip that fails is tried again after the
+  /// others; if it still fails its first error is thrown and the pack is not
+  /// marked complete. Throws the cancel error when [cancelToken] is cancelled.
   Future<void> downloadPack(
     String packId, {
     void Function(VoicePackProgress progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final manifestResp = await _getWithRetry<dynamic>(
-      '/api/voice-packs/$packId/manifest',
-      options: await _authOptions(responseType: ResponseType.plain),
-      cancelToken: cancelToken,
-    );
+    // Stops every worker: on user cancel, or on an error that ends the pack.
+    final stop = CancelToken();
+    if (cancelToken != null) {
+      if (cancelToken.isCancelled) throw cancelToken.cancelError!;
+      cancelToken.whenCancel.then((e) => stop.cancel(e.error));
+    }
+
+    final auth = await _authOptions();
+    final manifestResp = await _getManifest(
+        packId, auth.copyWith(responseType: ResponseType.plain), stop);
+    final clipOptions = auth.copyWith(responseType: ResponseType.bytes);
     final raw = manifestResp.data;
     final manifest = raw is Map<String, dynamic>
         ? raw
@@ -211,74 +287,95 @@ class VoicePackService {
         .toList();
     final totalBytes = (manifest['totalBytes'] as num?)?.toInt() ?? 0;
 
-    int completed = 0;
-    int downloadedBytes = 0;
-    for (final entry in files) {
-      if (cancelToken?.isCancelled == true) break;
-      final name = (entry['name'] ?? '').toString();
-      final size = (entry['size'] as num?)?.toInt() ?? 0;
-      final expectedSha = (entry['sha256'] ?? '').toString();
-      if (name.isEmpty) continue;
+    var completed = 0;
+    var downloadedBytes = 0;
+    // Clips lost in a row to the connection or storage, not to the clip itself.
+    var outage = 0;
+    Object? fatal;
+    StackTrace? fatalStack;
+    final firstErrors = <String, (Object, StackTrace)>{};
 
-      if (await _isStored(packId, name, expectedSha)) {
-        completed++;
-        downloadedBytes += size;
-        onProgress?.call(VoicePackProgress(
-          completedFiles: completed,
-          totalFiles: files.length,
-          downloadedBytes: downloadedBytes,
-          totalBytes: totalBytes,
-          currentFile: name,
-          skipped: true,
-        ));
-        continue;
-      }
+    Future<List<Map<String, dynamic>>> runPass(
+        List<Map<String, dynamic>> queue, int pass) async {
+      final failed = <Map<String, dynamic>>[];
+      var next = 0;
 
-      Uint8List bytes = Uint8List(0);
-      for (var attempt = 1; attempt <= 3; attempt++) {
-        final resp = await _getWithRetry<List<int>>(
-          '/api/voice-packs/$packId/file/$name',
-          // Clips are cached for a year: the hash gets past an older recording.
-          queryParameters: expectedSha.isEmpty ? null : {'v': expectedSha},
-          options: await _authOptions(responseType: ResponseType.bytes),
-          cancelToken: cancelToken,
-        );
-        bytes = Uint8List.fromList(resp.data ?? const []);
-        if (bytes.isEmpty) {
-          if (attempt == 3) {
-            throw StateError('Empty audio received for $packId/$name');
-          }
-          await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
-          continue;
-        }
-        if (expectedSha.isNotEmpty) {
-          final actualSha = sha256.convert(bytes).toString();
-          if (actualSha != expectedSha) {
-            if (attempt == 3) {
-              throw StateError('Checksum mismatch for $packId/$name');
+      Future<void> worker() async {
+        while (!stop.isCancelled && next < queue.length) {
+          final entry = queue[next++];
+          final name = (entry['name'] ?? '').toString();
+          final size = (entry['size'] as num?)?.toInt() ?? 0;
+          final expectedSha = (entry['sha256'] ?? '').toString();
+          if (name.isEmpty) continue;
+
+          var received = size;
+          var saving = false;
+          final bool skipped;
+          try {
+            skipped = await _isStored(packId, name, expectedSha);
+            if (!skipped) {
+              final (bytes, sha) = await _downloadClip(
+                packId,
+                name,
+                expectedSha,
+                pass: pass,
+                options: clipOptions,
+                cancel: stop,
+              );
+              _throwIfCancelled(stop);
+              saving = true;
+              await storeVoicePackFile(packId, name, bytes);
+              if (!await _isStored(packId, name, sha)) {
+                throw StateError('Could not save $packId/$name');
+              }
+              if (size == 0) received = bytes.length;
+              outage = 0;
             }
-            await Future<void>.delayed(Duration(milliseconds: 400 * attempt));
+          } catch (e, stack) {
+            if (stop.isCancelled) return;
+            final first = firstErrors.putIfAbsent(name, () => (e, stack));
+            failed.add(entry);
+            final code = e is DioException ? e.response?.statusCode : null;
+            final denied = code == 401 || code == 403;
+            if (saving || (e is DioException && _isRetryableDioError(e))) {
+              outage++;
+            }
+            // Offline, server down or storage full: more clips will not help.
+            if (denied || outage >= _poolSize) {
+              fatal = denied ? e : first.$1;
+              fatalStack = denied ? stack : first.$2;
+              stop.cancel();
+              return;
+            }
             continue;
           }
+          if (stop.isCancelled) return;
+          completed++;
+          downloadedBytes += received;
+          onProgress?.call(VoicePackProgress(
+            completedFiles: completed,
+            totalFiles: files.length,
+            downloadedBytes: downloadedBytes,
+            totalBytes: totalBytes,
+            currentFile: name,
+            skipped: skipped,
+          ));
         }
-        break;
       }
-      await storeVoicePackFile(packId, name, bytes);
-      if (!await _isStored(packId, name, expectedSha)) {
-        throw StateError('Could not save $packId/$name');
-      }
-      completed++;
-      downloadedBytes += bytes.length;
-      onProgress?.call(VoicePackProgress(
-        completedFiles: completed,
-        totalFiles: files.length,
-        downloadedBytes: downloadedBytes,
-        totalBytes: totalBytes,
-        currentFile: name,
-        skipped: false,
-      ));
+
+      await Future.wait([for (var i = 0; i < _poolSize; i++) worker()]);
+      if (fatal != null) Error.throwWithStackTrace(fatal!, fatalStack!);
+      _throwIfCancelled(stop);
+      return failed;
     }
-    if (files.isNotEmpty && cancelToken?.isCancelled != true) {
+
+    var failed = await runPass(files, 0);
+    if (failed.isNotEmpty) failed = await runPass(failed, 1);
+    if (failed.isNotEmpty) {
+      final (error, stack) = firstErrors[failed.first['name'].toString()]!;
+      Error.throwWithStackTrace(error, stack);
+    }
+    if (files.isNotEmpty) {
       final version = (manifest['version'] ?? '1').toString();
       await storeVoicePackFile(packId, kVoicePackCompleteMarker,
           Uint8List.fromList(utf8.encode(version)));
