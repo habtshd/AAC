@@ -991,7 +991,7 @@ class _CommunicatorTileCardState extends State<CommunicatorTileCard> {
   }
 }
 
-/// Fixed Yes / No bar at the top of every page.
+/// Fixed Yes / No bar at the top of the home page.
 class CommunicatorYesNoBar extends StatelessWidget {
   const CommunicatorYesNoBar({
     super.key,

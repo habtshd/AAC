@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../data/free_tier_limits.dart';
 import '../data/models.dart';
@@ -1389,6 +1390,27 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
                               ),
                           ],
                         ),
+
+                        // 7. About
+                        sectionGroup(
+                          title: t(
+                            'ABOUT',
+                            'ስለ መተግበሪያው',
+                            'WAA\'EE',
+                            'ብዛዕባ',
+                          ),
+                          children: [
+                            _AboutSectionBody(
+                              t: t,
+                              textColor: textColor,
+                              muted: muted,
+                              trackBg: trackBg,
+                              borderColor: borderColor,
+                              dividerColor: dividerColor,
+                              hc: hc,
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -1398,6 +1420,221 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// App identity, version, supported languages, and open-source licenses.
+class _AboutSectionBody extends StatefulWidget {
+  const _AboutSectionBody({
+    required this.t,
+    required this.textColor,
+    required this.muted,
+    required this.trackBg,
+    required this.borderColor,
+    required this.dividerColor,
+    required this.hc,
+  });
+
+  final String Function(String en, String am, String om, String ti) t;
+  final Color textColor;
+  final Color muted;
+  final Color trackBg;
+  final Color borderColor;
+  final Color dividerColor;
+  final bool hc;
+
+  @override
+  State<_AboutSectionBody> createState() => _AboutSectionBodyState();
+}
+
+class _AboutSectionBodyState extends State<_AboutSectionBody> {
+  String _version = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      final label = info.buildNumber.isEmpty
+          ? info.version
+          : '${info.version} (${info.buildNumber})';
+      setState(() => _version = label);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.t;
+    final logo = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image.asset(
+        'assets/logo/app_logo_liquid_glass.png',
+        width: 52,
+        height: 52,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          width: 52,
+          height: 52,
+          color: widget.trackBg,
+          alignment: Alignment.center,
+          child: Icon(Icons.forum_rounded, color: widget.textColor, size: 26),
+        ),
+      ),
+    );
+
+    return Column(
+      key: const Key('settings_about_section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            logo,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ethio AAC',
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: widget.textColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    t(
+                      'Offline-first communication aid for Ethiopia',
+                      'ለኢትዮጵያ የተዘጋጀ ከኢንተርኔት ውጭ የሚሰራ የመግባቢያ መተግበሪያ',
+                      'Meeshaa wal-qunnamtii Itiyoophiyaaf qophaa\'e kan interneetii malee hojjetu',
+                      'ንኢትዮጵያ ዝተዳለወ ብዘይ ኢንተርኔት ዝሰርሕ መራኸቢ ኣፕ',
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 12.5,
+                      color: widget.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Divider(height: 1, color: widget.dividerColor),
+        ),
+        if (_version.isNotEmpty) ...[
+          Row(
+            children: [
+              Text(
+                t('Version', 'ስሪት', 'Gosa', 'ስሪት'),
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: widget.textColor,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                _version,
+                key: const Key('settings_about_version'),
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: widget.muted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t('Languages', 'ቋንቋዎች', 'Afaanota', 'ቋንቋታት'),
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: widget.textColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'አማርኛ · English · Afaan Oromoo · ትግርኛ',
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontFamily: 'Menbere',
+                  fontSize: 13,
+                  color: widget.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Material(
+            key: const Key('settings_about_licenses_btn'),
+            color: widget.trackBg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: widget.borderColor,
+                width: widget.hc ? 1.5 : 1,
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Ethio AAC',
+                applicationVersion: _version.isEmpty ? null : _version,
+                applicationIcon: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: logo,
+                ),
+              ),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 42),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                child: Text(
+                  t(
+                    'Open-source licenses',
+                    'የክፍት ምንጭ ፈቃዶች',
+                    'Hayyama madda banaa',
+                    'ፍቓዳት ክፉት ምንጪ',
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: widget.textColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

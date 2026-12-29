@@ -3,11 +3,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers.dart';
 import '../services/voice_pack_service.dart';
 import '../services/voice_pack_store.dart';
-import '../providers.dart';
-import 'pro_subscription_page.dart';
 import 'communicator_widgets.dart';
+import 'pro_subscription_page.dart';
 
 /// Returns `true` if the male voice pack for [lang] is ready (or on web).
 /// Otherwise prompts the user to download it from [VoicePacksScreen] or
@@ -32,6 +32,20 @@ Future<bool> ensureMaleVoicePackOrPrompt(
   final downloadNow = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      icon: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFF6FF),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(
+          Icons.graphic_eq_rounded,
+          color: Color(0xFF2563EB),
+          size: 28,
+        ),
+      ),
       title: Text(
         t(
           'Download Male Voice',
@@ -39,15 +53,24 @@ Future<bool> ensureMaleVoicePackOrPrompt(
           'Sagalee Dhiiraa Buufadhu',
           'ናይ ወዲ ድምፂ ኣውርዱ',
         ),
+        style: const TextStyle(
+          fontFamily: 'Menbere',
+          fontWeight: FontWeight.w700,
+          fontSize: 18,
+        ),
+        textAlign: TextAlign.center,
       ),
       content: Text(
         t(
-          'The male voice pack is not downloaded yet. Download it now to use the male voice.',
-          'የወንድ ድምፅ ጥቅል ገና አልወረደም። የወንድ ድምፅ ለመጠቀም አሁን ያውርዱት።',
-          'Kuusaan sagalee dhiiraa amma hin buufamne. Sagalee dhiiraa fayyadamuuf amma buufadhaa.',
-          'ጥቕሊ ድምፂ ወዲ ገና ኣይወረደን። ናይ ወዲ ድምፂ ንምጥቃም ሕጂ ኣውርዱዎ።',
+          'The male voice pack is not downloaded yet. Download it now to use the male voice offline.',
+          'የወንድ ድምፅ ጥቅል ገና አልወረደም። የወንድ ድምፅ ያለ ኢንተርኔት ለመጠቀም አሁን ያውርዱት።',
+          'Kuusaan sagalee dhiiraa amma hin buufamne. Sagalee dhiiraa interneetii malee fayyadamuuf amma buufadhaa.',
+          'ጥቕሊ ድምፂ ወዲ ገና ኣይወረደን። ናይ ወዲ ድምፂ ብዘይ ኢንተርኔት ንምጥቃም ሕጂ ኣውርዱዎ።',
         ),
+        style: const TextStyle(fontFamily: 'Menbere', height: 1.45),
+        textAlign: TextAlign.center,
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -58,16 +81,26 @@ Future<bool> ensureMaleVoicePackOrPrompt(
               'Dubartii fayyadami',
               'ናይ ሰበይቲ ተጠቐም',
             ),
+            style: const TextStyle(fontFamily: 'Menbere'),
           ),
         ),
-        FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(
-            t(
-              'Download',
-              'አውርድ',
-              'Buufadhu',
-              'ኣውርድ',
+        SizedBox(
+          height: 44,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF2563EB),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.download_rounded, size: 18),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            label: Text(
+              t('Download', 'አውርድ', 'Buufadhu', 'ኣውርድ'),
+              style: const TextStyle(
+                fontFamily: 'Menbere',
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -103,7 +136,8 @@ class VoicePacksScreen extends ConsumerStatefulWidget {
 }
 
 class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
-  late final VoicePackService _service = widget.service ?? ref.read(voicePackServiceProvider);
+  late final VoicePackService _service =
+      widget.service ?? ref.read(voicePackServiceProvider);
 
   List<VoicePackInfo> _packs = const [];
   bool _loading = true;
@@ -163,16 +197,16 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      // 404 / 503: no packs are published yet, which is not an error to show.
       final status = e is DioException ? e.response?.statusCode : null;
       setState(() {
         _error = status == 404 || status == 503
             ? null
             : _text(
-                'Could not load voice packs. Check your internet and pull down to try again.',
-                'የድምፅ ጥቅሎችን መጫን አልተቻለም። ኢንተርኔትዎን ያረጋግጡና ወደ ታች በመሳብ እንደገና ይሞክሩ።',
+                'Could not load voice packs. Check your internet and try again.',
+                'የድምፅ ጥቅሎችን መጫን አልተቻለም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',
                 'Kuusaa sagalee fe\'uun hin danda\'amne. Interneetii keessan ilaalaa irra deebi\'aa yaalaa.',
-                'ጥቕልታት ድምፂ ምጽዓን ኣይተኻእለን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።');
+                'ጥቕልታት ድምፂ ምጽዓን ኣይተኻእለን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።',
+              );
         _loading = false;
       });
     }
@@ -220,12 +254,14 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                   'This voice pack needs PRO.',
                   'ይህ የድምፅ ጥቅል PRO ያስፈልገዋል።',
                   'Kuusaan sagalee kun PRO barbaada.',
-                  'እዚ ጥቕል ድምፂ PRO የድልዮ።')
+                  'እዚ ጥቕል ድምፂ PRO የድልዮ።',
+                )
               : _text(
                   'Download failed. Check your internet and try again.',
                   'ማውረድ አልተሳካም። ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።',
                   'Buusuun hin milkoofne. Interneetii keessan ilaalaa irra deebi\'aa yaalaa.',
-                  'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።');
+                  'ምውራድ ኣይተዓወተን። ኢንተርኔትኩም ኣረጋግጹ እሞ እንደገና ፈትኑ።',
+                );
         }
       });
     }
@@ -249,10 +285,53 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     ref.invalidate(voicePackUpdatesProvider);
   }
 
+  ({Color fg, Color bg, String shortCode}) _langStyle(String langCode, bool hc) {
+    if (hc) {
+      return (
+        fg: Colors.white,
+        bg: const Color(0xFF262626),
+        shortCode: langCode.toUpperCase(),
+      );
+    }
+    return switch (langCode) {
+      'am' => (
+          fg: const Color(0xFF047857),
+          bg: const Color(0xFFECFDF5),
+          shortCode: 'አማ',
+        ),
+      'om' => (
+          fg: const Color(0xFF1D4ED8),
+          bg: const Color(0xFFEFF6FF),
+          shortCode: 'OM',
+        ),
+      'ti' => (
+          fg: const Color(0xFF6D28D9),
+          bg: const Color(0xFFF5F3FF),
+          shortCode: 'ትግ',
+        ),
+      _ => (
+          fg: const Color(0xFF4338CA),
+          bg: const Color(0xFFEEF2FF),
+          shortCode: 'EN',
+        ),
+    };
+  }
+
+  String _formatMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
+
   @override
   Widget build(BuildContext context) {
     const lang = kUiLanguage;
+    final hc = ref.watch(settingsProvider).highContrast;
     final isPro = ref.watch(subscriptionProvider).hasAllVoices;
+
+    final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
+    final surface = hc ? const Color(0xFF121212) : Colors.white;
+    final textColor = hc ? Colors.white : const Color(0xFF0F172A);
+    final muted = hc ? Colors.white70 : const Color(0xFF64748B);
+    final borderColor = hc ? Colors.white38 : const Color(0xFFE2E8F0);
+    final accent = hc ? Colors.white : const Color(0xFF2563EB);
+    final onAccent = hc ? Colors.black : Colors.white;
 
     String t(String en, String am, String om, String ti) => switch (lang) {
           'am' => am,
@@ -261,194 +340,806 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
           _ => en,
         };
 
+    final downloadedCount = _downloaded.length + 1; // +1 for bundled Amharic Female
+    final totalCount = _packs.length + 1;
+
     return Scaffold(
+      backgroundColor: bg,
       appBar: AppBar(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: borderColor),
+        ),
         title: Text(
           t('Voice Packs', 'የድምፅ ጥቅሎች', 'Kuusaa Sagalee', 'ጥቕልታት ድምፂ'),
-          style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontFamily: 'Menbere',
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
         ),
+        actions: [
+          IconButton(
+            tooltip: t('Refresh', 'አድስ', 'Haaromsi', 'ኣሐድስ'),
+            onPressed: _loading ? null : _loadCatalog,
+            icon: Icon(Icons.refresh_rounded, color: textColor),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _loadCatalog,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.offline_pin_rounded, color: Colors.green),
-                title: Text(
-                  t(
-                    'Amharic Female (Included)',
-                    'አማርኛ ሴት (ተካትቷል)',
-                    'Amaariffa Dubartii (Dabalameera)',
-                    'ኣምሓርኛ ሴት (ዝተካተተ)',
-                  ),
-                  style: const TextStyle(fontFamily: 'Menbere', fontWeight: FontWeight.w700),
-                ),
-                subtitle: Text(
-                  t(
-                    'Always available offline on the free plan.',
-                    'በነፃ እቅድ ላይ ሁልጊዜ ያለ ኢንተርኔት ይሰራል።',
-                    'Karoora bilisaa irratti yeroo hunda interneetii malee hojjeta.',
-                    'ኣብ ነፃ መደብ ኩሉ ግዜ ብዘይ ኢንተርኔት ይሰርሕ።',
-                  ),
-                  style: const TextStyle(fontFamily: 'Menbere'),
-                ),
-              ),
+            // Summary header card for bundled free pack
+            _buildIncludedCard(
+              hc: hc,
+              surface: surface,
+              textColor: textColor,
+              muted: muted,
+              borderColor: borderColor,
+              downloadedCount: downloadedCount,
+              totalCount: totalCount,
+              t: t,
             ),
+
             if (!isPro) ...[
-              const SizedBox(height: 12),
-              Card(
-                color: Colors.amber.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        t(
-                          'Upgrade to PRO to download more voices & languages',
-                          'ተጨማሪ ድምፆችን እና ቋንቋዎችን ለማውረድ ወደ PRO ያሻሽሉ',
-                          'Sagalee fi afaan dabalataa buusuuf gara PRO ol-guddisaa',
-                          'ተወሳኺ ድምፅታትን ቋንቋታትን ንምውራድ ናብ PRO ኣመሓይሽ',
-                        ),
-                        style: const TextStyle(
-                          fontFamily: 'Menbere',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 48,
-                        child: FilledButton.icon(
-                          icon: const Icon(Icons.workspace_premium_rounded),
-                          label: Text(
-                            t('Upgrade to PRO', 'ወደ PRO ያሻሽሉ', 'Gara PRO ol-guddisi', 'ናብ PRO ኣመሓይሽ'),
-                            style: const TextStyle(fontFamily: 'Menbere'),
-                          ),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ProSubscriptionPage()),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(height: 14),
+              _buildProBanner(hc: hc, t: t),
             ],
+
             if (_error != null) ...[
-              const SizedBox(height: 12),
-              Card(
-                color: Colors.red.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(fontFamily: 'Menbere', color: Colors.red.shade900),
-                  ),
+              const SizedBox(height: 14),
+              _buildErrorBanner(hc: hc, t: t),
+            ],
+
+            if (!_loading && _packs.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 10),
+                child: Row(
+                  children: [
+                    Text(
+                      t(
+                        'AVAILABLE VOICE PACKS',
+                        'የሚገኙ የድምፅ ጥቅሎች',
+                        'KUUSAA SAGALEE JIRAN',
+                        'ዝርከቡ ጥቕልታት ድምፂ',
+                      ),
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: muted,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_updates.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: hc
+                              ? Colors.white24
+                              : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          t(
+                            '${_updates.length} update${_updates.length == 1 ? '' : 's'}',
+                            '${_updates.length} ማሻሻያ',
+                            'Haaromsa ${_updates.length}',
+                            '${_updates.length} ምሕዳስ',
+                          ),
+                          style: TextStyle(
+                            fontFamily: 'Menbere',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: hc
+                                ? Colors.white
+                                : const Color(0xFFB45309),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+
             if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      t(
+                        'Loading voice packs…',
+                        'የድምፅ ጥቅሎች በመጫን ላይ…',
+                        'Kuusaa sagalee fe\'aa jira…',
+                        'ጥቕልታት ድምፂ ይጽዓን ኣሎ…',
+                      ),
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 14,
+                        color: muted,
+                      ),
+                    ),
+                  ],
+                ),
               )
             else if (_packs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    t(
-                      'No downloadable packs available right now.',
-                      'በአሁኑ ጊዜ የሚወርዱ ጥቅሎች የሉም።',
-                      'Amma kuusaan buufamu hin jiru.',
-                      'ሕጂ ዝወርዱ ጥቕልታት የለዉን።',
+              Container(
+                margin: const EdgeInsets.only(top: 20),
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: hc ? Colors.white12 : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        Icons.cloud_off_rounded,
+                        size: 28,
+                        color: muted,
+                      ),
                     ),
-                    style: const TextStyle(fontFamily: 'Menbere'),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      t(
+                        'No downloadable packs available right now.',
+                        'በአሁኑ ጊዜ የሚወርዱ ጥቅሎች የሉም።',
+                        'Amma kuusaan buufamu hin jiru.',
+                        'ሕጂ ዝወርዱ ጥቕልታት የለዉን።',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 14,
+                        color: muted,
+                      ),
+                    ),
+                  ],
                 ),
               )
             else
-              ..._packs.map((pack) => _buildPackTile(pack, isPro, t)),
+              ..._packs.map(
+                (pack) => _buildPackCard(
+                  pack: pack,
+                  isPro: isPro,
+                  hc: hc,
+                  surface: surface,
+                  textColor: textColor,
+                  muted: muted,
+                  borderColor: borderColor,
+                  accent: accent,
+                  onAccent: onAccent,
+                  t: t,
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildPackTile(
-    VoicePackInfo pack,
-    bool isPro,
-    String Function(String, String, String, String) t,
-  ) {
+  Widget _buildIncludedCard({
+    required bool hc,
+    required Color surface,
+    required Color textColor,
+    required Color muted,
+    required Color borderColor,
+    required int downloadedCount,
+    required int totalCount,
+    required String Function(String, String, String, String) t,
+  }) {
+    final badgeBg = hc ? Colors.white12 : const Color(0xFFECFDF5);
+    final badgeFg = hc ? Colors.white : const Color(0xFF059669);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: hc ? Colors.white54 : const Color(0xFFA7F3D0),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.verified_rounded, color: badgeFg, size: 26),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      t(
+                        'Amharic Female',
+                        'አማርኛ ሴት',
+                        'Amaariffa Dubartii',
+                        'ኣምሓርኛ ሴት',
+                      ),
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        t('Included', 'ተካትቷል', 'Dabalameera', 'ዝተካተተ'),
+                        style: TextStyle(
+                          fontFamily: 'Menbere',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: badgeFg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t(
+                    'Always available offline on the free plan.',
+                    'በነፃ እቅድ ላይ ሁልጊዜ ያለ ኢንተርኔት ይሰራል።',
+                    'Karoora bilisaa irratti yeroo hunda interneetii malee hojjeta.',
+                    'ኣብ ነፃ መደብ ኩሉ ግዜ ብዘይ ኢንተርኔት ይሰርሕ።',
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 13,
+                    color: muted,
+                    height: 1.35,
+                  ),
+                ),
+                if (!_loading && totalCount > 1) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    t(
+                      '$downloadedCount of $totalCount voices ready offline',
+                      '$downloadedCount ከ $totalCount ድምፆች ያለ ኢንተርኔት ዝግጁ ናቸው',
+                      'Sagaleewwan $downloadedCount / $totalCount interneetii malee qophiidha',
+                      '$downloadedCount ካብ $totalCount ድምፅታት ብዘይ ኢንተርኔት ድሉዋት እዮም',
+                    ),
+                    style: TextStyle(
+                      fontFamily: 'Menbere',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: badgeFg,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProBanner({
+    required bool hc,
+    required String Function(String, String, String, String) t,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: hc
+            ? null
+            : const LinearGradient(
+                colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        color: hc ? const Color(0xFF1E1E1E) : null,
+        borderRadius: BorderRadius.circular(18),
+        border: hc ? Border.all(color: Colors.white54) : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Color(0xFFFDE68A),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t(
+                    'Unlock all languages & voices',
+                    'ሁሉንም ቋንቋዎች እና ድምፆች ይክፈቱ',
+                    'Afaanotaa fi sagaleewwan hunda banaa',
+                    'ኩሎም ቋንቋታትን ድምፅታትን ክፈቱ',
+                  ),
+                  style: const TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            t(
+              'Upgrade to PRO to download male & female voices for Amharic, Afaan Oromo, Tigrinya, and English.',
+              'የአማርኛ፣ ኦሮምኛ፣ ትግርኛ እና እንግሊዝኛ የወንድና የሴት ድምፆችን ለማውረድ ወደ PRO ያሻሽሉ።',
+              'Sagalee dhiiraa fi dubartii Amaariffa, Afaan Oromoo, Tigrinyaa fi Ingiliffaa buusuuf gara PRO ol-guddisaa.',
+              'ናይ ኣምሓርኛ፣ ኦሮምኛ፣ ትግርኛን እንግሊዝኛን ናይ ወድን ሴትን ድምፅታት ንምውራድ ናብ PRO ኣመሓይሽ።',
+            ),
+            style: TextStyle(
+              fontFamily: 'Menbere',
+              fontSize: 13,
+              color: Colors.white.withValues(alpha: 0.88),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF1E3A8A),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: Text(
+                t(
+                  'Upgrade to PRO',
+                  'ወደ PRO ያሻሽሉ',
+                  'Gara PRO ol-guddisi',
+                  'ናብ PRO ኣመሓይሽ',
+                ),
+                style: const TextStyle(
+                  fontFamily: 'Menbere',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProSubscriptionPage(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner({
+    required bool hc,
+    required String Function(String, String, String, String) t,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: hc ? const Color(0xFF3F1D1D) : const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: hc ? Colors.redAccent : const Color(0xFFFECACA),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.error_outline_rounded,
+            color: hc ? Colors.red.shade200 : const Color(0xFFDC2626),
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _error!,
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontSize: 13,
+                color: hc ? Colors.white : const Color(0xFF991B1B),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _loadCatalog,
+            child: Text(
+              t('Retry', 'እንደገና', 'Irra deebi\'i', 'እንደገና'),
+              style: TextStyle(
+                fontFamily: 'Menbere',
+                fontWeight: FontWeight.w700,
+                color: hc ? Colors.white : const Color(0xFFDC2626),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPackCard({
+    required VoicePackInfo pack,
+    required bool isPro,
+    required bool hc,
+    required Color surface,
+    required Color textColor,
+    required Color muted,
+    required Color borderColor,
+    required Color accent,
+    required Color onAccent,
+    required String Function(String, String, String, String) t,
+  }) {
     final active = _progress[pack.id];
     final isDownloading = active != null;
     final isDone = _downloaded.contains(pack.id);
-    final sizeLabel = '${pack.sizeMb.toStringAsFixed(1)} MB • ${pack.fileCount} clips';
+    final hasUpdate = isPro && !isDownloading && _updates.contains(pack.id);
+    final ls = _langStyle(pack.lang, hc);
+    final genderLabel = pack.gender == 'male'
+        ? t('Male', 'ወንድ', 'Dhiira', 'ወዲ')
+        : t('Female', 'ሴት', 'Dubartii', 'ሴት');
+    final genderIcon = pack.gender == 'male'
+        ? Icons.record_voice_over_rounded
+        : Icons.graphic_eq_rounded;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  pack.gender == 'male' ? Icons.record_voice_over : Icons.voice_chat,
-                  size: 28,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: hasUpdate
+              ? (hc ? Colors.amber : const Color(0xFFFCD34D))
+              : isDone && isPro
+                  ? (hc ? Colors.white54 : const Color(0xFFBBF7D0))
+                  : borderColor,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header row: language badge + title + metadata pills
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: ls.bg,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pack.label,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(genderIcon, color: ls.fg, size: 20),
+                    const SizedBox(height: 1),
+                    Text(
+                      ls.shortCode,
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: ls.fg,
+                        height: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            pack.label,
+                            style: TextStyle(
+                              fontFamily: 'Menbere',
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: textColor,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isDone && isPro && !isDownloading && !hasUpdate) ...[
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 18,
+                            color: hc
+                                ? Colors.white
+                                : const Color(0xFF16A34A),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _pill(
+                          label: genderLabel,
+                          bg: ls.bg,
+                          fg: ls.fg,
+                        ),
+                        _pill(
+                          label: '${pack.sizeMb.toStringAsFixed(1)} MB',
+                          bg: hc ? Colors.white12 : const Color(0xFFF1F5F9),
+                          fg: muted,
+                        ),
+                        _pill(
+                          label: t(
+                            '${pack.fileCount} clips',
+                            '${pack.fileCount} ድምፆች',
+                            '${pack.fileCount} sagalee',
+                            '${pack.fileCount} ድምፅታት',
+                          ),
+                          bg: hc ? Colors.white12 : const Color(0xFFF1F5F9),
+                          fg: muted,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          // Update banner if outdated
+          if (hasUpdate) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: hc ? Colors.white12 : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: hc ? Colors.amber : const Color(0xFFFDE68A),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const SoundUpdateMark(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t(
+                        'New sounds available',
+                        'አዲስ ድምፆች አሉ',
+                        'Sagaleewwan haaraan jiru',
+                        'ሓደስቲ ድምፅታት ኣለዉ',
+                      ),
+                      style: TextStyle(
+                        fontFamily: 'Menbere',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: hc ? Colors.white : const Color(0xFF92400E),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 38,
+                    child: FilledButton.icon(
+                      key: Key('voice_pack_update_${pack.id}'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: hc
+                            ? Colors.white
+                            : const Color(0xFFD97706),
+                        foregroundColor: hc ? Colors.black : Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.sync_rounded, size: 16),
+                      label: Text(
+                        t('Update', 'አዘምን', 'Haaromsi', 'ኣሐድስ'),
                         style: const TextStyle(
                           fontFamily: 'Menbere',
-                          fontSize: 16,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        sizeLabel,
-                        style: const TextStyle(fontFamily: 'Menbere', fontSize: 13),
-                      ),
-                    ],
+                      onPressed: () => _download(pack),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Download progress bar
+          if (isDownloading) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: active.fraction,
+                minHeight: 8,
+                backgroundColor:
+                    hc ? Colors.white12 : const Color(0xFFE2E8F0),
+                color: accent,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Text(
+                  '${(active.fraction * 100).round()}%',
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
                   ),
                 ),
-                if (!isPro)
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              ProSubscriptionPage(requestedFeature: pack.label),
+                const SizedBox(width: 8),
+                Text(
+                  '${active.completedFiles} / ${active.totalFiles}',
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 12,
+                    color: muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${_formatMb(active.downloadedBytes)} / ${_formatMb(active.totalBytes)} MB',
+                  style: TextStyle(
+                    fontFamily: 'Menbere',
+                    fontSize: 12,
+                    color: muted,
+                  ),
+                ),
+              ],
+            ),
+          ],
+
+          // Action row
+          const SizedBox(height: 12),
+          if (!isPro)
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: hc ? Colors.white : const Color(0xFFB45309),
+                  side: BorderSide(
+                    color: hc ? Colors.white54 : const Color(0xFFFCD34D),
+                  ),
+                  backgroundColor:
+                      hc ? Colors.transparent : const Color(0xFFFFFBEB),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ProSubscriptionPage(requestedFeature: pack.label),
+                    ),
+                  );
+                },
+                icon: Icon(
+                  Icons.lock_rounded,
+                  color: hc ? Colors.white : const Color(0xFFD97706),
+                  size: 18,
+                ),
+                label: Text(
+                  isDone
+                      ? t(
+                          'Unlock with PRO',
+                          'በ PRO ይክፈቱ',
+                          'PRO tiin bani',
+                          'ብ PRO ክፈት',
+                        )
+                      : t(
+                          'PRO Required',
+                          'PRO ያስፈልጋል',
+                          'PRO Barbaada',
+                          'PRO የድልዮ',
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.lock_rounded, color: Colors.amber, size: 18),
-                    label: Text(
-                      isDone
-                          ? t('PRO Required', 'PRO ያስፈልጋል', 'PRO Barbaada', 'PRO የድልዮ')
-                          : 'PRO',
-                      style: const TextStyle(
-                        fontFamily: 'Menbere',
-                        fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    fontFamily: 'Menbere',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                // Test voice preview button
+                SizedBox(
+                  height: 42,
+                  child: OutlinedButton.icon(
+                    key: Key('voice_pack_test_${pack.id}'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(color: borderColor),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                  )
-                else ...[
-                  IconButton(
-                    key: Key('voice_pack_test_${pack.id}'),
-                    icon: const Icon(Icons.volume_up_rounded),
-                    tooltip: t('Test Voice', 'ድምፅ ሞክር', 'Sagalee Yaali', 'ድምፂ ፈትን'),
+                    icon: const Icon(Icons.volume_up_rounded, size: 18),
+                    label: Text(
+                      t('Preview', 'ሞክር', 'Yaali', 'ፈትን'),
+                      style: const TextStyle(
+                        fontFamily: 'Menbere',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     onPressed: () => ref
                         .read(audioServiceProvider)
                         .playVoiceSample(
@@ -456,75 +1147,145 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
                           genderOverride: pack.gender,
                         ),
                   ),
-                  if (isDownloading)
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'),
-                      onPressed: () => _cancel(pack.id),
-                    )
-                  else if (isDone)
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      tooltip: t('Delete', 'አጥፋ', 'Haqi', 'ሰርዝ'),
-                      onPressed: () => _remove(pack),
-                    )
-                  else
-                    SizedBox(
-                      height: 44,
-                      child: FilledButton.icon(
-                        icon: const Icon(Icons.download_rounded, size: 18),
-                        label: Text(
-                          t('Download', 'አውርድ', 'Buusi', 'ኣውርድ'),
-                          style: const TextStyle(fontFamily: 'Menbere'),
-                        ),
-                        onPressed: () => _download(pack),
-                      ),
-                    ),
-                ],
-              ],
-            ),
-            if (isPro && !isDownloading && _updates.contains(pack.id)) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const SoundUpdateMark(),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      t('New sounds available', 'አዲስ ድምፆች አሉ',
-                          'Sagaleewwan haaraan jiru', 'ሓደስቲ ድምፅታት ኣለዉ'),
-                      style: const TextStyle(
-                        fontFamily: 'Menbere',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+                ),
+                const Spacer(),
+                if (isDownloading)
                   SizedBox(
-                    height: 48,
-                    child: FilledButton.icon(
-                      key: Key('voice_pack_update_${pack.id}'),
-                      icon: const Icon(Icons.sync_rounded, size: 18),
+                    height: 42,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor:
+                            hc ? Colors.white : const Color(0xFFDC2626),
+                        side: BorderSide(
+                          color: hc
+                              ? Colors.redAccent
+                              : const Color(0xFFFECACA),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 18),
                       label: Text(
-                        t('Update', 'አዘምን', 'Haaromsi', 'ኣሐድስ'),
-                        style: const TextStyle(fontFamily: 'Menbere'),
+                        t('Cancel', 'ሰርዝ', 'Haqi', 'ሰርዝ'),
+                        style: const TextStyle(
+                          fontFamily: 'Menbere',
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onPressed: () => _cancel(pack.id),
+                    ),
+                  )
+                else if (isDone)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: hc
+                              ? Colors.white12
+                              : const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.offline_pin_rounded,
+                              size: 16,
+                              color: hc
+                                  ? Colors.white
+                                  : const Color(0xFF059669),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              t('Ready', 'ዝግጁ', 'Qophiidha', 'ድሉው'),
+                              style: TextStyle(
+                                fontFamily: 'Menbere',
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: hc
+                                    ? Colors.white
+                                    : const Color(0xFF059669),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        style: IconButton.styleFrom(
+                          backgroundColor: hc
+                              ? Colors.white12
+                              : const Color(0xFFFEF2F2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          color: hc
+                              ? Colors.red.shade200
+                              : const Color(0xFFDC2626),
+                          size: 20,
+                        ),
+                        tooltip: t('Delete', 'አጥፋ', 'Haqi', 'ሰርዝ'),
+                        onPressed: () => _remove(pack),
+                      ),
+                    ],
+                  )
+                else
+                  SizedBox(
+                    height: 42,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: onAccent,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.download_rounded, size: 18),
+                      label: Text(
+                        t('Download', 'አውርድ', 'Buusi', 'ኣውርድ'),
+                        style: const TextStyle(
+                          fontFamily: 'Menbere',
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       onPressed: () => _download(pack),
                     ),
                   ),
-                ],
-              ),
-            ],
-            if (isDownloading) ...[
-              const SizedBox(height: 10),
-              LinearProgressIndicator(value: active.fraction),
-              const SizedBox(height: 4),
-              Text(
-                '${active.completedFiles} / ${active.totalFiles}',
-                style: const TextStyle(fontFamily: 'Menbere', fontSize: 12),
-              ),
-            ],
-          ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill({
+    required String label,
+    required Color bg,
+    required Color fg,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Menbere',
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
         ),
       ),
     );

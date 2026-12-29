@@ -1891,6 +1891,16 @@ class CommunicatorScreen extends ConsumerWidget {
                     ? CommunicatorOverlappedBottomMenu.height + 8
                     : 0.0;
 
+                final isHome = currentRoute.kind == CommunicatorPageKind.home;
+                final topBars = <Widget>[
+                  if (isHome)
+                    SizedBox(height: spec.yesNoHeight, child: yesNoBar),
+                  if (directoryBar != null) directoryBar,
+                  if (editBanner != null) editBanner,
+                  if (moveBanner != null) moveBanner,
+                  if (!isMobile && predictionStrip != null) predictionStrip,
+                ];
+
                 final board = Center(
                   child: ConstrainedBox(
                     key: const Key('communicator_centered_shell'),
@@ -1900,20 +1910,16 @@ class CommunicatorScreen extends ConsumerWidget {
                       // bar and the menu floats over them.
                       padding: spec.outerPadding.copyWith(bottom: 0),
                       child: Column(
-                        // Core words stay in one fixed place on every page.
+                        // Yes/No appear only on the home page for fast answers;
+                        // categories and tile pages replace them with the directory bar.
                         children: [
-                          SizedBox(height: spec.yesNoHeight, child: yesNoBar),
-                          for (final bar in [
-                            directoryBar,
-                            editBanner,
-                            moveBanner,
-                            if (!isMobile) predictionStrip,
-                          ])
-                            if (bar != null) ...[
+                          for (var i = 0; i < topBars.length; i++) ...[
+                            if (i > 0)
                               SizedBox(height: spec.isPhoneLandscape ? 4 : 6),
-                              bar,
-                            ],
-                          SizedBox(height: spec.gridSpacing),
+                            topBars[i],
+                          ],
+                          if (topBars.isNotEmpty)
+                            SizedBox(height: spec.gridSpacing),
                           Expanded(
                             child: Stack(
                               fit: StackFit.expand,

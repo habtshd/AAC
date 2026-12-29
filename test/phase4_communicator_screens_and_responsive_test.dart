@@ -198,6 +198,7 @@ void main() {
     WidgetTester tester, {
     required Size viewport,
     required String contextLabel,
+    bool expectYesNoBar = true,
   }) {
     final minTarget = viewport.shortestSide >= 600 ? 88.0 : 72.0;
     final minBarHeight = viewport.shortestSide >= 600 ? 60.0 : 54.0;
@@ -219,20 +220,22 @@ void main() {
       );
     }
 
-    for (final keyStr in const ['fixed_bar_yes', 'fixed_bar_no']) {
-      final barFinder = find.byKey(Key(keyStr));
-      expect(barFinder, findsOneWidget, reason: 'Missing $keyStr on $contextLabel');
-      final size = tester.getSize(barFinder);
-      expect(
-        size.width,
-        greaterThanOrEqualTo(minTarget - 0.01),
-        reason: '$keyStr width too small on $contextLabel: $size',
-      );
-      expect(
-        size.height,
-        greaterThanOrEqualTo(minBarHeight - 0.01),
-        reason: '$keyStr height too small on $contextLabel: $size',
-      );
+    if (expectYesNoBar) {
+      for (final keyStr in const ['fixed_bar_yes', 'fixed_bar_no']) {
+        final barFinder = find.byKey(Key(keyStr));
+        expect(barFinder, findsOneWidget, reason: 'Missing $keyStr on $contextLabel');
+        final size = tester.getSize(barFinder);
+        expect(
+          size.width,
+          greaterThanOrEqualTo(minTarget - 0.01),
+          reason: '$keyStr width too small on $contextLabel: $size',
+        );
+        expect(
+          size.height,
+          greaterThanOrEqualTo(minBarHeight - 0.01),
+          reason: '$keyStr height too small on $contextLabel: $size',
+        );
+      }
     }
   }
 
@@ -309,7 +312,14 @@ void main() {
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxSub: $errors');
               expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing, reason: 'Icons forbidden on $ctxSub');
               expect(find.byKey(const Key('intention_categories_grid_request')), findsOneWidget);
-              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxSub);
+              expect(find.byKey(const Key('communicator_yes_no_bar')), findsNothing);
+              expect(find.byKey(const Key('communicator_directory_bar')), findsOneWidget);
+              assertMinTouchTargets(
+                tester,
+                viewport: size,
+                contextLabel: ctxSub,
+                expectYesNoBar: false,
+              );
 
               // 3. Navigate into Food category
               final foodTile = find.byKey(const Key('category_tile_food'));
@@ -321,7 +331,14 @@ void main() {
               expect(errors, isEmpty, reason: 'Overflow/error on $ctxCat: $errors');
               expect(find.byWidgetPredicate((w) => w is Icon && w.icon != Icons.download_rounded), findsNothing, reason: 'Icons forbidden on $ctxCat');
               expect(find.byKey(const Key('communicator_category_grid')), findsOneWidget);
-              assertMinTouchTargets(tester, viewport: size, contextLabel: ctxCat);
+              expect(find.byKey(const Key('communicator_yes_no_bar')), findsNothing);
+              expect(find.byKey(const Key('communicator_directory_bar')), findsOneWidget);
+              assertMinTouchTargets(
+                tester,
+                viewport: size,
+                contextLabel: ctxCat,
+                expectYesNoBar: false,
+              );
             } finally {
               FlutterError.onError = oldOnError;
             }
