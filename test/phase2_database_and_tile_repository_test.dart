@@ -545,6 +545,35 @@ conn.close()
         throwsArgumentError,
       );
 
+      // A word that belongs to a My Tiles folder stays out of the built-in hubs.
+      final responsesBefore =
+          (await tileRepo.getTilesForCategory('responses')).length;
+      final folderId = await repo.saveFolder(
+        const CommunicationFolder(nameAm: 'የእኔ', createdAt: 0),
+      );
+      for (final category in ['responses', kOwnPageCategory]) {
+        final id = await tileRepo.addCustomWord(CustomWordInput(
+          labelAm: 'ኳስ',
+          labelEn: 'ኳስ',
+          labelOm: 'ኳስ',
+          labelTi: 'ኳስ',
+          sentenceOverrideAm: 'ኳስ',
+          sentenceOverrideEn: 'ኳስ',
+          sentenceOverrideOm: 'ኳስ',
+          sentenceOverrideTi: 'ኳስ',
+          communicatorCategory: category,
+          templateType: 'response',
+        ));
+        await repo.addTileToFolder(folderId, 'custom:$id');
+        expect((await tileRepo.getTilesForCategory('responses')).length,
+            responsesBefore);
+        final objects = await tileRepo.getTilesForIntentionCategory(
+            CommunicationIntention.request, 'objects');
+        expect(objects.any((t) => t.customId == id), isFalse);
+        expect((await tileRepo.getTilesForFolder(folderId)).single.customId, id);
+        await tileRepo.deleteCustomWord(id);
+      }
+
       final customImg = File(p.join(tempDir.path, 'teddy.png'))
         ..writeAsBytesSync([1, 2, 3, 4]);
       final customAudioEn = File(p.join(tempDir.path, 'teddy_en.m4a'))

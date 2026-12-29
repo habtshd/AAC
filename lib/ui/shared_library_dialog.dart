@@ -285,7 +285,14 @@ class _SharedLibraryBrowserDialogState
           audioEn: audio,
           audioOm: audio,
           audioTi: audio,
-          communicatorCategory: item.communicatorCategory ?? 'responses',
+          // Older versions shared words from user-made request categories as
+          // 'responses'; they are not answers, so keep them out of that hub.
+          communicatorCategory: item.communicatorCategory == 'responses' &&
+                  (intention == CommunicationIntention.request ||
+                      intention == CommunicationIntention.question ||
+                      intention == CommunicationIntention.preference)
+              ? 'things'
+              : item.communicatorCategory ?? 'responses',
           templateType: templateType,
         ),
       );

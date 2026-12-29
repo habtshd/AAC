@@ -593,8 +593,11 @@ class CommunicatorScreen extends ConsumerWidget {
           'feelings' => 'feelings',
           'people' => 'people',
           'places' => 'places',
-          _ => 'responses',
+          _ => kOwnPageCategory,
         };
+      }
+      if (route.kind == CommunicatorPageKind.folderItems) {
+        return kOwnPageCategory;
       }
       if (route.kind == CommunicatorPageKind.favorites) return 'favorites';
       if (route.kind == CommunicatorPageKind.words) return 'responses';
@@ -606,11 +609,17 @@ class CommunicatorScreen extends ConsumerWidget {
       return 'responses';
     }
 
-    Future<void> openAddCustomWord(String initialCategory) async {
+    Future<void> openAddCustomWord(CommunicatorRoute route) async {
       final changed = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
           builder: (_) => CustomWordFormScreen(
-            initialCategory: initialCategory,
+            initialCategory: defaultAddCategoryForRoute(route),
+            folderId: route.kind == CommunicatorPageKind.folderItems
+                ? route.folderId
+                : null,
+            placeCategorySlug: route.kind == CommunicatorPageKind.intentionItems
+                ? route.slug
+                : null,
           ),
         ),
       );
@@ -1665,9 +1674,7 @@ class CommunicatorScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         OutlinedButton(
                           key: const Key('edit_bar_add_word'),
-                          onPressed: () => openAddCustomWord(
-                            defaultAddCategoryForRoute(currentRoute),
-                          ),
+                          onPressed: () => openAddCustomWord(currentRoute),
                           child: Text(
                             '+ Add Word',
                             style: TextStyle(

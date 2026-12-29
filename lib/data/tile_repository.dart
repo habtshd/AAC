@@ -111,6 +111,10 @@ class CommunicatorCategoryTile {
 }
 
 /// Unified communication tile combining seeded, standalone, and custom words.
+/// `communicator_category` of a custom word that belongs only to the My Tiles
+/// folder or the user-made category it was added in, not to a built-in hub.
+const String kOwnPageCategory = 'own_page';
+
 class CommunicationTile {
   const CommunicationTile({
     required this.tileKey,
@@ -1105,7 +1109,11 @@ class TileRepository {
     final all = await _allTiles(includeHidden: includeHidden);
     final prefs = await _repo.getCommunicatorTilePrefs();
 
+    final elsewhere = categorySlug == 'responses'
+        ? await _customKeysOnlyElsewhere(all)
+        : const <String>{};
     final matching = all.where((t) {
+      if (elsewhere.contains(t.tileKey)) return false;
       return t.communicatorCategory == categorySlug ||
           t.alsoInCategories.contains(categorySlug);
     }).toList();
@@ -1158,6 +1166,54 @@ class TileRepository {
     });
 
     return matching;
+  }
+
+  /// True for a word made with the one-line quick add, which writes the text as
+  /// both word and sentence in every language. Older versions saved these under
+  /// Response even when added inside a folder or a user-made category.
+  static bool _isQuickAddWord(CommunicationTile t) =>
+      const ['am', 'en', 'om', 'ti'].every((l) {
+        final label = t.labelForExact(l);
+        return label != null && label == t.sentenceOverrideFor(l);
+      });
+
+  /// Custom words that belong to a folder or a user-made category only, so the
+  /// built-in hubs must not list them. A word with no such place left is not
+  /// included, so it can always be reached somewhere.
+  Future<Set<String>> _customKeysOnlyElsewhere(
+    List<CommunicationTile> all,
+  ) async {
+    final candidates = all
+        .where((t) =>
+            t.isCustom &&
+            (t.communicatorCategory == kOwnPageCategory ||
+                (t.communicatorCategory == 'responses' && _isQuickAddWord(t))))
+        .toList();
+    if (candidates.isEmpty) return const {};
+
+    final inFolder = <String>{
+      for (final folder in await _repo.getFolders(includeHidden: true))
+        for (final fi in await _repo.getFolderItems(folder.id!)) fi.tileKey,
+    };
+    final categoryIds = {for (final c in await _repo.categories()) c.id};
+    final result = <String>{};
+    for (final t in candidates) {
+      final hasOwnPlace = inFolder.contains(t.tileKey) ||
+          (await _repo.getItemCategoryIds(t.tileKey))
+              .any((id) => id != t.categoryId && categoryIds.contains(id));
+      if (!hasOwnPlace) continue;
+      // Added on the Response page itself: it stays there.
+      if (t.communicatorCategory == 'responses' &&
+          await _repo.getContextExpression(
+                t.tileKey,
+                CommunicationIntention.response.key,
+              ) !=
+              null) {
+        continue;
+      }
+      result.add(t.tileKey);
+    }
+    return result;
   }
 
   static bool _matchesPhraseTopic(
@@ -1630,10 +1686,15 @@ class TileRepository {
     final linkedKeys = (await _repo.getTileKeysForCategory(targetCat.id)).toSet();
     final all = await _allTiles(includeHidden: includeHidden);
     final prefMap = await _repo.getCommunicatorTilePrefs();
+    final elsewhere = await _customKeysOnlyElsewhere(all);
     final result = <CommunicationTile>[];
     final seen = <String>{};
 
     for (final tile in all) {
+      // categoryId is only a default for these words, not a place they were put.
+      if (tile.categoryId == targetCat.id && elsewhere.contains(tile.tileKey)) {
+        continue;
+      }
       if (categorySlug == 'feelings' &&
           !tile.isCustom &&
           (_medicalPainTileKeys.contains(tile.tileKey) ||

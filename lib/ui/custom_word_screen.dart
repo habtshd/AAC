@@ -43,6 +43,7 @@ const List<({String slug, String label})> kCustomWordCategories = [
   (slug: 'actions', label: 'Actions'),
   (slug: 'phrases', label: 'Phrases'),
   (slug: 'favorites', label: 'Favorites'),
+  (slug: kOwnPageCategory, label: 'Only where it was added'),
 ];
 
 /// Caregiver grammar template choices from Section 7B.
@@ -64,6 +65,8 @@ class CustomWordFormScreen extends ConsumerStatefulWidget {
     this.existingTile,
     this.initialCategory = 'responses',
     this.isCategoryFolder = false,
+    this.folderId,
+    this.placeCategorySlug,
     this.checkPermissionOverride,
     this.pickImageOverride,
     this.processImageOverride,
@@ -77,6 +80,10 @@ class CustomWordFormScreen extends ConsumerStatefulWidget {
   final CommunicationTile? existingTile;
   final String initialCategory;
   final bool isCategoryFolder;
+
+  /// The My Tiles folder or the category page the new word is added from.
+  final int? folderId;
+  final String? placeCategorySlug;
   final CustomPermissionChecker? checkPermissionOverride;
   final CustomImagePickerCallback? pickImageOverride;
   final Future<String> Function(File file)? processImageOverride;
@@ -210,6 +217,21 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
     return (clean == 'a' || clean == 'an' || clean == 'the') ? clean : '';
   }
 
+  bool get _offersOwnPage =>
+      widget.initialCategory == kOwnPageCategory ||
+      widget.existingTile?.communicatorCategory == kOwnPageCategory;
+
+  /// Puts a new word on the page it was added from.
+  Future<void> _placeNewWord(String tileKey) async {
+    final repo = ref.read(repositoryProvider);
+    final folderId = widget.folderId;
+    if (folderId != null) await repo.addTileToFolder(folderId, tileKey);
+    final slug = widget.placeCategorySlug;
+    if (slug == null || _categorySlug != kOwnPageCategory) return;
+    final cat = (await repo.categories()).where((c) => c.slug == slug).firstOrNull;
+    if (cat != null) await repo.setItemCategories(tileKey, [cat.id]);
+  }
+
   static String _defaultTemplateForCategory(String cat) {
     switch (cat) {
       case 'requests_pain':
@@ -222,6 +244,7 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
         return 'action';
       case 'responses':
       case 'phrases':
+      case kOwnPageCategory:
         return 'response';
       default:
         return 'request';
@@ -860,6 +883,7 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
         await tileRepo.saveTileOverride(widget.existingTile!.tileKey, input);
       } else {
         final newId = await tileRepo.addCustomWord(input);
+        await _placeNewWord('custom:$newId');
         if (_categorySlug == 'favorites') {
           await tileRepo.toggleFavorite('custom:$newId');
         }
@@ -1605,6 +1629,8 @@ class _CustomWordFormScreenState extends ConsumerState<CustomWordFormScreen> {
                                 decoration: fieldDecoration('Category'),
                                 items: [
                                   for (final c in kCustomWordCategories)
+                                    if (c.slug != kOwnPageCategory ||
+                                        _offersOwnPage)
                                     DropdownMenuItem(
                                       value: c.slug,
                                       child: Text(

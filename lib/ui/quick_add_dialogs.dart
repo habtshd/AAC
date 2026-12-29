@@ -953,6 +953,7 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
     try {
       final templateType = (widget.defaultCategory == 'responses' ||
               widget.defaultCategory == 'phrases' ||
+              widget.defaultCategory == kOwnPageCategory ||
               widget.intention == CommunicationIntention.greeting ||
               widget.intention == CommunicationIntention.response)
           ? 'response'
@@ -1024,7 +1025,10 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
               audioAmPath: _audioPath,
               intention: widget.intention?.key,
               categorySlug: widget.intentionCategorySlug,
-              communicatorCategory: widget.defaultCategory,
+              // Someone else does not have this folder or category.
+              communicatorCategory: widget.defaultCategory == kOwnPageCategory
+                  ? 'things'
+                  : widget.defaultCategory,
             );
           } catch (_) {
             // Never block local save if library publish fails offline.
