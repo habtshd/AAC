@@ -1163,6 +1163,18 @@ export default {
     }
 
     const resp = await env.ASSETS.fetch(request);
+    // Cloudflare SPA fallback serves index.html (200 OK) for missing assets.
+    // Return a real 404 for missing static files under /assets/ so Flutter web
+    // never mistakes index.html for a bundled MP3 and skips the cloud voice pack.
+    if (
+      url.pathname.startsWith('/assets/') &&
+      (resp.headers.get('Content-Type') || '').toLowerCase().includes('text/html')
+    ) {
+      return new Response('Not Found', {
+        status: 404,
+        headers: { 'Cache-Control': 'no-store' },
+      });
+    }
     if (
       url.pathname === '/' ||
       url.pathname === '/index.html' ||

@@ -1323,7 +1323,10 @@ class AudioService {
     if (registryHit != null) return registryHit;
     try {
       final byteData = await rootBundle.load('assets/$norm');
-      return byteData.lengthInBytes > 0;
+      if (byteData.lengthInBytes <= 0) return false;
+      // Guard against SPA HTML fallbacks being mistaken for bundled audio.
+      if (byteData.getUint8(0) == 0x3C) return false;
+      return true;
     } catch (_) {
       try {
         if (!kIsWeb) {
