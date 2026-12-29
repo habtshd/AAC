@@ -185,7 +185,8 @@ void main() {
       () async {
     final server = _FakeServer(clips(60))..reply = (_, __) => _status(503);
     await expectLater(serviceFor(server).downloadPack(pack), status(503));
-    expect(server.clipRequests, lessThanOrEqualTo(8 * 5));
+    // Up to 7 workers may start one more clip before the 8th failure stops all.
+    expect(server.clipRequests, lessThan(8 * 5 + 8));
   });
 
   test('a 429 waits as long as the server asks', () async {
