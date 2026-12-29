@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../app_config.dart';
 import '../data/free_tier_limits.dart';
+import 'account_data.dart';
 import 'auth_token_store.dart';
 import 'web_user_identity.dart';
 
@@ -439,6 +440,16 @@ class AccountApi {
     return (data['owner_id'] ?? '').toString();
   }
 
+  /// The device ID that holds the signed-in account's own data. When this
+  /// browser's current data belongs to somebody else, the server moves the
+  /// browser to the account's data.
+  Future<String> useAccountData({String? prefer}) async {
+    final data = await _send('POST', '/api/device/use-account', body: {
+      if (prefer != null) 'prefer': prefer,
+    });
+    return (data['owner_id'] ?? '').toString();
+  }
+
   /// A one-time code (valid 10 minutes) to link another device to this account.
   Future<String> deviceLinkCode() async =>
       ((await _send('POST', '/api/device/link-code'))['code'] ?? '').toString();
@@ -507,4 +518,21 @@ class AccountApi {
   Future<Map<dynamic, dynamic>> adminPost(
           String path, Map<String, dynamic> body) =>
       _send('POST', path, body: body);
+}
+
+/// Web: makes sure this browser uses the signed-in account's own data. Returns
+/// false when another account's data may still be selected, so the caller must
+/// not show it.
+Future<bool> openWebAccountData(AccountApi api) async {
+  if (!accountDataSwitchPending) return true;
+  final id = signedInAccountId!;
+  try {
+    final owner = await api.useAccountData(prefer: savedOwnerFor(id));
+    if (owner.isEmpty) return accountDataUnclaimed;
+    if (owner != getWebUserId()) setWebUserId(owner);
+    await saveOpenOwner(id, owner);
+    return true;
+  } on AccountApiException {
+    return accountDataUnclaimed;
+  }
 }

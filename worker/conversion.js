@@ -847,6 +847,60 @@ async function link(request, env, sql, core, h) {
   );
 }
 
+/**
+ * Gives the signed-in account its own data on this browser. Data that belongs
+ * to nobody yet is taken over; data that belongs to someone else is left alone
+ * and the browser is moved to the account's own data (new and empty if needed).
+ */
+async function useAccount(request, env, sql, core, h) {
+  const account = await core.authenticate(request, env, sql);
+  if (!account) return core.json({ error: 'Sign in required.' }, 401, h);
+  const installHash = await installHashOf(request);
+  if (!installHash) return core.json({ error: 'This device has no installation ID yet.' }, 400, h);
+  const q = (text, params) => sql(env.DATABASE_URL, text, params);
+  const answer = (ownerId) => core.json({ owner_id: ownerId }, 200, h);
+
+  const proof = await proveInstallation(request, env, sql);
+  if (proof.ok) {
+    // Free, already this account's, or only linked to an automatic account that
+    // nobody ever confirmed.
+    const mine = await q(
+      `UPDATE aac_users SET account_id = $1::text
+       WHERE id = $2::text AND (account_id IS NULL OR account_id = $1::text OR EXISTS (
+         SELECT 1 FROM aac_accounts a
+         WHERE a.id = aac_users.account_id AND a.auto_created = true AND a.must_confirm = true))
+       RETURNING id;`,
+      [account.id, proof.ownerId],
+    );
+    if (mine.rows?.length) return answer(proof.ownerId);
+  }
+
+  const body = (await core.readJson(request)) || {};
+  const prefer = String(body.prefer ?? '').trim().slice(0, 64);
+  let ownerId = (
+    await q(
+      `SELECT u.id FROM aac_users u WHERE u.account_id = $1
+       ORDER BY (u.id = $2) DESC,
+                EXISTS (SELECT 1 FROM aac_custom_items c WHERE c.owner_id = u.id) DESC,
+                u.last_seen_at DESC NULLS LAST, u.seq LIMIT 1;`,
+      [account.id, prefer],
+    )
+  ).rows?.[0]?.id;
+  if (!ownerId) {
+    const n = Number((await q("SELECT nextval('aac_user_seq') AS n;", [])).rows[0].n);
+    ownerId = `UA${String(n).padStart(4, '0')}`;
+    await q('INSERT INTO aac_users (id, seq, created_at, account_id) VALUES ($1, $2, $3, $4);', [
+      ownerId,
+      n,
+      Date.now(),
+      account.id,
+    ]);
+  }
+  await bindInstall(env, sql, installHash, ownerId, false);
+  await core.audit(env, sql, account.id, 'device_switched', ownerId);
+  return answer(ownerId);
+}
+
 async function verify(request, env, sql, core, h) {
   const proof = await proveInstallation(request, env, sql, { bindIfNew: false });
   if (!proof.ok) return core.json({ error: proof.error }, proof.status, h);
@@ -861,6 +915,7 @@ export async function handleDeviceRoutes(request, env, url, headers, sql, core) 
   if (path === '/api/device/confirm' && m === 'POST') return confirm(request, env, sql, core, headers);
   if (path === '/api/device/login' && m === 'POST') return login(request, env, sql, core, headers);
   if (path === '/api/device/recover' && m === 'POST') return recover(request, env, sql, core, headers);
+  if (path === '/api/device/use-account' && m === 'POST') return useAccount(request, env, sql, core, headers);
   if (path === '/api/device/link-code' && m === 'POST') return linkCode(request, env, sql, core, headers);
   if (path === '/api/device/link' && m === 'POST') return link(request, env, sql, core, headers);
   if (path === '/api/device/verify' && m === 'GET') return verify(request, env, sql, core, headers);

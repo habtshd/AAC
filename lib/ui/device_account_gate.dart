@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/account_api.dart';
+import '../services/account_data.dart';
 import '../services/auth_token_store.dart';
 import '../services/web_user_identity.dart';
 import 'account_profile_screen.dart';
@@ -52,6 +53,10 @@ class AccountRequiredGate extends ConsumerStatefulWidget {
 class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
   late final AccountApi _api = widget.api ?? AccountApi();
   bool? _ready;
+  bool _switching = false;
+  bool _switchFailed = false;
+  // The server could not be asked, and no other account ever used this browser.
+  bool _keepUnclaimed = false;
 
   @override
   void initState() {
@@ -68,7 +73,42 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
 
   void _onSessionChange() {
     if (_api.hasToken) markAccountReady();
-    if (mounted) setState(() => _ready = readAccountReady());
+    if (mounted) {
+      setState(() {
+        _ready = readAccountReady();
+        _switchFailed = false;
+        _keepUnclaimed = false;
+      });
+    }
+  }
+
+  /// Opens the signed-in account's own tiles.
+  Future<void> _switchData() async {
+    final reopen = reopenWithAccountData;
+    if (_switching || reopen == null) return;
+    _switching = true;
+    var opened = true;
+    if (kIsWeb) {
+      final before = getWebUserId();
+      opened = await openWebAccountData(_api);
+      // The browser already had this account's data: nothing to reload.
+      if (opened && getWebUserId() == before) {
+        _switching = false;
+        if (mounted) setState(() => _keepUnclaimed = true);
+        return;
+      }
+    } else if (accountDataUnclaimed) {
+      // First account on this phone: the tiles already open become its own.
+      await openAccountDatabaseName();
+      _switching = false;
+      if (mounted) setState(() {});
+      return;
+    }
+    if (opened) {
+      await reopen();
+    }
+    _switching = false;
+    if (mounted) setState(() => _switchFailed = !opened);
   }
 
   Future<void> _check({bool offerDevice = false}) async {
@@ -87,7 +127,33 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_ready == true) return widget.child;
+    if (_ready == true) {
+      if (!accountDataSwitchPending ||
+          _keepUnclaimed ||
+          reopenWithAccountData == null) {
+        return widget.child;
+      }
+      // Someone else signed in: the previous person's tiles are hidden at once.
+      // The clinic portal opened on top is left alone until it is closed.
+      final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+      if (onTop && !_switchFailed) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _switchData());
+      }
+      return Scaffold(
+        body: Center(
+          child: _switchFailed
+              ? FilledButton.icon(
+                  key: const Key('account_data_retry'),
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(200, 64)),
+                  onPressed: () => setState(() => _switchFailed = false),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('እንደገና ሞክር (Retry)'),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
     if (_ready == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

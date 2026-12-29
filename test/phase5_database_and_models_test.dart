@@ -690,6 +690,35 @@ void main() {
       expect(dummyAsset.existsSync(), isTrue);
     });
 
+    test('A tile added by one account is not in another account on the phone',
+        () async {
+      Future<SqliteRepository> open(String name) async {
+        final db = await openAppDatabase(
+          dbPathOverride: p.join(tempDir.path, name),
+          factoryOverride: pyFactory,
+        );
+        addTearDown(() async => db.close());
+        return SqliteRepository(db);
+      }
+
+      Future<List<String>> custom(Repository r) async => [
+            for (final i in await r.allItems())
+              if (i.isCustom) i.labelAm
+          ];
+
+      final a = await open('aac.db');
+      await a.saveCustomWord(const CustomWordInput(
+        labelAm: 'የኔ ቃል',
+        labelEn: 'My word',
+        communicatorCategory: 'responses',
+        templateType: 'response',
+      ));
+      final b = await open('aac_AC_B.db');
+      expect(await custom(a), ['የኔ ቃል']);
+      expect(await custom(b), isEmpty);
+      expect((await b.allItems()).length, greaterThan(300));
+    });
+
     test('11. Rejects invalid foreign keys and invalid intention CHECK constraints', () async {
       final dbPath = p.join(tempDir.path, 'constraints_aac.db');
       final db = await openAppDatabase(

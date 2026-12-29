@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../services/account_api.dart';
+import '../services/account_data.dart';
 import 'account_devices_dialog.dart';
 import 'admin_dashboard_screen.dart';
 import 'caregiver_dashboard_screen.dart';
@@ -154,8 +155,17 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
           _pin.clear();
           _adminCode.clear();
         });
+        if (_returnForNewAccount()) return;
         if (widget.popWhenSignedIn) Navigator.of(context).pop();
       });
+
+  /// A different account signed in: go back to the board, which opens that
+  /// account's own tiles.
+  bool _returnForNewAccount() {
+    if (!accountDataSwitchPending || accountDataUnclaimed) return false;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    return true;
+  }
 
   Future<void> _saveName() => _run(() async {
         final acct = await _api.updateName(_name.text.trim());
@@ -197,7 +207,8 @@ class _AccountProfileScreenState extends State<AccountProfileScreen> {
   /// signing in or registering there changes who is signed in.
   Future<void> _openClinical(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) await _load();
+    if (!mounted || _returnForNewAccount()) return;
+    await _load();
   }
 
   String _date(int ms) => DateTime.fromMillisecondsSinceEpoch(ms)

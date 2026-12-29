@@ -13,6 +13,7 @@ import 'data/models.dart';
 import 'data/repository.dart';
 import 'providers.dart';
 import 'services/account_api.dart';
+import 'services/account_data.dart';
 import 'services/dedicated_mode_service.dart';
 import 'services/audio_service.dart';
 import 'services/auth_token_store.dart';
@@ -34,6 +35,33 @@ Future<void> main() async {
   }
 
   await initAuthTokenStore();
+  await initAccountData();
+  if (kIsWeb) {
+    reopenWithAccountData = () async => reloadApp();
+  } else {
+    reopenWithAccountData = () => _start(previous: _openRepo);
+  }
+  await _start();
+}
+
+Repository? _openRepo;
+
+/// Settings that belong to the phone, not to a person: they go along when
+/// another account's tiles are opened.
+const List<String> _deviceSettings = [
+  'auth_device_id',
+  DedicatedModeService.keyEnabled,
+  DedicatedModeService.keyKeepAwake,
+  DedicatedModeService.keyPinHash,
+  SubscriptionService.keyTrialUsed,
+];
+
+/// Opens the signed-in account's data and shows the app. Runs again when a
+/// different account signs in.
+Future<void> _start({Repository? previous}) async {
+  // The web asks the server which data belongs to the signed-in account. Until
+  // that is known, nothing saved is loaded.
+  final webDataReady = !kIsWeb || await openWebAccountData(AccountApi());
 
   Repository repo;
   AppSettings settings;
@@ -62,8 +90,15 @@ Future<void> main() async {
     pin = await repo.getSetting('edit_pin');
   } else {
     try {
-      final db = await openAppDatabase();
+      final db =
+          await openAppDatabase(fileName: await openAccountDatabaseName());
       repo = Repository(db);
+      if (previous != null) {
+        for (final key in _deviceSettings) {
+          final value = await previous.getSetting(key);
+          if (value != null) await repo.saveSetting(key, value);
+        }
+      }
       settings = await repo.loadSettings();
       pin = await repo.getSetting('edit_pin');
     } catch (e) {
@@ -83,6 +118,8 @@ Future<void> main() async {
       }
     }
   }
+
+  _openRepo = repo;
 
   // Start the three startup checks together instead of one after another.
   final trialFuture = TrialService(repo).loadAndCheckTrial();
@@ -126,6 +163,8 @@ Future<void> main() async {
   );
 
   runApp(UncontrolledProviderScope(
+    // A new key, so no screen keeps the previous account's tiles.
+    key: UniqueKey(),
     container: container,
     child: const AacApp(),
   ));
@@ -135,7 +174,7 @@ Future<void> main() async {
     'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
   }));
 
-  if (kIsWeb && webMemRepo != null) {
+  if (kIsWeb && webMemRepo != null && webDataReady) {
     unawaited(_hydrateAndSyncWebState(webMemRepo, container));
   }
 }

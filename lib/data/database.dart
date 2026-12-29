@@ -104,10 +104,11 @@ Future<String?> backupDatabaseBeforeMigration(
 
 Future<Database> openAppDatabase({
   String? dbPathOverride,
+  String fileName = 'aac.db',
   DatabaseFactory? factoryOverride,
   AssetBundle? bundleOverride,
 }) async {
-  final path = dbPathOverride ?? p.join(await getDatabasesPath(), 'aac.db');
+  final path = dbPathOverride ?? p.join(await getDatabasesPath(), fileName);
   await backupDatabaseBeforeMigration(
     path,
     targetVersion: kCurrentDatabaseVersion,
