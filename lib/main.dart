@@ -131,6 +131,9 @@ Future<void> main() async {
   ));
 
   unawaited(_dropProIfDeviceRemoved(container));
+  unawaited(AccountApi().logEvent('app_open', meta: {
+    'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+  }));
 
   if (kIsWeb && webMemRepo != null) {
     unawaited(_hydrateAndSyncWebState(webMemRepo, container));

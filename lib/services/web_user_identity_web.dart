@@ -80,14 +80,19 @@ Future<void> ensureWebUserIdImpl() async {
     final existing = web.window.localStorage.getItem(_kStorageKey)?.trim();
     final isLegacy = existing != null && existing.startsWith('u_');
     if (existing != null && existing.isNotEmpty && !isLegacy) return;
+    final installId = getInstallIdImpl();
     final resp = await Dio(BaseOptions(
       // Generous on purpose: giving up early leaves the server's new ID
       // unused and a second one gets created.
       connectTimeout: const Duration(seconds: 8),
       receiveTimeout: const Duration(seconds: 8),
+      headers: {'X-AAC-Install-Id': installId},
     )).post<dynamic>(
       '/api/user/new',
-      data: isLegacy ? <String, dynamic>{'legacy_id': existing} : null,
+      data: <String, dynamic>{
+        if (isLegacy) 'legacy_id': existing,
+        'client_device_id': installId,
+      },
     );
     final data = resp.data;
     final id = data is Map ? data['id'] : null;

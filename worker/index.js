@@ -1055,6 +1055,55 @@ export default {
       }
     }
 
+    if (url.pathname === '/api/admin/devices/prune-empty' && request.method === 'POST') {
+      if (!env.DATABASE_URL) {
+        return new Response(JSON.stringify({ error: 'DATABASE_URL not configured' }), { status: 500, headers: jsonHeaders });
+      }
+      // Require an active admin session.
+      const authRes = await handleAuthRoutes(
+        new Request(new URL('/api/auth/me', url), { headers: request.headers }),
+        env,
+        new URL('/api/auth/me', url),
+        jsonHeaders,
+        neonSql,
+      );
+      const authBody = authRes && authRes.ok ? await authRes.json().catch(() => null) : null;
+      if (authBody?.account?.role !== 'admin') {
+        return new Response(JSON.stringify({ error: 'Admin access required.' }), { status: 403, headers: jsonHeaders });
+      }
+      const cutoff = Date.now() - 30 * 86400000;
+      const dryRun = url.searchParams.get('dry_run') === '1';
+      const staleCte = `
+        SELECT u.id FROM aac_users u
+        WHERE u.account_id IS NULL
+          AND COALESCE(u.last_seen_at, u.created_at) < $1::bigint
+          AND NOT EXISTS (SELECT 1 FROM aac_custom_items x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_folders x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_categories x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_favorites x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_tile_prefs x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_context_expressions x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_media_assets x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_shared_library x WHERE x.owner_id = u.id)
+          AND NOT EXISTS (SELECT 1 FROM aac_feedback x WHERE x.owner_id = u.id)`;
+      if (dryRun) {
+        const res = await neonSql(env.DATABASE_URL, `SELECT id FROM (${staleCte}) s ORDER BY id;`, [cutoff]);
+        return new Response(JSON.stringify({ dry_run: true, count: (res.rows || []).length, ids: (res.rows || []).map((r) => r.id) }), { status: 200, headers: jsonHeaders });
+      }
+      const del = await neonSql(
+        env.DATABASE_URL,
+        `WITH stale AS (${staleCte}),
+         di AS (DELETE FROM aac_installations i WHERE i.owner_id IN (SELECT id FROM stale)
+                  AND NOT EXISTS (SELECT 1 FROM aac_account_devices d WHERE d.install_hash = i.install_hash) RETURNING 1),
+         ds AS (DELETE FROM aac_settings WHERE owner_id IN (SELECT id FROM stale) RETURNING 1)
+         DELETE FROM aac_users u WHERE u.id IN (SELECT id FROM stale)
+           AND NOT EXISTS (SELECT 1 FROM aac_installations i WHERE i.owner_id = u.id)
+         RETURNING u.id;`,
+        [cutoff],
+      );
+      return new Response(JSON.stringify({ pruned: (del.rows || []).length, ids: (del.rows || []).map((r) => r.id) }), { status: 200, headers: jsonHeaders });
+    }
+
     const legacyResponse = await handleLegacyRoutes(request, env, url, jsonHeaders, neonSql);
     if (legacyResponse) return legacyResponse;
 

@@ -70,7 +70,11 @@ Future<void> ensureWebUserIdImpl() async {
     if (userId.isEmpty || isLegacy) {
       final resp = await _dio().post<dynamic>(
         '/api/user/new',
-        data: isLegacy ? <String, dynamic>{'legacy_id': userId} : null,
+        data: <String, dynamic>{
+          if (isLegacy) 'legacy_id': userId,
+          'client_device_id': installId,
+        },
+        options: Options(headers: {'X-AAC-Install-Id': installId}),
       );
       final data = resp.data;
       final id = data is Map ? data['id'] : null;

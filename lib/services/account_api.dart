@@ -250,6 +250,23 @@ class AccountApi {
     }
   }
 
+  // Track a lightweight privacy-safe usage event (never blocks offline use,
+  // never sends spoken text).
+  Future<void> logEvent(String eventName, {Map<String, dynamic>? meta}) async {
+    try {
+      await _dio.post<dynamic>(
+        '/api/events',
+        data: {
+          'event_name': eventName,
+          if (meta != null) 'meta': meta,
+        },
+        options: _opts(),
+      );
+    } catch (_) {
+      // Best-effort telemetry must never interrupt communication.
+    }
+  }
+
   /// Male Oromo / Tigrinya speech from the server (Addis AI). Null when it is
   /// unavailable, so the caller can fall back to the normal voice.
   Future<Uint8List?> maleVoice(String text, String language) async {
