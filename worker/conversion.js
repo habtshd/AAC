@@ -216,7 +216,7 @@ export async function proveInstallation(request, env, sql, { bindIfNew = true } 
       await sql(
         env.DATABASE_URL,
         `WITH i AS (UPDATE aac_installations SET last_seen_at = $2 WHERE install_hash = $1 RETURNING 1)
-         UPDATE aac_users SET last_seen_at = $2 WHERE id = $3;`,
+         UPDATE aac_users SET last_seen_at = last_seen_at WHERE id = $3 AND false;`,
         [installHash, now, ownerId],
       );
     }
@@ -529,19 +529,16 @@ async function status(request, env, sql, core, h) {
     );
   }
 
-  const made = await convertDevice(env, sql, core, ownerId);
-  if (made.alreadyRegistered && made.account) {
-    return core.json(
-      {
-        state: 'confirmed',
-        owner_id: ownerId,
-        account: { display_name: made.account.display_name, username: made.account.username },
-      },
-      200,
-      h,
-    );
+  // Never auto-create a new account on app open. Only look up an existing
+  // conversion row so previously auto-created unconfirmed accounts can still
+  // optionally be claimed by their owner without blocking communication.
+  const conv = (
+    await sql(env.DATABASE_URL, 'SELECT * FROM aac_device_conversions WHERE owner_id = $1;', [ownerId])
+  ).rows?.[0];
+  if (!conv) {
+    return core.json({ state: 'none', owner_id: ownerId }, 200, h);
   }
-  const conv = made.conversion;
+  const made = { created: false, conversion: conv };
   let account = await loadAccount(env, sql, conv.account_id);
   if (!account) return core.json({ error: 'Account missing.' }, 500, h);
 
@@ -658,6 +655,7 @@ async function confirm(request, env, sql, core, h) {
           RETURNING account_id)
        UPDATE aac_accounts a
           SET display_name = $4, username = $5, pin_hash = $6, must_confirm = false,
+              account_state = 'confirmed',
               failed_attempts = 0, locked_until = 0, last_login_at = $2
          FROM c WHERE a.id = c.account_id RETURNING a.*;`,
       [ownerId, now, conv.code_fp, v.displayName, v.username, await core.hashPin(v.password)],

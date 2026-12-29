@@ -134,15 +134,20 @@ async function run(request, env, headers, sql, json, readJson, authenticate) {
       install_hash text NOT NULL, day bigint NOT NULL, n integer NOT NULL DEFAULT 0, PRIMARY KEY (install_hash, day));`);
     usageTableReady = true;
   }
+  // Atomic cap check: only increment when under DAILY_CAP so rejected 429
+  // requests do not inflate `n` past 300 (e.g. 305).
   const used = (
     await sql(
       env.DATABASE_URL,
       `INSERT INTO aac_tts_usage (install_hash, day, n) VALUES ($1, $2, 1)
-       ON CONFLICT (install_hash, day) DO UPDATE SET n = aac_tts_usage.n + 1 RETURNING n;`,
-      [proof.installHash, day],
+       ON CONFLICT (install_hash, day) DO UPDATE
+         SET n = aac_tts_usage.n + 1
+         WHERE aac_tts_usage.n < $3::int
+       RETURNING n;`,
+      [proof.installHash, day, DAILY_CAP],
     )
   ).rows?.[0];
-  if (Number(used?.n ?? 0) > DAILY_CAP) return json({ error: 'Daily voice limit reached.' }, 429, headers);
+  if (!used) return json({ error: 'Daily voice limit reached.' }, 429, headers);
 
   // The voice model is random: it sometimes rambles past the word or stops
   // early. Regenerate clips whose length doesn't fit the text, keep the best.

@@ -29,7 +29,7 @@ const PH = (col) => `right(regexp_replace(${col}, '[^0-9]', '', 'g'), 9)`;
 // headline growth, DAU/WAU/MAU, and retention KPIs so metrics reflect real users.
 const realAccountFilter = (alias = '') => {
   const p = alias ? `${alias}.` : '';
-  return `${p}role <> 'admin' AND NOT (COALESCE(${p}auto_created, false) = true AND COALESCE(${p}must_confirm, false) = true)`;
+  return `COALESCE(${p}account_state, CASE WHEN ${p}role = 'admin' THEN 'test' WHEN COALESCE(${p}auto_created, false) = true AND COALESCE(${p}must_confirm, false) = true THEN 'unconfirmed' ELSE 'confirmed' END) = 'confirmed'`;
 };
 const REAL_ACCOUNT_FILTER = realAccountFilter();
 
@@ -468,11 +468,28 @@ async function listDevices(q, url) {
 async function overview(q, deps) {
   const now = Date.now();
   const today = deps.dayIndex(now);
-  const [c, series, devices] = await Promise.all([
+  const [c, series, devices, breakdown, realDau] = await Promise.all([
     counts(q, now, deps),
     registrationSeries(q, today - 29, today, deps),
     deviceTotals(q),
+    q(
+      `SELECT
+         count(*) FILTER (WHERE COALESCE(account_state, 'confirmed') = 'confirmed')::int AS confirmed_accounts,
+         count(*) FILTER (WHERE account_state = 'unconfirmed')::int AS unconfirmed_accounts,
+         count(*) FILTER (WHERE account_state = 'test')::int AS test_accounts
+       FROM aac_accounts;`,
+    ).catch(() => ({ rows: [] })),
+    q(
+      `SELECT count(DISTINCT COALESCE(e.account_id, e.device_id))::int AS n
+       FROM aac_events e
+       LEFT JOIN aac_accounts a ON a.id = e.account_id
+       WHERE e.event_name IN ('tile_tap', 'sentence_spoken', 'word_added', 'signup_completed')
+         AND COALESCE(a.account_state, 'confirmed') <> 'test'
+         AND (e.created_at + $1::bigint) / 86400000 = $2::bigint;`,
+      [deps.reportTzMin * 60000, today],
+    ).catch(() => ({ rows: [] })),
   ]);
+  const b = (breakdown.rows || [])[0] || {};
   return {
     now,
     counts: c,
@@ -480,6 +497,13 @@ async function overview(q, deps) {
     anonymous_devices: devices.without_account,
     device_conversion: devices,
     total_devices: devices.total,
+    account_breakdown: {
+      confirmed_accounts: Number(b.confirmed_accounts ?? 0),
+      unconfirmed_accounts: Number(b.unconfirmed_accounts ?? 0),
+      test_accounts: Number(b.test_accounts ?? 0),
+      anonymous_devices: devices.without_account,
+      daily_active_users_today: Number((realDau.rows || [])[0]?.n ?? 0),
+    },
   };
 }
 

@@ -226,6 +226,18 @@ async function ensureAuthSchema(env, sql) {
   );
   // Tokens issued before this moment are refused (set when the PIN changes).
   run('ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS token_valid_after BIGINT NOT NULL DEFAULT 0;');
+  // Explicit lifecycle state for real-user statistics (never deletes data).
+  run("ALTER TABLE aac_accounts ADD COLUMN IF NOT EXISTS account_state TEXT NOT NULL DEFAULT 'confirmed';");
+  run(`CREATE TABLE IF NOT EXISTS aac_events (
+       id BIGSERIAL PRIMARY KEY,
+       device_id TEXT NOT NULL DEFAULT '',
+       account_id TEXT,
+       event_name TEXT NOT NULL,
+       created_at BIGINT NOT NULL,
+       meta JSONB NOT NULL DEFAULT '{}'::jsonb
+     );`);
+  run('CREATE INDEX IF NOT EXISTS aac_events_created_idx ON aac_events (created_at);');
+  run('CREATE INDEX IF NOT EXISTS aac_events_name_idx ON aac_events (event_name, created_at);');
   DEVICE_SCHEMA.forEach(run);
   await runSchema(env, sql, statements);
   _schemaReady = true;
@@ -390,8 +402,8 @@ async function register(request, env, sql, h) {
   // (e.g. `09...` vs `+2519...`).
   const res = await sql(
     env.DATABASE_URL,
-    `INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, last_login_at)
-     SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::bigint, $8::bigint
+    `INSERT INTO aac_accounts (id, phone, pin_hash, role, status, display_name, device_user_id, created_at, last_login_at, account_state)
+     SELECT $1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text, $8::bigint, $8::bigint, $11::text
      WHERE ($9::boolean = false OR NOT EXISTS (SELECT 1 FROM aac_accounts WHERE role = 'admin'))
        AND NOT EXISTS (
          SELECT 1 FROM aac_accounts existing
@@ -401,7 +413,7 @@ async function register(request, env, sql, h) {
        )
      ON CONFLICT (phone) DO NOTHING
      RETURNING *;`,
-    [id, phone, pinHash, role, status, displayName, deviceUserId, now, wantsAdmin, core9],
+    [id, phone, pinHash, role, status, displayName, deviceUserId, now, wantsAdmin, core9, wantsAdmin ? 'test' : 'confirmed'],
   );
   const row = (res.rows || [])[0];
   if (!row) {
@@ -462,6 +474,14 @@ async function register(request, env, sql, h) {
     }
   }
   await audit(env, sql, row.id, wantsAdmin ? 'register_first_admin' : 'register', row.id, `role=${row.role} status=${row.status}`);
+  try {
+    await sql(
+      env.DATABASE_URL,
+      `INSERT INTO aac_events (device_id, account_id, event_name, created_at)
+       VALUES ($1::text, $2::text, 'signup_completed', $3::bigint);`,
+      [deviceUserId || '', row.id, now],
+    );
+  } catch (_) {}
   await touchActivity(env, sql, row.id, null, now, { recordDay: true, role: row.role });
   const token = await signToken(env, row.id);
   return json({ token, account: publicAccount(row) }, 201, h);
@@ -518,6 +538,19 @@ async function login(request, env, sql, h) {
     'UPDATE aac_accounts SET failed_attempts = 0, locked_until = 0, last_login_at = $2 WHERE id = $1 RETURNING *;',
     [row.id, now],
   );
+  // Link the device used to sign in to this existing account (without creating
+  // a second account).
+  const loginDeviceId = String(request.headers.get('X-AAC-User-Id') || '').trim().slice(0, 64);
+  if (loginDeviceId) {
+    try {
+      await sql(
+        env.DATABASE_URL,
+        `UPDATE aac_users SET account_id = $1::text
+         WHERE (id = $2::text OR legacy_id = $2::text) AND account_id IS NULL;`,
+        [row.id, loginDeviceId],
+      );
+    } catch (_) {}
+  }
   await audit(env, sql, row.id, 'login_ok', row.id);
   await touchActivity(env, sql, row.id, null, now, { recordDay: true, role: row.role });
   const token = await signToken(env, row.id);

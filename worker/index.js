@@ -247,6 +247,25 @@ async function ensureUsersSchema(env) {
     env.DATABASE_URL,
     "ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';",
   );
+  await neonSql(
+    env.DATABASE_URL,
+    'ALTER TABLE aac_users ADD COLUMN IF NOT EXISTS client_device_hash TEXT;',
+  );
+  await neonSql(
+    env.DATABASE_URL,
+    'CREATE UNIQUE INDEX IF NOT EXISTS aac_users_client_device_hash_uq ON aac_users (client_device_hash) WHERE client_device_hash IS NOT NULL;',
+  );
+  await neonSql(
+    env.DATABASE_URL,
+    `CREATE TABLE IF NOT EXISTS aac_events (
+       id BIGSERIAL PRIMARY KEY,
+       device_id TEXT NOT NULL DEFAULT '',
+       account_id TEXT,
+       event_name TEXT NOT NULL,
+       created_at BIGINT NOT NULL,
+       meta JSONB NOT NULL DEFAULT '{}'::jsonb
+     );`,
+  );
 }
 
 async function findMappedUserId(env, legacyId) {
@@ -781,9 +800,13 @@ export default {
         // A browser with an old random ID sends it as legacy_id and gets
         // back its UA number (its data moves to that number the first time).
         let legacyId = '';
+        let clientDeviceId = String(request.headers.get('X-AAC-Install-Id') || '').trim().toLowerCase();
         try {
           const body = await request.json();
           legacyId = String(body?.legacy_id || '').trim().slice(0, 128);
+          if (!clientDeviceId && body?.client_device_id) {
+            clientDeviceId = String(body.client_device_id).trim().toLowerCase();
+          }
         } catch (_) {
           // No body: a brand-new browser.
         }
@@ -794,6 +817,24 @@ export default {
 
         await ensureUsersSchema(env);
         await ensureConversionSchema(env, neonSql);
+        // Idempotent device registration: when the client provides an install /
+        // client device ID, reuse the same `aac_users` row on retries, repeated
+        // opens, or parallel requests instead of creating duplicate rows.
+        const clientHash = /^[a-f0-9]{16,128}$/.test(clientDeviceId)
+          ? await sha256Hex(TEXT_ENCODER.encode(`dev:${clientDeviceId}`))
+          : null;
+        if (clientHash) {
+          const existing = (
+            await neonSql(
+              env.DATABASE_URL,
+              'SELECT id FROM aac_users WHERE client_device_hash = $1 LIMIT 1;',
+              [clientHash],
+            )
+          ).rows?.[0];
+          if (existing?.id) {
+            return new Response(JSON.stringify({ id: existing.id, reused: true }), { status: 200, headers: jsonHeaders });
+          }
+        }
         // Rate-limit anonymous device ID creation per IP (15/hour) to stop
         // rapid browser/bot bursts from flooding `aac_users` with empty rows.
         const now = Date.now();
@@ -813,6 +854,27 @@ export default {
         const res = await neonSql(env.DATABASE_URL, "SELECT nextval('aac_user_seq') AS n;");
         const n = Number((res.rows || [])[0]?.n ?? 0);
         const id = formatUserId(n);
+        if (clientHash) {
+          const ins = await neonSql(
+            env.DATABASE_URL,
+            `INSERT INTO aac_users (id, seq, created_at, client_device_hash)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (client_device_hash) WHERE client_device_hash IS NOT NULL DO NOTHING
+             RETURNING id;`,
+            [id, n, now, clientHash],
+          );
+          const createdId = (ins.rows || [])[0]?.id;
+          if (!createdId) {
+            // Lost a race with a parallel request from the same device: return its row.
+            const raced = (
+              await neonSql(env.DATABASE_URL, 'SELECT id FROM aac_users WHERE client_device_hash = $1 LIMIT 1;', [clientHash])
+            ).rows?.[0];
+            if (raced?.id) {
+              return new Response(JSON.stringify({ id: raced.id, reused: true }), { status: 200, headers: jsonHeaders });
+            }
+          }
+          return new Response(JSON.stringify({ id: createdId || id }), { status: 201, headers: jsonHeaders });
+        }
         await neonSql(
           env.DATABASE_URL,
           'INSERT INTO aac_users (id, seq, created_at) VALUES ($1, $2, $3);',
@@ -904,6 +966,40 @@ export default {
         }
       }
       return new Response('Method Not Allowed', { status: 405 });
+    }
+
+    // Lightweight privacy-safe product event logging (no spoken text stored).
+    if (url.pathname === '/api/events' && request.method === 'POST') {
+      if (!env.DATABASE_URL) {
+        return new Response(JSON.stringify({ error: 'DATABASE_URL not configured' }), { status: 500, headers: jsonHeaders });
+      }
+      const allowed = new Set(['app_open', 'tile_tap', 'sentence_spoken', 'word_added', 'signup_completed']);
+      const userId = await resolveUserIdAsync(request, env);
+      const denied = await requireInstallation(request, env, userId, jsonHeaders);
+      if (denied) return denied;
+      try {
+        const body = await request.json();
+        const name = String(body?.event_name || '').trim();
+        if (!allowed.has(name)) {
+          return new Response(JSON.stringify({ error: 'Unknown event_name' }), { status: 400, headers: jsonHeaders });
+        }
+        const now = Date.now();
+        const meta = body?.meta && typeof body.meta === 'object' ? JSON.stringify(body.meta) : '{}';
+        await ensureUsersSchema(env);
+        await neonSql(
+          env.DATABASE_URL,
+          `INSERT INTO aac_events (device_id, account_id, event_name, created_at, meta)
+           SELECT $1::text, u.account_id, $2::text, $3::bigint, $4::jsonb
+           FROM aac_users u WHERE u.id = $1::text;`,
+          [userId, name, now, meta],
+        );
+        if (name !== 'app_open') {
+          await neonSql(env.DATABASE_URL, 'UPDATE aac_users SET last_seen_at = $2 WHERE id = $1;', [userId, now]);
+        }
+        return new Response(JSON.stringify({ ok: true }), { status: 201, headers: jsonHeaders });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: String(err) }), { status: 400, headers: jsonHeaders });
+      }
     }
 
     if (url.pathname === '/api/sync/ops' && request.method === 'POST') {
