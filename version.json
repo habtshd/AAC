@@ -1,8 +1,8 @@
 {
-    "latestVersionCode":  19,
-    "versionName":  "1.0.18",
-    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.18/aac-1.0.18.apk",
-    "sha256":  "5669215ed8bb44f54253f9cb387a0e6cc75b5f4c9e0fb3a43fcc3392ccd35c0c",
-    "notes":  "Each account now keeps its own tiles.",
+    "latestVersionCode":  20,
+    "versionName":  "1.0.19",
+    "apkUrl":  "https://github.com/habtshd/aac-updates/releases/download/v1.0.19/aac-1.0.19.apk",
+    "sha256":  "ce8e21e7c843daf4929a79877730207de07bbd65c862049508c6ce57f1c82355",
+    "notes":  "Response page is shorter and your own words stay where you add them.",
     "mandatory":  false
 }
