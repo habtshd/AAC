@@ -37,6 +37,7 @@ const REAL_ACCOUNT_FILTER = realAccountFilter();
 const USERS_CTE = `
   SELECT a.id, a.display_name, a.phone, a.role, a.status, a.created_at,
          a.last_login_at, a.last_seen_at, a.locked_until,
+         a.account_state,
          COALESCE(a.auto_created, false) AS auto_created,
          COALESCE(a.must_confirm, false) AS must_confirm,
          s.plan AS sub_plan, s.status AS sub_status, s.amount_birr, s.transaction_id,
