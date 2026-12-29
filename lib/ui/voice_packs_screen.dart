@@ -142,8 +142,6 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   List<VoicePackInfo> _packs = const [];
   bool _loading = true;
   String? _error;
-  final Map<String, VoicePackProgress> _progress = {};
-  final Map<String, CancelToken> _cancels = {};
   final Set<String> _downloaded = {};
   final Set<String> _updates = {};
 
@@ -153,12 +151,25 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     _loadCatalog();
   }
 
-  @override
-  void dispose() {
-    for (final c in _cancels.values) {
-      c.cancel();
+  Future<void> _refreshLocalStatuses() async {
+    if (_packs.isEmpty) return;
+    final saved = <String>[];
+    final outdated = <String>[];
+    for (final pack in _packs) {
+      final version = await downloadedVoicePackVersion(pack.id);
+      if (version == null) continue;
+      saved.add(pack.id);
+      if (version != pack.version) outdated.add(pack.id);
     }
-    super.dispose();
+    if (!mounted) return;
+    setState(() {
+      _downloaded
+        ..clear()
+        ..addAll(saved);
+      _updates
+        ..clear()
+        ..addAll(outdated);
+    });
   }
 
   String _text(String en, String am, String om, String ti) =>
@@ -212,47 +223,11 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     }
   }
 
-  Future<void> _download(VoicePackInfo pack) async {
-    final cancel = CancelToken();
-    setState(() {
-      _cancels[pack.id] = cancel;
-      _progress[pack.id] = VoicePackProgress(
-        completedFiles: 0,
-        totalFiles: pack.fileCount,
-        downloadedBytes: 0,
-        totalBytes: pack.totalBytes,
-      );
-      _error = null;
-    });
-    try {
-      await _service.downloadPack(
-        pack.id,
-        cancelToken: cancel,
-        onProgress: (p) {
-          if (!mounted) return;
-          setState(() => _progress[pack.id] = p);
-        },
-      );
-      if (!mounted) return;
-      if (!cancel.isCancelled) {
-        setState(() {
-          _downloaded.add(pack.id);
-          _updates.remove(pack.id);
-          _cancels.remove(pack.id);
-          _progress.remove(pack.id);
-        });
-        ref.invalidate(voicePackUpdatesProvider);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _cancels.remove(pack.id);
-        _progress.remove(pack.id);
-        if (!cancel.isCancelled) {
-          _error = _describeDownloadError(e);
-        }
-      });
-    }
+  void _download(VoicePackInfo pack) {
+    setState(() => _error = null);
+    ref
+        .read(voicePackDownloadsProvider.notifier)
+        .startDownload(pack, serviceOverride: widget.service);
   }
 
   String _describeDownloadError(Object e) {
@@ -332,11 +307,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   }
 
   void _cancel(String packId) {
-    _cancels[packId]?.cancel();
-    setState(() {
-      _cancels.remove(packId);
-      _progress.remove(packId);
-    });
+    ref.read(voicePackDownloadsProvider.notifier).cancelDownload(packId);
   }
 
   Future<void> _remove(VoicePackInfo pack) async {
@@ -388,6 +359,15 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     const lang = kUiLanguage;
     final hc = ref.watch(settingsProvider).highContrast;
     final isPro = ref.watch(subscriptionProvider).hasAllVoices;
+    final downloads = ref.watch(voicePackDownloadsProvider);
+    ref.listen<int>(
+      voicePackDownloadsProvider.select((s) => s.completedVersion),
+      (_, __) => _refreshLocalStatuses(),
+    );
+    final activeError = _error ??
+        (downloads.errors.isEmpty
+            ? null
+            : _describeDownloadError(downloads.errors.values.first));
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
     final surface = hc ? const Color(0xFF121212) : Colors.white;
@@ -455,9 +435,17 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
               _buildProBanner(hc: hc, t: t),
             ],
 
-            if (_error != null) ...[
+            if (activeError != null) ...[
               const SizedBox(height: 14),
-              _buildErrorBanner(hc: hc, t: t),
+              _buildErrorBanner(
+                message: activeError,
+                hc: hc,
+                t: t,
+                onRetry: () {
+                  ref.read(voicePackDownloadsProvider.notifier).clearErrors();
+                  _loadCatalog();
+                },
+              ),
             ],
 
             if (!_loading && _packs.isNotEmpty) ...[
@@ -592,6 +580,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
               ..._packs.map(
                 (pack) => _buildPackCard(
                   pack: pack,
+                  active: downloads.progress[pack.id],
                   isPro: isPro,
                   hc: hc,
                   surface: surface,
@@ -838,8 +827,10 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
   }
 
   Widget _buildErrorBanner({
+    required String message,
     required bool hc,
     required String Function(String, String, String, String) t,
+    required VoidCallback onRetry,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -860,7 +851,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _error!,
+              message,
               style: TextStyle(
                 fontFamily: 'Menbere',
                 fontSize: 13,
@@ -869,7 +860,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
             ),
           ),
           TextButton(
-            onPressed: _loadCatalog,
+            onPressed: onRetry,
             child: Text(
               t('Retry', 'እንደገና', 'Irra deebi\'i', 'እንደገና'),
               style: TextStyle(
@@ -886,6 +877,7 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
 
   Widget _buildPackCard({
     required VoicePackInfo pack,
+    required VoicePackProgress? active,
     required bool isPro,
     required bool hc,
     required Color surface,
@@ -896,7 +888,6 @@ class _VoicePacksScreenState extends ConsumerState<VoicePacksScreen> {
     required Color onAccent,
     required String Function(String, String, String, String) t,
   }) {
-    final active = _progress[pack.id];
     final isDownloading = active != null;
     final isDone = _downloaded.contains(pack.id);
     final hasUpdate = isPro && !isDownloading && _updates.contains(pack.id);

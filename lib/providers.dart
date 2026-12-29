@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -419,6 +420,116 @@ final voicePackUpdatesProvider = FutureProvider<Set<String>>((ref) async {
   ref.onDispose(listener.dispose);
   return ref.watch(voicePackServiceProvider).packsWithUpdates();
 });
+
+/// Active voice pack downloads kept alive across page navigation and app
+/// switching (as long as the app process stays open).
+class VoicePackDownloadsState {
+  const VoicePackDownloadsState({
+    this.progress = const {},
+    this.errors = const {},
+    this.completedVersion = 0,
+  });
+
+  final Map<String, VoicePackProgress> progress;
+  final Map<String, Object> errors;
+
+  /// Incremented whenever a download finishes so open screens refresh status.
+  final int completedVersion;
+
+  bool isDownloading(String packId) => progress.containsKey(packId);
+
+  VoicePackDownloadsState copyWith({
+    Map<String, VoicePackProgress>? progress,
+    Map<String, Object>? errors,
+    int? completedVersion,
+  }) =>
+      VoicePackDownloadsState(
+        progress: progress ?? this.progress,
+        errors: errors ?? this.errors,
+        completedVersion: completedVersion ?? this.completedVersion,
+      );
+}
+
+class VoicePackDownloadsNotifier extends Notifier<VoicePackDownloadsState> {
+  final Map<String, CancelToken> _cancels = {};
+
+  @override
+  VoicePackDownloadsState build() => const VoicePackDownloadsState();
+
+  Future<void> startDownload(
+    VoicePackInfo pack, {
+    VoicePackService? serviceOverride,
+  }) async {
+    if (_cancels.containsKey(pack.id)) return;
+    final cancel = CancelToken();
+    _cancels[pack.id] = cancel;
+
+    final nextErrors = Map<String, Object>.from(state.errors)..remove(pack.id);
+    final nextProgress = Map<String, VoicePackProgress>.from(state.progress)
+      ..[pack.id] = VoicePackProgress(
+        completedFiles: 0,
+        totalFiles: pack.fileCount,
+        downloadedBytes: 0,
+        totalBytes: pack.totalBytes,
+      );
+    state = state.copyWith(progress: nextProgress, errors: nextErrors);
+
+    try {
+      final service = serviceOverride ?? ref.read(voicePackServiceProvider);
+      await service.downloadPack(
+        pack.id,
+        cancelToken: cancel,
+        onProgress: (p) {
+          if (cancel.isCancelled) return;
+          final updated = Map<String, VoicePackProgress>.from(state.progress)
+            ..[pack.id] = p;
+          state = state.copyWith(progress: updated);
+        },
+      );
+      _cancels.remove(pack.id);
+      final doneProgress = Map<String, VoicePackProgress>.from(state.progress)
+        ..remove(pack.id);
+      if (!cancel.isCancelled) {
+        state = state.copyWith(
+          progress: doneProgress,
+          completedVersion: state.completedVersion + 1,
+        );
+        ref.invalidate(voicePackUpdatesProvider);
+      } else {
+        state = state.copyWith(progress: doneProgress);
+      }
+    } catch (e) {
+      _cancels.remove(pack.id);
+      final doneProgress = Map<String, VoicePackProgress>.from(state.progress)
+        ..remove(pack.id);
+      if (cancel.isCancelled) {
+        state = state.copyWith(progress: doneProgress);
+      } else {
+        final updatedErrors = Map<String, Object>.from(state.errors)
+          ..[pack.id] = e;
+        state = state.copyWith(progress: doneProgress, errors: updatedErrors);
+      }
+    }
+  }
+
+  void cancelDownload(String packId) {
+    _cancels.remove(packId)?.cancel();
+    final nextProgress = Map<String, VoicePackProgress>.from(state.progress)
+      ..remove(packId);
+    final nextErrors = Map<String, Object>.from(state.errors)..remove(packId);
+    state = state.copyWith(progress: nextProgress, errors: nextErrors);
+  }
+
+  void clearErrors() {
+    if (state.errors.isEmpty) return;
+    state = state.copyWith(errors: const {});
+  }
+}
+
+final voicePackDownloadsProvider =
+    NotifierProvider<VoicePackDownloadsNotifier, VoicePackDownloadsState>(
+  VoicePackDownloadsNotifier.new,
+);
 
 final initialDedicatedModeProvider =
     Provider<DedicatedModeState>((ref) => DedicatedModeState.inactive());

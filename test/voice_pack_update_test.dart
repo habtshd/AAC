@@ -145,4 +145,74 @@ void main() {
       expect(await downloadedVoicePackVersion('om_female'), 'v2');
     });
   });
+
+  testWidgets('download keeps running and shows progress after leaving page',
+      (tester) async {
+    await tester.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('aac_packs_bg_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (call) async => dir.path,
+      );
+      final server = _FakeServer();
+      final service = VoicePackService(
+          dio: Dio(BaseOptions(baseUrl: 'http://test'))
+            ..httpClientAdapter = server);
+
+      final container = ProviderContainer(
+        overrides: [voicePackServiceProvider.overrideWithValue(service)],
+      );
+      addTearDown(container.dispose);
+
+      // Start download through the provider while the screen is open,
+      // then navigate away (disposing VoicePacksScreen) and come back.
+      final navKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: navKey,
+          home: const Scaffold(body: Text('home')),
+        ),
+      ));
+
+      final pack = const VoicePackInfo(
+        id: 'om_female',
+        lang: 'om',
+        gender: 'female',
+        label: 'Afaan Oromoo Female',
+        version: '1',
+        fileCount: 2,
+        totalBytes: 10,
+      );
+
+      final future = container
+          .read(voicePackDownloadsProvider.notifier)
+          .startDownload(pack);
+
+      navKey.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const VoicePacksScreen()),
+      );
+      await tester.pump();
+      expect(
+        container.read(voicePackDownloadsProvider).isDownloading('om_female'),
+        isTrue,
+      );
+
+      // Leave the page while download is active.
+      navKey.currentState!.pop();
+      await tester.pump();
+
+      await future;
+      expect(
+        container.read(voicePackDownloadsProvider).isDownloading('om_female'),
+        isFalse,
+      );
+      expect(
+        container.read(voicePackDownloadsProvider).errors,
+        isEmpty,
+      );
+      expect(await downloadedVoicePackVersion('om_female'), '1');
+    });
+  });
 }
