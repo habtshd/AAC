@@ -142,6 +142,8 @@ class VoicePackService {
       case DioExceptionType.cancel:
       case DioExceptionType.badCertificate:
         return false;
+      default:
+        return true;
     }
   }
 
