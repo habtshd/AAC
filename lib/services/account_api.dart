@@ -411,12 +411,14 @@ class AccountApi {
     required String tempCode,
     required String displayName,
     required String username,
+    required String phone,
     required String password,
   }) async =>
       _storeSession(await _send('POST', '/api/device/confirm', body: {
         'temp_code': tempCode,
         'display_name': displayName,
         'username': username,
+        'phone': phone,
         'password': password,
       }));
 

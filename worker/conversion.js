@@ -589,21 +589,23 @@ async function status(request, env, sql, core, h) {
   );
 }
 
-function validateCredentials(body, tempCode) {
+function validateCredentials(body, tempCode, core) {
   const displayName = String(body.display_name ?? '').trim().slice(0, 60);
   const username = String(body.username ?? '').trim().toLowerCase();
+  const phone = core.normalizePhone ? core.normalizePhone(body.phone) : null;
   const password = String(body.password ?? '');
   if (!displayName) return { error: 'Enter your name.' };
+  if (!phone) return { error: 'Enter a valid phone number (e.g. 0912345678).' };
   if (!USERNAME_RE.test(username)) {
     return { error: 'Username must be 3-30 letters, numbers or underscores.' };
   }
   if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
-    return { error: `Password or code must be at least ${MIN_PASSWORD} characters.` };
+    return { error: `Password must be at least ${MIN_PASSWORD} characters.` };
   }
   if (tempCode && password === tempCode) {
-    return { error: 'Choose a new password or code. It must differ from the temporary code.' };
+    return { error: 'Choose a new password. It must differ from the temporary code.' };
   }
-  return { displayName, username, password };
+  return { displayName, username, phone, password };
 }
 
 async function confirm(request, env, sql, core, h) {
@@ -627,8 +629,25 @@ async function confirm(request, env, sql, core, h) {
     const minutes = Math.ceil((Number(account.locked_until) - now) / 60000);
     return core.json({ error: `Too many wrong attempts. Try again in ${minutes} minute(s).` }, 429, h);
   }
-  const v = validateCredentials(body, tempCode);
+  const v = validateCredentials(body, tempCode, core);
   if (v.error) return core.json({ error: v.error }, 400, h);
+
+  const digits = v.phone.replace(/[^0-9]/g, '');
+  const core9 = /^(?:251|0)?([79][0-9]{8})$/.exec(digits)?.[1] || null;
+  const existingPhone = await sql(
+    env.DATABASE_URL,
+    `SELECT id FROM aac_accounts
+     WHERE id <> $1
+       AND (phone = $2
+            OR ($3::text IS NOT NULL
+                AND phone NOT LIKE 'device:%'
+                AND right(regexp_replace(phone, '[^0-9]', '', 'g'), 9) = $3::text))
+     LIMIT 1;`,
+    [account.id, v.phone, core9],
+  );
+  if ((existingPhone.rows || []).length > 0) {
+    return core.json({ error: 'This phone number is already registered. Sign in instead.' }, 409, h);
+  }
 
   const codeOk = /^\d{6}$/.test(tempCode) && (await hmacHex(env, `devcode:${tempCode}`)) === conv.code_fp;
   if (!codeOk) {
@@ -654,15 +673,21 @@ async function confirm(request, env, sql, core, h) {
           WHERE owner_id = $1 AND status = 'converted' AND code_fp = $3
           RETURNING account_id)
        UPDATE aac_accounts a
-          SET display_name = $4, username = $5, pin_hash = $6, must_confirm = false,
+          SET display_name = $4, username = $5, pin_hash = $6, phone = $7, must_confirm = false,
               account_state = 'confirmed',
               failed_attempts = 0, locked_until = 0, last_login_at = $2
          FROM c WHERE a.id = c.account_id RETURNING a.*;`,
-      [ownerId, now, conv.code_fp, v.displayName, v.username, await core.hashPin(v.password)],
+      [ownerId, now, conv.code_fp, v.displayName, v.username, await core.hashPin(v.password), v.phone],
     );
     row = (res.rows || [])[0];
   } catch (err) {
-    if (isUnique(err)) return core.json({ error: 'That username is already taken. Choose another.' }, 409, h);
+    if (isUnique(err)) {
+      const msg = String(err?.message || '').toLowerCase();
+      if (msg.includes('phone')) {
+        return core.json({ error: 'This phone number is already registered. Sign in instead.' }, 409, h);
+      }
+      return core.json({ error: 'That username is already taken. Choose another.' }, 409, h);
+    }
     throw err;
   }
   if (!row) return core.json({ error: 'The temporary code is no longer valid. Reopen the app for a new one.' }, 409, h);

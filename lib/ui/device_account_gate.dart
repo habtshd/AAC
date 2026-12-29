@@ -10,7 +10,11 @@ import 'account_profile_screen.dart';
 
 /// Opens the set-up dialog if this device has an automatic account whose owner
 /// has not chosen credentials yet. Returns false when there is nothing to set up.
-Future<bool> showDeviceAccountDialog(BuildContext context, AccountApi api) async {
+Future<bool> showDeviceAccountDialog(
+  BuildContext context,
+  AccountApi api, {
+  bool required = false,
+}) async {
   final status = await api.deviceStatus();
   if (!context.mounted || status == null || status.confirmed) return false;
   if ((status.tempCode ?? '').isEmpty) return false;
@@ -18,7 +22,10 @@ Future<bool> showDeviceAccountDialog(BuildContext context, AccountApi api) async
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => DeviceAccountDialog(api: api, status: status),
+    builder: (_) => PopScope(
+      canPop: !required,
+      child: DeviceAccountDialog(api: api, status: status, required: required),
+    ),
   );
   return true;
 }
@@ -70,7 +77,7 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
     var ready = _api.hasToken || readAccountReady();
     if (!ready && offerDevice && mounted) {
       // A device that already has an automatic account keeps its saved work.
-      await showDeviceAccountDialog(context, _api);
+      await showDeviceAccountDialog(context, _api, required: true);
       ready = _api.hasToken;
     }
     if (ready) markAccountReady();
@@ -120,10 +127,16 @@ class _DeviceAccountGateState extends State<DeviceAccountGate> {
 
 /// Shows the automatically created account and lets the person make it theirs.
 class DeviceAccountDialog extends StatefulWidget {
-  const DeviceAccountDialog({super.key, required this.api, required this.status});
+  const DeviceAccountDialog({
+    super.key,
+    required this.api,
+    required this.status,
+    this.required = false,
+  });
 
   final AccountApi api;
   final DeviceAccountStatus status;
+  final bool required;
 
   @override
   State<DeviceAccountDialog> createState() => _DeviceAccountDialogState();
@@ -134,27 +147,42 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
       TextEditingController(text: widget.status.displayName);
   late final TextEditingController _username =
       TextEditingController(text: widget.status.username);
-  // The one-time code is the starting password: save it as is, or type your own.
-  late final TextEditingController _password =
-      TextEditingController(text: widget.status.tempCode ?? '');
-  late final TextEditingController _repeat =
-      TextEditingController(text: widget.status.tempCode ?? '');
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  final TextEditingController _repeat = TextEditingController();
   bool _busy = false;
   bool _done = false;
-  bool _hide = false;
+  bool _hide = true;
   String? _error;
 
   @override
   void dispose() {
     _name.dispose();
     _username.dispose();
+    _phone.dispose();
     _password.dispose();
     _repeat.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_password.text != _repeat.text) {
+    final name = _name.text.trim();
+    final phone = _phone.text.trim();
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    final password = _password.text;
+    if (name.isEmpty) {
+      setState(() => _error = 'Enter your name.');
+      return;
+    }
+    if (digits.length < 7 || digits.length > 15) {
+      setState(() => _error = 'Enter a valid phone number (e.g. 0912345678).');
+      return;
+    }
+    if (password.length < 6) {
+      setState(() => _error = 'Password must be at least 6 characters.');
+      return;
+    }
+    if (password != _repeat.text) {
       setState(() => _error = 'The two passwords do not match.');
       return;
     }
@@ -165,9 +193,10 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
     try {
       await widget.api.deviceConfirm(
         tempCode: widget.status.tempCode ?? '',
-        displayName: _name.text.trim(),
+        displayName: name,
         username: _username.text.trim(),
-        password: _password.text,
+        phone: phone,
+        password: password,
       );
       if (!mounted) return;
       setState(() {
@@ -195,80 +224,82 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
   Widget build(BuildContext context) {
     if (_done) {
       return AlertDialog(
-        title: const Text('Your account is set up'),
+        title: const Text('Your account is ready'),
         content: const Text(
-            'Your previous activities and uploaded images are still here. '
-            'Use your new username and password to sign in on any device.'),
+            'All your saved words and images are kept. '
+            'Use your phone number and password to sign in on any device.'),
         actions: [
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(120, 56)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(120, 52),
+              backgroundColor: const Color(0xFF1D4ED8),
+            ),
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Continue'),
           ),
         ],
       );
     }
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    InputDecoration field(String label, {IconData? icon, Widget? suffix, String? helper}) =>
+    InputDecoration field(String label, {IconData? icon, Widget? suffix, String? hint}) =>
         InputDecoration(
           labelText: label,
-          helperText: helper,
+          hintText: hint,
           prefixIcon: icon == null ? null : Icon(icon, size: 20),
           suffixIcon: suffix,
           filled: true,
-          fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          fillColor: const Color(0xFFF8FAFC),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: scheme.primary, width: 2),
+            borderSide: const BorderSide(color: Color(0xFF1D4ED8), width: 1.8),
           ),
         );
     return Dialog(
-      backgroundColor: scheme.surface,
+      backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.check_rounded,
-                      size: 32, color: scheme.onPrimaryContainer),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('Your account is ready!',
+              const Text('Finish your account',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  )),
               const SizedBox(height: 6),
-              Text(
-                'Your previous activities and uploaded images have been saved.',
+              const Text(
+                'Add your phone number and password to keep all your saved content.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 13.5, color: Color(0xFF64748B)),
               ),
               const SizedBox(height: 20),
               TextField(
                 controller: _name,
                 textInputAction: TextInputAction.next,
-                decoration: field('Display name', icon: Icons.person_outline),
+                decoration: field('Full name', icon: Icons.person_outline),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                decoration: field('Phone number',
+                    icon: Icons.phone_outlined, hint: '0912345678'),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -283,12 +314,11 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
                 obscureText: _hide,
                 textInputAction: TextInputAction.next,
                 decoration: field(
-                  'Password',
+                  'Password (6+ chars)',
                   icon: Icons.lock_outline,
-                  helper: 'Your login code is filled in. Keep it, or choose your own.',
                   suffix: IconButton(
                     tooltip: _hide ? 'Show password' : 'Hide password',
-                    icon: Icon(_hide ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                     onPressed: () => setState(() => _hide = !_hide),
                   ),
                 ),
@@ -297,31 +327,42 @@ class _DeviceAccountDialogState extends State<DeviceAccountDialog> {
               TextField(
                 controller: _repeat,
                 obscureText: _hide,
+                onSubmitted: (_) => _busy ? null : _save(),
                 decoration: field('Repeat password', icon: Icons.lock_outline),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
-                Text(_error!, style: TextStyle(color: scheme.error)),
+                Text(_error!,
+                    style: const TextStyle(
+                        color: Color(0xFFD32F2F), fontWeight: FontWeight.w600)),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  minimumSize: const Size.fromHeight(54),
+                  backgroundColor: const Color(0xFF1D4ED8),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 onPressed: _busy ? null : _save,
-                child: Text(_busy ? 'Saving...' : 'Save my account'),
+                child: Text(
+                  _busy ? 'Saving...' : 'Save account',
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Wrap(
-                alignment: WrapAlignment.spaceBetween,
+                alignment: widget.required
+                    ? WrapAlignment.center
+                    : WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size(72, 48)),
-                    onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Later'),
-                  ),
+                  if (!widget.required)
+                    TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(72, 48)),
+                      onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                      child: const Text('Later'),
+                    ),
                   TextButton(
                     style: TextButton.styleFrom(minimumSize: const Size(72, 48)),
                     onPressed: _busy ? null : _restore,
