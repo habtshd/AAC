@@ -5,12 +5,11 @@
     python tool/upload_voice_packs.py --verify    # check the published packs, changes nothing
 
 --verify downloads every published clip and compares it with its pack's
-published list. It needs only NEON_S3_ENDPOINT (and NEON_S3_BUCKET if it is not
-aac-media), no secret keys, and exits 1 if anything is missing or different.
+published list. It needs no keys, and exits 1 if anything is missing or different.
 
-Uploading needs these environment variables (the same values the Worker uses):
-NEON_S3_ENDPOINT, NEON_S3_ACCESS_KEY_ID, NEON_S3_SECRET_ACCESS_KEY,
-and optionally NEON_S3_BUCKET (aac-media) and NEON_S3_REGION.
+Uploading needs NEON_S3_ACCESS_KEY_ID and NEON_S3_SECRET_ACCESS_KEY. They are read
+from the environment, then from .dev.vars (ignored by git), and otherwise the
+script asks for them. Optional: NEON_S3_ENDPOINT, NEON_S3_BUCKET, NEON_S3_REGION.
 
 Safe to run again: a file is skipped only when the stored copy has the same
 SHA-256, so wrong copies are repaired. Each pack goes up as clips, then its list,
@@ -21,6 +20,7 @@ then some new clips may sit beside the old list and fail the app's check. A pack
 a new version, and the app then shows an update icon to people who have it.
 """
 import datetime
+import getpass
 import hashlib
 import hmac
 import http.client
@@ -35,7 +35,10 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-AUDIO = pathlib.Path(__file__).resolve().parent.parent / "assets" / "audio"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+AUDIO = ROOT / "assets" / "audio"
+# The app's public storage address, not a secret.
+DEFAULT_ENDPOINT = "https://br-little-lake-bddv8fsq.storage.c-8.us-east-2.aws.neon.tech"
 LABELS = {
     "am_male": "Amharic Male",
     "en_female": "English Female",
@@ -45,6 +48,32 @@ LABELS = {
     "ti_female": "Tigrinya Female",
     "ti_male": "Tigrinya Male",
 }
+
+
+def load_settings(need_keys):
+    """Fills in missing storage settings before any work starts."""
+    dev_vars = ROOT / ".dev.vars"
+    if dev_vars.exists():
+        for line in dev_vars.read_text(encoding="utf-8-sig").splitlines():
+            name, _, value = line.partition("=")
+            name, value = name.strip(), value.strip().strip("\"'")
+            if name.startswith("NEON_S3_") and value and not os.environ.get(name):
+                os.environ[name] = value
+    if not os.environ.get("NEON_S3_ENDPOINT"):
+        os.environ["NEON_S3_ENDPOINT"] = DEFAULT_ENDPOINT
+    if not need_keys:
+        return
+    for name, label in (("NEON_S3_ACCESS_KEY_ID", "Access key ID"),
+                        ("NEON_S3_SECRET_ACCESS_KEY", "Secret access key")):
+        if os.environ.get(name):
+            continue
+        try:
+            value = getpass.getpass(f"{label} (hidden while you paste, then press Enter): ").strip()
+        except EOFError:
+            value = ""
+        if not value:
+            raise SystemExit(f"{label} is needed to upload. Nothing was sent.")
+        os.environ[name] = value
 
 
 def pack_files(pack):
@@ -188,8 +217,6 @@ def confirm_clips(pack, entries, bodies):
 
 def verify():
     """Compares every published clip with its pack's published list. Read only."""
-    if not os.environ.get("NEON_S3_ENDPOINT"):
-        raise SystemExit("Set NEON_S3_ENDPOINT first.")
     checked = problems = 0
     for pack in LABELS:
         try:
@@ -213,10 +240,11 @@ def verify():
 
 
 def main():
+    dry_run = "--dry-run" in sys.argv
+    load_settings(need_keys=not dry_run and "--verify" not in sys.argv)
     if "--verify" in sys.argv:
         verify()
         return
-    dry_run = "--dry-run" in sys.argv
     catalog = []
     for pack, label in LABELS.items():
         files = pack_files(pack)
