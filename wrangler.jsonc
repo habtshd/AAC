@@ -2,6 +2,12 @@
   "name": "ethiopian-aac",
   "main": "worker/index.js",
   "compatibility_date": "2025-04-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "assets": {
     "directory": "./build/web",
     "binding": "ASSETS",

@@ -106,4 +106,14 @@ ok('org_id query param ignored', r.body.organization.id === A.org);
 let blocked = false;
 for (let i = 0; i < 25; i++) { const x = await api('POST', '/api/org/caregiver/activate', { full_name: 'Guess', username: 'guess' + i, code: 'CLN-AAAA-BBBB-CC' + (i % 10) + 'D', password: 'GuessPass123' }); if (x.status === 429) { blocked = true; break; } }
 ok('code guessing is rate limited', blocked);
-console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(0);
+
+// Password change revokes old tokens and returns a fresh working token.
+await new Promise((res) => setTimeout(res, 5));
+const pwChange = await api('POST', '/api/org/change-password', { old_password: 'BrandNew123', new_password: 'ChangedPw456' }, cgToken);
+ok('org change-password returns fresh token', pwChange.status === 200 && !!pwChange.body.token, JSON.stringify(pwChange.body));
+const oldCheck = await api('GET', '/api/org/me', null, cgToken);
+ok('old org token is revoked after password change', oldCheck.status === 401, oldCheck.status);
+const newCheck = await api('GET', '/api/org/me', null, pwChange.body.token);
+ok('new org token works after password change', newCheck.status === 200, newCheck.status);
+
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0);

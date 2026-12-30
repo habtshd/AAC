@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:ethiopian_aac/data/free_tier_limits.dart';
 import 'package:ethiopian_aac/services/asset_registry.dart';
@@ -180,6 +179,55 @@ void main() {
         service.startFreeTrial(phone: '0933445566'),
         throwsA(isA<SubscriptionValidationException>()),
       );
+    });
+
+    test('startFreeTrial falls back cleanly when legacy activate endpoint rejects online and copyWith keeps freeDaysLeft', () async {
+      final now = DateTime.utc(2026, 11, 1, 12, 0);
+      final repo = InMemoryRepository(testCategories, [], testItems);
+      final dio = Dio(BaseOptions(baseUrl: 'https://aac.test'))
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.path == '/api/legacy/pro/restore') {
+                handler.resolve(
+                  Response<dynamic>(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: {'record': null},
+                  ),
+                );
+                return;
+              }
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response<dynamic>(
+                    requestOptions: options,
+                    statusCode: 400,
+                    data: {
+                      'error':
+                          'Payments are now confirmed by an administrator.',
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      final service = SubscriptionService(
+        repo,
+        backend: WorkerSubscriptionBackend(baseUrl: 'https://aac.test', dio: dio),
+        clock: () => now,
+      );
+
+      final trial = await service.startFreeTrial(phone: '0944556677');
+      expect(trial.isPro, isTrue);
+      expect(trial.isTrial, isTrue);
+      expect(trial.hasUsedTrial, isTrue);
+
+      const withFreeDays = SubscriptionState(freeDaysLeft: 14);
+      expect(withFreeDays.copyWith(hasUsedTrial: true).freeDaysLeft, 14);
     });
 
     test('free days are counted from the server date and never grow back',

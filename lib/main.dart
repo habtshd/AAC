@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'app_config.dart';
 import 'data/database.dart';
 import 'data/models.dart';
 import 'data/repository.dart';
@@ -89,15 +90,24 @@ Future<void> _start({Repository? previous}) async {
     settings = await repo.loadSettings();
     pin = await repo.getSetting('edit_pin');
   } else {
+    final copiedDeviceSettings = <String, String>{};
+    if (previous != null) {
+      for (final key in _deviceSettings) {
+        try {
+          final value = await previous.getSetting(key);
+          if (value != null) copiedDeviceSettings[key] = value;
+        } catch (_) {}
+      }
+      try {
+        await previous.close();
+      } catch (_) {}
+    }
     try {
       final db =
           await openAppDatabase(fileName: await openAccountDatabaseName());
       repo = Repository(db);
-      if (previous != null) {
-        for (final key in _deviceSettings) {
-          final value = await previous.getSetting(key);
-          if (value != null) await repo.saveSetting(key, value);
-        }
+      for (final entry in copiedDeviceSettings.entries) {
+        await repo.saveSetting(entry.key, entry.value);
       }
       settings = await repo.loadSettings();
       pin = await repo.getSetting('edit_pin');
@@ -199,53 +209,97 @@ Future<void> _hydrateAndSyncWebState(
 ) async {
   final dio = Dio(
     BaseOptions(
+      baseUrl: aacWorkerBase(),
       connectTimeout: const Duration(seconds: 6),
       receiveTimeout: const Duration(seconds: 12),
-      headers: webIdentityHeaders(),
     ),
-  );
+  )..interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.headers.addAll(webIdentityHeaders());
+          handler.next(options);
+        },
+      ),
+    );
+
+  final pendingOps = <Map<String, dynamic>>[];
+  Timer? syncDebounce;
+  bool flushing = false;
+  bool hydrating = true;
+
+  Future<void> flushOps() async {
+    if (flushing || hydrating || pendingOps.isEmpty) return;
+    flushing = true;
+    try {
+      while (pendingOps.isNotEmpty) {
+        final batch = List<Map<String, dynamic>>.from(pendingOps);
+        pendingOps.clear();
+        try {
+          await dio.post<dynamic>(
+            '/api/sync/ops',
+            data: <String, dynamic>{'ops': batch},
+            options: Options(contentType: 'application/json'),
+          );
+        } catch (_) {
+          // Re-queue failed batch for the next flush attempt and stop draining.
+          pendingOps.insertAll(0, batch);
+          break;
+        }
+      }
+    } finally {
+      flushing = false;
+    }
+  }
+
+  // Capture any edits made while initial hydration is in flight so they are
+  // never dropped or overwritten silently.
+  memRepo.onSyncOp = (op) {
+    pendingOps.add(op);
+    syncDebounce?.cancel();
+    syncDebounce = Timer(const Duration(milliseconds: 150), flushOps);
+  };
+
+  Future<void> applyWebPayload(Map<dynamic, dynamic> data) async {
+    await memRepo.importBackup(Map<String, dynamic>.from(data));
+    var hydratedSettings = await memRepo.loadSettings();
+    if (!container.read(subscriptionProvider).hasAllVoices) {
+      if (hydratedSettings.resolvedLanguage != 'am') {
+        hydratedSettings = hydratedSettings.copyWith(language: 'am');
+      }
+      if (hydratedSettings.voiceGender != 'female') {
+        hydratedSettings = hydratedSettings.copyWith(voiceGender: 'female');
+      }
+    }
+    final hydratedPin = await memRepo.getSetting('edit_pin');
+    container.read(settingsProvider.notifier).replaceState(hydratedSettings);
+    container.read(editPinProvider.notifier).state = hydratedPin;
+    container.invalidate(perTileStylesProvider);
+    container.read(tileDataVersionProvider.notifier).state++;
+  }
 
   try {
     final resp = await dio.get<dynamic>('/api/web-state');
     final data = resp.data;
     if (resp.statusCode == 200 && data is Map && data.isNotEmpty) {
-      await memRepo.importBackup(Map<String, dynamic>.from(data));
-      final hydratedSettings = await memRepo.loadSettings();
-      final hydratedPin = await memRepo.getSetting('edit_pin');
-      container.read(settingsProvider.notifier).replaceState(hydratedSettings);
-      container.read(editPinProvider.notifier).state = hydratedPin;
-      container.invalidate(perTileStylesProvider);
-      container.read(tileDataVersionProvider.notifier).state++;
+      if (pendingOps.isEmpty) {
+        await applyWebPayload(data);
+      } else {
+        // User edited locally while /api/web-state was in flight: flush their
+        // delta ops onto the server first, then re-fetch the merged state.
+        hydrating = false;
+        await flushOps();
+        hydrating = true;
+        final merged = await dio.get<dynamic>('/api/web-state');
+        if (merged.statusCode == 200 && merged.data is Map && (merged.data as Map).isNotEmpty) {
+          await applyWebPayload(merged.data as Map);
+        }
+      }
     }
   } catch (_) {
   } finally {
-    final pendingOps = <Map<String, dynamic>>[];
-    Timer? syncDebounce;
-    bool flushing = false;
-
-    Future<void> flushOps() async {
-      if (flushing || pendingOps.isEmpty) return;
-      flushing = true;
-      final batch = List<Map<String, dynamic>>.from(pendingOps);
-      pendingOps.clear();
-      try {
-        await dio.post<dynamic>(
-          '/api/sync/ops',
-          data: <String, dynamic>{'ops': batch},
-          options: Options(contentType: 'application/json'),
-        );
-      } catch (_) {
-        // Re-queue failed batch once for next flush.
-        pendingOps.insertAll(0, batch);
-      } finally {
-        flushing = false;
-      }
+    hydrating = false;
+    if (pendingOps.isNotEmpty) {
+      unawaited(flushOps());
     }
-
-    memRepo.onSyncOp = (op) {
-      pendingOps.add(op);
-      syncDebounce?.cancel();
-      syncDebounce = Timer(const Duration(milliseconds: 150), flushOps);
-    };
   }
 }

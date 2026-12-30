@@ -645,14 +645,27 @@ async function applySyncOp(env, op, userId) {
       if (key === 'communicator_tile_overrides') {
         const parsed = JSON.parse(value || '{}');
         const entries = Object.entries(parsed);
-        for (const [tileKey, payload] of entries) {
+        if (entries.length === 0) {
           await neonSql(
             env.DATABASE_URL,
-            `INSERT INTO aac_tile_overrides (owner_id, tile_key, payload, updated_at)
-             VALUES ($1, $2, $3::jsonb, now())
-             ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-            [userId, tileKey, JSON.stringify(payload)],
+            'DELETE FROM aac_tile_overrides WHERE owner_id = $1;',
+            [userId],
           );
+        } else {
+          await neonSql(
+            env.DATABASE_URL,
+            'DELETE FROM aac_tile_overrides WHERE owner_id = $1 AND NOT (tile_key = ANY($2::text[]));',
+            [userId, entries.map(([tileKey]) => tileKey)],
+          );
+          for (const [tileKey, payload] of entries) {
+            await neonSql(
+              env.DATABASE_URL,
+              `INSERT INTO aac_tile_overrides (owner_id, tile_key, payload, updated_at)
+               VALUES ($1, $2, $3::jsonb, now())
+               ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+              [userId, tileKey, JSON.stringify(payload)],
+            );
+          }
         }
         return;
       }
@@ -685,17 +698,17 @@ const CORS_HEADERS = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-    const response = await this.handleRequest(request, env);
+    const response = await this.handleRequest(request, env, ctx);
     const headers = new Headers(response.headers);
     for (const [k, v] of Object.entries(CORS_HEADERS)) headers.set(k, v);
     return new Response(response.body, { status: response.status, headers });
   },
 
-  async handleRequest(request, env) {
+  async handleRequest(request, env, ctx) {
     const url = new URL(request.url);
     const jsonHeaders = {
       'Content-Type': 'application/json',
@@ -1107,7 +1120,7 @@ export default {
     const legacyResponse = await handleLegacyRoutes(request, env, url, jsonHeaders, neonSql);
     if (legacyResponse) return legacyResponse;
 
-    const authResponse = await handleAuthRoutes(request, env, url, jsonHeaders, neonSql);
+    const authResponse = await handleAuthRoutes(request, env, url, jsonHeaders, neonSql, ctx);
     if (authResponse) return authResponse;
 
     if (url.pathname === '/api/web-state') {

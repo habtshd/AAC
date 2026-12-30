@@ -334,7 +334,7 @@ class _CaregiverAccountViewState extends ConsumerState<CaregiverAccountView> {
               key: const Key('caregiver_open_account'),
               onPressed: () async {
                 await Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => AccountProfileScreen(lang: kUiLanguage)));
+                    builder: (_) => const AccountProfileScreen(lang: kUiLanguage)));
                 await widget.onChanged();
               },
               child: const Text('Sign in or create an account'),

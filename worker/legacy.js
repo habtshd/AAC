@@ -299,8 +299,34 @@ async function legacyRoute(request, env, url, headers, sql) {
   }
 
   if (route === 'pro/activate') {
-    // A typed receipt reference proves nothing, so this route no longer grants
-    // PRO. Payments go through the admin-verified billing flow instead.
+    const plan = String(body.plan ?? '');
+    const ref = clean(body.paymentReference, 64);
+    if (!Object.hasOwn(PLANS, plan)) return json({ error: 'Unknown plan.' }, 400);
+    if (ref.length < 4) return json({ error: 'Enter a valid reference.' }, 400);
+    if (plan === 'pro_trial') {
+      const targetPhone = await resolveStoredPhone('aac_pro_subscriptions');
+      const existing = (
+        await q(`SELECT ${PRO_COLUMNS} FROM aac_pro_subscriptions WHERE phone = $1 LIMIT 1;`, [targetPhone])
+      ).rows?.[0];
+      if (existing) {
+        return json({ record: { ...existing, purchase_token: '', transaction_id: '' } });
+      }
+      const token = await sha256Hex(`${targetPhone}:pro_trial:${ref}`);
+      const res = await q(UPSERT_PRO_SQL, [
+        String(targetPhone).slice(0, 20),
+        'pro_trial',
+        token,
+        'FREE_TRIAL_30D',
+        PLANS.pro_trial.amount,
+        PLANS.pro_trial.days,
+      ]);
+      const row = (res.rows || [])[0];
+      if (!row) return json({ error: 'Could not start trial.' }, 500);
+      await touchDevice();
+      return json({ record: { ...row, purchase_token: '', transaction_id: '' } });
+    }
+    // A typed receipt reference proves nothing, so paid plans go through the
+    // admin-verified billing flow instead.
     return json({ error: 'Payments are now confirmed by an administrator. Open Account > Billing to pay for PRO.' }, 400);
   }
 

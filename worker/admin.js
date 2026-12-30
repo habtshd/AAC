@@ -23,7 +23,9 @@ const TRIAL_PLAN = 'pro_trial';
 const PAID_PLANS = ['pro_monthly', 'pro_yearly'];
 const PLAN_DAYS = { pro_monthly: 30, pro_yearly: 365 };
 
-const PH = (col) => `right(regexp_replace(${col}, '[^0-9]', '', 'g'), 9)`;
+const PH = (col) => `right(regexp_replace(COALESCE(${col}, ''), '[^0-9]', '', 'g'), 9)`;
+const phoneMatches = (pCol, aCol) =>
+  `(${aCol} IS NOT NULL AND (${pCol} = left(${aCol}, 20) OR (${aCol} NOT LIKE 'device:%' AND length(${PH(aCol)}) = 9 AND ${PH(pCol)} = ${PH(aCol)})))`;
 
 // Excludes admin accounts and unconfirmed bulk-converted ghost rows from
 // headline growth, DAU/WAU/MAU, and retention KPIs so metrics reflect real users.
@@ -33,25 +35,51 @@ const realAccountFilter = (alias = '') => {
 };
 const REAL_ACCOUNT_FILTER = realAccountFilter();
 
-// One row per account with its current subscription tier.
+// One row per account with its current subscription tier (merges personal
+// billing in aac_user_subs and legacy/admin grants in aac_pro_subscriptions).
 const USERS_CTE = `
   SELECT a.id, a.display_name, a.phone, a.role, a.status, a.created_at,
          a.last_login_at, a.last_seen_at, a.locked_until,
          a.account_state,
          COALESCE(a.auto_created, false) AS auto_created,
          COALESCE(a.must_confirm, false) AS must_confirm,
-         s.plan AS sub_plan, s.status AS sub_status, s.amount_birr, s.transaction_id,
-         (extract(epoch FROM s.purchased_at) * 1000)::bigint AS sub_started_at,
-         (extract(epoch FROM s.expires_at) * 1000)::bigint AS sub_expires_at,
-         CASE WHEN s.expires_at IS NULL OR s.expires_at <= now() THEN 'free'
-              WHEN s.plan = '${TRIAL_PLAN}' THEN 'trial'
+         s.sub_plan, s.sub_status, s.amount_birr, s.transaction_id,
+         s.sub_started_at,
+         s.sub_expires_at,
+         CASE WHEN s.sub_expires_at IS NULL
+                   OR s.sub_expires_at <= (extract(epoch FROM now()) * 1000)::bigint
+                   OR s.sub_status = 'cancelled' THEN 'free'
+              WHEN s.sub_plan = '${TRIAL_PLAN}' THEN 'trial'
               ELSE 'pro' END AS tier
   FROM aac_accounts a
   LEFT JOIN LATERAL (
-    SELECT * FROM aac_pro_subscriptions p
-    WHERE a.phone IS NOT NULL AND a.phone NOT LIKE 'device:%'
-      AND ${PH('p.phone')} = ${PH('a.phone')}
-    ORDER BY p.expires_at DESC LIMIT 1
+    SELECT * FROM (
+      SELECT ('pro_' || CASE WHEN us.cycle = 'yearly' THEN 'yearly' ELSE 'monthly' END) AS sub_plan,
+             CASE WHEN us.expires_at > (extract(epoch FROM now()) * 1000)::bigint THEN 'active' ELSE 'expired' END AS sub_status,
+             COALESCE((SELECT up.amount_birr FROM aac_user_payments up
+                       WHERE up.account_id = a.id AND up.status = 'confirmed'
+                       ORDER BY up.decided_at DESC NULLS LAST, up.id DESC LIMIT 1), 0) AS amount_birr,
+             COALESCE((SELECT up.reference FROM aac_user_payments up
+                       WHERE up.account_id = a.id AND up.status = 'confirmed'
+                       ORDER BY up.decided_at DESC NULLS LAST, up.id DESC LIMIT 1), 'BILLING') AS transaction_id,
+             us.started_at AS sub_started_at,
+             us.expires_at AS sub_expires_at
+      FROM aac_user_subs us
+      WHERE us.account_id = a.id
+      UNION ALL
+      SELECT p.plan AS sub_plan,
+             p.status AS sub_status,
+             p.amount_birr,
+             p.transaction_id,
+             (extract(epoch FROM p.purchased_at) * 1000)::bigint AS sub_started_at,
+             (extract(epoch FROM p.expires_at) * 1000)::bigint AS sub_expires_at
+      FROM aac_pro_subscriptions p
+      WHERE ${phoneMatches('p.phone', 'a.phone')}
+    ) candidates
+    ORDER BY (candidates.sub_expires_at > (extract(epoch FROM now()) * 1000)::bigint
+              AND candidates.sub_status <> 'cancelled') DESC,
+             candidates.sub_expires_at DESC
+    LIMIT 1
   ) s ON true`;
 
 let _portalSchemaReady = false;
@@ -61,6 +89,31 @@ async function ensurePortalSchema(env, sql) {
   const run = (text) => sql(env.DATABASE_URL, text);
   // Same definition the app uses; created here so the portal works even
   // before the first purchase.
+  await run(`CREATE TABLE IF NOT EXISTS aac_user_subs (
+    account_id TEXT PRIMARY KEY,
+    cycle TEXT NOT NULL DEFAULT 'monthly',
+    started_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    updated_at BIGINT NOT NULL
+  );`);
+  await run(`CREATE TABLE IF NOT EXISTS aac_user_payments (
+    id BIGSERIAL PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    cycle TEXT NOT NULL,
+    period_days INT NOT NULL,
+    price_birr INT NOT NULL,
+    amount_birr INT NOT NULL,
+    method TEXT NOT NULL DEFAULT '',
+    reference TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'awaiting_payment',
+    created_at BIGINT NOT NULL,
+    submitted_at BIGINT,
+    decided_at BIGINT,
+    decided_by TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    period_start BIGINT,
+    period_end BIGINT
+  );`);
   await run(`CREATE TABLE IF NOT EXISTS aac_pro_subscriptions (
     id SERIAL PRIMARY KEY,
     phone VARCHAR(20) NOT NULL UNIQUE,
@@ -530,7 +583,9 @@ async function listUsers(q, url, deps) {
   };
   if (['pro', 'trial', 'free'].includes(tab)) where.push(`tier = ${add(tab)}`);
   if (['active', 'pending', 'suspended'].includes(status)) where.push(`status = ${add(status)}`);
-  if (['caregiver', 'clinical', 'admin'].includes(role)) where.push(`role = ${add(role)}`);
+  if (['caregiver', 'clinical', 'admin', 'org_admin', 'org_caregiver'].includes(role)) {
+    where.push(`role = ${add(role)}`);
+  }
   if (from > 0) where.push(`created_at >= ${add(from)}::bigint`);
   if (to > 0) where.push(`created_at < ${add(to)}::bigint`);
   if (query) {
@@ -602,10 +657,24 @@ async function userDetail(q, id, deps, admin) {
 
   const [history, sessions, days, activity, usage, devices] = await Promise.all([
     q(
-      `SELECT id, at, plan, status, expires_at, amount_birr, transaction_id, event
-       FROM aac_subscription_history WHERE ${PH('phone')} = ${PH('$1')}
-       ORDER BY id DESC LIMIT 100;`,
-      [row.phone],
+      `SELECT * FROM (
+         SELECT h.at, h.plan, h.status, h.expires_at, h.amount_birr, h.transaction_id, h.event
+         FROM aac_subscription_history h
+         WHERE ${phoneMatches('h.phone', '$1::text')}
+         UNION ALL
+         SELECT COALESCE(up.decided_at, up.submitted_at, up.created_at) AS at,
+                ('pro_' || CASE WHEN up.cycle = 'yearly' THEN 'yearly' ELSE 'monthly' END) AS plan,
+                CASE WHEN up.period_end IS NOT NULL AND up.period_end <= (extract(epoch FROM now()) * 1000)::bigint
+                     THEN 'expired' ELSE 'active' END AS status,
+                up.period_end AS expires_at,
+                up.amount_birr,
+                up.reference AS transaction_id,
+                'purchased' AS event
+         FROM aac_user_payments up
+         WHERE up.account_id = $2::text AND up.status = 'confirmed'
+       ) hist
+       ORDER BY hist.at DESC LIMIT 100;`,
+      [row.phone, id],
     ),
     q(
       `SELECT count(*) FILTER (WHERE action = 'login_ok') AS logins,
@@ -668,10 +737,20 @@ function auditRow(r) {
 // ---------------------------------------------------- subscription actions
 
 async function currentSubscription(q, phone) {
+  if (!phone) return null;
   const res = await q(
-    `SELECT *, (expires_at > now()) AS is_active FROM aac_pro_subscriptions
-     WHERE ${PH('phone')} = ${PH('$1')} ORDER BY expires_at DESC LIMIT 1;`,
+    `SELECT *, (expires_at > now() AND status <> 'cancelled') AS is_active FROM aac_pro_subscriptions
+     WHERE ${phoneMatches('phone', '$1::text')} ORDER BY expires_at DESC LIMIT 1;`,
     [phone],
+  );
+  return (res.rows || [])[0] || null;
+}
+
+async function currentUserSub(q, accountId) {
+  const res = await q(
+    `SELECT *, (expires_at > (extract(epoch FROM now()) * 1000)::bigint) AS is_active
+     FROM aac_user_subs WHERE account_id = $1;`,
+    [accountId],
   );
   return (res.rows || [])[0] || null;
 }
@@ -683,54 +762,93 @@ async function subscriptionAction(q, request, id, deps, admin) {
   const acctRes = await q('SELECT id, phone, display_name FROM aac_accounts WHERE id = $1;', [id]);
   const acct = (acctRes.rows || [])[0];
   if (!acct) return deps.json({ error: 'account not found' }, 404, deps.headers);
-  const sub = await currentSubscription(q, acct.phone);
+  const [sub, userSub] = await Promise.all([
+    currentSubscription(q, acct.phone),
+    currentUserSub(q, acct.id),
+  ]);
   const adminTag = `ADMIN:${admin.id}`;
   const days = Number(body.days);
   const validDays = Number.isInteger(days) && days >= 1 && days <= 3650;
+  const now = Date.now();
 
   if (action === 'grant_pro') {
     const plan = String(body.plan ?? 'pro_monthly');
     if (!PAID_PLANS.includes(plan)) return deps.json({ error: 'plan must be pro_monthly or pro_yearly' }, 400, deps.headers);
     const d = body.days == null ? PLAN_DAYS[plan] : days;
     if (!Number.isInteger(d) || d < 1 || d > 3650) return deps.json({ error: 'days must be 1-3650' }, 400, deps.headers);
-    if (sub) {
+    const cycle = plan === 'pro_yearly' ? 'yearly' : 'monthly';
+    if (acct.phone) {
+      if (sub) {
+        await q(
+          `UPDATE aac_pro_subscriptions SET plan = $2, status = 'active', purchase_token = $3,
+             transaction_id = $4, amount_birr = 0, purchased_at = NOW(),
+             expires_at = CASE WHEN expires_at > NOW() AND plan <> '${TRIAL_PLAN}'
+                               THEN expires_at + ($5::int * INTERVAL '1 day')
+                               ELSE NOW() + ($5::int * INTERVAL '1 day') END,
+             verified_at = NOW(), updated_at = NOW()
+           WHERE phone = $1;`,
+          [sub.phone, plan, `${adminTag}:${now}`, adminTag, d],
+        );
+      } else {
+        await q(
+          `INSERT INTO aac_pro_subscriptions
+             (phone, plan, status, purchase_token, transaction_id, amount_birr, purchased_at, expires_at, verified_at, updated_at)
+           VALUES ($1, $2, 'active', $3, $4, 0, NOW(), NOW() + ($5::int * INTERVAL '1 day'), NOW(), NOW());`,
+          [String(acct.phone).slice(0, 20), plan, `${adminTag}:${now}`, adminTag, d],
+        );
+      }
+    }
+    if (userSub || !acct.phone) {
+      const baseMs = Math.max(now, Number(userSub?.expires_at ?? 0));
       await q(
-        `UPDATE aac_pro_subscriptions SET plan = $2, status = 'active', purchase_token = $3,
-           transaction_id = $4, amount_birr = 0, purchased_at = NOW(),
-           expires_at = CASE WHEN expires_at > NOW() AND plan <> '${TRIAL_PLAN}'
-                             THEN expires_at + ($5::int * INTERVAL '1 day')
-                             ELSE NOW() + ($5::int * INTERVAL '1 day') END,
-           verified_at = NOW(), updated_at = NOW()
-         WHERE phone = $1;`,
-        [sub.phone, plan, `${adminTag}:${Date.now()}`, adminTag, d],
-      );
-    } else {
-      await q(
-        `INSERT INTO aac_pro_subscriptions
-           (phone, plan, status, purchase_token, transaction_id, amount_birr, purchased_at, expires_at, verified_at, updated_at)
-         VALUES ($1, $2, 'active', $3, $4, 0, NOW(), NOW() + ($5::int * INTERVAL '1 day'), NOW(), NOW());`,
-        [String(acct.phone).slice(0, 20), plan, `${adminTag}:${Date.now()}`, adminTag, d],
+        `INSERT INTO aac_user_subs (account_id, cycle, started_at, expires_at, updated_at)
+         VALUES ($1, $2, $3, $4, $3)
+         ON CONFLICT (account_id) DO UPDATE
+           SET cycle = EXCLUDED.cycle, expires_at = EXCLUDED.expires_at, updated_at = EXCLUDED.updated_at;`,
+        [acct.id, cycle, now, baseMs + d * DAY_MS],
       );
     }
     await deps.audit(deps.env, deps.sql, admin.id, 'admin_grant_pro', id, `${plan} +${d} days`);
   } else if (action === 'extend') {
-    if (!sub) return deps.json({ error: 'This user has no subscription or trial to extend.' }, 400, deps.headers);
+    if (!sub && !userSub) return deps.json({ error: 'This user has no subscription or trial to extend.' }, 400, deps.headers);
     if (!validDays || days > 365) return deps.json({ error: 'days must be 1-365' }, 400, deps.headers);
-    await q(
-      `UPDATE aac_pro_subscriptions SET status = 'active',
-         expires_at = GREATEST(expires_at, NOW()) + ($2::int * INTERVAL '1 day'), updated_at = NOW()
-       WHERE phone = $1;`,
-      [sub.phone, days],
-    );
-    await deps.audit(deps.env, deps.sql, admin.id, 'admin_extend', id, `${sub.plan} +${days} days`);
+    if (userSub) {
+      const baseMs = Math.max(now, Number(userSub.expires_at ?? 0));
+      await q(
+        `UPDATE aac_user_subs SET expires_at = $2, updated_at = $3 WHERE account_id = $1;`,
+        [acct.id, baseMs + days * DAY_MS, now],
+      );
+    }
+    if (sub) {
+      await q(
+        `UPDATE aac_pro_subscriptions SET status = 'active',
+           expires_at = GREATEST(expires_at, NOW()) + ($2::int * INTERVAL '1 day'), updated_at = NOW()
+         WHERE phone = $1;`,
+        [sub.phone, days],
+      );
+    }
+    const label = userSub ? `pro_${userSub.cycle}` : sub.plan;
+    await deps.audit(deps.env, deps.sql, admin.id, 'admin_extend', id, `${label} +${days} days`);
   } else if (action === 'terminate') {
-    const active = sub && (sub.is_active === true || sub.is_active === 't' || sub.is_active === 'true');
-    if (!active) return deps.json({ error: 'There is no active subscription or trial to end.' }, 400, deps.headers);
-    await q(
-      `UPDATE aac_pro_subscriptions SET status = 'cancelled', expires_at = NOW(), updated_at = NOW() WHERE phone = $1;`,
-      [sub.phone],
-    );
-    await deps.audit(deps.env, deps.sql, admin.id, 'admin_terminate', id, `${sub.plan} ended early`);
+    const legacyActive = sub && (sub.is_active === true || sub.is_active === 't' || sub.is_active === 'true');
+    const personalActive = userSub && Number(userSub.expires_at ?? 0) > now;
+    if (!legacyActive && !personalActive) {
+      return deps.json({ error: 'There is no active subscription or trial to end.' }, 400, deps.headers);
+    }
+    if (personalActive) {
+      await q(
+        `UPDATE aac_user_subs SET expires_at = $2, updated_at = $2 WHERE account_id = $1;`,
+        [acct.id, now],
+      );
+    }
+    if (legacyActive) {
+      await q(
+        `UPDATE aac_pro_subscriptions SET status = 'cancelled', expires_at = NOW(), updated_at = NOW() WHERE phone = $1;`,
+        [sub.phone],
+      );
+    }
+    const label = personalActive ? `pro_${userSub.cycle}` : sub.plan;
+    await deps.audit(deps.env, deps.sql, admin.id, 'admin_terminate', id, `${label} ended early`);
   } else {
     return deps.json({ error: 'unknown action' }, 400, deps.headers);
   }
@@ -763,6 +881,8 @@ async function deleteAccount(q, request, id, deps, admin) {
   if (!(del.rows || []).length) return deps.json({ error: 'There must be at least one active admin.' }, 400, deps.headers);
   await q('DELETE FROM aac_activity_days WHERE account_id = $1;', [target.id]);
   await q('DELETE FROM aac_account_devices WHERE account_id = $1;', [target.id]);
+  await q('DELETE FROM aac_user_subs WHERE account_id = $1;', [target.id]);
+  await q('UPDATE aac_users SET account_id = NULL WHERE account_id = $1;', [target.id]);
   await deps.audit(deps.env, deps.sql, admin.id, 'admin_delete', target.id, `deleted ${target.role} "${target.display_name}"`);
   return deps.json({ ok: true }, 200, deps.headers);
 }
@@ -857,17 +977,29 @@ async function analytics(q, url, deps) {
       : Promise.resolve({ rows: [] }),
     q(
       `WITH acct AS (SELECT id, phone FROM aac_accounts WHERE ${REAL_ACCOUNT_FILTER}),
-            paid AS (SELECT ${PH('phone')} AS p, min(at) AS first_at FROM aac_subscription_history
-                     WHERE plan <> '${TRIAL_PLAN}' AND transaction_id NOT LIKE 'ADMIN:%'
-                       AND event IN ('started', 'purchased', 'baseline') GROUP BY ${PH('phone')}),
+            paid_phone AS (SELECT ${PH('phone')} AS p, min(at) AS first_at FROM aac_subscription_history
+                           WHERE plan <> '${TRIAL_PLAN}' AND transaction_id NOT LIKE 'ADMIN:%'
+                             AND event IN ('started', 'purchased', 'baseline')
+                             AND length(${PH('phone')}) = 9
+                           GROUP BY ${PH('phone')}),
+            paid_acct AS (SELECT account_id, min(COALESCE(decided_at, submitted_at, created_at)) AS first_at
+                          FROM aac_user_payments WHERE status = 'confirmed' GROUP BY account_id),
             trial AS (SELECT ${PH('phone')} AS p, min(at) AS first_at FROM aac_subscription_history
-                      WHERE plan = '${TRIAL_PLAN}' AND event IN ('started', 'purchased', 'baseline') GROUP BY ${PH('phone')})
+                      WHERE plan = '${TRIAL_PLAN}' AND event IN ('started', 'purchased', 'baseline')
+                        AND length(${PH('phone')}) = 9
+                      GROUP BY ${PH('phone')})
        SELECT count(*) AS total,
-              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (SELECT 1 FROM paid WHERE paid.p = ${PH('acct.phone')})) AS ever_paid,
-              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (SELECT 1 FROM trial WHERE trial.p = ${PH('acct.phone')})) AS ever_trial,
-              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND EXISTS (
-                SELECT 1 FROM trial JOIN paid ON paid.p = trial.p
-                WHERE trial.p = ${PH('acct.phone')} AND paid.first_at >= trial.first_at)) AS trial_to_paid
+              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM paid_acct pa WHERE pa.account_id = acct.id)
+                 OR (acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND length(${PH('acct.phone')}) = 9
+                     AND EXISTS (SELECT 1 FROM paid_phone pp WHERE pp.p = ${PH('acct.phone')}))) AS ever_paid,
+              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND length(${PH('acct.phone')}) = 9
+                 AND EXISTS (SELECT 1 FROM trial WHERE trial.p = ${PH('acct.phone')})) AS ever_trial,
+              count(*) FILTER (WHERE acct.phone IS NOT NULL AND acct.phone NOT LIKE 'device:%' AND length(${PH('acct.phone')}) = 9
+                 AND EXISTS (
+                   SELECT 1 FROM trial
+                   WHERE trial.p = ${PH('acct.phone')}
+                     AND (EXISTS (SELECT 1 FROM paid_phone pp WHERE pp.p = trial.p AND pp.first_at >= trial.first_at)
+                          OR EXISTS (SELECT 1 FROM paid_acct pa WHERE pa.account_id = acct.id AND pa.first_at >= trial.first_at)))) AS trial_to_paid
        FROM acct;`,
     ),
     q(
@@ -1046,7 +1178,7 @@ async function appInfo(q, env, deps) {
        ORDER BY id DESC LIMIT 12;`,
     ),
     trackingStart(q, deps),
-    q('SELECT count(*) AS n FROM aac_pro_subscriptions;'),
+    q('SELECT (SELECT count(*) FROM aac_pro_subscriptions) + (SELECT count(*) FROM aac_user_subs) AS n;'),
   ]);
   const f = (first.rows || [])[0] || {};
   return {

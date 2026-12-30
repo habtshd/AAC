@@ -377,8 +377,8 @@ class AccountApi {
   Future<Map<dynamic, dynamic>> orgMe() => _send('GET', '/api/org/me');
 
   Future<void> changeOrgPassword(String oldPassword, String newPassword) async {
-    await _send('POST', '/api/org/change-password',
-        body: {'old_password': oldPassword, 'new_password': newPassword});
+    _storeFull(await _send('POST', '/api/org/change-password',
+        body: {'old_password': oldPassword, 'new_password': newPassword}));
   }
 
   /// Generic authenticated calls used by the clinical portal and the Clinics

@@ -712,15 +712,15 @@ void main() {
       await _pumpSettleSafe(tester);
       expect(find.byKey(const Key('communicator_edit_mode_bar')), findsNothing);
 
-      // Tap Yes so Recent has an entry
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpSettleSafe(tester);
+      await tester.tap(find.byKey(const Key('communicator_back_button')));
+      await _pumpSettleSafe(tester);
+
+      // Tap Yes on Home so Recent has an entry
       await tester.tap(find.byKey(const Key('fixed_bar_yes')));
       await _pumpSettleSafe(tester);
       await tester.tap(find.byKey(const Key('sentence_popup_close')));
-      await _pumpSettleSafe(tester);
-
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
-      await _pumpSettleSafe(tester);
-      await tester.tap(find.byKey(const Key('communicator_back_button')));
       await _pumpSettleSafe(tester);
       await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));
       await tester.ensureVisible(find.byKey(const Key('hub_tile_my_custom_tiles')));

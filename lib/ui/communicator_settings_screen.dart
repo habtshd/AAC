@@ -52,7 +52,7 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
         const <String, CommunicatorTilePref>{};
     final folders = ref.watch(_settingsFoldersProvider).valueOrNull ??
         const <CommunicationFolder>[];
-    final strings = CommunicatorStrings(kUiLanguage);
+    const strings = CommunicatorStrings(kUiLanguage);
 
     final bg = hc ? Colors.black : const Color(0xFFF3F6FB);
     final surface = hc ? const Color(0xFF121212) : Colors.white;
@@ -1723,7 +1723,7 @@ class _ProfileButtonState extends State<_ProfileButton> {
         onTap: () async {
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => AccountProfileScreen(lang: kUiLanguage),
+              builder: (_) => const AccountProfileScreen(lang: kUiLanguage),
             ),
           );
           // Signed in, renamed or signed out while away.

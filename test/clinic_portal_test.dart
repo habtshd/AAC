@@ -73,23 +73,32 @@ Future<_FakeServer> _pump(WidgetTester tester, Size size, {bool pending = false}
 }
 
 Future<void> _nav(WidgetTester tester, String id) async {
-  await tester.tap(find.byKey(Key('clinic_nav_$id')));
+  final (section, tabLabel) = switch (id) {
+    'caregivers' => ('team', 'Caregivers'),
+    'codes' => ('team', 'Access Codes'),
+    'seats' => ('team', 'Seats'),
+    'settings' => ('settings', 'Organization'),
+    'profile' => ('settings', 'Profile'),
+    'activity' => ('settings', 'Activity'),
+    _ => (id, null),
+  };
+  await tester.tap(find.byKey(Key('clinic_nav_$section')));
   await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  if (tabLabel != null) {
+    await tester.tap(find.widgetWithText(Tab, tabLabel));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
-  testWidgets('sidebar lists the eight portal sections and overview shows real numbers',
+  testWidgets('sidebar lists the portal sections and overview shows real numbers',
       (tester) async {
     await _pump(tester, const Size(1280, 900));
     for (final label in const [
       'Overview',
-      'Caregivers',
-      'Invitations & Access Codes',
-      'Seat Management',
-      'Subscription & Billing',
-      'Activity & Logs',
-      'Organization Settings',
-      'Admin Profile',
+      'Team & Seats',
+      'Billing',
+      'Settings',
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
@@ -237,8 +246,8 @@ void main() {
     expect(find.byKey(const Key('clinic_nav_overview')), findsNothing); // drawer closed
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('clinic_nav_codes')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('clinic_nav_caregivers')));
+    expect(find.byKey(const Key('clinic_nav_team')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('clinic_nav_team')));
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('Sara Tesfaye'), findsOneWidget);
     expect(tester.takeException(), isNull);

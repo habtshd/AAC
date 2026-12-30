@@ -648,7 +648,7 @@ const billingCore = () => ({ json, audit, readJson });
  * Handles /api/auth/* and /api/admin/*. Returns a Response, or null when the
  * path is not one of ours.
  */
-export async function handleAuthRoutes(request, env, url, headers, sql) {
+export async function handleAuthRoutes(request, env, url, headers, sql, ctx = null) {
   const path = url.pathname;
   if (
     !path.startsWith('/api/auth/') &&
@@ -677,6 +677,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         authenticate,
         caregiverAccess,
         json,
+        ctx,
       });
     }
     if (path.startsWith('/api/device/')) {
@@ -685,6 +686,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql) {
         audit,
         readJson,
         authenticate,
+        normalizePhone,
         hashPin,
         verifyPin,
         dummyVerify,

@@ -38,5 +38,22 @@ ok('first 5 claims from one network work', codes.slice(0, 5).every((c) => c === 
 ok('6th claim from that network is refused', codes[5] === 429, codes.join(','));
 ok('a claimed device still opens after the limit', (await call('GET', '/api/web-state', ids[0], '0'.repeat(32), null, '1.2.3.4')) === 200);
 ok('another network can still claim', (await call('GET', '/api/web-state', ids[6], 'c'.repeat(32), null, '5.6.7.8')) === 200);
+await db.query('CREATE TABLE IF NOT EXISTS aac_tile_overrides_pk_fix (x int)');
+await db.query('CREATE UNIQUE INDEX IF NOT EXISTS aac_tile_overrides_uq ON aac_tile_overrides (owner_id, tile_key)');
+await db.query('ALTER TABLE aac_tile_overrides ADD COLUMN IF NOT EXISTS updated_at timestamptz');
+await call('POST', '/api/sync/ops', id, own, {
+  ops: [{ type: 'upsert_setting', key: 'communicator_tile_overrides', value: JSON.stringify({ yes: { label_en: 'Y' }, no: { label_en: 'N' } }) }],
+});
+await call('POST', '/api/sync/ops', id, own, {
+  ops: [{ type: 'upsert_setting', key: 'communicator_tile_overrides', value: JSON.stringify({ yes: { label_en: 'Y' } }) }],
+});
+const st1 = await (await worker.fetch(new Request('https://t.test/api/web-state', { headers: { 'X-AAC-User-Id': id, 'X-AAC-Install-Id': own } }), env, {})).json();
+ok('removed tile override is deleted from web state', !Object.hasOwn(JSON.parse(st1.settings.communicator_tile_overrides || '{}'), 'no'), st1.settings.communicator_tile_overrides);
+await call('POST', '/api/sync/ops', id, own, {
+  ops: [{ type: 'upsert_setting', key: 'communicator_tile_overrides', value: '{}' }],
+});
+const st2 = await (await worker.fetch(new Request('https://t.test/api/web-state', { headers: { 'X-AAC-User-Id': id, 'X-AAC-Install-Id': own } }), env, {})).json();
+ok('clearing all tile overrides leaves none behind', !st2.settings.communicator_tile_overrides, st2.settings.communicator_tile_overrides);
+
 console.log(bad ? 'FAILED' : 'ALL PASSED');
 process.exit(bad ? 1 : 0);

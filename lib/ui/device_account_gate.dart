@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers.dart';
 import '../services/account_api.dart';
 import '../services/account_data.dart';
 import '../services/auth_token_store.dart';
@@ -157,7 +156,10 @@ class _AccountRequiredGateState extends ConsumerState<AccountRequiredGate> {
     if (_ready == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return const AccountProfileScreen(initialRegisterMode: false);
+    return const AccountProfileScreen(
+      key: Key('account_required_sign_in'),
+      initialRegisterMode: false,
+    );
   }
 }
 

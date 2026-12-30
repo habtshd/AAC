@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+// ignore: depend_on_referenced_packages
 import 'package:web/web.dart' as web;
 
 const _kStorageKey = 'aac_user_id';

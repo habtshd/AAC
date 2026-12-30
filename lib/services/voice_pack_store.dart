@@ -28,6 +28,9 @@ import 'voice_pack_store_stub.dart'
   final lang = parts[1];
   final filename = parts[2];
   if (filename.isEmpty || !filename.endsWith('.mp3')) return null;
+  if (lang == 'am_male') {
+    return filename.endsWith('_male.mp3') ? ('am_male', filename) : null;
+  }
   final isMale = filename.endsWith('_male.mp3');
   if (lang == 'am' && !isMale) return null;
   if (lang != 'am' && lang != 'en' && lang != 'om' && lang != 'ti') return null;

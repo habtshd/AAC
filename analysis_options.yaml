@@ -3,4 +3,9 @@ analyzer:
     - build/**
     - android/**
     - web/**
+    - worker/**
+  errors:
+    # Flutter 3.50 deprecates `package:flutter/material.dart` in favor of
+    # external `package:material_ui`, which cannot be added under project rules.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml

@@ -710,7 +710,7 @@ class SubscriptionNotifier extends Notifier<SubscriptionState> {
       refresh();
     });
     ref.onDispose(lifecycle.dispose);
-    ref.listenSelf((_, next) {
+    listenSelf((_, next) {
       FreeTierLimits.enabled = !next.isPro || next.isTrial;
       FreeTierLimits.voicesLocked = !next.hasAllVoices;
       FreeTierLimits.proOnlyLocked = !next.isPro;

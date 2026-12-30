@@ -39,7 +39,7 @@ Future<bool> showShareToLibraryPrompt(
     context: context,
     barrierDismissible: false,
     builder: (ctx) {
-      final isAm = kUiLanguage == 'am';
+      const isAm = kUiLanguage == 'am';
       final bg = highContrast ? const Color(0xFF111827) : Colors.white;
       final titleColor = highContrast ? Colors.white : const Color(0xFF0F172A);
       final mutedColor =
@@ -103,9 +103,9 @@ Future<bool> showShareToLibraryPrompt(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Text(
+                        child: const Text(
                           isAm ? 'አይ (ለእኔ ብቻ)' : 'No (Private)',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Menbere',
                             fontWeight: FontWeight.w700,
                           ),
@@ -128,9 +128,9 @@ Future<bool> showShareToLibraryPrompt(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Text(
+                        child: const Text(
                           isAm ? 'አዎ' : 'Yes',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Menbere',
                             fontWeight: FontWeight.w700,
                           ),
@@ -338,7 +338,7 @@ class _SharedLibraryBrowserDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     final bg = hc ? const Color(0xFF111827) : Colors.white;
     final titleColor = hc ? Colors.white : const Color(0xFF0F172A);
@@ -404,9 +404,9 @@ class _SharedLibraryBrowserDialogState
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: Text(
+                    child: const Text(
                       isAm ? 'ዝጋ' : 'Done',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Menbere',
                         fontWeight: FontWeight.w700,
                       ),

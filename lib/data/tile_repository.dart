@@ -1261,22 +1261,41 @@ class TileRepository {
     return false;
   }
 
+  static final Map<int, Map<String, ({int len, String? path})>>
+      _seedPhraseMatchCache = {};
+
   static String _defaultSymbolForPhrase(
     String sentenceAm,
-    List<Item> allItems,
-  ) {
+    List<Item> allItems, {
+    Map<String, ({int len, String? path})>? seedCache,
+    List<({String label, String sym})>? customCandidates,
+  }) {
     String? bestPath;
     int bestLen = 1;
-    for (final item in allItems) {
-      final label = item.labelAm.trim();
-      final sym = item.symbolPath?.trim() ?? item.imagePath?.trim();
-      if (label.length > bestLen &&
-          sym != null &&
-          sym.isNotEmpty &&
-          !item.placeholderSymbol &&
-          sentenceAm.contains(label)) {
-        bestLen = label.length;
-        bestPath = sym;
+    final cached = seedCache?[sentenceAm];
+    if (cached != null) {
+      bestLen = cached.len;
+      bestPath = cached.path;
+      if (customCandidates != null) {
+        for (final c in customCandidates) {
+          if (c.label.length > bestLen && sentenceAm.contains(c.label)) {
+            bestLen = c.label.length;
+            bestPath = c.sym;
+          }
+        }
+      }
+    } else {
+      for (final item in allItems) {
+        final label = item.labelAm.trim();
+        final sym = item.symbolPath?.trim() ?? item.imagePath?.trim();
+        if (label.length > bestLen &&
+            sym != null &&
+            sym.isNotEmpty &&
+            !item.placeholderSymbol &&
+            sentenceAm.contains(label)) {
+          bestLen = label.length;
+          bestPath = sym;
+        }
       }
     }
     if (bestPath != null) return bestPath;
@@ -1374,6 +1393,44 @@ class TileRepository {
     final prefs = await _repo.getCommunicatorTilePrefs();
     final overrides = await getTileOverrides();
 
+    final seedItems = <({String label, String sym})>[];
+    final customCandidates = <({String label, String sym})>[];
+    int seedSignature = 0;
+    for (final item in allItems) {
+      final label = item.labelAm.trim();
+      final sym = item.symbolPath?.trim() ?? item.imagePath?.trim();
+      if (label.length <= 1 ||
+          sym == null ||
+          sym.isEmpty ||
+          item.placeholderSymbol) {
+        continue;
+      }
+      if (item.isCustom) {
+        customCandidates.add((label: label, sym: sym));
+      } else {
+        seedItems.add((label: label, sym: sym));
+        seedSignature = Object.hash(seedSignature, label, sym);
+      }
+    }
+    final seedCache =
+        _seedPhraseMatchCache.putIfAbsent(seedSignature, () {
+      seedItems.sort((a, b) => b.label.length.compareTo(a.label.length));
+      final map = <String, ({int len, String? path})>{};
+      for (final am in kBundledSentenceAudio.keys) {
+        String? path;
+        int len = 1;
+        for (final s in seedItems) {
+          if (am.contains(s.label)) {
+            path = s.sym;
+            len = s.label.length;
+            break;
+          }
+        }
+        map[am] = (len: len, path: path);
+      }
+      return map;
+    });
+
     final tiles = <CommunicationTile>[];
     int idx = 0;
     for (final entry in kBundledSentenceAudio.entries) {
@@ -1396,7 +1453,12 @@ class TileRepository {
           labelAm: am,
           labelOm: kBundledSentenceOm[am] ?? am,
           labelTi: kBundledSentenceTi[am] ?? am,
-          imagePath: _defaultSymbolForPhrase(am, allItems),
+          imagePath: _defaultSymbolForPhrase(
+            am,
+            allItems,
+            seedCache: seedCache,
+            customCandidates: customCandidates,
+          ),
           placeholderSymbol: false,
           audioByLang: <String, String>{
             'am': rel,

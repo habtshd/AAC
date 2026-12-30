@@ -2,6 +2,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
+// ignore: depend_on_referenced_packages
 import 'package:web/web.dart' as web;
 
 import 'voice_pack_store.dart' show kVoicePackCompleteMarker;

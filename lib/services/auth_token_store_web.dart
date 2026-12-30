@@ -1,3 +1,4 @@
+// ignore: depend_on_referenced_packages
 import 'package:web/web.dart' as web;
 
 const _kTokenKey = 'aac_auth_token';

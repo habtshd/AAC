@@ -34,6 +34,8 @@ object AutoUpdateManager {
     private const val KEY_PENDING_APK_PATH = "pending_apk_path"
     private const val KEY_PENDING_VERSION_CODE = "pending_version_code"
     private const val KEY_PENDING_VERSION_NAME = "pending_version_name"
+    private const val KEY_AWAITING_INSTALL_PERMISSION = "awaiting_install_permission"
+    private const val KEY_DISMISSED_VERSION_CODE = "dismissed_version_code"
 
     private const val PERIODIC_JOB_ID = 9402
     private const val IMMEDIATE_JOB_ID = 9403
@@ -95,6 +97,9 @@ object AutoUpdateManager {
                 clearPending(appCtx)
                 return
             }
+            if (prefs.getLong(KEY_DISMISSED_VERSION_CODE, 0L) == latestCode) {
+                return
+            }
 
             val safeVer = versionName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val targetApk = File(appCtx.cacheDir, "ethiopian_aac_update_${safeVer}_$latestCode.apk")
@@ -139,11 +144,21 @@ object AutoUpdateManager {
             cancelNotification(appCtx)
             return
         }
+        // Only auto-resume on Activity resume when we were waiting for the user
+        // to grant "Install unknown apps" in system Settings—never re-launch an
+        // already-prompted or cancelled PackageInstaller confirmation dialog.
+        if (!prefs.getBoolean(KEY_AWAITING_INSTALL_PERMISSION, false)) {
+            return
+        }
+        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            appCtx.packageManager.canRequestPackageInstalls()
+        if (!canInstall) return
         val file = File(path)
         if (!file.exists() || file.length() <= 0L) {
             clearPending(appCtx)
             return
         }
+        prefs.edit().putBoolean(KEY_AWAITING_INSTALL_PERMISSION, false).apply()
         Executors.newSingleThreadExecutor().execute {
             installApk(appCtx, file, versionCode, versionName)
         }
@@ -165,6 +180,10 @@ object AutoUpdateManager {
             appCtx.packageManager.canRequestPackageInstalls()
 
         if (!canInstall) {
+            appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_AWAITING_INSTALL_PERMISSION, true)
+                .apply()
             val permIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:${appCtx.packageName}")
@@ -174,6 +193,10 @@ object AutoUpdateManager {
             postUpdateNotification(appCtx, versionName, permIntent)
             return false
         }
+        appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_AWAITING_INSTALL_PERMISSION, false)
+            .apply()
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return false
 
@@ -235,6 +258,16 @@ object AutoUpdateManager {
             .remove(KEY_PENDING_APK_PATH)
             .remove(KEY_PENDING_VERSION_CODE)
             .remove(KEY_PENDING_VERSION_NAME)
+            .remove(KEY_AWAITING_INSTALL_PERMISSION)
+            .apply()
+    }
+
+    internal fun markVersionDismissed(context: Context, versionCode: Long) {
+        if (versionCode <= 0L) return
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_DISMISSED_VERSION_CODE, versionCode)
             .apply()
     }
 
@@ -520,6 +553,15 @@ class AutoUpdateReceiver : BroadcastReceiver() {
                                 confirmIntent
                             )
                         }
+                    }
+
+                    else -> {
+                        val dismissedCode = intent.getLongExtra("pending_version_code", 0L)
+                        if (status == PackageInstaller.STATUS_FAILURE_ABORTED && dismissedCode > 0L) {
+                            AutoUpdateManager.markVersionDismissed(context, dismissedCode)
+                        }
+                        AutoUpdateManager.clearPending(context)
+                        AutoUpdateManager.cancelNotification(context)
                     }
                 }
             }

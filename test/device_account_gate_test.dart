@@ -59,17 +59,17 @@ void main() {
 
     offerDeviceAccount(context, api);
     await tester.pumpAndSettle();
-    expect(find.text('Your account is ready!'), findsOneWidget);
+    expect(find.text('Finish your account'), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
 
     offerDeviceAccount(context, api); // next app start
     await tester.pumpAndSettle();
-    expect(find.text('Your account is ready!'), findsNothing);
+    expect(find.text('Finish your account'), findsNothing);
     expect(calls, 1);
   });
 
-  testWidgets('shows the ready message with name, username and temporary code',
+  testWidgets('shows the finish-account form with prefilled name and username',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(900, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -79,15 +79,14 @@ void main() {
             api: _api((o) async => _json(o, {})), status: pending),
       ),
     ));
-    expect(find.text('Your account is ready!'), findsOneWidget);
+    expect(find.text('Finish your account'), findsOneWidget);
     expect(
       find.textContaining(
-          'Your previous activities and uploaded images have been saved.'),
+          'Enter the phone number registered on your Telegram'),
       findsOneWidget,
     );
     expect(find.widgetWithText(TextField, 'Caregiver 001'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'caregiver_001'), findsOneWidget);
-    expect(find.text('123456'), findsNWidgets(2));
   });
 
   testWidgets('saving sends the temporary code and the new credentials',
@@ -101,7 +100,7 @@ void main() {
         'token': 'tok',
         'account': {
           'id': 'AC1',
-          'phone': '',
+          'phone': '+251912345678',
           'role': 'caregiver',
           'status': 'active',
           'display_name': 'Amare',
@@ -116,10 +115,11 @@ void main() {
 
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'Amare');
-    await tester.enterText(fields.at(1), 'amare_k');
-    await tester.enterText(fields.at(2), 'secret-123');
+    await tester.enterText(fields.at(1), '0912345678');
+    await tester.enterText(fields.at(2), 'amare_k');
     await tester.enterText(fields.at(3), 'secret-123');
-    await tester.tap(find.text('Save my account'));
+    await tester.enterText(fields.at(4), 'secret-123');
+    await tester.tap(find.text('Save account'));
     await tester.pumpAndSettle();
 
     expect(sent?.path, '/api/device/confirm');
@@ -127,9 +127,10 @@ void main() {
       'temp_code': '123456',
       'display_name': 'Amare',
       'username': 'amare_k',
+      'phone': '0912345678',
       'password': 'secret-123',
     });
-    expect(find.text('Your account is set up'), findsOneWidget);
+    expect(find.text('Your account is ready'), findsOneWidget);
   });
 
   testWidgets('mismatched passwords are rejected before anything is sent',
@@ -145,9 +146,10 @@ void main() {
       home: Scaffold(body: DeviceAccountDialog(api: api, status: pending)),
     ));
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(2), 'secret-123');
-    await tester.enterText(fields.at(3), 'secret-124');
-    await tester.tap(find.text('Save my account'));
+    await tester.enterText(fields.at(1), '0912345678');
+    await tester.enterText(fields.at(3), 'secret-123');
+    await tester.enterText(fields.at(4), 'secret-124');
+    await tester.tap(find.text('Save account'));
     await tester.pumpAndSettle();
     expect(find.text('The two passwords do not match.'), findsOneWidget);
     expect(calls, 0);
@@ -163,12 +165,13 @@ void main() {
       home: Scaffold(body: DeviceAccountDialog(api: api, status: pending)),
     ));
     final fields = find.byType(TextField);
-    await tester.enterText(fields.at(2), 'secret-123');
+    await tester.enterText(fields.at(1), '0912345678');
     await tester.enterText(fields.at(3), 'secret-123');
-    await tester.tap(find.text('Save my account'));
+    await tester.enterText(fields.at(4), 'secret-123');
+    await tester.tap(find.text('Save account'));
     await tester.pumpAndSettle();
     expect(find.text('That username is already taken. Choose another.'),
         findsOneWidget);
-    expect(find.text('Your account is ready!'), findsOneWidget);
+    expect(find.text('Finish your account'), findsOneWidget);
   });
 }

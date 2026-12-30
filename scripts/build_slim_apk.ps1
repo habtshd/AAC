@@ -23,8 +23,8 @@ New-Item -ItemType Directory -Path $stashRoot -Force | Out-Null
 Copy-Item $pubspec $pubspecBak -Force
 
 try {
-  # 1. Stash en/, om/, ti/ directories
-  foreach ($lang in @('en', 'om', 'ti')) {
+  # 1. Stash en/, om/, ti/, am_male/ directories
+  foreach ($lang in @('en', 'om', 'ti', 'am_male')) {
     $src = Join-Path $audioRoot $lang
     if (Test-Path $src) {
       Write-Host "Stashing assets/audio/$lang ..."
@@ -32,17 +32,15 @@ try {
     }
   }
 
-  # 2. Stash am/*_male.mp3 files so only am female stays bundled
+  # 2. Stash any am/*_male.mp3 files so only am female stays bundled
   $amDir = Join-Path $audioRoot 'am'
-  $amMaleStash = Join-Path $stashRoot 'am_male'
-  New-Item -ItemType Directory -Path $amMaleStash -Force | Out-Null
-  Get-ChildItem -Path $amDir -Filter '*_male.mp3' | Move-Item -Destination $amMaleStash
+  $amInlineMaleStash = Join-Path $stashRoot 'am_inline_male'
+  New-Item -ItemType Directory -Path $amInlineMaleStash -Force | Out-Null
+  Get-ChildItem -Path $amDir -Filter '*_male.mp3' -ErrorAction SilentlyContinue | Move-Item -Destination $amInlineMaleStash
 
-  # 3. Remove en/, om/, ti/ asset entries from pubspec.yaml for this build only
+  # 3. Remove en/, om/, ti/, am_male/ asset lines from pubspec.yaml for this build only
   $content = Get-Content $pubspec -Raw
-  $content = $content -replace '\r?\n\s*-\s*assets/audio/en/', ''
-  $content = $content -replace '\r?\n\s*-\s*assets/audio/om/', ''
-  $content = $content -replace '\r?\n\s*-\s*assets/audio/ti/', ''
+  $content = [regex]::Replace($content, '\r?\n\s*-\s*assets/audio/(?:en|om|ti|am_male)/\S*', '')
   Set-Content -Path $pubspec -Value $content -NoNewline
 
   # 4. Build release APK (or App Bundle)
@@ -69,16 +67,16 @@ try {
     Copy-Item $pubspecBak $pubspec -Force
     Remove-Item $pubspecBak -Force
   }
-  foreach ($lang in @('en', 'om', 'ti')) {
+  foreach ($lang in @('en', 'om', 'ti', 'am_male')) {
     $stashed = Join-Path $stashRoot $lang
     $dst = Join-Path $audioRoot $lang
     if ((Test-Path $stashed) -and -not (Test-Path $dst)) {
       Move-Item $stashed $dst
     }
   }
-  $amMaleStash = Join-Path $stashRoot 'am_male'
-  if (Test-Path $amMaleStash) {
-    Get-ChildItem -Path $amMaleStash -Filter '*_male.mp3' | Move-Item -Destination (Join-Path $audioRoot 'am')
+  $amInlineMaleStash = Join-Path $stashRoot 'am_inline_male'
+  if (Test-Path $amInlineMaleStash) {
+    Get-ChildItem -Path $amInlineMaleStash -Filter '*_male.mp3' -ErrorAction SilentlyContinue | Move-Item -Destination (Join-Path $audioRoot 'am')
   }
   if (Test-Path $stashRoot) {
     Remove-Item $stashRoot -Recurse -Force -ErrorAction SilentlyContinue

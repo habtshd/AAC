@@ -315,7 +315,7 @@ async function logOrg(q, orgId, actor, action, target = '', detail = '') {
   }
 }
 
-function orgSummary(o) {
+function orgSummary(o, yearlyMonths) {
   const now = Date.now();
   const status = effectiveStatus(o, now);
   const due = nOrNull(o.next_billing_at);
@@ -332,7 +332,7 @@ function orgSummary(o) {
     price_per_seat_birr: price,
     monthly_amount_birr: seats * price,
     billing_cycle: normalizeCycle(o.billing_cycle),
-    cycle_amount_birr: seats * unitAmount(price, o.billing_cycle),
+    cycle_amount_birr: seats * unitAmount(price, o.billing_cycle, yearlyMonths),
     created_at: n(o.created_at),
     subscription_started_at: nOrNull(o.subscription_started_at),
     next_billing_at: due,
@@ -566,7 +566,7 @@ async function registerOrg(request, env, q, h, core) {
     {
       token,
       account: core.publicAccount((acct.rows || [])[0]),
-      organization: orgSummary(orgRow),
+      organization: orgSummary(orgRow, settings.yearly_months_charged),
       payment: await currentPayment(q, orgId),
       payment_instructions: settings.payment_instructions,
     },
@@ -648,8 +648,13 @@ async function orgLogin(request, env, q, h, core) {
   await core.touchActivity(env, core.sql, row.id, null, now);
   if (org) await logOrg(q, org.id, row, row.role === 'org_admin' ? 'admin_login' : 'caregiver_login', row.id);
   const token = await core.signToken(env, row.id);
+  const pricing = org ? await getSettings(env, q) : null;
   return core.json(
-    { token, account: core.publicAccount((upd.rows || [])[0] || row), organization: org ? orgSummary(org) : null },
+    {
+      token,
+      account: core.publicAccount((upd.rows || [])[0] || row),
+      organization: org ? orgSummary(org, pricing?.yearly_months_charged) : null,
+    },
     200,
     h,
   );
@@ -734,7 +739,12 @@ async function activateCaregiver(request, env, q, h, core) {
   await core.touchActivity(env, core.sql, accountId, null, now);
   const token = await core.signToken(env, accountId);
   const orgRow = await loadOrg(q, claimed.org_id);
-  return core.json({ token, account: core.publicAccount((acct.rows || [])[0]), organization: orgSummary(orgRow) }, 201, h);
+  const pricing = await getSettings(env, q);
+  return core.json({
+    token,
+    account: core.publicAccount((acct.rows || [])[0]),
+    organization: orgSummary(orgRow, pricing.yearly_months_charged),
+  }, 201, h);
 }
 
 /** A caregiver who lost their password uses the one-time reset code from their admin. */
@@ -763,7 +773,10 @@ async function recoverCaregiver(request, env, q, h, core) {
     await recordFailure(q, gate.key);
     return core.json({ error: 'That reset code is not valid or has expired.' }, 401, h);
   }
-  await q('UPDATE aac_accounts SET pin_hash = $2, failed_attempts = 0, locked_until = 0 WHERE id = $1;', [row.account_id, await core.hashPin(password)]);
+  await q(
+    'UPDATE aac_accounts SET pin_hash = $2, failed_attempts = 0, locked_until = 0, token_valid_after = $3 WHERE id = $1;',
+    [row.account_id, await core.hashPin(password), Date.now()],
+  );
   await logOrg(q, row.org_id, { id: row.account_id, display_name: username }, 'caregiver_password_reset', row.account_id);
   await core.audit(env, core.sql, row.account_id, 'org_caregiver_recover', row.org_id);
   return core.json({ ok: true }, 200, h);
@@ -789,11 +802,14 @@ async function orgMe(env, q, h, core, account) {
       h,
     );
   }
-  const org = await loadOrgSynced(q, account.org_id);
+  const [org, pricing] = await Promise.all([
+    loadOrgSynced(q, account.org_id),
+    getSettings(env, q),
+  ]);
   return core.json(
     {
       account: core.publicAccount(account),
-      organization: org ? orgSummary(org) : null,
+      organization: org ? orgSummary(org, pricing.yearly_months_charged) : null,
       access: { allowed: true, reason: '', message: '' },
       payment: org ? await currentPayment(q, org.id) : null,
     },
@@ -811,17 +827,24 @@ async function changePassword(request, env, q, h, core, account) {
   if (!(await core.verifyPin(oldPw, account.pin_hash))) {
     return core.json({ error: 'Current password is not correct.' }, 401, h);
   }
-  await q('UPDATE aac_accounts SET pin_hash = $2 WHERE id = $1;', [account.id, await core.hashPin(newPw)]);
+  await q('UPDATE aac_accounts SET pin_hash = $2, token_valid_after = $3 WHERE id = $1;', [
+    account.id,
+    await core.hashPin(newPw),
+    Date.now(),
+  ]);
   if (account.org_id) await logOrg(q, account.org_id, account, 'password_changed', account.id);
-  return core.json({ ok: true }, 200, h);
+  return core.json({ ok: true, token: await core.signToken(env, account.id) }, 200, h);
 }
 
 // ------------------------------------------------------------- admin routes
 
 async function overview(env, q, org, account) {
   await ensureSeatsIfActive(env, q, org);
-  const counts = await seatCounts(q, org.id);
-  const o = orgSummary(org);
+  const [counts, pricing] = await Promise.all([
+    seatCounts(q, org.id),
+    getSettings(env, q),
+  ]);
+  const o = orgSummary(org, pricing.yearly_months_charged);
   const todayIdx = dayIndexOf(Date.now());
   const [joins, activity, recent, payment] = await Promise.all([
     q(
@@ -1010,7 +1033,7 @@ async function billingView(env, q, org) {
     currentPayment(q, org.id),
   ]);
   return {
-    organization: orgSummary(org),
+    organization: orgSummary(org, settings.yearly_months_charged),
     current_price_per_seat_birr: settings.seat_price_birr,
     pricing: pricingPublic(settings),
     payment_instructions: settings.payment_instructions,
@@ -1211,7 +1234,8 @@ async function updateOrgSettings(request, env, q, h, core, org, account) {
     throw err;
   }
   await logOrg(q, org.id, account, 'org_settings_updated', org.id);
-  return core.json({ organization: orgSummary((res.rows || [])[0]) }, 200, h);
+  const pricing = await getSettings(env, q);
+  return core.json({ organization: orgSummary((res.rows || [])[0], pricing.yearly_months_charged) }, 200, h);
 }
 
 async function activityLog(url, q, org) {
@@ -1246,7 +1270,8 @@ async function handleOrgAdmin(request, env, url, h, q, core, account) {
   if (path === '/api/org/admin/overview' && method === 'GET') return core.json(await overview(env, q, org, account), 200, h);
   if (path === '/api/org/admin/seats' && method === 'GET') {
     await ensureSeatsIfActive(env, q, org);
-    return core.json({ organization: orgSummary(org), seats: await listSeats(env, q, org) }, 200, h);
+    const pricing = await getSettings(env, q);
+    return core.json({ organization: orgSummary(org, pricing.yearly_months_charged), seats: await listSeats(env, q, org) }, 200, h);
   }
   let m = /^\/api\/org\/admin\/seats\/(\d+)\/(issue|revoke)$/.exec(path);
   if (m && method === 'POST') {
@@ -1267,7 +1292,10 @@ async function handleOrgAdmin(request, env, url, h, q, core, account) {
   if (path === '/api/org/admin/billing/seats' && method === 'POST') return changeSeats(request, env, q, h, core, org, account);
   if (path === '/api/org/admin/billing/cancel' && method === 'POST') return setCancel(request, env, q, h, core, org, account);
   if (path === '/api/org/admin/activity' && method === 'GET') return core.json(await activityLog(url, q, org), 200, h);
-  if (path === '/api/org/admin/settings' && method === 'GET') return core.json({ organization: orgSummary(org) }, 200, h);
+  if (path === '/api/org/admin/settings' && method === 'GET') {
+    const pricing = await getSettings(env, q);
+    return core.json({ organization: orgSummary(org, pricing.yearly_months_charged) }, 200, h);
+  }
   if (path === '/api/org/admin/settings' && method === 'POST') return updateOrgSettings(request, env, q, h, core, org, account);
   return core.json({ error: 'not found' }, 404, h);
 }
@@ -1301,9 +1329,9 @@ export async function handleOrgRoutes(request, env, url, headers, sql, core) {
 
 // --------------------------------------------------- app owner (Admin portal)
 
-function adminOrgRow(r) {
+function adminOrgRow(r, yearlyMonths) {
   return {
-    ...orgSummary(r),
+    ...orgSummary(r, yearlyMonths),
     admin_name: r.admin_name ?? '',
     admin_username: r.admin_username ?? '',
     seats_occupied: n(r.occupied),
@@ -1385,7 +1413,8 @@ async function decidePayment(request, env, q, h, core, admin, orgId, paymentId) 
   await recordHistory(q, orgId, `${org.pay_kind}_confirmed`, org, n(org.pay_amount), `${created} seat code(s) generated`);
   await logOrg(q, orgId, admin, 'payment_confirmed', `payment ${paymentId}`, `${org.pay_kind}, ${org.pay_amount} ETB`);
   await core.audit(env, core.sql, admin.id, 'admin_org_payment_confirm', orgId, `payment ${paymentId} ${org.pay_kind}`);
-  return core.json({ ok: true, organization: orgSummary(org) }, 200, h);
+  const pricing = await getSettings(env, q);
+  return core.json({ ok: true, organization: orgSummary(org, pricing.yearly_months_charged) }, 200, h);
 }
 
 export async function ownerSettingsView(env, q) {
@@ -1422,10 +1451,11 @@ export async function handleAppAdminOrgRoutes(request, env, url, headers, sql, a
 
   if (path === '/api/admin/orgs' && method === 'GET') {
     const status = cleanText(url.searchParams.get('status'), 30);
-    const res = await q(
-      `${ADMIN_ORG_SELECT} ORDER BY (p.status = 'submitted') DESC NULLS LAST, o.created_at DESC LIMIT 500;`,
-    );
-    let orgs = (res.rows || []).map(adminOrgRow);
+    const [res, pricing] = await Promise.all([
+      q(`${ADMIN_ORG_SELECT} ORDER BY (p.status = 'submitted') DESC NULLS LAST, o.created_at DESC LIMIT 500;`),
+      getSettings(env, q),
+    ]);
+    let orgs = (res.rows || []).map((r) => adminOrgRow(r, pricing.yearly_months_charged));
     if (status) orgs = orgs.filter((o) => o.status === status);
     return core.json(
       { organizations: orgs, awaiting_review: orgs.filter((o) => o.open_payment?.status === 'submitted').length },
@@ -1436,7 +1466,10 @@ export async function handleAppAdminOrgRoutes(request, env, url, headers, sql, a
 
   let m = /^\/api\/admin\/orgs\/(ORG[A-Z0-9]+)$/.exec(path);
   if (m && method === 'GET') {
-    const res = await q(`${ADMIN_ORG_SELECT} WHERE o.id = $1;`, [m[1]]);
+    const [res, pricing] = await Promise.all([
+      q(`${ADMIN_ORG_SELECT} WHERE o.id = $1;`, [m[1]]),
+      getSettings(env, q),
+    ]);
     const row = (res.rows || [])[0];
     if (!row) return core.json({ error: 'organization not found' }, 404, headers);
     const [payments, log] = await Promise.all([
@@ -1444,7 +1477,11 @@ export async function handleAppAdminOrgRoutes(request, env, url, headers, sql, a
       q('SELECT * FROM aac_org_log WHERE org_id = $1 ORDER BY id DESC LIMIT 30;', [m[1]]),
     ]);
     return core.json(
-      { organization: adminOrgRow(row), payments: (payments.rows || []).map(paymentRow), log: (log.rows || []).map(logRow) },
+      {
+        organization: adminOrgRow(row, pricing.yearly_months_charged),
+        payments: (payments.rows || []).map(paymentRow),
+        log: (log.rows || []).map(logRow),
+      },
       200,
       headers,
     );

@@ -8,7 +8,6 @@ import 'package:ethiopian_aac/data/repository.dart';
 import 'package:ethiopian_aac/data/tile_repository.dart';
 import 'package:ethiopian_aac/providers.dart';
 import 'package:ethiopian_aac/ui/communicator_screen.dart';
-import 'package:ethiopian_aac/ui/communicator_screen.dart';
 import 'package:ethiopian_aac/ui/communicator_settings_screen.dart';
 import 'package:ethiopian_aac/ui/onboarding_screen.dart';
 

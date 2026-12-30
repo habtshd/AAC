@@ -57,6 +57,8 @@ check('too many wrong PINs locks sign-in', r.status === 429);
 
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'pro_monthly', paymentReference: 'ABCD1' });
 check('a typed receipt no longer grants PRO', r.status === 400 && !r.body.record);
+r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'pro_trial', paymentReference: 'FREE_TRIAL_30D' });
+check('free trial activation still succeeds', r.status === 200 && r.body.record?.plan === 'pro_trial');
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'constructor', paymentReference: 'ABCD1' });
 check('unknown plan is refused', r.status === 400);
 r = await call('/api/legacy/pro/activate', { phone: '0911', plan: 'pro_yearly', paymentReference: 'ab' });

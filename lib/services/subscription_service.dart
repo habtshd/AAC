@@ -126,6 +126,7 @@ class SubscriptionState {
     DateTime? lastVerifiedAt,
     DateTime? effectiveNow,
     bool? hasUsedTrial,
+    int? freeDaysLeft,
   }) {
     return SubscriptionState(
       status: status ?? this.status,
@@ -137,6 +138,7 @@ class SubscriptionState {
       lastVerifiedAt: lastVerifiedAt ?? this.lastVerifiedAt,
       effectiveNow: effectiveNow ?? this.effectiveNow,
       hasUsedTrial: hasUsedTrial ?? this.hasUsedTrial,
+      freeDaysLeft: freeDaysLeft ?? this.freeDaysLeft,
     );
   }
 }
@@ -566,10 +568,8 @@ class SubscriptionService {
       );
       await _repo.saveSetting(keyTrialUsed, 'true');
       return await _persistRecord(record);
-    } on SubscriptionValidationException {
-      rethrow;
     } catch (_) {
-      // Offline fallback: activate local 30-day trial immediately.
+      // Offline or legacy endpoint refusal: activate local 30-day trial immediately.
       final now = _clock().toUtc();
       final localRecord = SubscriptionReceiptRecord(
         phone: effectivePhone,

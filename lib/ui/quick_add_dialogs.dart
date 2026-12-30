@@ -37,7 +37,7 @@ Future<String?> _pickAndSaveImageFile({
 }
 
 String _intentionBadgeLabel(CommunicationIntention intention, String language) {
-  final isAm = kUiLanguage == 'am';
+  const isAm = kUiLanguage == 'am';
   return switch (intention) {
     CommunicationIntention.greeting => isAm ? 'ሰላምታ' : 'Greeting',
     CommunicationIntention.response => isAm ? 'መልስ' : 'Response',
@@ -237,7 +237,7 @@ class _QuickAddShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final bgColor = highContrast ? const Color(0xFF111827) : Colors.white;
     final titleColor = highContrast ? Colors.white : const Color(0xFF0F172A);
     final subtitleColor =
@@ -349,11 +349,11 @@ class _QuickAddShell extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: FittedBox(
+                      child: const FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           isAm ? 'ተው' : 'Cancel',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Menbere',
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
@@ -505,7 +505,7 @@ class _QuickAddImageSectionState extends State<_QuickAddImageSection> {
 
   Future<void> _handleUpload() async {
     if (_uploading) return;
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     try {
       final saved = await _pickAndSaveImageFile(
         onFileSelected: () {
@@ -526,7 +526,7 @@ class _QuickAddImageSectionState extends State<_QuickAddImageSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final cardBg = widget.highContrast
         ? const Color(0xFF1F2937)
         : const Color(0xFFF4F7FB);
@@ -746,7 +746,7 @@ class _QuickAddNameAndImageDialogState
   }
 
   Future<void> _handleSave() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _nameCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -782,7 +782,7 @@ class _QuickAddNameAndImageDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     return _QuickAddShell(
       dialogKey: widget.dialogKey,
       title: widget.title,
@@ -866,7 +866,7 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
   }
 
   Future<void> _toggleRecording() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final recorder = _recorder ??= AudioRecorder();
     if (_recording) {
       try {
@@ -936,7 +936,7 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
   }
 
   Future<void> _save() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _textCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -1058,7 +1058,7 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     final audioCardBg =
         hc ? const Color(0xFF1F2937) : const Color(0xFFF8FAFC);
@@ -1249,7 +1249,7 @@ class _QuickAddSentenceDialogState extends State<_QuickAddSentenceDialog> {
                             language: widget.language,
                             highContrast: hc,
                           );
-                          if (added == true && mounted) {
+                          if (added == true && context.mounted) {
                             Navigator.of(context).pop(true);
                           }
                         },
@@ -1566,7 +1566,7 @@ class _QuickAddSizeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final cardBg =
         highContrast ? const Color(0xFF1F2937) : const Color(0xFFF8FAFC);
     final cardBorder = highContrast ? Colors.white38 : const Color(0xFFE2E8F0);
@@ -1786,7 +1786,7 @@ class _TileLongPressEditorDialogState
   }
 
   Future<void> _toggleRecording() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final recorder = _recorder ??= AudioRecorder();
     if (_recording) {
       try {
@@ -1913,7 +1913,7 @@ class _TileLongPressEditorDialogState
   }
 
   Future<void> _save() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _textCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -2043,7 +2043,7 @@ class _TileLongPressEditorDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     final tile = widget.tile;
     final needsAudio = _needsMatchingAudio;
@@ -2314,7 +2314,7 @@ class _TileLongPressEditorDialogState
                             language: widget.language,
                             highContrast: hc,
                           );
-                          if (added == true && mounted) {
+                          if (added == true && context.mounted) {
                             Navigator.of(context).pop(true);
                           }
                         },
@@ -2392,7 +2392,7 @@ class _CategoryLongPressEditorDialogState
   }
 
   Future<void> _save() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _nameCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -2455,7 +2455,7 @@ class _CategoryLongPressEditorDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     return _QuickAddShell(
       dialogKey: const Key('category_long_press_editor_dialog'),
@@ -2633,7 +2633,7 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
   }
 
   Future<void> _save() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _nameCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -2694,7 +2694,7 @@ class _HubLongPressEditorDialogState extends State<_HubLongPressEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     return _QuickAddShell(
       dialogKey: const Key('hub_long_press_editor_dialog'),
@@ -2870,7 +2870,7 @@ class _FolderLongPressEditorDialogState
   }
 
   Future<void> _save() async {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final text = _nameCtrl.text.trim();
     if (text.isEmpty) {
       setState(
@@ -2928,7 +2928,7 @@ class _FolderLongPressEditorDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isAm = kUiLanguage == 'am';
+    const isAm = kUiLanguage == 'am';
     final hc = widget.highContrast;
     return _QuickAddShell(
       dialogKey: const Key('folder_long_press_editor_dialog'),

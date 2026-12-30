@@ -503,7 +503,7 @@ class CommunicatorScreen extends ConsumerWidget {
     final lang = settings.resolvedLanguage;
     final hc = settings.highContrast;
     final editMode = settings.editMode;
-    final strings = CommunicatorStrings(kUiLanguage);
+    const strings = CommunicatorStrings(kUiLanguage);
 
     final navStack = ref.watch(communicatorNavProvider);
     final currentRoute =
@@ -520,7 +520,7 @@ class CommunicatorScreen extends ConsumerWidget {
       final message = next.valueOrNull;
       if (message == null || !context.mounted) return;
       final noSoundTile = ref.read(lastSpokenTileProvider);
-      final isAmLang = kUiLanguage == 'am';
+      const isAmLang = kUiLanguage == 'am';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1100,7 +1100,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   return showDialog<String>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: Text(
+                      title: const Text(
                         kUiLanguage == 'am'
                             ? 'ምን ላድርግ?'
                             : 'What do you want to do?',
@@ -1109,12 +1109,12 @@ class CommunicatorScreen extends ConsumerWidget {
                         TextButton(
                           key: const Key('tile_choice_edit'),
                           onPressed: () => Navigator.of(ctx).pop('edit'),
-                          child: Text(kUiLanguage == 'am' ? 'አስተካክል' : 'Edit'),
+                          child: const Text(kUiLanguage == 'am' ? 'አስተካክል' : 'Edit'),
                         ),
                         TextButton(
                           key: const Key('tile_choice_move'),
                           onPressed: () => Navigator.of(ctx).pop('move'),
-                          child: Text(kUiLanguage == 'am' ? 'አንቀሳቅስ' : 'Move'),
+                          child: const Text(kUiLanguage == 'am' ? 'አንቀሳቅስ' : 'Move'),
                         ),
                       ],
                     ),
@@ -1196,7 +1196,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   if (!context.mounted || choice == null) return;
                   if (choice == 'move') {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
+                      const SnackBar(
                         content: Text(
                           kUiLanguage == 'am'
                               ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
@@ -1251,7 +1251,7 @@ class CommunicatorScreen extends ConsumerWidget {
                   if (!context.mounted || choice == null) return;
                   if (choice == 'move') {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
+                      const SnackBar(
                         content: Text(
                           kUiLanguage == 'am'
                               ? 'ምድቦችን ማንቀሳቀስ ገና አይቻልም። ሰቆችን ብቻ ነው ማንቀሳቀስ የሚቻለው።'
@@ -1862,7 +1862,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                   .read(movingTileProvider.notifier)
                                   .state = null,
                               child:
-                                  Text(kUiLanguage == 'am' ? 'ተው' : 'Cancel'),
+                                  const Text(kUiLanguage == 'am' ? 'ተው' : 'Cancel'),
                             ),
                           ],
                         ),
@@ -2510,7 +2510,7 @@ class CommunicatorScreen extends ConsumerWidget {
                                 );
                                 return GridView.builder(
                                   key: const Key('folders_browser_grid'),
-                                  cacheExtent: 300,
+                                  scrollCacheExtent: const ScrollCacheExtent.pixels(300),
                                   itemCount: folders.length,
                                   gridDelegate:
                                       SliverGridDelegateWithFixedCrossAxisCount(
@@ -3168,7 +3168,7 @@ class CommunicatorScreen extends ConsumerWidget {
 
         return GridView.builder(
           key: Key('intention_categories_grid_${intention.key}'),
-          cacheExtent: 300,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(300),
           itemCount: categories.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
@@ -3714,7 +3714,7 @@ class _CategoryItemGridState extends ConsumerState<_CategoryItemGrid> {
         return GridView.builder(
           key: const Key('communicator_category_grid'),
           controller: _scrollController,
-          cacheExtent: 300,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(300),
           itemCount: widget.tiles.length + leadingCount,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
@@ -4407,7 +4407,7 @@ class _OfflineSearchViewState extends ConsumerState<_OfflineSearchView> {
                               );
                               return GridView.builder(
                                 key: const Key('offline_search_results_grid'),
-                                cacheExtent: 300,
+                                scrollCacheExtent: const ScrollCacheExtent.pixels(300),
                                 itemCount: res.items.length,
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(

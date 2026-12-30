@@ -108,6 +108,7 @@ abstract class Repository {
   Future<void> addTileToFolder(int folderId, String tileKey);
   Future<void> removeTileFromFolder(int folderId, String tileKey);
   Future<void> reorderFolderTiles(int folderId, List<String> orderedTileKeys);
+  Future<void> close();
 }
 
 String _legacySlugForCommunicatorCategory(String commCat) {
@@ -1475,6 +1476,9 @@ class SqliteRepository implements Repository {
     }
     return counts;
   }
+
+  @override
+  Future<void> close() => _db.close();
 }
 
 /// Fallback offline repository when running on desktop or test environments where sqflite is unavailable.
@@ -1508,6 +1512,9 @@ class InMemoryRepository implements Repository {
   final Map<String, ContextExpression> _contextExpressions = {};
   final List<CommunicationFolder> _folders = [];
   final Map<int, List<FolderItem>> _folderItems = {};
+
+  @override
+  Future<void> close() async {}
   int _nextFolderId = 1;
   void Function()? onMutation;
   void Function(Map<String, dynamic> op)? onSyncOp;

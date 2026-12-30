@@ -86,7 +86,7 @@ r = await api('GET', '/api/auth/billing/me', null, cg2);
 ok('rejected -> still free, note visible', !r.body.subscription.active && r.body.payments[0].status === 'rejected' && r.body.payments[0].note === 'No such receipt');
 
 // ---- expiry
-await db.query(`UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = (SELECT id FROM aac_accounts WHERE phone = '0922000002')`, [Date.now() - 1000]);
+await db.query(`UPDATE aac_user_subs SET expires_at = $1 WHERE account_id = (SELECT id FROM aac_accounts WHERE phone = '+251922000002')`, [Date.now() - 1000]);
 r = await api('GET', '/api/auth/billing/me', null, cg);
 ok('expired -> free', r.body.subscription.active === false && r.body.subscription.plan === 'free');
 
@@ -102,7 +102,7 @@ ok('new price applies', r.body.open_payment?.amount_birr === 11000, JSON.stringi
 
 // ---- clinic accounts excluded
 r = await api('POST', '/api/org/register', { organization: { name: 'Pay Clinic', email: 'pc@x.org', phone: '0911222333', address: 'Bole, Addis' }, admin: { full_name: 'Dr Pay', username: 'drpay', email: 'drpay@x.org', password: 'Password123' }, seats: 3, billing_cycle: 'yearly' });
-ok('clinic registers yearly: 3 seats x 13200 (1200 x 11 months)', r.status === 201 && r.body.payment.amount_birr === 39600 && r.body.payment.cycle === 'yearly' && r.body.payment.period_days === 365, JSON.stringify(r.body.payment));
+ok('clinic registers yearly: 3 seats x 13200 (1200 x 11 months)', r.status === 201 && r.body.payment.amount_birr === 39600 && r.body.organization.cycle_amount_birr === 39600 && r.body.payment.cycle === 'yearly' && r.body.payment.period_days === 365, JSON.stringify(r.body));
 const adm = r.body.token; const cp = r.body.payment.id; const orgId = r.body.organization.id;
 r = await api('GET', '/api/auth/billing/me', null, adm);
 ok('clinic account cannot use personal billing', r.status === 403);
@@ -144,6 +144,20 @@ ok('clinic default cycle monthly = seats x price', r.status === 201 && r.body.pa
   const open2 = r.body.open_payment?.id ?? r.body.payments?.[0]?.id;
   r = await api('POST', `/api/auth/billing/payments/${open2}/reference`, { reference: '', method: 'telebirr', receipt_image: pic }, who2);
   ok('picture without text reference accepted', r.status === 200, JSON.stringify(r.body).slice(0, 200));
+
+  // Admin portal sees confirmed personal billing subscribers (aac_user_subs) as PRO and can extend/terminate them.
+  r = await api('POST', `/api/admin/billing/payments/${open}`, { action: 'confirm' }, owner);
+  ok('owner confirms Pic payment', r.status === 200);
+  const picMe = await api('GET', '/api/auth/me', null, who);
+  const picId = picMe.body.account.id;
+  const admOv = await api('GET', '/api/admin/overview', null, owner);
+  ok('admin overview counts aac_user_subs subscriber as PRO', admOv.status === 200 && admOv.body.counts.pro >= 1, JSON.stringify(admOv.body?.counts));
+  const admPro = await api('GET', '/api/admin/users?tab=pro', null, owner);
+  ok('admin users PRO tab lists aac_user_subs subscriber', admPro.body.users?.some((u) => u.id === picId && u.tier === 'pro'), JSON.stringify(admPro.body));
+  const ext = await api('POST', `/api/admin/users/${picId}/subscription`, { action: 'extend', days: 10 }, owner);
+  ok('admin extends aac_user_subs subscription', ext.status === 200 && ext.body.user?.subscription?.days_left >= 39, JSON.stringify(ext.body));
+  const term = await api('POST', `/api/admin/users/${picId}/subscription`, { action: 'terminate' }, owner);
+  ok('admin terminates aac_user_subs subscription', term.status === 200 && term.body.user?.tier === 'free', JSON.stringify(term.body));
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED');

@@ -147,8 +147,8 @@ Future<void> main() async {
       } else if (wt == 'person') {
         final isFem = _femPeople.contains(am);
         sentences.add('$am የት ${isFem ? 'ነች' : 'ነው'}');
-        sentences.add('${am}ን እፈልጋለሁ');
-        sentences.add('${am}ን እወዳለሁ');
+        sentences.add('$amን እፈልጋለሁ');
+        sentences.add('$amን እወዳለሁ');
         sentences.add('$am ${isFem ? 'መጣች' : 'መጣ'}');
       } else if (wt == 'animal') {
         sentences.add('$am እፈልጋለሁ');

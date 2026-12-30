@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import 'package:ethiopian_aac/services/account_api.dart';
 import 'package:ethiopian_aac/ui/account_profile_screen.dart';
 import 'package:ethiopian_aac/ui/clinic_login_screen.dart';
-import 'package:ethiopian_aac/ui/caregiver_dashboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,26 +69,28 @@ void main() {
       (tester) async {
     await _pump(tester, (_) => const AccountProfileScreen(lang: 'en'));
     expect(find.text('Create account'), findsOneWidget);
-    expect(find.text('Register a clinic'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Register clinic'), findsOneWidget);
+    expect(find.text('Sign in'), findsWidgets);
     expect(find.text('Clinic sign in'), findsOneWidget);
 
-    // The independent caregiver path still reaches the existing phone + PIN form.
-    await tester.tap(find.byKey(const Key('account_register_caregiver')));
+    // The independent caregiver path switches between Sign in and Create account.
+    await tester.tap(find.byKey(const Key('account_tab_register')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account_display_name')), findsOneWidget);
     expect(find.byKey(const Key('account_phone')), findsOneWidget);
     expect(find.byKey(const Key('account_pin')), findsOneWidget);
     expect(find.byKey(const Key('account_submit_btn')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('account_back_to_choice')));
+    await tester.tap(find.byKey(const Key('account_tab_signin')));
     await tester.pumpAndSettle();
-    expect(find.text('Register a clinic'), findsOneWidget);
+    expect(find.byKey(const Key('account_display_name')), findsNothing);
+    expect(find.text('Register clinic'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Login as Clinical asks for a role, then shows the caregiver code form',
       (tester) async {
     await _pump(tester, (api) => ClinicLoginScreen(api: api));
-    expect(find.text('Select your clinical role'), findsOneWidget);
+    expect(find.text('Choose your role to continue.'), findsOneWidget);
     expect(find.text('Clinical Administrator'), findsOneWidget);
     expect(find.text('Caregiver'), findsOneWidget);
 

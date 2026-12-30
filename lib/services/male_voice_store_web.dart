@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+// ignore: depend_on_referenced_packages
 import 'package:web/web.dart' as web;
 
 // Web: the browser's Cache Storage, which keeps binary clips across reloads.

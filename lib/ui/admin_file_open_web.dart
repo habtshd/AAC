@@ -1,3 +1,4 @@
+// ignore: depend_on_referenced_packages
 import 'package:web/web.dart' as web;
 
 /// Opens [url] in a new tab, or asks the browser to save it as [filename].

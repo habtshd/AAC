@@ -36,6 +36,9 @@ flutter:
     # Yes, No, Help, and voice-test samples (Hello + Thank You) stay bundled.
     - assets/audio/am_male/hello_male.mp3
     - assets/audio/am_male/thank_you_male.mp3
+    - assets/audio/am_male/yes_male.mp3
+    - assets/audio/am_male/no_male.mp3
+    - assets/audio/am_male/help_me_male.mp3
     - assets/audio/en/hello.mp3
     - assets/audio/en/hello_male.mp3
     - assets/audio/en/thank_you.mp3
