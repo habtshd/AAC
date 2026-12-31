@@ -2,6 +2,8 @@ import { dayIndex, handleAuthRoutes } from './auth.js';
 import { ensureConversionSchema, proveInstallation } from './conversion.js';
 import { handleLegacyRoutes } from './legacy.js';
 const TEXT_ENCODER = new TextEncoder();
+// Same rule as in conversion.js.
+const INSTALL_RE = /^[a-f0-9]{32,64}$/;
 
 function toHex(buffer) {
   return Array.from(new Uint8Array(buffer))
@@ -439,8 +441,82 @@ async function handleGetWebState(env, userId) {
   };
 }
 
+const OWNER_CONTENT_TABLES = [
+  'aac_custom_items', 'aac_categories', 'aac_intention_categories', 'aac_item_categories',
+  'aac_context_expressions', 'aac_favorites', 'aac_folders', 'aac_folder_items',
+  'aac_tile_prefs', 'aac_tile_overrides',
+];
+
+// Same list as kInstallationSettingKeys in lib/data/repository.dart.
+const INSTALLATION_SETTING_KEYS = [
+  'seed_version',
+  'edit_pin',
+  'dedicated_mode_pin_hash',
+  'dedicated_mode_enabled',
+  'dedicated_mode_keep_awake',
+  'reg_name',
+  'reg_phone',
+  'reg_agreed_at',
+  'reg_synced',
+  'trial_start_date',
+  'trial_end_date',
+  'trial_last_opened_date',
+  'auth_pin_hash',
+  'auth_signed_in',
+  'auth_device_id',
+  'sub_status',
+  'sub_plan',
+  'sub_token',
+  'sub_tx_id',
+  'sub_purchased_at',
+  'sub_expires_at',
+  'sub_last_verified_at',
+  'sub_trial_used',
+  'plan_free_ends_at',
+  'account_ready',
+  'update_last_check_at',
+  'update_pending_apk_path',
+  'update_installed_version_code',
+  'update_installed_version_name',
+];
+
+/** A full address of one of our own files becomes its short form. */
+function ownMediaPath(raw, url) {
+  const path = raw ? String(raw) : null;
+  const prefix = `${url.origin}/api/media/`;
+  return path?.startsWith(prefix) ? path.slice(url.origin.length) : path;
+}
+
+/** Shared words are shown to everyone: only our own files, never outside links. */
+function isShareableMedia(path, kind) {
+  if (!path) return true;
+  if (path.startsWith('data:')) return path.startsWith(`data:${kind}/`);
+  if (path.startsWith('/api/media/')) return /^\/api\/media\/(images|audio)\/[A-Za-z0-9_-]+\.[A-Za-z0-9]+$/.test(path);
+  return /^(assets\/)?(symbols|audio)\/[A-Za-z0-9_./-]+$/.test(path) && !path.includes('..');
+}
+
+/** Logs the real error and gives the caller a text without internal details. */
+function serverError(where, err, headers, status = 500) {
+  console.error(where, String(err));
+  return new Response(JSON.stringify({ error: 'Something went wrong. Please try again.' }), { status, headers });
+}
+
 async function applySyncOp(env, op, userId) {
   switch (op.type) {
+    case 'reset_all': {
+      // One statement, so a reset is never half done. Settings that belong to
+      // the installation (plan, sign-in, PINs) stay.
+      const cleared = OWNER_CONTENT_TABLES.map(
+        (table, i) => `d${i} AS (DELETE FROM ${table} WHERE owner_id = $1::text RETURNING 1)`,
+      ).join(', ');
+      await neonSql(
+        env.DATABASE_URL,
+        `WITH ${cleared}
+         DELETE FROM aac_settings WHERE owner_id = $1::text AND NOT (key = ANY($2::text[]));`,
+        [userId, INSTALLATION_SETTING_KEYS],
+      );
+      return;
+    }
     case 'upsert_custom_item': {
       const item = op.item;
       if (!item || item.id == null) return;
@@ -456,14 +532,16 @@ async function applySyncOp(env, op, userId) {
     case 'delete_custom_item': {
       const id = Number(op.id);
       const tileKey = `custom:${id}`;
-      await Promise.all([
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_custom_items WHERE owner_id = $1 AND id = $2;', [userId, id]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_favorites WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_tile_prefs WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_item_categories WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_context_expressions WHERE owner_id = $1 AND tile_key = $2;', [userId, tileKey]),
-      ]);
+      await neonSql(
+        env.DATABASE_URL,
+        `WITH d1 AS (DELETE FROM aac_favorites WHERE owner_id = $1::text AND tile_key = $3::text RETURNING 1),
+              d2 AS (DELETE FROM aac_tile_prefs WHERE owner_id = $1::text AND tile_key = $3::text RETURNING 1),
+              d3 AS (DELETE FROM aac_item_categories WHERE owner_id = $1::text AND tile_key = $3::text RETURNING 1),
+              d4 AS (DELETE FROM aac_folder_items WHERE owner_id = $1::text AND tile_key = $3::text RETURNING 1),
+              d5 AS (DELETE FROM aac_context_expressions WHERE owner_id = $1::text AND tile_key = $3::text RETURNING 1)
+         DELETE FROM aac_custom_items WHERE owner_id = $1::text AND id = $2;`,
+        [userId, id, tileKey],
+      );
       return;
     }
     case 'upsert_category': {
@@ -508,17 +586,15 @@ async function applySyncOp(env, op, userId) {
       const ids = Array.isArray(op.category_ids) ? op.category_ids : [];
       await neonSql(
         env.DATABASE_URL,
-        'DELETE FROM aac_item_categories WHERE owner_id = $1 AND tile_key = $2;',
-        [userId, tileKey],
+        `WITH gone AS (
+           DELETE FROM aac_item_categories
+           WHERE owner_id = $1::text AND tile_key = $2::text AND NOT (category_id = ANY($3::bigint[]))
+           RETURNING 1)
+         INSERT INTO aac_item_categories (owner_id, tile_key, category_id)
+         SELECT DISTINCT $1::text, $2::text, c FROM unnest($3::bigint[]) AS c
+         ON CONFLICT DO NOTHING;`,
+        [userId, tileKey, ids.map(Number)],
       );
-      for (const cid of ids) {
-        await neonSql(
-          env.DATABASE_URL,
-          `INSERT INTO aac_item_categories (owner_id, tile_key, category_id)
-           VALUES ($1, $2, $3) ON CONFLICT DO NOTHING;`,
-          [userId, tileKey, Number(cid)],
-        );
-      }
       return;
     }
     case 'upsert_context_expression': {
@@ -571,13 +647,13 @@ async function applySyncOp(env, op, userId) {
     }
     case 'set_favorite_order': {
       const keys = Array.isArray(op.ordered_keys) ? op.ordered_keys : [];
-      for (let i = 0; i < keys.length; i++) {
-        await neonSql(
-          env.DATABASE_URL,
-          'UPDATE aac_favorites SET sort_order = $3 WHERE owner_id = $1 AND tile_key = $2;',
-          [userId, String(keys[i]), i],
-        );
-      }
+      await neonSql(
+        env.DATABASE_URL,
+        `UPDATE aac_favorites f SET sort_order = k.n - 1
+         FROM unnest($2::text[]) WITH ORDINALITY AS k(tile_key, n)
+         WHERE f.owner_id = $1 AND f.tile_key = k.tile_key;`,
+        [userId, keys.map(String)],
+      );
       return;
     }
     case 'upsert_folder': {
@@ -594,10 +670,12 @@ async function applySyncOp(env, op, userId) {
     }
     case 'delete_folder': {
       const id = Number(op.id);
-      await Promise.all([
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folders WHERE owner_id = $1 AND id = $2;', [userId, id]),
-        neonSql(env.DATABASE_URL, 'DELETE FROM aac_folder_items WHERE owner_id = $1 AND folder_id = $2;', [userId, id]),
-      ]);
+      await neonSql(
+        env.DATABASE_URL,
+        `WITH items AS (DELETE FROM aac_folder_items WHERE owner_id = $1::text AND folder_id = $2 RETURNING 1)
+         DELETE FROM aac_folders WHERE owner_id = $1::text AND id = $2;`,
+        [userId, id],
+      );
       return;
     }
     case 'add_folder_item': {
@@ -657,15 +735,13 @@ async function applySyncOp(env, op, userId) {
             'DELETE FROM aac_tile_overrides WHERE owner_id = $1 AND NOT (tile_key = ANY($2::text[]));',
             [userId, entries.map(([tileKey]) => tileKey)],
           );
-          for (const [tileKey, payload] of entries) {
-            await neonSql(
-              env.DATABASE_URL,
-              `INSERT INTO aac_tile_overrides (owner_id, tile_key, payload, updated_at)
-               VALUES ($1, $2, $3::jsonb, now())
-               ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
-              [userId, tileKey, JSON.stringify(payload)],
-            );
-          }
+          await neonSql(
+            env.DATABASE_URL,
+            `INSERT INTO aac_tile_overrides (owner_id, tile_key, payload, updated_at)
+             SELECT $1::text, e.key, e.value, now() FROM jsonb_each($2::jsonb) AS e
+             ON CONFLICT (owner_id, tile_key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now();`,
+            [userId, JSON.stringify(parsed)],
+          );
         }
         return;
       }
@@ -765,10 +841,7 @@ export default {
           { status: 200, headers: jsonHeaders },
         );
       } catch (err) {
-        return new Response(
-          JSON.stringify({ error: String(err) }),
-          { status: 500, headers: jsonHeaders },
-        );
+        return serverError(url.pathname, err, jsonHeaders, 500);
       }
     }
 
@@ -797,7 +870,8 @@ export default {
         respHeaders.set('Access-Control-Allow-Origin', '*');
         return new Response(upstream.body, { status: 200, headers: respHeaders });
       } catch (err) {
-        return new Response(String(err), { status: 500 });
+        console.error('media', String(err));
+        return new Response('Media is not available.', { status: 500 });
       }
     }
 
@@ -851,6 +925,18 @@ export default {
         // Rate-limit anonymous device ID creation per IP (15/hour) to stop
         // rapid browser/bot bursts from flooding `aac_users` with empty rows.
         const now = Date.now();
+        // The installation that asked for the ID owns it straight away, so it
+        // does not have to claim it (claims are limited per network).
+        const headerInstall = String(request.headers.get('X-AAC-Install-Id') || '').trim().toLowerCase();
+        const bindInstallation = async (ownerId) => {
+          if (!INSTALL_RE.test(headerInstall)) return;
+          await neonSql(
+            env.DATABASE_URL,
+            `INSERT INTO aac_installations (install_hash, owner_id, first_seen_at, last_seen_at)
+             VALUES ($1, $2, $3, $3) ON CONFLICT (install_hash) DO NOTHING;`,
+            [await sha256Hex(TEXT_ENCODER.encode(headerInstall)), ownerId, now],
+          );
+        };
         const ipHash = await sha256Hex(TEXT_ENCODER.encode(`newuser:${request.headers.get('CF-Connecting-IP') || 'unknown'}`));
         const recent = await neonSql(
           env.DATABASE_URL,
@@ -886,6 +972,7 @@ export default {
               return new Response(JSON.stringify({ id: raced.id, reused: true }), { status: 200, headers: jsonHeaders });
             }
           }
+          await bindInstallation(createdId || id);
           return new Response(JSON.stringify({ id: createdId || id }), { status: 201, headers: jsonHeaders });
         }
         await neonSql(
@@ -895,10 +982,7 @@ export default {
         );
         return new Response(JSON.stringify({ id }), { status: 201, headers: jsonHeaders });
       } catch (err) {
-        return new Response(JSON.stringify({ error: String(err) }), {
-          status: 500,
-          headers: jsonHeaders,
-        });
+        return serverError(url.pathname, err, jsonHeaders, 500);
       }
     }
 
@@ -930,10 +1014,7 @@ export default {
             headers: jsonHeaders,
           });
         } catch (err) {
-          return new Response(
-            JSON.stringify({ error: String(err) }),
-            { status: 500, headers: jsonHeaders },
-          );
+          return serverError(url.pathname, err, jsonHeaders, 500);
         }
       }
       if (request.method === 'POST') {
@@ -946,6 +1027,18 @@ export default {
               { status: 400, headers: jsonHeaders },
             );
           }
+          const imagePath = ownMediaPath(body?.image_path, url);
+          const audioPath = ownMediaPath(body?.audio_am_path, url);
+          if (labelAm.length > 200 || String(body?.label_en || '').length > 200) {
+            return new Response(JSON.stringify({ error: 'The text is too long.' }), { status: 400, headers: jsonHeaders });
+          }
+          if (!isShareableMedia(imagePath, 'image') || !isShareableMedia(audioPath, 'audio')) {
+            return new Response(
+              JSON.stringify({ error: 'This picture or sound cannot be shared.' }),
+              { status: 400, headers: jsonHeaders },
+            );
+          }
+          const madeAt = Number(body?.created_at);
           const res = await neonSql(
             env.DATABASE_URL,
             `INSERT INTO aac_shared_library
@@ -958,12 +1051,12 @@ export default {
               userId,
               labelAm,
               body?.label_en ? String(body.label_en).trim() : null,
-              body?.image_path ? String(body.image_path) : null,
-              body?.audio_am_path ? String(body.audio_am_path) : null,
+              imagePath,
+              audioPath,
               body?.intention ? String(body.intention) : null,
               body?.category_slug ? String(body.category_slug) : null,
               body?.communicator_category ? String(body.communicator_category) : null,
-              Number(body?.created_at ?? Date.now()),
+              Number.isSafeInteger(madeAt) && madeAt > 0 && madeAt <= Date.now() ? madeAt : Date.now(),
             ],
           );
           const row = (res.rows || [])[0];
@@ -972,10 +1065,7 @@ export default {
             headers: jsonHeaders,
           });
         } catch (err) {
-          return new Response(
-            JSON.stringify({ error: String(err) }),
-            { status: 400, headers: jsonHeaders },
-          );
+          return serverError(url.pathname, err, jsonHeaders, 400);
         }
       }
       return new Response('Method Not Allowed', { status: 405 });
@@ -1011,7 +1101,7 @@ export default {
         }
         return new Response(JSON.stringify({ ok: true }), { status: 201, headers: jsonHeaders });
       } catch (err) {
-        return new Response(JSON.stringify({ error: String(err) }), { status: 400, headers: jsonHeaders });
+        return serverError(url.pathname, err, jsonHeaders, 400);
       }
     }
 
@@ -1029,10 +1119,20 @@ export default {
         const body = await request.json();
         const ops = Array.isArray(body?.ops) ? body.ops : [];
         let hasMeaningfulOp = false;
-        for (const op of ops) {
-          if (op && typeof op === 'object') {
-            if (op.type && op.type !== 'upsert_setting') hasMeaningfulOp = true;
+        // In order, stopping at the first failure: the app then sends the rest
+        // again without repeating what is already saved.
+        for (let i = 0; i < ops.length; i++) {
+          const op = ops[i];
+          if (!op || typeof op !== 'object') continue;
+          if (op.type && op.type !== 'upsert_setting') hasMeaningfulOp = true;
+          try {
             await applySyncOp(env, op, userId);
+          } catch (err) {
+            console.error('sync op', op.type, String(err));
+            return new Response(
+              JSON.stringify({ error: 'Some changes could not be saved.', applied: i, failed_at: i }),
+              { status: 500, headers: jsonHeaders },
+            );
           }
         }
         // Record a real activity day when a signed-up non-admin account syncs
@@ -1061,10 +1161,7 @@ export default {
           { status: 200, headers: jsonHeaders },
         );
       } catch (err) {
-        return new Response(
-          JSON.stringify({ error: String(err) }),
-          { status: 400, headers: jsonHeaders },
-        );
+        return serverError(url.pathname, err, jsonHeaders, 400);
       }
     }
 
@@ -1143,10 +1240,7 @@ export default {
             headers: jsonHeaders,
           });
         } catch (err) {
-          return new Response(
-            JSON.stringify({ error: String(err) }),
-            { status: 500, headers: jsonHeaders },
-          );
+          return serverError(url.pathname, err, jsonHeaders, 500);
         }
       }
       if (request.method === 'PUT') {
@@ -1166,10 +1260,7 @@ export default {
             headers: jsonHeaders,
           });
         } catch (err) {
-          return new Response(
-            JSON.stringify({ error: String(err) }),
-            { status: 400, headers: jsonHeaders },
-          );
+          return serverError(url.pathname, err, jsonHeaders, 400);
         }
       }
       return new Response('Method Not Allowed', { status: 405 });

@@ -21,3 +21,8 @@ Future<void> writeAccountDataImpl(String data) async {
   await next.writeAsString(data, flush: true);
   await next.rename(file.path);
 }
+
+// Only the web app sends its changes to the server.
+Future<String?> readPendingOpsImpl(String ownerId) async => null;
+
+Future<void> writePendingOpsImpl(String ownerId, String? data) async {}

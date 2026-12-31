@@ -111,6 +111,42 @@ abstract class Repository {
   Future<void> close();
 }
 
+/// Settings that belong to this installation and its account, not to the
+/// person's tiles. "Reset all data" keeps them, and they are never written to
+/// or read from a backup: an old or edited backup must not change the plan,
+/// the sign-in or the PINs of the device it is restored on.
+const Set<String> kInstallationSettingKeys = {
+  'seed_version',
+  'edit_pin',
+  'dedicated_mode_pin_hash',
+  'dedicated_mode_enabled',
+  'dedicated_mode_keep_awake',
+  'reg_name',
+  'reg_phone',
+  'reg_agreed_at',
+  'reg_synced',
+  'trial_start_date',
+  'trial_end_date',
+  'trial_last_opened_date',
+  'auth_pin_hash',
+  'auth_signed_in',
+  'auth_device_id',
+  'sub_status',
+  'sub_plan',
+  'sub_token',
+  'sub_tx_id',
+  'sub_purchased_at',
+  'sub_expires_at',
+  'sub_last_verified_at',
+  'sub_trial_used',
+  'plan_free_ends_at',
+  'account_ready',
+  'update_last_check_at',
+  'update_pending_apk_path',
+  'update_installed_version_code',
+  'update_installed_version_name',
+};
+
 String _legacySlugForCommunicatorCategory(String commCat) {
   switch (commCat) {
     case 'responses':
@@ -722,10 +758,13 @@ class SqliteRepository implements Repository {
       await txn.delete('item_context_expressions');
       await txn.delete('items', where: 'is_custom = 1');
       await txn.delete('item_categories', where: "tile_key LIKE 'custom:%'");
+      await txn.delete('categories', where: "slug LIKE 'custom_cat%'");
+      await txn.update('intention_categories', {'is_visible': 1});
       await txn.delete(
         'settings',
         where:
-            "name NOT IN ('seed_version', 'edit_pin', 'dedicated_mode_pin_hash', 'dedicated_mode_enabled', 'dedicated_mode_keep_awake', 'reg_name', 'reg_phone', 'reg_agreed_at', 'trial_start_date', 'trial_end_date', 'trial_last_opened_date', 'reg_synced', 'auth_pin_hash', 'auth_signed_in', 'auth_device_id', 'sub_status', 'sub_plan', 'sub_token', 'sub_tx_id', 'sub_purchased_at', 'sub_expires_at', 'sub_last_verified_at', 'sub_trial_used', 'plan_free_ends_at', 'account_ready')",
+            "name NOT IN (${List.filled(kInstallationSettingKeys.length, '?').join(', ')})",
+        whereArgs: kInstallationSettingKeys.toList(),
       );
     });
   }
@@ -1099,6 +1138,7 @@ class SqliteRepository implements Repository {
   Future<Map<String, dynamic>> exportBackup() async {
     final customRows = await _db.query('items', where: 'is_custom = 1');
     final customItems = customRows.map((r) => {
+      'id': r['id'],
       'category_id': r['category_id'],
       'label_am': r['label_am'],
       'label_en': r['label_en'],
@@ -1134,7 +1174,12 @@ class SqliteRepository implements Repository {
     final layouts = await getUserLayouts();
     final sentences = await getSavedSentences();
     final settingsRows = await _db.query('settings');
-    final settings = {for (final r in settingsRows) r['name'] as String: r['value'] as String};
+    final settings = {
+      for (final r in settingsRows)
+        if (!kInstallationSettingKeys.contains(r['name']))
+          r['name'] as String: r['value'] as String,
+    };
+    final categoryRows = await _db.query('categories', orderBy: 'id ASC');
     final favRows = await _db.query('favorites', orderBy: 'sort_order ASC, created_at ASC');
     final recentRows = await _db.query('recent_tiles', orderBy: 'used_at DESC');
     final prefRows = await _db.query('communicator_tile_prefs');
@@ -1151,6 +1196,7 @@ class SqliteRepository implements Repository {
     return {
       'version': 1,
       'exported_at': DateTime.now().toIso8601String(),
+      'categories': categoryRows,
       'custom_items': customItems,
       'custom_media_files': mediaFiles,
       'user_layouts': layouts.map((k, v) => MapEntry(k.toString(), v)),
@@ -1177,55 +1223,82 @@ class SqliteRepository implements Repository {
       mediaDirOverride: mediaDirOverride,
     );
     await _db.transaction((txn) async {
-      if (data['custom_items'] is List) {
-        for (final item in data['custom_items'] as List) {
-          if (item is Map) {
-            final rawSym = (item['image_path'] ?? item['symbol_path']) as String?;
-            final symPath = _remapPath(rawSym, restoredPaths);
-            final audioEn = _remapPath(item['audio_en'] as String?, restoredPaths);
-            final audioAm = _remapPath(
-              (item['audio_am'] ?? item['audio_path']) as String?,
-              restoredPaths,
-            );
-            final audioOm = _remapPath(item['audio_om'] as String?, restoredPaths);
-            final audioTi = _remapPath(item['audio_ti'] as String?, restoredPaths);
-            final audioPath = _remapPath(item['audio_path'] as String?, restoredPaths) ?? audioAm;
-            await txn.insert('items', {
-              'category_id': item['category_id'] ?? 1,
-              'label_am': item['label_am'] ?? '',
-              'label_en': item['label_en'],
-              'label_om': item['label_om'],
-              'label_ti': item['label_ti'],
-              'symbol_path': symPath,
-              'image_path': symPath,
-              'audio_path': audioPath,
-              'audio_en': audioEn,
-              'audio_am': audioAm,
-              'audio_om': audioOm,
-              'audio_ti': audioTi,
-              'word_type': item['word_type'],
-              'communicator_category': item['communicator_category'],
-              'template_type': item['template_type'],
-              'article_en': item['article_en'] ?? '',
-              'article_am': item['article_am'] ?? '',
-              'article_om': item['article_om'] ?? '',
-              'article_ti': item['article_ti'] ?? '',
-              'is_plural_en': (item['is_plural_en'] == 1 || item['is_plural_en'] == true) ? 1 : 0,
-              'is_plural_am': (item['is_plural_am'] == 1 || item['is_plural_am'] == true) ? 1 : 0,
-              'is_plural_om': (item['is_plural_om'] == 1 || item['is_plural_om'] == true) ? 1 : 0,
-              'is_plural_ti': (item['is_plural_ti'] == 1 || item['is_plural_ti'] == true) ? 1 : 0,
-              'sentence_override_en': item['sentence_override_en'],
-              'sentence_override_am': item['sentence_override_am'],
-              'sentence_override_om': item['sentence_override_om'],
-              'sentence_override_ti': item['sentence_override_ti'],
-              'is_hidden': (item['is_hidden'] == 1 || item['is_hidden'] == true) ? 1 : 0,
-              'is_custom': 1,
-              'sort_order': item['sort_order'] ?? 0,
-              'position': item['position'] ?? 0,
-            });
-          }
+      final categoryIds = <int, int>{};
+      for (final c in _mapsIn(data['categories'])) {
+        final oldId = (c['id'] as num?)?.toInt();
+        final nameAm = c['name_am']?.toString().trim() ?? '';
+        if (oldId == null || oldId <= 0 || nameAm.isEmpty) continue;
+        final slug = c['slug']?.toString() ?? '';
+        final columns = <String, Object?>{
+          'name_am': nameAm,
+          'name_en': c['name_en']?.toString() ?? '',
+          'name_om': c['name_om']?.toString(),
+          'name_ti': c['name_ti']?.toString(),
+          'color': (c['color'] as num?)?.toInt() ?? 0xFF0288D1,
+          'icon': c['icon']?.toString(),
+          'sort_order': (c['sort_order'] as num?)?.toInt() ?? 0,
+        };
+        final existing = slug.isEmpty
+            ? const <Map<String, Object?>>[]
+            : await txn.query('categories',
+                columns: ['id'], where: 'slug = ?', whereArgs: [slug]);
+        if (existing.isNotEmpty) {
+          final id = existing.first['id'] as int;
+          await txn
+              .update('categories', columns, where: 'id = ?', whereArgs: [id]);
+          categoryIds[oldId] = id;
+          continue;
+        }
+        final idTaken = (await txn.query('categories',
+                columns: ['id'], where: 'id = ?', whereArgs: [oldId]))
+            .isNotEmpty;
+        categoryIds[oldId] = await txn.insert('categories', {
+          if (!idTaken) 'id': oldId,
+          'slug': slug.isEmpty
+              ? 'custom_cat_${DateTime.now().microsecondsSinceEpoch}_$oldId'
+              : slug,
+          ...columns,
+        });
+      }
+      final validCategories = {
+        for (final r in await txn.query('categories', columns: ['id']))
+          r['id'] as int,
+      };
+      int? categoryIdFor(Object? raw) {
+        final old = (raw as num?)?.toInt();
+        final id = categoryIds[old] ?? old;
+        return validCategories.contains(id) ? id : null;
+      }
+
+      final itemRows = await txn.query('items',
+          columns: ['id', 'is_custom', 'label_am', 'label_en']);
+      final itemIds = _planItemIds(
+        _mapsIn(data['custom_items']),
+        usedIds: {for (final r in itemRows) r['id'] as int},
+        existingCustom: {
+          for (final r in itemRows)
+            if (r['is_custom'] == 1) r['id'] as int: _itemIdentity(r),
+        },
+      );
+      for (final plan in itemIds.plans) {
+        final row = _importedItemRow(
+          plan.source,
+          restoredPaths,
+          categoryId:
+              categoryIdFor(plan.source['category_id']) ?? validCategories.first,
+        );
+        if (plan.targetId != null && plan.exists) {
+          await txn.update('items', row,
+              where: 'id = ?', whereArgs: [plan.targetId]);
+        } else {
+          final newId = await txn.insert('items', {
+            if (plan.targetId != null) 'id': plan.targetId,
+            ...row,
+          });
+          if (plan.oldId != null) itemIds.map[plan.oldId!] = newId;
         }
       }
+      String tileKey(Object raw) => _remapTileKey(raw.toString(), itemIds.map);
 
       if (data['user_layouts'] is Map) {
         final layouts = data['user_layouts'] as Map;
@@ -1235,32 +1308,39 @@ class SqliteRepository implements Repository {
           if (tileId != null && pos != null) {
             await txn.insert(
               'user_layouts',
-              {'tile_id': tileId, 'position': pos},
+              {'tile_id': itemIds.map[tileId] ?? tileId, 'position': pos},
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
           }
         }
       }
 
-      if (data['saved_sentences'] is List) {
-        for (final s in data['saved_sentences'] as List) {
-          if (s is Map) {
-            await txn.insert('saved_sentences', {
-              'tile_ids': s['tile_ids'] is String ? s['tile_ids'] : jsonEncode(s['tile_ids'] ?? []),
-              'sentence_text': s['sentence_text'] ?? '',
-              'created_at': s['created_at'] ?? DateTime.now().millisecondsSinceEpoch,
-            });
-          }
-        }
+      for (final s in _mapsIn(data['saved_sentences'])) {
+        final text = s['sentence_text']?.toString() ?? '';
+        final createdAt = (s['created_at'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch;
+        final already = await txn.query(
+          'saved_sentences',
+          columns: ['id'],
+          where: 'sentence_text = ? AND created_at = ?',
+          whereArgs: [text, createdAt],
+        );
+        if (already.isNotEmpty) continue;
+        await txn.insert('saved_sentences', {
+          'tile_ids': jsonEncode(_importedTileIds(s['tile_ids'], itemIds.map)),
+          'sentence_text': text,
+          'created_at': createdAt,
+        });
       }
 
       if (data['settings'] is Map) {
         final settings = data['settings'] as Map;
         for (final entry in settings.entries) {
           final key = entry.key.toString();
+          if (kInstallationSettingKeys.contains(key)) continue;
           var val = entry.value.toString();
           if (key == kCommunicatorTileOverridesSettingKey) {
-            val = _remapTileOverridesJson(val, restoredPaths);
+            val = _remapTileOverridesJson(val, restoredPaths, itemIds.map);
           }
           await txn.insert(
             'settings',
@@ -1277,7 +1357,7 @@ class SqliteRepository implements Repository {
             await txn.insert(
               'favorites',
               {
-                'tile_key': f,
+                'tile_key': tileKey(f),
                 'sort_order': idx,
                 'created_at': DateTime.now().millisecondsSinceEpoch,
               },
@@ -1287,7 +1367,7 @@ class SqliteRepository implements Repository {
             await txn.insert(
               'favorites',
               {
-                'tile_key': f['tile_key'].toString(),
+                'tile_key': tileKey(f['tile_key'] as Object),
                 'sort_order': (f['sort_order'] as num?)?.toInt() ?? idx,
                 'created_at': (f['created_at'] as num?)?.toInt() ??
                     DateTime.now().millisecondsSinceEpoch,
@@ -1306,7 +1386,7 @@ class SqliteRepository implements Repository {
             await txn.insert(
               'recent_tiles',
               {
-                'tile_key': r['tile_key'].toString(),
+                'tile_key': tileKey(r['tile_key'] as Object),
                 'spoken_text': r['spoken_text']?.toString(),
                 'use_count': (r['use_count'] as num?)?.toInt() ?? 1,
                 'used_at': (r['used_at'] as num?)?.toInt() ??
@@ -1324,7 +1404,7 @@ class SqliteRepository implements Repository {
             await txn.insert(
               'communicator_tile_prefs',
               {
-                'tile_key': p['tile_key'].toString(),
+                'tile_key': tileKey(p['tile_key'] as Object),
                 'communicator_category': p['communicator_category']?.toString(),
                 'custom_position': (p['custom_position'] as num?)?.toInt(),
                 'is_hidden':
@@ -1339,11 +1419,13 @@ class SqliteRepository implements Repository {
       if (data['intention_categories'] is List) {
         for (final ic in data['intention_categories'] as List) {
           if (ic is Map && ic['intention'] != null && ic['category_id'] != null) {
+            final categoryId = categoryIdFor(ic['category_id']);
+            if (categoryId == null) continue;
             await txn.insert(
               'intention_categories',
               {
                 'intention': ic['intention'].toString(),
-                'category_id': (ic['category_id'] as num).toInt(),
+                'category_id': categoryId,
                 'sort_order': (ic['sort_order'] as num?)?.toInt() ?? 0,
                 'is_visible': (ic['is_visible'] == 0 || ic['is_visible'] == false) ? 0 : 1,
               },
@@ -1356,11 +1438,13 @@ class SqliteRepository implements Repository {
       if (data['item_categories'] is List) {
         for (final row in data['item_categories'] as List) {
           if (row is Map && row['tile_key'] != null && row['category_id'] != null) {
+            final categoryId = categoryIdFor(row['category_id']);
+            if (categoryId == null) continue;
             await txn.insert(
               'item_categories',
               {
-                'tile_key': row['tile_key'].toString(),
-                'category_id': (row['category_id'] as num).toInt(),
+                'tile_key': tileKey(row['tile_key'] as Object),
+                'category_id': categoryId,
                 'sort_order': (row['sort_order'] as num?)?.toInt() ?? 0,
               },
               conflictAlgorithm: ConflictAlgorithm.ignore,
@@ -1375,7 +1459,7 @@ class SqliteRepository implements Repository {
             final ce = ContextExpression.fromMap(Map<String, Object?>.from(row));
             await txn.insert(
               'item_context_expressions',
-              ce.toMap(),
+              {...ce.toMap(), 'tile_key': tileKey(ce.tileKey)},
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
           }
@@ -1389,7 +1473,15 @@ class SqliteRepository implements Repository {
             final folder = CommunicationFolder.fromMap(Map<String, Object?>.from(f));
             final oldId = folder.id;
             final map = folder.toMap()..remove('id');
-            final newId = await txn.insert('folders', map);
+            final same = await txn.query(
+              'folders',
+              columns: ['id'],
+              where: 'name_am = ? AND created_at = ?',
+              whereArgs: [map['name_am'], map['created_at']],
+            );
+            final newId = same.isNotEmpty
+                ? same.first['id'] as int
+                : await txn.insert('folders', map);
             if (oldId != null) {
               restoredFolderIds[oldId] = newId;
             }
@@ -1400,13 +1492,14 @@ class SqliteRepository implements Repository {
       if (data['folder_items'] is List) {
         for (final fi in data['folder_items'] as List) {
           if (fi is Map && fi['folder_id'] != null && fi['tile_key'] != null) {
-            final rawFolderId = (fi['folder_id'] as num).toInt();
-            final targetFolderId = restoredFolderIds[rawFolderId] ?? rawFolderId;
+            final targetFolderId =
+                restoredFolderIds[(fi['folder_id'] as num).toInt()];
+            if (targetFolderId == null) continue;
             await txn.insert(
               'folder_items',
               {
                 'folder_id': targetFolderId,
-                'tile_key': fi['tile_key'].toString(),
+                'tile_key': tileKey(fi['tile_key'] as Object),
                 'sort_order': (fi['sort_order'] as num?)?.toInt() ?? 0,
                 'added_at': (fi['added_at'] as num?)?.toInt() ??
                     DateTime.now().millisecondsSinceEpoch,
@@ -1515,14 +1608,30 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<void> close() async {}
-  int _nextFolderId = 1;
+
   void Function()? onMutation;
   void Function(Map<String, dynamic> op)? onSyncOp;
-  bool _isImporting = false;
 
   void _notifyMutation() => onMutation?.call();
-  void _emitSyncOp(Map<String, dynamic> op) {
-    if (!_isImporting) onSyncOp?.call(op);
+  void _emitSyncOp(Map<String, dynamic> op) => onSyncOp?.call(op);
+
+  int _lastNewId = 0;
+
+  /// An ID for a new tile, category or folder. It is based on the clock, not on
+  /// the highest ID in use, because the server may already hold rows this
+  /// browser has not loaded yet: counting from 1 would overwrite them. Seconds
+  /// since 2025 keep it inside a 32-bit integer column.
+  int _newId() {
+    final seconds =
+        DateTime.now().toUtc().difference(DateTime.utc(2025)).inSeconds;
+    var id = 1000000 + (seconds > 0 ? seconds : 0);
+    if (id <= _lastNewId) id = _lastNewId + 1;
+    while (_items.any((e) => e.id == id) ||
+        _categories.any((e) => e.id == id) ||
+        _folders.any((e) => e.id == id)) {
+      id++;
+    }
+    return _lastNewId = id;
   }
 
   Map<String, dynamic> _customItemPayload(Item it) => <String, dynamic>{
@@ -1587,12 +1696,15 @@ class InMemoryRepository implements Repository {
     }
     final bodyCatId = catIdBySlug['body'];
     final feelingsCatId = catIdBySlug['feelings'];
+    // Categories somebody chose for a tile win over the defaults.
+    final chosen = _itemCategories.keys.toSet();
     for (final item in _items) {
       final key = item.isCustom
           ? 'custom:${item.id}'
           : ((item.slug != null && item.slug!.trim().isNotEmpty)
               ? item.slug!.trim()
               : 'seed:${item.id}');
+      if (chosen.contains(key)) continue;
       final set = _itemCategories.putIfAbsent(key, () => <int>{});
       final primaryCatId = (!item.isCustom &&
               item.categoryId == feelingsCatId &&
@@ -1789,7 +1901,7 @@ class InMemoryRepository implements Repository {
     String? audioPath,
     String? wordType,
   }) async {
-    final id = _items.isEmpty ? 1 : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final id = _newId();
     final catSlug = _categories.where((c) => c.id == categoryId).firstOrNull?.slug;
     final (commCat, tplType) = inferCommunicatorMapping(catSlug, wordType: wordType);
     final created = Item(
@@ -1882,9 +1994,7 @@ class InMemoryRepository implements Repository {
       return existingId;
     }
 
-    final id = _items.isEmpty
-        ? 1
-        : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1);
+    final id = _newId();
     final pos = _items
         .where((it) => it.communicatorCategory == input.communicatorCategory)
         .length;
@@ -2113,13 +2223,16 @@ class InMemoryRepository implements Repository {
     _savedSentences.insert(
       0,
       SavedSentence(
-        id: _savedSentences.length + 1,
+        id: _nextSentenceId(),
         tileIds: tileIds,
         sentenceText: text,
         createdAt: DateTime.now().millisecondsSinceEpoch,
       ),
     );
   }
+
+  int _nextSentenceId() =>
+      _savedSentences.fold(0, (top, s) => s.id > top ? s.id : top) + 1;
 
   @override
   Future<List<SavedSentence>> getSavedSentences() async =>
@@ -2173,18 +2286,8 @@ class InMemoryRepository implements Repository {
 
   @override
   Future<void> resetAllData() async {
-    const preservedKeys = {
-      'seed_version',
-      'reg_name',
-      'reg_phone',
-      'reg_agreed_at',
-      'trial_start_date',
-      'trial_end_date',
-      'trial_last_opened_date',
-      'reg_synced',
-    };
     final preserved = <String, String>{
-      for (final k in preservedKeys)
+      for (final k in kInstallationSettingKeys)
         if (_settings.containsKey(k)) k: _settings[k]!,
     };
     _userLayouts.clear();
@@ -2197,11 +2300,18 @@ class InMemoryRepository implements Repository {
     _folderItems.clear();
     _contextExpressions.clear();
     _items.removeWhere((it) => it.isCustom);
-    _itemCategories.removeWhere((k, _) => k.startsWith('custom:'));
+    _itemCategories.clear();
+    _intentionCategories.clear();
     _settings
       ..clear()
       ..addAll(preserved);
+    _emitSyncOp({'type': 'reset_all'});
     await reloadFromSeed();
+    _applyDefaultMappings();
+    _notifyMutation();
+  }
+
+  void _applyDefaultMappings() {
     _ensureDefaultV11Mappings();
     final bodyIds = _categories
         .where((c) => c.slug == 'body' || c.slug == 'feelings')
@@ -2342,9 +2452,7 @@ class InMemoryRepository implements Repository {
       FreeTierLimits.check('category',
           _categories.where((c) => c.slug.startsWith('custom_cat')).length,
           FreeTierLimits.maxCategories);
-      categoryId = _categories.isEmpty
-          ? 1
-          : (_categories.map((c) => c.id).reduce((a, b) => a > b ? a : b) + 1);
+      categoryId = _newId();
       final slug = category.slug.trim().isNotEmpty
           ? category.slug.trim()
           : 'custom_cat_${DateTime.now().microsecondsSinceEpoch}';
@@ -2419,11 +2527,27 @@ class InMemoryRepository implements Repository {
     _intentionCategories.removeWhere(
       (ic) => ic.intention == parsed.key && ic.categoryId == categoryId,
     );
-    _emitSyncOp({
-      'type': 'delete_intention_category',
-      'intention': parsed.key,
-      'category_id': categoryId,
-    });
+    final slug =
+        _categories.where((c) => c.id == categoryId).firstOrNull?.slug;
+    if (kDefaultIntentionCategorySlugs[parsed.key]?.contains(slug) ?? false) {
+      // A default category comes back with the vocabulary on the next load, so
+      // the server has to remember that it is switched off here.
+      _emitSyncOp({
+        'type': 'upsert_intention_category',
+        ...IntentionCategory(
+          intention: parsed.key,
+          categoryId: categoryId,
+          sortOrder: 0,
+          isVisible: false,
+        ).toMap(),
+      });
+    } else {
+      _emitSyncOp({
+        'type': 'delete_intention_category',
+        'intention': parsed.key,
+        'category_id': categoryId,
+      });
+    }
     _notifyMutation();
   }
 
@@ -2547,7 +2671,7 @@ class InMemoryRepository implements Repository {
     folder.validate();
     if (folder.id == null || folder.id! <= 0) {
       FreeTierLimits.check('hub', _folders.length, FreeTierLimits.maxFolders);
-      final newId = _nextFolderId++;
+      final newId = _newId();
       final nextOrder = folder.sortOrder == 0 && _folders.isNotEmpty
           ? (_folders.map((f) => f.sortOrder).reduce((a, b) => a > b ? a : b) +
               1)
@@ -2640,8 +2764,10 @@ class InMemoryRepository implements Repository {
           sortOrder: i,
           addedAt: old.addedAt,
         );
+        _emitSyncOp({'type': 'add_folder_item', 'item': list[idx].toMap()});
       }
     }
+    _notifyMutation();
   }
 
   Future<void> reloadFromSeed() async {
@@ -2678,7 +2804,10 @@ class InMemoryRepository implements Repository {
       'custom_media_files': mediaFiles,
       'user_layouts': _userLayouts.map((k, v) => MapEntry(k.toString(), v)),
       'saved_sentences': _savedSentences.map((s) => s.toMap()).toList(),
-      'settings': Map<String, String>.from(_settings),
+      'settings': {
+        for (final e in _settings.entries)
+          if (!kInstallationSettingKeys.contains(e.key)) e.key: e.value,
+      },
       'favorites': [
         for (int i = 0; i < _favoriteKeys.length; i++)
           {
@@ -2715,253 +2844,357 @@ class InMemoryRepository implements Repository {
     Map<String, dynamic> data, {
     Directory? mediaDirOverride,
   }) async {
-    _isImporting = true;
-    try {
-      await _importBackupBody(data, mediaDirOverride: mediaDirOverride);
-    } finally {
-      _isImporting = false;
-    }
-  }
-
-  Future<void> _importBackupBody(
-    Map<String, dynamic> data, {
-    Directory? mediaDirOverride,
-  }) async {
     final restoredPaths = await _restoreCustomMediaFiles(
       data['custom_media_files'],
       mediaDirOverride: mediaDirOverride,
     );
-    if (data['categories'] is List) {
-      for (final c in data['categories'] as List) {
-        if (c is Map && c['name_am'] != null) {
-          final parsed = Category(
-            id: (c['id'] as num?)?.toInt() ?? 0,
-            slug: (c['slug'] as String?) ?? '',
-            nameAm: c['name_am'] as String,
-            nameEn: (c['name_en'] as String?) ?? '',
-            nameOm: c['name_om'] as String?,
-            nameTi: c['name_ti'] as String?,
-            color: (c['color'] as num?)?.toInt() ?? 0xFF0288D1,
-            sortOrder: (c['sort_order'] as num?)?.toInt() ?? 0,
-            icon: c['icon'] as String?,
-          );
-          if (parsed.id > 0) {
-            final idx = _categories.indexWhere((e) => e.id == parsed.id);
-            if (idx != -1) {
-              _categories[idx] = parsed;
-            } else {
-              _categories.add(parsed);
-            }
-          }
-        }
+    _applyData(data, restoredPaths, fromServer: false);
+    _notifyMutation();
+  }
+
+  /// Shows what the server holds for this device. Unlike a restored backup it
+  /// replaces the tiles that are open, keeps the server's IDs and is not sent
+  /// back. It does not wait for anything, so no edit can slip in between.
+  void applyServerState(Map<String, dynamic> data) {
+    _items.removeWhere((it) => it.isCustom);
+    _categories.removeWhere((c) => c.slug.startsWith('custom_cat'));
+    _favoriteKeys.clear();
+    _favoriteRecords.clear();
+    _tilePrefs.clear();
+    _folders.clear();
+    _folderItems.clear();
+    _contextExpressions.clear();
+    _itemCategories.clear();
+    _intentionCategories.clear();
+    _applyData(data, const {}, fromServer: true);
+  }
+
+  /// A new word in the vocabulary may have been given the ID of a custom
+  /// category made earlier. The custom one keeps it, as the server knows it by
+  /// that ID; the built-in one moves to a fixed other ID.
+  void _moveBuiltInCategory(int from) {
+    final to = 500000 + from;
+    for (var i = 0; i < _categories.length; i++) {
+      if (_categories[i].id == from) {
+        _categories[i] = _withCategoryId(_categories[i], to);
       }
     }
-    if (data['custom_items'] is List) {
-      for (final item in data['custom_items'] as List) {
-        if (item is Map) {
-          final desiredId = (item['id'] as num?)?.toInt();
-          final id = (desiredId != null &&
-                  desiredId > 0 &&
-                  !_items.any((e) => e.id == desiredId))
-              ? desiredId
-              : (_items.isEmpty
-                  ? 1
-                  : (_items.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1));
-          final rawSym = (item['image_path'] ?? item['symbol_path']) as String?;
-          final symPath = _remapPath(rawSym, restoredPaths);
-          final audioEn = _remapPath(item['audio_en'] as String?, restoredPaths);
-          final audioAm = _remapPath(
-            (item['audio_am'] ?? item['audio_path']) as String?,
-            restoredPaths,
-          );
-          final audioOm = _remapPath(item['audio_om'] as String?, restoredPaths);
-          final audioTi = _remapPath(item['audio_ti'] as String?, restoredPaths);
-          final audioPath = _remapPath(item['audio_path'] as String?, restoredPaths) ?? audioAm;
-          _items.add(Item(
-            id: id,
-            categoryId: (item['category_id'] as num?)?.toInt() ?? 1,
-            labelAm: item['label_am'] as String? ?? '',
-            labelEn: item['label_en'] as String?,
-            labelOm: item['label_om'] as String?,
-            labelTi: item['label_ti'] as String?,
-            symbolPath: symPath,
-            imagePath: symPath,
-            audioPath: audioPath,
-            audioEn: audioEn,
-            audioAm: audioAm,
-            audioOm: audioOm,
-            audioTi: audioTi,
-            wordType: item['word_type'] as String?,
-            communicatorCategory: item['communicator_category'] as String?,
-            templateType: item['template_type'] as String?,
-            articleEn: (item['article_en'] as String?) ?? '',
-            articleAm: (item['article_am'] as String?) ?? '',
-            articleOm: (item['article_om'] as String?) ?? '',
-            articleTi: (item['article_ti'] as String?) ?? '',
-            isPluralEn: item['is_plural_en'] == 1 || item['is_plural_en'] == true,
-            isPluralAm: item['is_plural_am'] == 1 || item['is_plural_am'] == true,
-            isPluralOm: item['is_plural_om'] == 1 || item['is_plural_om'] == true,
-            isPluralTi: item['is_plural_ti'] == 1 || item['is_plural_ti'] == true,
-            sentenceOverrideEn: item['sentence_override_en'] as String?,
-            sentenceOverrideAm: item['sentence_override_am'] as String?,
-            sentenceOverrideOm: item['sentence_override_om'] as String?,
-            sentenceOverrideTi: item['sentence_override_ti'] as String?,
-            isHidden: item['is_hidden'] == 1 || item['is_hidden'] == true,
-            position: (item['position'] as num?)?.toInt() ?? _items.length,
-            isCustom: true,
-          ));
-        }
+    for (var i = 0; i < _subcategories.length; i++) {
+      final sub = _subcategories[i];
+      if (sub.categoryId == from) {
+        _subcategories[i] = Subcategory(
+          id: sub.id,
+          categoryId: to,
+          slug: sub.slug,
+          nameAm: sub.nameAm,
+          nameEn: sub.nameEn,
+          nameOm: sub.nameOm,
+          nameTi: sub.nameTi,
+          icon: sub.icon,
+          sortOrder: sub.sortOrder,
+        );
       }
+    }
+    for (var i = 0; i < _items.length; i++) {
+      if (_items[i].categoryId == from && !_items[i].isCustom) {
+        _items[i] = _items[i].copyWith(categoryId: to);
+      }
+    }
+  }
+
+  static Category _withCategoryId(Category c, int id) => Category(
+        id: id,
+        slug: c.slug,
+        nameAm: c.nameAm,
+        nameEn: c.nameEn,
+        nameOm: c.nameOm,
+        nameTi: c.nameTi,
+        color: c.color,
+        sortOrder: c.sortOrder,
+        icon: c.icon,
+      );
+
+  void _applyData(
+    Map<String, dynamic> data,
+    Map<String, String> restoredPaths, {
+    required bool fromServer,
+  }) {
+    void emit(Map<String, dynamic> op) {
+      if (!fromServer) _emitSyncOp(op);
     }
 
+    final categoryIds = <int, int>{};
+    for (final c in _mapsIn(data['categories'])) {
+      final oldId = (c['id'] as num?)?.toInt() ?? 0;
+      final nameAm = c['name_am']?.toString() ?? '';
+      if (oldId <= 0 || nameAm.trim().isEmpty) continue;
+      final slug = c['slug']?.toString() ?? '';
+      Category build(int id, String slug) => Category(
+            id: id,
+            slug: slug,
+            nameAm: nameAm,
+            nameEn: c['name_en']?.toString() ?? '',
+            nameOm: c['name_om']?.toString(),
+            nameTi: c['name_ti']?.toString(),
+            color: (c['color'] as num?)?.toInt() ?? 0xFF0288D1,
+            sortOrder: (c['sort_order'] as num?)?.toInt() ?? 0,
+            icon: c['icon']?.toString(),
+          );
+      final idx = slug.isEmpty
+          ? _categories.indexWhere((e) => e.id == oldId)
+          : _categories.indexWhere((e) => e.slug == slug);
+      if (idx != -1) {
+        final old = _categories[idx];
+        final next = build(old.id, old.slug);
+        categoryIds[oldId] = old.id;
+        if (jsonEncode(old.toMap()) != jsonEncode(next.toMap())) {
+          _categories[idx] = next;
+          emit({'type': 'upsert_category', 'category': next.toMap()});
+        }
+        continue;
+      }
+      final taken = _categories.any((e) => e.id == oldId);
+      if (taken && fromServer) _moveBuiltInCategory(oldId);
+      final id = taken && !fromServer ? _newId() : oldId;
+      final created = build(id, slug.isEmpty ? 'custom_cat_$id' : slug);
+      _categories.add(created);
+      categoryIds[oldId] = id;
+      emit({'type': 'upsert_category', 'category': created.toMap()});
+    }
+    final validCategories = {for (final c in _categories) c.id};
+    int? categoryIdFor(Object? raw) {
+      final old = (raw as num?)?.toInt();
+      final id = categoryIds[old] ?? old;
+      return validCategories.contains(id) ? id : null;
+    }
+
+    if (fromServer) {
+      // Custom tiles keep their server IDs; built-in tiles are known by name,
+      // so one that now has the same ID can take another.
+      final serverIds = {
+        for (final m in _mapsIn(data['custom_items'])) (m['id'] as num?)?.toInt(),
+      };
+      for (var i = 0; i < _items.length; i++) {
+        if (serverIds.contains(_items[i].id)) {
+          _items[i] = _items[i].copyWith(id: _newId());
+        }
+      }
+    }
+    final itemIds = _planItemIds(
+      _mapsIn(data['custom_items']),
+      usedIds: {for (final it in _items) it.id},
+      existingCustom: {
+        for (final it in _items)
+          if (it.isCustom)
+            it.id: _itemIdentity({'label_am': it.labelAm, 'label_en': it.labelEn}),
+      },
+    );
+    for (final plan in itemIds.plans) {
+      final id = plan.targetId ?? _newId();
+      if (plan.oldId != null) itemIds.map[plan.oldId!] = id;
+      final item = Item.fromMap({
+        ..._importedItemRow(
+          plan.source,
+          restoredPaths,
+          categoryId: categoryIdFor(plan.source['category_id']) ??
+              _categories.firstOrNull?.id ??
+              1,
+        ),
+        'id': id,
+      });
+      if (plan.exists) {
+        _items[_items.indexWhere((e) => e.id == id)] = item;
+      } else {
+        _items.add(item);
+      }
+      emit({'type': 'upsert_custom_item', 'item': _customItemPayload(item)});
+    }
+    String tileKey(Object raw) => _remapTileKey(raw.toString(), itemIds.map);
+
     if (data['user_layouts'] is Map) {
-      final layouts = data['user_layouts'] as Map;
-      for (final entry in layouts.entries) {
+      for (final entry in (data['user_layouts'] as Map).entries) {
         final tileId = int.tryParse(entry.key.toString());
         final pos = int.tryParse(entry.value.toString());
         if (tileId != null && pos != null) {
-          _userLayouts[tileId] = pos;
+          _userLayouts[itemIds.map[tileId] ?? tileId] = pos;
         }
       }
     }
 
-    if (data['saved_sentences'] is List) {
-      for (final s in data['saved_sentences'] as List) {
-        if (s is Map) {
-          List<int> tileIds = [];
-          if (s['tile_ids'] is String) {
-            try {
-              tileIds = (jsonDecode(s['tile_ids'] as String) as List).map((e) => (e as num).toInt()).toList();
-            } catch (_) {}
-          } else if (s['tile_ids'] is List) {
-            tileIds = (s['tile_ids'] as List).map((e) => (e as num).toInt()).toList();
-          }
-          _savedSentences.add(SavedSentence(
-            id: _savedSentences.length + 1,
-            tileIds: tileIds,
-            sentenceText: s['sentence_text'] as String? ?? '',
-            createdAt: (s['created_at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch,
-          ));
-        }
+    for (final s in _mapsIn(data['saved_sentences'])) {
+      final text = s['sentence_text']?.toString() ?? '';
+      final createdAt = (s['created_at'] as num?)?.toInt() ??
+          DateTime.now().millisecondsSinceEpoch;
+      if (_savedSentences.any(
+          (e) => e.sentenceText == text && e.createdAt == createdAt)) {
+        continue;
       }
+      _savedSentences.add(SavedSentence(
+        id: _nextSentenceId(),
+        tileIds: _importedTileIds(s['tile_ids'], itemIds.map),
+        sentenceText: text,
+        createdAt: createdAt,
+      ));
     }
 
     if (data['settings'] is Map) {
-      final settings = data['settings'] as Map;
-      for (final entry in settings.entries) {
+      for (final entry in (data['settings'] as Map).entries) {
         final key = entry.key.toString();
+        if (!fromServer && kInstallationSettingKeys.contains(key)) continue;
         var val = entry.value.toString();
-        if (key == kCommunicatorTileOverridesSettingKey) {
-          val = _remapTileOverridesJson(val, restoredPaths);
+        if (!fromServer && key == kCommunicatorTileOverridesSettingKey) {
+          val = _remapTileOverridesJson(val, restoredPaths, itemIds.map);
         }
         _settings[key] = val;
+        emit({'type': 'upsert_setting', 'key': key, 'value': val});
       }
     }
 
+    var favoritesChanged = false;
     if (data['favorites'] is List) {
       for (final f in data['favorites'] as List) {
-        final key = f is String ? f : (f is Map ? f['tile_key']?.toString() : null);
-        if (key != null && !_favoriteKeys.contains(key)) {
-          _favoriteKeys.add(key);
-          if (f is Map) {
-            _favoriteRecords[key] = FavoriteRecord.fromMap(
-              Map<String, Object?>.from(f),
-            );
-          }
-        }
+        final raw = f is Map ? f['tile_key'] : f;
+        if (raw == null) continue;
+        final key = tileKey(raw as Object);
+        if (_favoriteKeys.contains(key)) continue;
+        _favoriteKeys.add(key);
+        final rec = f is Map
+            ? FavoriteRecord.fromMap(
+                {...Map<String, Object?>.from(f), 'tile_key': key})
+            : FavoriteRecord(
+                tileKey: key,
+                sortOrder: _favoriteKeys.length - 1,
+                createdAt: DateTime.now().millisecondsSinceEpoch,
+              );
+        _favoriteRecords[key] = rec;
+        favoritesChanged = true;
+        emit({'type': 'upsert_favorite', 'favorite': rec.toMap()});
       }
     }
-
-    if (data['recent_tiles'] is List) {
-      for (final r in data['recent_tiles'] as List) {
-        if (r is Map && r['tile_key'] != null) {
-          final entry = RecentTileEntry.fromMap(Map<String, Object?>.from(r));
-          _recentTiles[entry.tileKey] = entry;
-        }
-      }
+    if (favoritesChanged) {
+      emit({
+        'type': 'set_favorite_order',
+        'ordered_keys': List<String>.from(_favoriteKeys),
+      });
     }
 
-    if (data['communicator_tile_prefs'] is List) {
-      for (final p in data['communicator_tile_prefs'] as List) {
-        if (p is Map && p['tile_key'] != null) {
-          final pref = CommunicatorTilePref.fromMap(Map<String, Object?>.from(p));
-          _tilePrefs[pref.tileKey] = pref;
-        }
-      }
+    for (final r in _mapsIn(data['recent_tiles'])) {
+      if (r['tile_key'] == null) continue;
+      final entry = RecentTileEntry.fromMap({
+        ...Map<String, Object?>.from(r),
+        'tile_key': tileKey(r['tile_key'] as Object),
+      });
+      _recentTiles[entry.tileKey] = entry;
     }
 
-    if (data['intention_categories'] is List) {
-      for (final ic in data['intention_categories'] as List) {
-        if (ic is Map && ic['intention'] != null && ic['category_id'] != null) {
-          final parsed =
-              IntentionCategory.fromMap(Map<String, Object?>.from(ic));
-          final idx = _intentionCategories.indexWhere(
-            (e) =>
-                e.intention == parsed.intention &&
-                e.categoryId == parsed.categoryId,
-          );
-          if (idx != -1) {
-            _intentionCategories[idx] = parsed;
-          } else {
-            _intentionCategories.add(parsed);
-          }
-        }
-      }
+    for (final p in _mapsIn(data['communicator_tile_prefs'])) {
+      if (p['tile_key'] == null) continue;
+      final pref = CommunicatorTilePref.fromMap({
+        ...Map<String, Object?>.from(p),
+        'tile_key': tileKey(p['tile_key'] as Object),
+      });
+      _tilePrefs[pref.tileKey] = pref;
+      emit({'type': 'upsert_tile_pref', 'pref': pref.toMap()});
     }
 
-    if (data['item_categories'] is List) {
-      for (final row in data['item_categories'] as List) {
-        if (row is Map && row['tile_key'] != null && row['category_id'] != null) {
-          _itemCategories
-              .putIfAbsent(row['tile_key'].toString(), () => <int>{})
-              .add((row['category_id'] as num).toInt());
-        }
-      }
-    }
-
-    if (data['item_context_expressions'] is List) {
-      for (final row in data['item_context_expressions'] as List) {
-        if (row is Map && row['tile_key'] != null && row['intention'] != null) {
-          final ce = ContextExpression.fromMap(Map<String, Object?>.from(row));
-          _contextExpressions['${ce.tileKey}\u0000${ce.intention}'] = ce;
-        }
-      }
-    }
-
-    final restoredFolderIds = <int, int>{};
-    if (data['folders'] is List) {
-      for (final f in data['folders'] as List) {
-        if (f is Map && f['name_am'] != null) {
-          final folder = CommunicationFolder.fromMap(Map<String, Object?>.from(f));
-          final oldId = folder.id;
-          final newId = await saveFolder(folder.copyWith(id: null));
-          if (oldId != null) restoredFolderIds[oldId] = newId;
-        }
-      }
-    }
-
-    if (data['folder_items'] is List) {
-      for (final fi in data['folder_items'] as List) {
-        if (fi is Map && fi['folder_id'] != null && fi['tile_key'] != null) {
-          final rawId = (fi['folder_id'] as num).toInt();
-          final targetId = restoredFolderIds[rawId] ?? rawId;
-          if (_folders.any((f) => f.id == targetId)) {
-            await addTileToFolder(targetId, fi['tile_key'].toString());
-          }
-        }
-      }
-    }
-
-    _ensureDefaultV11Mappings();
-    final bodyIds = _categories
-        .where((c) => c.slug == 'body' || c.slug == 'feelings')
-        .map((c) => c.id)
-        .toSet();
-    if (bodyIds.isNotEmpty) {
-      _intentionCategories.removeWhere(
-        (ic) => ic.intention == 'request' && bodyIds.contains(ic.categoryId),
+    for (final ic in _mapsIn(data['intention_categories'])) {
+      final categoryId = categoryIdFor(ic['category_id']);
+      if (ic['intention'] == null || categoryId == null) continue;
+      final parsed = IntentionCategory.fromMap({
+        ...Map<String, Object?>.from(ic),
+        'category_id': categoryId,
+      });
+      final idx = _intentionCategories.indexWhere(
+        (e) =>
+            e.intention == parsed.intention &&
+            e.categoryId == parsed.categoryId,
       );
+      if (idx != -1) {
+        final old = _intentionCategories[idx];
+        if (old.sortOrder == parsed.sortOrder &&
+            old.isVisible == parsed.isVisible) {
+          continue;
+        }
+        _intentionCategories[idx] = parsed;
+      } else {
+        _intentionCategories.add(parsed);
+      }
+      emit({'type': 'upsert_intention_category', ...parsed.toMap()});
     }
+
+    final importedCategories = <String, Set<int>>{};
+    for (final row in _mapsIn(data['item_categories'])) {
+      final categoryId = categoryIdFor(row['category_id']);
+      if (row['tile_key'] == null || categoryId == null) continue;
+      importedCategories
+          .putIfAbsent(tileKey(row['tile_key'] as Object), () => <int>{})
+          .add(categoryId);
+    }
+    importedCategories.forEach((key, ids) {
+      final old = _itemCategories[key];
+      if (old != null && old.length == ids.length && old.containsAll(ids)) {
+        return;
+      }
+      _itemCategories[key] = ids;
+      emit({
+        'type': 'set_item_categories',
+        'tile_key': key,
+        'category_ids': ids.toList(),
+      });
+    });
+
+    for (final row in _mapsIn(data['item_context_expressions'])) {
+      if (row['tile_key'] == null || row['intention'] == null) continue;
+      final ce = ContextExpression.fromMap({
+        ...Map<String, Object?>.from(row),
+        'tile_key': tileKey(row['tile_key'] as Object),
+      });
+      _contextExpressions['${ce.tileKey}\u0000${ce.intention}'] = ce;
+      emit({'type': 'upsert_context_expression', 'expression': ce.toMap()});
+    }
+
+    final folderIds = <int, int>{};
+    for (final f in _mapsIn(data['folders'])) {
+      if (f['name_am'] == null) continue;
+      final folder = CommunicationFolder.fromMap(Map<String, Object?>.from(f));
+      final oldId = folder.id;
+      final same = fromServer
+          ? null
+          : _folders
+              .where((e) =>
+                  e.nameAm == folder.nameAm && e.createdAt == folder.createdAt)
+              .firstOrNull;
+      if (same != null) {
+        if (oldId != null) folderIds[oldId] = same.id!;
+        continue;
+      }
+      final keepId =
+          oldId != null && oldId > 0 && !_folders.any((e) => e.id == oldId);
+      final id = keepId ? oldId : _newId();
+      final restored = folder.copyWith(id: id);
+      _folders.add(restored);
+      if (oldId != null) folderIds[oldId] = id;
+      emit({'type': 'upsert_folder', 'folder': restored.toMap()});
+    }
+
+    for (final fi in _mapsIn(data['folder_items'])) {
+      final folderId = folderIds[(fi['folder_id'] as num?)?.toInt()];
+      if (folderId == null || fi['tile_key'] == null) continue;
+      final key = tileKey(fi['tile_key'] as Object);
+      final list = _folderItems.putIfAbsent(folderId, () => <FolderItem>[]);
+      if (list.any((e) => e.tileKey == key)) continue;
+      final item = FolderItem(
+        folderId: folderId,
+        tileKey: key,
+        sortOrder: (fi['sort_order'] as num?)?.toInt() ?? list.length,
+        addedAt: (fi['added_at'] as num?)?.toInt() ??
+            DateTime.now().millisecondsSinceEpoch,
+      );
+      list.add(item);
+      emit({'type': 'add_folder_item', 'item': item.toMap()});
+    }
+
+    _applyDefaultMappings();
   }
 
   @override
@@ -3045,16 +3278,146 @@ Map<String, Object?> _collectCustomMediaFiles(
   return out;
 }
 
+/// The maps in a list from a backup; anything else in it is skipped.
+Iterable<Map<dynamic, dynamic>> _mapsIn(Object? raw) =>
+    raw is List ? raw.whereType<Map<dynamic, dynamic>>() : const [];
+
+/// `custom:5` becomes `custom:12` when tile 5 of the backup is tile 12 here.
+String _remapTileKey(String key, Map<int, int> itemIds) {
+  if (!key.startsWith('custom:')) return key;
+  final id = itemIds[int.tryParse(key.substring(7))];
+  return id == null ? key : 'custom:$id';
+}
+
+List<int> _importedTileIds(Object? raw, Map<int, int> itemIds) {
+  try {
+    final list = (raw is String ? jsonDecode(raw) : raw) as List;
+    return [
+      for (final e in list) itemIds[(e as num).toInt()] ?? e.toInt(),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+String _itemIdentity(Map<dynamic, dynamic> row) =>
+    '${row['label_am'] ?? ''}\u0000${row['label_en'] ?? ''}';
+
+class _ItemPlan {
+  const _ItemPlan(this.source, this.oldId, this.targetId, this.exists);
+
+  final Map<dynamic, dynamic> source;
+  final int? oldId;
+
+  /// Null when a new ID has to be made.
+  final int? targetId;
+  final bool exists;
+}
+
+/// Decides which tile each custom tile of a backup becomes. A tile that is
+/// still here is updated, so restoring twice does not make copies; an ID that
+/// now belongs to another tile is not reused.
+({List<_ItemPlan> plans, Map<int, int> map}) _planItemIds(
+  Iterable<Map<dynamic, dynamic>> source, {
+  required Set<int> usedIds,
+  required Map<int, String> existingCustom,
+}) {
+  final used = {...usedIds};
+  final open = {...existingCustom};
+  final items = source.toList();
+  final targets = List<int?>.filled(items.length, null);
+  final exists = List<bool>.filled(items.length, false);
+  int? oldIdOf(Map<dynamic, dynamic> m) => (m['id'] as num?)?.toInt();
+
+  // First tiles with the same ID and words, then ones with the same words.
+  for (var i = 0; i < items.length; i++) {
+    final id = oldIdOf(items[i]);
+    if (id != null && open[id] == _itemIdentity(items[i])) {
+      targets[i] = id;
+      exists[i] = true;
+      open.remove(id);
+    }
+  }
+  final plans = <_ItemPlan>[];
+  final map = <int, int>{};
+  for (var i = 0; i < items.length; i++) {
+    final id = oldIdOf(items[i]);
+    if (!exists[i]) {
+      final identity = _itemIdentity(items[i]);
+      final same = open.entries.where((e) => e.value == identity).firstOrNull;
+      if (same != null) {
+        targets[i] = same.key;
+        exists[i] = true;
+        open.remove(same.key);
+      } else if (id != null && id > 0 && used.add(id)) {
+        targets[i] = id;
+      }
+    }
+    if (id != null && targets[i] != null) map[id] = targets[i]!;
+    plans.add(_ItemPlan(items[i], id, targets[i], exists[i]));
+  }
+  return (plans: plans, map: map);
+}
+
+/// The `items` columns for one custom tile of a backup, without its ID.
+Map<String, Object?> _importedItemRow(
+  Map<dynamic, dynamic> item,
+  Map<String, String> restoredPaths, {
+  required int categoryId,
+}) {
+  String? text(String key) => item[key]?.toString();
+  int flag(String key) => (item[key] == 1 || item[key] == true) ? 1 : 0;
+  int whole(String key) => (item[key] as num?)?.toInt() ?? 0;
+  final image =
+      _remapPath(text('image_path') ?? text('symbol_path'), restoredPaths);
+  final audioAm =
+      _remapPath(text('audio_am') ?? text('audio_path'), restoredPaths);
+  return {
+    'category_id': categoryId,
+    'label_am': text('label_am') ?? '',
+    'label_en': text('label_en'),
+    'label_om': text('label_om'),
+    'label_ti': text('label_ti'),
+    'symbol_path': image,
+    'image_path': image,
+    'audio_path': _remapPath(text('audio_path'), restoredPaths) ?? audioAm,
+    'audio_en': _remapPath(text('audio_en'), restoredPaths),
+    'audio_am': audioAm,
+    'audio_om': _remapPath(text('audio_om'), restoredPaths),
+    'audio_ti': _remapPath(text('audio_ti'), restoredPaths),
+    'word_type': text('word_type'),
+    'communicator_category': text('communicator_category'),
+    'template_type': text('template_type'),
+    'article_en': text('article_en') ?? '',
+    'article_am': text('article_am') ?? '',
+    'article_om': text('article_om') ?? '',
+    'article_ti': text('article_ti') ?? '',
+    'is_plural_en': flag('is_plural_en'),
+    'is_plural_am': flag('is_plural_am'),
+    'is_plural_om': flag('is_plural_om'),
+    'is_plural_ti': flag('is_plural_ti'),
+    'sentence_override_en': text('sentence_override_en'),
+    'sentence_override_am': text('sentence_override_am'),
+    'sentence_override_om': text('sentence_override_om'),
+    'sentence_override_ti': text('sentence_override_ti'),
+    'is_hidden': flag('is_hidden'),
+    'is_custom': 1,
+    'sort_order': whole('sort_order'),
+    'position': whole('position'),
+  };
+}
+
 String _remapTileOverridesJson(
   String rawJson,
   Map<String, String> restoredPaths,
+  Map<int, int> itemIds,
 ) {
-  if (restoredPaths.isEmpty) return rawJson;
+  if (restoredPaths.isEmpty && itemIds.isEmpty) return rawJson;
   final decoded = TileOverride.decodeMap(rawJson);
   if (decoded.isEmpty) return rawJson;
   final remapped = <String, TileOverride>{
     for (final entry in decoded.entries)
-      entry.key: entry.value.copyWithRemappedPaths(
+      _remapTileKey(entry.key, itemIds): entry.value.copyWithRemappedPaths(
         (path) => _remapPath(path, restoredPaths),
       ),
   };

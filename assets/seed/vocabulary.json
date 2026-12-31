@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "note": "Complete Amharic AAC tablet seed vocabulary following AAC core/fringe and Fitzgerald Key conventions.",
   "categories": [
     {
@@ -1146,12 +1146,18 @@
         },
         {
           "slug": "go",
-          "am": "መሄድ",
+          "am": "ሄድኩኝ",
           "en": "Go",
           "subcategory": "verbs",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መሄድ",
+              "en": "Go",
+              "om": "Deemuu",
+              "ti": "ምኻድ"
+            },
             {
               "am": "እሄዳለሁ",
               "en": "I go",
@@ -1177,10 +1183,7 @@
               "ti": "ንኺድ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "place"
           ],
@@ -1190,16 +1193,29 @@
           "is_plural": false,
           "communicator_category": "actions",
           "template_type": "action",
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to go.",
+            "am": "ሄድኩኝ",
+            "om": "Deemuu nan barbaada",
+            "ti": "ምኻድ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "look_core",
-          "am": "ማየት",
+          "am": "አየሁ",
           "en": "Look",
           "subcategory": "verbs",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማየት",
+              "en": "Look",
+              "om": "Ilaaluu",
+              "ti": "ምርኣይ"
+            },
             {
               "am": "አያለሁ",
               "en": "I see",
@@ -1219,17 +1235,21 @@
               "ti": "ርኣዪ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Ilaaluu",
           "ti": "ምርኣይ",
           "article": "",
           "is_plural": false,
           "communicator_category": "actions",
           "template_type": "action",
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to look.",
+            "am": "አየሁ",
+            "om": "Ilaaluu nan barbaada",
+            "ti": "ምርኣይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "how",
@@ -5441,12 +5461,18 @@
         },
         {
           "slug": "play",
-          "am": "መጫወት",
+          "am": "ተጫወትኩ",
           "en": "Play",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መጫወት",
+              "en": "Play",
+              "om": "Taphachuu",
+              "ti": "ምጽዋት"
+            },
             {
               "am": "እጫወታለሁ",
               "en": "I play",
@@ -5478,29 +5504,39 @@
               "ti": "ኣይጻወትን"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Taphachuu",
           "ti": "ምጽዋት",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null,
+          "sentence_override": {
+            "en": "I want to play.",
+            "am": "ተጫወትኩ",
+            "om": "Taphachuu nan barbaada",
+            "ti": "ምጽዋት ይደሊ",
+            "needs_native_review": true
+          },
           "also_in_categories": [
             "requests_play"
-          ]
+          ],
+          "person_gender": "1sg"
         },
         {
           "slug": "run",
-          "am": "መሮጥ",
+          "am": "ሮጥኩ",
           "en": "Run",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መሮጥ",
+              "en": "Run",
+              "om": "Fiiguu",
+              "ti": "ምጉያይ"
+            },
             {
               "am": "እሮጣለሁ",
               "en": "I run",
@@ -5526,26 +5562,36 @@
               "ti": "ንጉየ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Fiiguu",
           "ti": "ምጉያይ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to run.",
+            "am": "ሮጥኩ",
+            "om": "Fiiguu nan barbaada",
+            "ti": "ምጉያይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "walk",
-          "am": "መራመድ",
+          "am": "ተራመድኩ",
           "en": "Walk",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መራመድ",
+              "en": "Walk",
+              "om": "Deemuu",
+              "ti": "ምኻድ"
+            },
             {
               "am": "እራመዳለሁ",
               "en": "I walk",
@@ -5565,26 +5611,36 @@
               "ti": "ኪዲ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Deemuu",
           "ti": "ምኻድ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to walk.",
+            "am": "ተራመድኩ",
+            "om": "Deemuu nan barbaada",
+            "ti": "ምኻድ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "wash",
-          "am": "መታጠብ",
+          "am": "ታጠብኩ",
           "en": "Wash",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መታጠብ",
+              "en": "Wash",
+              "om": "Dhiqachuu",
+              "ti": "ምሕጻብ"
+            },
             {
               "am": "እታጠባለሁ",
               "en": "I wash",
@@ -5610,10 +5666,7 @@
               "ti": "ተሓጸቡ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "body",
             "object"
@@ -5624,16 +5677,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to wash.",
+            "am": "ታጠብኩ",
+            "om": "Dhiqachuu nan barbaada",
+            "ti": "ምሕጻብ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "read",
-          "am": "ማንበብ",
+          "am": "አነበብኩ",
           "en": "Read",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማንበብ",
+              "en": "Read",
+              "om": "Dubbisuu",
+              "ti": "ምንባብ"
+            },
             {
               "am": "አነባለሁ",
               "en": "I read",
@@ -5659,10 +5725,7 @@
               "ti": "ኣንብቡ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "object"
           ],
@@ -5672,16 +5735,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to read.",
+            "am": "አነበብኩ",
+            "om": "Dubbisuu nan barbaada",
+            "ti": "ምንባብ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "write",
-          "am": "መጻፍ",
+          "am": "ጻፍኩ",
           "en": "Write",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መጻፍ",
+              "en": "Write",
+              "om": "Barreessuu",
+              "ti": "ምጽሓፍ"
+            },
             {
               "am": "እጽፋለሁ",
               "en": "I write",
@@ -5707,10 +5783,7 @@
               "ti": "ጽሓፉ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "object"
           ],
@@ -5720,16 +5793,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to write.",
+            "am": "ጻፍኩ",
+            "om": "Barreessuu nan barbaada",
+            "ti": "ምጽሓፍ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "listen",
-          "am": "ማዳመጥ",
+          "am": "አዳመጥኩ",
           "en": "Listen",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማዳመጥ",
+              "en": "Listen",
+              "om": "Dhaggeeffachuu",
+              "ti": "ምስማዕ"
+            },
             {
               "am": "አዳምጣለሁ",
               "en": "I listen",
@@ -5755,26 +5841,36 @@
               "ti": "ስምዑ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Dhaggeeffachuu",
           "ti": "ምስማዕ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to listen.",
+            "am": "አዳመጥኩ",
+            "om": "Dhaggeeffachuu nan barbaada",
+            "ti": "ምስማዕ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "draw",
-          "am": "መሳል",
+          "am": "ሳልኩ",
           "en": "Draw",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መሳል",
+              "en": "Draw",
+              "om": "Fakkii kaasuu",
+              "ti": "ምስኣል"
+            },
             {
               "am": "እስላለሁ",
               "en": "I draw",
@@ -5794,26 +5890,36 @@
               "ti": "ስኣሊ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Fakkii kaasuu",
           "ti": "ምስኣል",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to draw.",
+            "am": "ሳልኩ",
+            "om": "Fakkii kaasuu nan barbaada",
+            "ti": "ምስኣል ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "jump",
-          "am": "መዝለል",
+          "am": "ዘለልኩ",
           "en": "Jump",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መዝለል",
+              "en": "Jump",
+              "om": "Utaaluu",
+              "ti": "ምዝላል"
+            },
             {
               "am": "እዘላለሁ",
               "en": "I jump",
@@ -5839,26 +5945,36 @@
               "ti": "ንዝለል"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Utaaluu",
           "ti": "ምዝላል",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to jump.",
+            "am": "ዘለልኩ",
+            "om": "Utaaluu nan barbaada",
+            "ti": "ምዝላል ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "sit",
-          "am": "መቀመጥ",
+          "am": "ተቀመጥኩ",
           "en": "Sit",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መቀመጥ",
+              "en": "Sit",
+              "om": "Taa'uu",
+              "ti": "ኮፍ ምባል"
+            },
             {
               "am": "እቀመጣለሁ",
               "en": "I sit",
@@ -5878,26 +5994,36 @@
               "ti": "ኮፍ በሊ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Taa'uu",
           "ti": "ኮፍ ምባል",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to sit.",
+            "am": "ተቀመጥኩ",
+            "om": "Taa'uu nan barbaada",
+            "ti": "ኮፍ ምባል ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "stand",
-          "am": "መቆም",
+          "am": "ቆምኩ",
           "en": "Stand",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መቆም",
+              "en": "Stand",
+              "om": "Dhaabbachuu",
+              "ti": "ጠጠው ምባል"
+            },
             {
               "am": "እቆማለሁ",
               "en": "I stand",
@@ -5917,26 +6043,36 @@
               "ti": "ጠጠው በሊ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Dhaabbachuu",
           "ti": "ጠጠው ምባል",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to stand.",
+            "am": "ቆምኩ",
+            "om": "Dhaabbachuu nan barbaada",
+            "ti": "ጠጠው ምባል ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "sing",
-          "am": "መዘመር",
+          "am": "ዘመርኩ",
           "en": "Sing",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መዘመር",
+              "en": "Sing",
+              "om": "Faarfachuu",
+              "ti": "ምዝማር"
+            },
             {
               "am": "እዘምራለሁ",
               "en": "I sing",
@@ -5962,26 +6098,36 @@
               "ti": "ንዘምር"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Faarfachuu",
           "ti": "ምዝማር",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to sing.",
+            "am": "ዘመርኩ",
+            "om": "Faarfachuu nan barbaada",
+            "ti": "ምዝማር ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "dance",
-          "am": "መደነስ",
+          "am": "ደነስኩ",
           "en": "Dance",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መደነስ",
+              "en": "Dance",
+              "om": "Shubbisuu",
+              "ti": "ምስዕሳዕ"
+            },
             {
               "am": "እደነሳለሁ",
               "en": "I dance",
@@ -6007,26 +6153,36 @@
               "ti": "ንሳዕስዕ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Shubbisuu",
           "ti": "ምስዕሳዕ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to dance.",
+            "am": "ደነስኩ",
+            "om": "Shubbisuu nan barbaada",
+            "ti": "ምስዕሳዕ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "cook",
-          "am": "ማብሰል",
+          "am": "አበሰልኩ",
           "en": "Cook",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማብሰል",
+              "en": "Cook",
+              "om": "Bilcheessuu",
+              "ti": "ምብሳል"
+            },
             {
               "am": "አበስላለሁ",
               "en": "I cook",
@@ -6046,10 +6202,7 @@
               "ti": "ኣብስሊ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "edible"
           ],
@@ -6059,16 +6212,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to cook.",
+            "am": "አበሰልኩ",
+            "om": "Bilcheessuu nan barbaada",
+            "ti": "ምብሳል ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "clean",
-          "am": "ማጽዳት",
+          "am": "አጸዳሁ",
           "en": "Clean",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማጽዳት",
+              "en": "Clean",
+              "om": "Qulqulleessuu",
+              "ti": "ምጽራይ"
+            },
             {
               "am": "አጸዳለሁ",
               "en": "I clean",
@@ -6088,26 +6254,36 @@
               "ti": "ኣጽርዪ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Qulqulleessuu",
           "ti": "ምጽራይ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to clean.",
+            "am": "አጸዳሁ",
+            "om": "Qulqulleessuu nan barbaada",
+            "ti": "ምጽራይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "wait_action",
-          "am": "መጠበቅ",
+          "am": "ጠበቅሁ",
           "en": "Wait",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መጠበቅ",
+              "en": "Wait",
+              "om": "Eeguu",
+              "ti": "ምጽባይ"
+            },
             {
               "am": "እጠብቃለሁ",
               "en": "I wait",
@@ -6127,26 +6303,36 @@
               "ti": "ተጸበዪ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Eeguu",
           "ti": "ምጽባይ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to wait.",
+            "am": "ጠበቅሁ",
+            "om": "Eeguu nan barbaada",
+            "ti": "ምጽባይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "eat_action",
-          "am": "መብላት",
+          "am": "በላሁ",
           "en": "Eat",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መብላት",
+              "en": "Eat",
+              "om": "Nyaachuu",
+              "ti": "ምብላዕ"
+            },
             {
               "am": "እበላለሁ",
               "en": "I eat",
@@ -6172,10 +6358,7 @@
               "ti": "ንብላዕ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "edible"
           ],
@@ -6185,16 +6368,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to eat.",
+            "am": "በላሁ",
+            "om": "Nyaachuu nan barbaada",
+            "ti": "ምብላዕ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "drink_action",
-          "am": "መጠጣት",
+          "am": "ጠጣሁ",
           "en": "Drink",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መጠጣት",
+              "en": "Drink",
+              "om": "Dhuguu",
+              "ti": "ምስታይ"
+            },
             {
               "am": "እጠጣለሁ",
               "en": "I drink",
@@ -6220,10 +6416,7 @@
               "ti": "ንስተይ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "drinkable"
           ],
@@ -6233,16 +6426,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to drink.",
+            "am": "ጠጣሁ",
+            "om": "Dhuguu nan barbaada",
+            "ti": "ምስታይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "help_action",
-          "am": "መርዳት",
+          "am": "ረዳሁ",
           "en": "Help",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መርዳት",
+              "en": "Help",
+              "om": "Gargaaruu",
+              "ti": "ምሕጋዝ"
+            },
             {
               "am": "እረዳለሁ",
               "en": "I help",
@@ -6256,10 +6462,7 @@
               "ti": "ሓግዘኒ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "person"
           ],
@@ -6269,16 +6472,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to help.",
+            "am": "ረዳሁ",
+            "om": "Gargaaruu nan barbaada",
+            "ti": "ምሕጋዝ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "look_action",
-          "am": "ማየት",
+          "am": "አየሁ",
           "en": "Look",
           "subcategory": "learning",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "ማየት",
+              "en": "Look",
+              "om": "Ilaaluu",
+              "ti": "ምርኣይ"
+            },
             {
               "am": "አያለሁ",
               "en": "I see",
@@ -6298,26 +6514,36 @@
               "ti": "ርኣዪ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Ilaaluu",
           "ti": "ምርኣይ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to look.",
+            "am": "አየሁ",
+            "om": "Ilaaluu nan barbaada",
+            "ti": "ምርኣይ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "give_action",
-          "am": "መስጠት",
+          "am": "ሰጠሁ",
           "en": "Give",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መስጠት",
+              "en": "Give",
+              "om": "Kennuu",
+              "ti": "ምሃብ"
+            },
             {
               "am": "እሰጣለሁ",
               "en": "I give",
@@ -6331,26 +6557,36 @@
               "ti": "ሃበኒ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Kennuu",
           "ti": "ምሃብ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to give.",
+            "am": "ሰጠሁ",
+            "om": "Kennuu nan barbaada",
+            "ti": "ምሃብ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "take_action",
-          "am": "መውሰድ",
+          "am": "ወሰድኩ",
           "en": "Take",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መውሰድ",
+              "en": "Take",
+              "om": "Fudhachuu",
+              "ti": "ምውሳድ"
+            },
             {
               "am": "እወስዳለሁ",
               "en": "I take",
@@ -6364,26 +6600,36 @@
               "ti": "ውሰድ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Fudhachuu",
           "ti": "ምውሳድ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to take.",
+            "am": "ወሰድኩ",
+            "om": "Fudhachuu nan barbaada",
+            "ti": "ምውሳድ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "open_action",
-          "am": "መክፈት",
+          "am": "ከፈትኩ",
           "en": "Open",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መክፈት",
+              "en": "Open",
+              "om": "Banuu",
+              "ti": "ምኽፋት"
+            },
             {
               "am": "እከፍታለሁ",
               "en": "I open",
@@ -6403,10 +6649,7 @@
               "ti": "ክፈቲ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "object",
             "place"
@@ -6417,16 +6660,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to open.",
+            "am": "ከፈትኩ",
+            "om": "Banuu nan barbaada",
+            "ti": "ምኽፋት ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "close_action",
-          "am": "መዝጋት",
+          "am": "ዘጋሁ",
           "en": "Close",
           "subcategory": "daily_actions",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መዝጋት",
+              "en": "Close",
+              "om": "Cufuu",
+              "ti": "ምዕጻው"
+            },
             {
               "am": "እዘጋለሁ",
               "en": "I close",
@@ -6446,10 +6702,7 @@
               "ti": "ዕጸዊ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "accepts_tags": [
             "object",
             "place"
@@ -6460,16 +6713,29 @@
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to close.",
+            "am": "ዘጋሁ",
+            "om": "Cufuu nan barbaada",
+            "ti": "ምዕጻው ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "swim",
-          "am": "መዋኘት",
+          "am": "ዋኘሁ",
           "en": "Swim",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መዋኘት",
+              "en": "Swim",
+              "om": "Daakuu",
+              "ti": "ምሕምባስ"
+            },
             {
               "am": "እዋኛለሁ",
               "en": "I swim",
@@ -6483,26 +6749,36 @@
               "ti": "ሓምብስ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Daakuu",
           "ti": "ምሕምባስ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to swim.",
+            "am": "ዋኘሁ",
+            "om": "Daakuu nan barbaada",
+            "ti": "ምሕምባስ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "climb",
-          "am": "መውጣት",
+          "am": "ወጣሁ",
           "en": "Climb",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መውጣት",
+              "en": "Climb",
+              "om": "Kooruu",
+              "ti": "ምድያብ"
+            },
             {
               "am": "እወጣለሁ",
               "en": "I climb",
@@ -6516,26 +6792,36 @@
               "ti": "ደይብ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Kooruu",
           "ti": "ምድያብ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to climb.",
+            "am": "ወጣሁ",
+            "om": "Kooruu nan barbaada",
+            "ti": "ምድያብ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "push",
-          "am": "መግፋት",
+          "am": "ገፋሁ",
           "en": "Push",
           "subcategory": "movement",
           "word_type": "verb",
           "has_related": true,
           "related": [
+            {
+              "am": "መግፋት",
+              "en": "Push",
+              "om": "Dhiibuu",
+              "ti": "ምድፋእ"
+            },
             {
               "am": "እገፋለሁ",
               "en": "I push",
@@ -6549,17 +6835,21 @@
               "ti": "ድፋእ"
             }
           ],
-          "grammar_role": "infinitive",
-          "semantic_tags": [
-            "infinitive"
-          ],
+          "grammar_role": "verb",
           "om": "Dhiibuu",
           "ti": "ምድፋእ",
           "communicator_category": "actions",
           "template_type": "action",
           "article": "",
           "is_plural": false,
-          "sentence_override": null
+          "sentence_override": {
+            "en": "I want to push.",
+            "am": "ገፋሁ",
+            "om": "Dhiibuu nan barbaada",
+            "ti": "ምድፋእ ይደሊ",
+            "needs_native_review": true
+          },
+          "person_gender": "1sg"
         },
         {
           "slug": "fell",
@@ -8454,7 +8744,7 @@
     {
       "slug": "drank_verb",
       "en": "Drink",
-      "am": "መጠጣት",
+      "am": "ጠጣሁ",
       "om": "Dhuguu",
       "ti": "ምስታይ",
       "symbol": "symbols/drank_verb.png",

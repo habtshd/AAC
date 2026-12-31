@@ -489,12 +489,12 @@ conn.close()
       bakHeader.closeSync();
       expect(bakVersion, 9);
 
-      // 2) Migrated database has current schema version and updated seed_version 24.
+      // 2) Migrated database has current schema version and updated seed_version 25.
       final uvRows = await db.rawQuery('PRAGMA user_version');
       expect((uvRows.first['user_version'] as num).toInt(), kCurrentDatabaseVersion);
 
       final repo = SqliteRepository(db);
-      expect(await repo.getSetting('seed_version'), '24');
+      expect(await repo.getSetting('seed_version'), '25');
       expect(await repo.getSetting('edit_pin'), '1357');
 
       // 3) Custom caregiver tiles survived intact with migrated communicator metadata.

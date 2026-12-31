@@ -565,12 +565,27 @@ async function changePin(request, env, sql, h, account) {
   if (newPin.length < MIN_PIN_LENGTH || newPin.length > MAX_PIN_LENGTH) {
     return json({ error: `New PIN must be at least ${MIN_PIN_LENGTH} characters.` }, 400, h);
   }
+  // The same limit as signing in, so an open session cannot be used to guess
+  // the PIN.
+  const now = Date.now();
+  if (Number(account.locked_until) > now) {
+    const minutes = Math.ceil((Number(account.locked_until) - now) / 60000);
+    return json({ error: `Too many wrong attempts. Try again in ${minutes} minute(s).` }, 429, h);
+  }
   if (!(await verifyPin(oldPin, account.pin_hash))) {
+    await sql(
+      env.DATABASE_URL,
+      `UPDATE aac_accounts SET
+         locked_until = CASE WHEN failed_attempts + 1 >= $2::int THEN $3::bigint ELSE locked_until END,
+         failed_attempts = CASE WHEN failed_attempts + 1 >= $2::int THEN 0 ELSE failed_attempts + 1 END
+       WHERE id = $1;`,
+      [account.id, MAX_FAILED, now + LOCK_MS],
+    );
     await audit(env, sql, account.id, 'change_pin_failed', account.id);
     return json({ error: 'Current PIN is not correct.' }, 401, h);
   }
   // Signs every other device out; this one continues with a new token.
-  await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET pin_hash = $2, token_valid_after = $3 WHERE id = $1;', [
+  await sql(env.DATABASE_URL, 'UPDATE aac_accounts SET pin_hash = $2, token_valid_after = $3, failed_attempts = 0, locked_until = 0 WHERE id = $1;', [
     account.id,
     await hashPin(newPin),
     Date.now(),
@@ -792,7 +807,7 @@ export async function handleAuthRoutes(request, env, url, headers, sql, ctx = nu
           return json({ converted, failed, remaining: left }, 200, headers);
         } catch (err) {
           console.error('convert-all', String(err));
-          return json({ error: 'Conversion failed: ' + String(err).slice(0, 300) }, 500, headers);
+          return json({ error: 'Conversion failed. Please try again.' }, 500, headers);
         }
       }
       // Dashboard, user management, analytics, activity (see admin.js).

@@ -1223,6 +1223,17 @@ class TileRepository {
     return result;
   }
 
+  /// Words of [item] to look for in a sentence. An action is shown as "I sat"
+  /// (ተቀመጥኩ), but sentences use "to sit" (መቀመጥ), its first related form.
+  static List<String> _phraseWords(Item item) {
+    final label = item.labelAm.trim();
+    if (item.isCustom || item.wordType != 'verb') return [label];
+    final forms = item.relatedForms;
+    final first = forms.isEmpty ? '' : (forms.first['am'] ?? '').trim();
+    final isInfinitive = first.startsWith('መ') || first.startsWith('ማ');
+    return [label, if (isInfinitive && first != label) first];
+  }
+
   static bool _matchesPhraseTopic(
     String topic,
     String sentenceAm,
@@ -1254,7 +1265,7 @@ class TileRepository {
     }
     for (final item in allItems) {
       if (item.wordType == topic &&
-          sentenceAm.contains(item.labelAm.trim())) {
+          _phraseWords(item).any(sentenceAm.contains)) {
         return true;
       }
     }
@@ -1286,15 +1297,13 @@ class TileRepository {
       }
     } else {
       for (final item in allItems) {
-        final label = item.labelAm.trim();
         final sym = item.symbolPath?.trim() ?? item.imagePath?.trim();
-        if (label.length > bestLen &&
-            sym != null &&
-            sym.isNotEmpty &&
-            !item.placeholderSymbol &&
-            sentenceAm.contains(label)) {
-          bestLen = label.length;
-          bestPath = sym;
+        if (sym == null || sym.isEmpty || item.placeholderSymbol) continue;
+        for (final label in _phraseWords(item)) {
+          if (label.length > bestLen && sentenceAm.contains(label)) {
+            bestLen = label.length;
+            bestPath = sym;
+          }
         }
       }
     }
@@ -1408,7 +1417,9 @@ class TileRepository {
       if (item.isCustom) {
         customCandidates.add((label: label, sym: sym));
       } else {
-        seedItems.add((label: label, sym: sym));
+        for (final word in _phraseWords(item)) {
+          seedItems.add((label: word, sym: sym));
+        }
         seedSignature = Object.hash(seedSignature, label, sym);
       }
     }
@@ -1669,6 +1680,7 @@ class TileRepository {
   Future<List<CommunicationTile>> getWordTilesForSubCategory(
     String subSlug, {
     bool includeHidden = false,
+    String language = 'am',
   }) async {
     final all = await _allTiles(includeHidden: includeHidden);
     final byKey = <String, CommunicationTile>{};
@@ -1681,6 +1693,13 @@ class TileRepository {
     result.sort((a, b) {
       final cmp = a.position.compareTo(b.position);
       return cmp != 0 ? cmp : a.tileKey.compareTo(b.tileKey);
+    });
+    // "I ate" exists both as a quick word and as an action: list it once.
+    final seenVerbs = <String>{};
+    result.removeWhere((t) {
+      if (t.isCustom || t.wordType != 'verb') return false;
+      final label = t.labelForExact(language);
+      return label != null && !seenVerbs.add(label);
     });
     return result;
   }

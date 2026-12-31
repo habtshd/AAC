@@ -159,6 +159,7 @@ class TrialService {
     keyPinHash,
     keySignedIn,
     keyDeviceId,
+    'plan_free_ends_at',
     'sub_status',
     'sub_plan',
     'sub_token',

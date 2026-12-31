@@ -91,3 +91,9 @@ Future<void> saveOpenOwner(String accountId, String ownerId) async {
 /// Reopens the app with the signed-in account's tiles. Set by main(); null in
 /// tests that do not start the whole app.
 Future<void> Function()? reopenWithAccountData;
+
+/// Changes of [ownerId] that the server has not confirmed yet (web only).
+Future<String?> readPendingOps(String ownerId) => readPendingOpsImpl(ownerId);
+
+Future<void> writePendingOps(String ownerId, String? data) =>
+    writePendingOpsImpl(ownerId, data);

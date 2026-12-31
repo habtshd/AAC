@@ -74,7 +74,7 @@ export async function handleTts(request, env, headers, sql, json, readJson, auth
     return await run(request, env, headers, sql, json, readJson, authenticate);
   } catch (err) {
     console.error('tts error', String(err));
-    return json({ error: 'tts failed', detail: String(err).slice(0, 200) }, 500, headers);
+    return json({ error: 'tts failed' }, 500, headers);
   }
 }
 
@@ -198,7 +198,7 @@ async function generate(env, text, voice, language) {
   if (!gen.ok) {
     const detail = (await gen.text().catch(() => '')).slice(0, 200);
     console.error('addis tts', gen.status, detail);
-    return { error: { error: `Voice service failed (${gen.status}).`, detail }, status: 502 };
+    return { error: { error: `Voice service failed (${gen.status}).` }, status: 502 };
   }
   const reply = await gen.json();
   const meta = reply.data || reply;

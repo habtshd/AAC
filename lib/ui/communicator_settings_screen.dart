@@ -418,8 +418,17 @@ class CommunicatorSettingsScreen extends ConsumerWidget {
       try {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
         await ref.read(repositoryProvider).importBackup(decoded);
+        var restored = await ref.read(repositoryProvider).loadSettings();
+        if (!ref.read(subscriptionProvider).hasAllVoices) {
+          restored = restored.copyWith(language: 'am', voiceGender: 'female');
+        }
+        ref.read(settingsProvider.notifier).replaceState(restored);
         ref.invalidate(allItemsProvider);
+        ref.invalidate(categoriesProvider);
+        ref.invalidate(savedSentencesProvider);
+        ref.invalidate(perTileStylesProvider);
         ref.invalidate(tileRepositoryProvider);
+        ref.read(tileDataVersionProvider.notifier).state++;
         if (context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()

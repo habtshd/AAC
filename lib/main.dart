@@ -21,6 +21,7 @@ import 'services/auth_token_store.dart';
 import 'services/subscription_service.dart';
 import 'services/trial_service.dart';
 import 'services/voice_pack_service.dart';
+import 'services/web_state_sync.dart';
 import 'services/web_user_identity.dart';
 
 Future<void> main() async {
@@ -222,45 +223,8 @@ Future<void> _hydrateAndSyncWebState(
       ),
     );
 
-  final pendingOps = <Map<String, dynamic>>[];
-  Timer? syncDebounce;
-  bool flushing = false;
-  bool hydrating = true;
-
-  Future<void> flushOps() async {
-    if (flushing || hydrating || pendingOps.isEmpty) return;
-    flushing = true;
-    try {
-      while (pendingOps.isNotEmpty) {
-        final batch = List<Map<String, dynamic>>.from(pendingOps);
-        pendingOps.clear();
-        try {
-          await dio.post<dynamic>(
-            '/api/sync/ops',
-            data: <String, dynamic>{'ops': batch},
-            options: Options(contentType: 'application/json'),
-          );
-        } catch (_) {
-          // Re-queue failed batch for the next flush attempt and stop draining.
-          pendingOps.insertAll(0, batch);
-          break;
-        }
-      }
-    } finally {
-      flushing = false;
-    }
-  }
-
-  // Capture any edits made while initial hydration is in flight so they are
-  // never dropped or overwritten silently.
-  memRepo.onSyncOp = (op) {
-    pendingOps.add(op);
-    syncDebounce?.cancel();
-    syncDebounce = Timer(const Duration(milliseconds: 150), flushOps);
-  };
-
-  Future<void> applyWebPayload(Map<dynamic, dynamic> data) async {
-    await memRepo.importBackup(Map<String, dynamic>.from(data));
+  Future<void> applyState(Map<String, dynamic> data) async {
+    memRepo.applyServerState(data);
     var hydratedSettings = await memRepo.loadSettings();
     if (!container.read(subscriptionProvider).hasAllVoices) {
       if (hydratedSettings.resolvedLanguage != 'am') {
@@ -277,29 +241,32 @@ Future<void> _hydrateAndSyncWebState(
     container.read(tileDataVersionProvider.notifier).state++;
   }
 
-  try {
-    final resp = await dio.get<dynamic>('/api/web-state');
-    final data = resp.data;
-    if (resp.statusCode == 200 && data is Map && data.isNotEmpty) {
-      if (pendingOps.isEmpty) {
-        await applyWebPayload(data);
-      } else {
-        // User edited locally while /api/web-state was in flight: flush their
-        // delta ops onto the server first, then re-fetch the merged state.
-        hydrating = false;
-        await flushOps();
-        hydrating = true;
-        final merged = await dio.get<dynamic>('/api/web-state');
-        if (merged.statusCode == 200 && merged.data is Map && (merged.data as Map).isNotEmpty) {
-          await applyWebPayload(merged.data as Map);
+  final owner = getWebUserId();
+  final sync = WebStateSync(
+    fetchState: () async {
+      final data = (await dio.get<dynamic>('/api/web-state')).data;
+      if (data is! Map) throw const FormatException('web-state');
+      return Map<String, dynamic>.from(data);
+    },
+    sendOps: (ops) async {
+      try {
+        await dio.post<dynamic>(
+          '/api/sync/ops',
+          data: <String, dynamic>{'ops': ops},
+          options: Options(contentType: 'application/json'),
+        );
+      } on DioException catch (e) {
+        final reply = e.response?.data;
+        if (reply is Map && reply['failed_at'] is num) {
+          throw SyncOpRefused((reply['applied'] as num?)?.toInt() ?? 0);
         }
+        rethrow;
       }
-    }
-  } catch (_) {
-  } finally {
-    hydrating = false;
-    if (pendingOps.isNotEmpty) {
-      unawaited(flushOps());
-    }
-  }
+    },
+    applyState: applyState,
+    readPending: () => readPendingOps(owner),
+    writePending: (data) => writePendingOps(owner, data),
+  );
+  memRepo.onSyncOp = sync.add;
+  await sync.start();
 }

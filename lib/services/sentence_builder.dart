@@ -186,6 +186,21 @@ class SentenceBuilder {
           _normalizeLookupKey(key): key,
       };
 
+  static final Map<String, Map<String, String>> _amKeyByText = {};
+
+  /// The Amharic key of the bundled sentence that reads [text] in [lang].
+  static String? _amKeyForText(String text, String lang) {
+    final map = _amKeyByText.putIfAbsent(lang, () {
+      final out = <String, String>{};
+      for (final key in kBundledSentenceAudio.keys) {
+        final t = _bundledTextForLanguage(key, lang);
+        if (t != null) out.putIfAbsent(_normalizeLookupKey(t), () => key);
+      }
+      return out;
+    });
+    return map[_normalizeLookupKey(text)];
+  }
+
   static const Set<String> _questionEntityCommCategories = <String>{
     'places',
     'people',
@@ -633,6 +648,19 @@ class SentenceBuilder {
           amLabelFallback: tile.labelAm,
         );
       }
+
+      // Amharic actions say "I sat" while the other languages still say
+      // "I want to sit": find that recording by its own text.
+      if (lang != 'am' && bundledPath == null && template == 'action') {
+        final key = _amKeyForText(sentenceText, lang);
+        if (key != null) {
+          bundledPath = _resolveBundledSentPath(
+            amSentence: key,
+            language: lang,
+            templateType: template,
+          );
+        }
+      }
     }
 
     return BuiltSentence(
@@ -862,7 +890,8 @@ class SentenceBuilder {
       case 'action':
         return '$label እፈልጋለሁ';
       case 'feeling':
-        return '$label ይሰማኛል';
+        // The labels are whole statements already ("አፈርኩኝ"), as recorded.
+        return label;
       case 'pain':
         final stem = _amharicBodyPainStems[label] ?? label;
         return '$stem አመመኝ';

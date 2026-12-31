@@ -463,6 +463,7 @@ final communicatorWordSubCategoryTilesProvider = FutureProvider.family<
   return ref.watch(tileRepositoryProvider).getWordTilesForSubCategory(
         args.subSlug,
         includeHidden: args.includeHidden,
+        language: ref.watch(settingsProvider.select((s) => s.resolvedLanguage)),
       );
 });
 
@@ -2114,19 +2115,17 @@ class CommunicatorScreen extends ConsumerWidget {
           data: (categories) => _buildIntentionCategoriesGrid(
             intention: intention,
             requestMode: route.requestMode,
-            // Feelings has its own home button, so Question and Preference
-            // leave it out. Preference also leaves out objects and places
+            // Feelings has its own home button, so every other section
+            // leaves it out. Preference also leaves out objects and places
             // until their full sentences are recorded.
             categories: switch (intention) {
-              CommunicationIntention.question =>
-                categories.where((c) => c.slug != 'feelings').toList(),
               CommunicationIntention.preference => categories
                   .where((c) =>
                       c.slug != 'feelings' &&
                       c.slug != 'objects' &&
                       c.slug != 'places')
                   .toList(),
-              _ => categories,
+              _ => categories.where((c) => c.slug != 'feelings').toList(),
             },
             ref: ref,
             spec: spec,

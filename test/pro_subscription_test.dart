@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:ethiopian_aac/data/free_tier_limits.dart';
 import 'package:ethiopian_aac/services/asset_registry.dart';
 import 'package:ethiopian_aac/services/audio_service.dart';

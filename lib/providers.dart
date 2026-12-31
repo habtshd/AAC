@@ -225,6 +225,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ref.invalidate(categoriesProvider);
     ref.invalidate(quickAccessItemsProvider);
     ref.invalidate(savedSentencesProvider);
+    ref.invalidate(perTileStylesProvider);
+    ref.read(tileDataVersionProvider.notifier).state++;
   }
 }
 

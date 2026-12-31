@@ -213,7 +213,7 @@ void main() {
         templateType: 'feeling',
       );
       expect(builder.build(feelingTile, language: 'en').text, 'I feel calm.');
-      expect(builder.build(feelingTile, language: 'am').text, 'ሰላም ይሰማኛል');
+      expect(builder.build(feelingTile, language: 'am').text, 'ሰላም');
       expect(builder.build(feelingTile, language: 'om').text, "Nagaa natti dhaga'ama");
       expect(builder.build(feelingTile, language: 'ti').text, 'ሰላም ይስምዓኒ');
 
@@ -594,11 +594,17 @@ void main() {
       final voicePlayer = _RecordingAudioPlayer();
       final service = AudioService(ttsService: tts, player: voicePlayer);
       addTearDown(service.dispose);
-      final tile = (await tileRepo.getTileByKey('feelings.hungry'))!;
+      const tile = CommunicationTile(
+        tileKey: 'objects.lamp',
+        slug: 'objects.lamp',
+        labelAm: 'ፋኖስ',
+        communicatorCategory: 'requests_objects',
+        templateType: 'request',
+      );
       final res = await CommunicatorSpeechService(audioService: service)
           .speakSentence(builder.build(tile, language: 'am'), tile: tile);
       expect(res.source, 'tts');
-      expect(tts.spoken, <(String, String)>[('am', 'ራበኝ ይሰማኛል')]);
+      expect(tts.spoken, <(String, String)>[('am', 'ፋኖስ እፈልጋለሁ')]);
       expect(voicePlayer.playedSources, isEmpty);
     });
   });
